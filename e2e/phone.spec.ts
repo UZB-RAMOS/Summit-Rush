@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { game, open } from './helpers.ts'
+import { game, open, openMenu } from './helpers.ts'
 
 test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async ({ page }) => {
   await open(page)
@@ -38,3 +38,23 @@ test('telefon oʻlchamida pedallar ekranga sigʻadi va yoʻl surilmaydi', async 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }]] as const)
+  test(`garaj ${name} telefonga sigʻadi, tugmalar ustma-ust tushmaydi`, async ({ page }) => {
+    await page.setViewportSize(size)
+    for (const coins of [1000, 0]) {
+      await openMenu(page, { coins })
+      if (!coins) await page.getByRole('radio', { name: /Velkor Off-road/ }).click()
+      const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .facts, .parts button, .stats div, .routes button, .menu .drive, .short, .cars')]
+        .filter((e) => e.getClientRects().length && (e.textContent || e.className === 'cars'))
+        .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
+      for (const [i, a] of boxes.entries()) {
+        expect(a.l, a.name).toBeGreaterThanOrEqual(0)
+        expect(a.t, a.name).toBeGreaterThanOrEqual(0)
+        expect(a.r, a.name).toBeLessThanOrEqual(size.width + 0.5)
+        expect(a.b, a.name).toBeLessThanOrEqual(size.height + 0.5)
+        for (const c of boxes.slice(i + 1))
+          expect(Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1, `${a.name} / ${c.name}`).toBe(false)
+      }
+    }
+  })

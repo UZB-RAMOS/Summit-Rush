@@ -1,67 +1,108 @@
-import { BRAND, CARS } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, upgraded, type CarKey, type CarSpec } from '@sr/content'
 import { botInput, DEFAULT_TUNING, DT, generateTrack, Recorder, Simulation, type Replay, type Tuning } from '@sr/sim'
 import { Hud } from './hud.ts'
 import { Controls } from './input.ts'
+import { Menu } from './menu.ts'
+import { Save, store } from './save.ts'
 import { capture, createPose, INTRO_S, View, type Quality } from './view.ts'
 
-const LENGTH = 3000
-const FIRST_SEED = 4
-const car = CARS.cityCoupe
+/** Garajdan o'yin kamerasiga ko'chish, soniya. */
+const LEAVE_S = 1.1
 
-const store = {
-  get(key: string): string | null {
-    try { return localStorage.getItem('sr:' + key) } catch { return null }
-  },
-  set(key: string, value: string): void {
-    try { localStorage.setItem('sr:' + key, value) } catch { /* maxfiy rejimda saqlash yopiq */ }
-  },
-}
+interface Course { id: string; seed: number; length: number; hard: number; bonus: number }
 
 export function startGame(): void {
-  document.title = `${BRAND.name} — prototip`
+  document.title = BRAND.name
   const params = new URLSearchParams(location.search)
-  const wanted = Number(params.get('seed'))
-  let seed = Number.isInteger(wanted) && wanted > 0 && wanted < 2 ** 31 ? wanted : FIRST_SEED
+  const save = new Save()
   const bot = params.has('bot')
+  // Manzildagi urug' — sinov trassasi: rekordi alohida, yangi yo'l ochmaydi.
+  const wanted = Number(params.get('seed'))
+  const custom: Course | null = Number.isInteger(wanted) && wanted > 0 && wanted < 2 ** 31
+    ? { id: `seed:${wanted}`, seed: wanted, length: 3000, hard: 0, bonus: 1 } : null
+  const forced = import.meta.env.DEV && CAR_KEYS.includes(params.get('car') as CarKey) ? (params.get('car') as CarKey) : null
 
-  let track = generateTrack(seed, LENGTH)
+  let course: Course = custom ?? save.route
+  let track = generateTrack(course.seed, course.length, course.hard)
+  let key: CarKey = forced ?? save.data.car
+  let car: CarSpec = upgraded(CARS[key], save.levels(key))
   let tuning: Tuning = { ...DEFAULT_TUNING }
   let sim = new Simulation({ track, car, tuning })
-  let recorder = new Recorder(seed, LENGTH)
-  let best = Number(store.get(`best:${seed}`)) || 0
+  let recorder = new Recorder(track, CARS[key], save.levels(key))
   let paused = false
   let reported = false
   let tuned = false
+  let banked = 0
   let longestAir = 0
   let hold = 0
+  let accumulator = 0
 
   const prev = createPose()
   const next = createPose()
   const canvas = document.getElementById('view') as HTMLCanvasElement
   const coarse = matchMedia('(pointer: coarse)').matches
-  const view = new View(canvas, track, car, coarse)
-  // Kirish sahnasi faqat birinchi ochilishda; istalgan tugma uni o'tkazib yuboradi.
+  const view = new View(canvas, track, key, car, coarse)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  let intro = bot || calm || params.get('intro') === '0' ? 1 : 0
+  // Garaj 1 dan 0 gacha: kamera menyudan yo'lga ko'chadi. intro — birinchi ochilishdagi chiroq sahnasi.
+  let inMenu = !bot && params.get('drive') === null
+  let garage = inMenu ? 1 : 0
+  let intro = calm || !inMenu || params.get('intro') === '0' ? 1 : 0
 
   const isTuned = (t: Tuning) => Object.values(t).some((v) => Math.abs(v - 1) > 0.001)
+  /** Yig'ilgan tangani hamyonga o'tkazadi. Sozlangan mashina va bot tanga yig'maydi. */
+  const earned = () => (tuned || bot ? 0 : Math.floor(sim.state.coins * course.bonus))
+  const bank = () => {
+    const total = earned()
+    if (total > banked) save.earn(total - banked)
+    banked = Math.max(banked, total)
+  }
   const restart = () => {
+    bank()
     sim.free()
     sim = new Simulation({ track, car, tuning })
-    recorder = new Recorder(seed, LENGTH)
-    best = Number(store.get(`best:${seed}`)) || 0
+    recorder = new Recorder(track, CARS[key], save.levels(key))
     paused = reported = false
     tuned = isTuned(tuning)
-    longestAir = hold = accumulator = 0
+    longestAir = hold = accumulator = banked = 0
     capture(prev, sim.state)
     capture(next, sim.state)
     view.snap(next)
     hud.hideModal()
+    hud.reset(course.length)
+  }
+  const loadCar = (k: CarKey) => {
+    key = k
+    car = upgraded(CARS[k], save.levels(k))
+    view.setCar(k, car)
+    restart()
+  }
+  const drive = () => {
+    if (!inMenu) return
+    inMenu = false
+    menu.hide()
+    const to = custom ?? save.route
+    if (to.id !== course.id) {
+      course = to
+      track = generateTrack(course.seed, course.length, course.hard)
+      view.setTrack(track)
+    }
+    restart()
+    intro = 1
+    if (calm) garage = 0
+    hud.menu(false)
+  }
+  const toMenu = () => {
+    restart()
+    inMenu = true
+    garage = intro = 1
+    hud.menu(true)
+    if (!forced && key !== save.data.car) loadCar(save.data.car)
+    menu.show()
   }
   const pause = () => {
-    if (paused || reported) return
+    if (paused || reported || inMenu) return
     paused = true
-    hud.showPause()
+    hud.showPause(earned())
   }
   const resume = () => {
     paused = false
@@ -75,14 +116,9 @@ export function startGame(): void {
   if (choice !== 'auto' && !levels.includes(choice)) choice = 'auto'
   let level: Quality = choice === 'auto' ? (coarse ? 'medium' : 'high') : choice
 
-  const hud = new Hud(document.getElementById('ui')!, {
-    restart, pause, resume,
-    nextTrack() {
-      seed += 1
-      track = generateTrack(seed, LENGTH)
-      view.setTrack(track)
-      restart()
-    },
+  const ui = document.getElementById('ui')!
+  const hud = new Hud(ui, {
+    restart, pause, resume, garage: toMenu,
     tune(t) {
       tuning = t
       if (isTuned(t)) tuned = true
@@ -95,23 +131,28 @@ export function startGame(): void {
       level = q === 'auto' ? (coarse ? 'medium' : 'high') : q
       view.setQuality(level)
     },
-  }, LENGTH, tuning)
+  }, tuning)
   hud.setQualityChoice(choice)
   view.setQuality(level)
+  const menu = new Menu(ui, save, { drive, show: loadCar })
 
   const controls = new Controls((a) => {
-    if (a === 'restart') { intro = 1; restart() }
+    if (inMenu) return
+    if (a === 'restart') restart()
     else if (paused) resume()
     else pause()
   })
   controls.bindPedal(hud.gas, 'gas')
   controls.bindPedal(hud.brake, 'brake')
-  document.addEventListener('visibilitychange', () => document.hidden && pause())
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return
+    bank() // brauzer yopilsa ham yig'ilgan tanga qoladi
+    pause()
+  })
+  window.addEventListener('pagehide', bank)
   window.addEventListener('blur', () => { if (!bot) pause() })
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause() })
 
-  let skipping = false
-  let accumulator = 0
   let last = performance.now()
   let frames = 0
   let fpsTime = 0
@@ -124,14 +165,11 @@ export function startGame(): void {
     last = time
 
     const input = controls.poll()
-    if (intro < 1 && !paused) {
-      // Tugma bosilsa sahna keskin uzilmaydi, tez yakunlanadi. Yurish vaqti hali boshlanmagan.
-      const skip = input.gas || input.brake || skipping
-      if (skip) { skipping = true; intro = Math.max(intro, 0.8) }
-      intro = Math.min(1, intro + (dt / INTRO_S) * (skip ? 2.6 : 1))
-      hud.intro(intro < 0.82)
-    }
-    if (!paused && (intro >= 1 || skipping)) {
+    if (inMenu) {
+      intro = Math.min(1, intro + dt / INTRO_S)
+      view.setFrame(menu.frame())
+    } else if (garage > 0 && !paused) garage = Math.max(0, garage - dt / LEAVE_S)
+    if (!paused && !inMenu && garage < 0.6) {
       accumulator += dt
       while (accumulator >= DT) {
         accumulator -= DT
@@ -142,24 +180,23 @@ export function startGame(): void {
         sim.step(command)
         capture(next, sim.state)
         longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
+        for (const e of sim.events) { view.event(e); hud.event(e) }
+        sim.events.length = 0
       }
       if (input.gas || bot) hud.started()
     }
     if (sim.state.status !== 'running' && !reported) {
       hold += dt
-      if (hold > (sim.state.status === 'finished' ? 1.1 : 0.35)) {
+      if (hold > (sim.state.status === 'finished' ? 1.1 : 0.45)) {
         reported = true
-        const record = !tuned && !bot && sim.state.distance > best
-        if (record) {
-          best = sim.state.distance
-          store.set(`best:${seed}`, String(best))
-        }
-        hud.showResult(sim.state, { longestAir, record, tuned })
+        bank()
+        const record = !tuned && !bot && save.record(course.id, sim.state.distance)
+        hud.showResult(sim.state, { longestAir, record, tuned, coins: earned(), bonus: course.bonus, total: save.data.coins })
       }
     }
 
-    view.render(prev, next, accumulator / DT, sim.state, paused ? 0 : dt, intro)
-    hud.update(sim.state, best, car.engine.redline, dt)
+    view.render(prev, next, accumulator / DT, sim, paused ? 0 : dt, intro, garage)
+    if (!inMenu) hud.update(sim.state, save.best(course.id), car.engine.redline, dt)
 
     frames++
     fpsTime += (time - fpsMark) / 1000
@@ -167,8 +204,8 @@ export function startGame(): void {
     if (fpsTime >= 0.5) {
       fps = frames / fpsTime
       hud.fps(fps)
-      // Uch soniya davomida 50 dan past bo'lsa, grafika bir pog'ona tushadi.
-      slow = !paused && !document.hidden && fps < 50 ? slow + fpsTime : 0
+      // Uch soniya davomida 54 dan past bo'lsa, grafika bir pog'ona tushadi.
+      slow = !paused && !document.hidden && fps < 54 ? slow + fpsTime : 0
       if (slow > 3 && choice === 'auto' && level !== 'low') {
         level = levels[levels.indexOf(level) - 1]
         view.setQuality(level)
@@ -181,7 +218,8 @@ export function startGame(): void {
   let fpsMark = last
 
   restart()
-  hud.intro(intro < 0.82)
+  hud.menu(inMenu)
+  if (inMenu) menu.show()
   requestAnimationFrame(frame)
 
   // Sinovlar va nosozlik qidirish uchun.
@@ -190,7 +228,10 @@ export function startGame(): void {
       get sim() { return sim },
       get intro() { return intro },
       set intro(v: number) { intro = v },
-      view,
+      view, save,
+      get garage() { return garage },
+      get inMenu() { return inMenu },
+      get car() { return key },
       get state() { return sim.state },
       get paused() { return paused },
       get level() { return level },

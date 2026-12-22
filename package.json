@@ -12,7 +12,8 @@
     "preview": "vite preview --config apps/game/vite.config.ts --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "hulls": "node tools/hulls.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

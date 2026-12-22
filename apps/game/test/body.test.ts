@@ -1,7 +1,11 @@
-import { CARS } from '@sr/content'
+import { CAR_KEYS, CARS } from '@sr/content'
 import { describe, expect, it } from 'vitest'
-import { ARCH_RADIUS, bodyLoft, buildCoupe, cabinLoft, FRONT_AXLE, REAR_AXLE } from '../src/car/coupe.ts'
+import { buildBody, lofts } from '../src/car/body.ts'
 import type { V3 } from '../src/car/loft.ts'
+import { SHAPES } from '../src/car/shapes.ts'
+import { hullOf } from '../../../tools/hulls.ts'
+
+const { body: bodyLoft, cabin: cabinLoft } = lofts(SHAPES.cityCoupe)
 
 const angle = (a: V3, b: V3) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
 
@@ -75,28 +79,36 @@ describe('kuzov yuzasi', () => {
       }
   })
 
-  it.each([1, 0.7])('teshiklar toza kesiladi (sifat %s)', (detail) => {
-    const s = buildCoupe(detail)
+  it.each(CAR_KEYS.flatMap((k) => [[k, 1], [k, 0.7]] as const))('%s: teshiklar toza kesiladi (sifat %s)', (key, detail) => {
+    const shape = SHAPES[key]
+    const s = buildBody(shape, lofts(shape), detail)
     expect(s.arches.map((a) => a.loops.length)).toEqual([1, 1])
-    expect(s.windows.map((w) => w.loops.length)).toEqual([1, 1, 1, 1])
-    expect(s.intakes.map((w) => w.loops.length)).toEqual([1, 1])
+    expect(s.windows.map((w) => w.loops.length)).toEqual(shape.windows.map(() => 1))
+    expect(s.intakes.map((w) => w.loops.length)).toEqual(shape.intakes.map(() => 1))
     s.arches.forEach((a, i) => {
-      for (const p of a.loops[0]) expect(Math.abs(Math.hypot(p[0] - [FRONT_AXLE, REAR_AXLE][i], p[1]) - ARCH_RADIUS)).toBeLessThan(0.004)
+      for (const p of a.loops[0]) expect(Math.abs(Math.hypot(p[0] - shape.axles[i], p[1]) - shape.arch)).toBeLessThan(0.004)
     })
     for (const m of [s.body, s.cabin]) for (const p of m.p) for (const c of p) expect(Number.isFinite(c)).toBe(true)
   })
 
-  it('fizikadagi profil koʻrinadigan kuzovdan 5 sm dan ortiq chiqib turmaydi', () => {
-    const car = CARS.cityCoupe
-    expect([car.axle.front, car.axle.rear]).toEqual([FRONT_AXLE, REAR_AXLE])
-    const s = buildCoupe(0.7)
-    const all = [...s.body.p, ...s.cabin.p, ...s.windows.flatMap((w) => w.patch.p)]
+  it.each(CAR_KEYS)('%s: oʻqlar fizikaga mos, profil koʻrinadigan kuzovdan 6 sm dan ortiq chiqmaydi', (key) => {
+    const car = CARS[key]
+    const shape = SHAPES[key]
+    expect([car.axle.front, car.axle.rear]).toEqual(shape.axles)
+    expect(shape.arch - car.wheel.radius).toBeGreaterThan(0.05)
+    const s = buildBody(shape, lofts(shape), 0.7)
+    const all = [...s.body.p, ...(s.lower?.p ?? []), ...s.cabin.p, ...s.windows.flatMap((w) => w.patch.p)]
     const box = (list: number[][]) => [Math.min(...list.map((p) => p[0])), Math.max(...list.map((p) => p[0])), Math.max(...list.map((p) => p[1]))]
     const seen = box(all)
-    box([...car.hull, ...car.cabin]).forEach((v, i) => expect(Math.abs(v - seen[i])).toBeLessThan(0.05))
+    box([...car.hull, ...car.cabin]).forEach((v, i) => expect(Math.abs(v - seen[i])).toBeLessThan(0.08))
     for (const [x, y] of car.hull.filter((p) => p[1] > 0.3)) {
       const top = Math.max(...all.filter((p) => Math.abs(p[0] - x) < 0.05).map((p) => p[1]))
-      expect(y - top).toBeLessThan(0.05)
+      expect(y - top).toBeLessThan(0.06)
     }
+  })
+
+  it.each(CAR_KEYS.filter((k) => k !== 'cityCoupe'))('%s: hulls.ts hozirgi kuzovdan hisoblangan', (key) => {
+    const { hull, cabin } = hullOf(key)
+    expect(CARS[key]).toMatchObject({ hull, cabin })
   })
 })

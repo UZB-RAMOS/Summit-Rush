@@ -61,32 +61,33 @@ test('tomda qolsa natija oynasi chiqadi, qayta start ishlaydi', async ({ page })
     })
   })
   await expect(page.getByRole('heading', { name: 'Agʻdarildingiz' })).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByText('rekordga yozilmadi')).toBeVisible()
+  await expect(page.getByText('tanga va rekord yozilmadi')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Qayta start' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   expect((await game(page)).status).toBe('running')
 })
 
-test('kirish sahnasi: yurish vaqti boshlanmaydi, gaz bosilsa oʻtib ketadi', async ({ page }) => {
+test('ochilish sahnasi garajda oʻynaydi, yurish vaqti boshlanmaydi, Haydash uni kutmaydi', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => window.__game?.intro > 0.05)
   expect((await game(page)).tick).toBe(0)
-  await expect(page.getByText('Oʻtkazish uchun gazni bosing')).toBeVisible()
+  await page.getByRole('button', { name: 'Haydash', exact: true }).click()
+  await page.waitForFunction(() => window.__game.intro === 1 && window.__game.garage === 0)
   await page.keyboard.down('ArrowRight')
-  await page.waitForFunction(() => window.__game.intro === 1, null, { timeout: 3000 })
   await page.waitForFunction(() => window.__game.state.speed > 2)
-  await expect(page.getByText('Oʻtkazish uchun gazni bosing')).toBeHidden()
 })
 
-test('harakatni kamaytirish yoqilgan boʻlsa kirish sahnasi yoʻq', async ({ page }) => {
+test('harakatni kamaytirish yoqilgan boʻlsa ochilish sahnasi yoʻq', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await page.waitForFunction(() => window.__game?.state.tick > 5)
+  await page.waitForFunction(() => window.__game?.inMenu)
   expect(await page.evaluate(() => window.__game.intro)).toBe(1)
+  await page.getByRole('button', { name: 'Haydash', exact: true }).click()
+  expect(await page.evaluate(() => window.__game.garage)).toBe(0)
 })
 
-test('boshqa trassaga oʻtish va notoʻgʻri manzil', async ({ page }) => {
-  const problems = await open(page, '?seed=abc&q=xyz')
+test('notoʻgʻri manzil oʻyinni buzmaydi', async ({ page }) => {
+  const problems = await open(page, '?drive&seed=abc&q=xyz&car=yoq')
   await page.keyboard.press('Escape')
   expect(problems).toEqual([])
 })

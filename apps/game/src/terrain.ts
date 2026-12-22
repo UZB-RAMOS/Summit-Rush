@@ -15,6 +15,9 @@ const C = {
   white: new THREE.Color(1.9, 1.86, 1.78), amber: new THREE.Color(2.0, 0.92, 0.26),
 }
 
+const TUBE = new THREE.Color(1.6, 1.57, 1.5)
+const SOFT = new THREE.Color(0.62, 0.61, 0.58)
+
 function groundHeight(track: Track, x: number, z: number): number {
   const road = track.heightAt(x)
   const a = Math.abs(z)
@@ -32,6 +35,8 @@ export interface GroundUniforms {
   resolution: { value: THREE.Vector2 }
   mirrorOn: { value: number }
   car: { value: THREE.Vector3 }
+  /** Chet chiroqlari yorqinligi: garajda matnni kesib o'tmasligi uchun pasayadi. */
+  glow: { value: number }
 }
 
 /** Jilolangan pol: mashina aksi yumshatilib, chiroq chiziqlari esa hisoblab chiziladi. */
@@ -44,7 +49,7 @@ function groundMaterial(lights: StripLights, own: GroundUniforms): THREE.MeshSta
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLook = floorLook; vWorld = (modelMatrix * vec4(position, 1.)).xyz;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vLook; varying vec3 vWorld; uniform sampler2D carReflection; uniform vec2 resolution; uniform float mirrorOn; uniform vec3 car;
+varying vec4 vLook; varying vec3 vWorld; uniform sampler2D carReflection; uniform vec2 resolution; uniform float mirrorOn; uniform vec3 car; uniform float glow;
 ${LAMP_GLSL}
 float fhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(fhash(i), fhash(i+vec2(1,0)), f.x), mix(fhash(i+vec2(0,1)), fhash(i+vec2(1,1)), f.x), f.y); }`)
@@ -60,7 +65,7 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     outgoingLight *= 1. - .6 * seam;
     float pz = fwidth(vWorld.z);
     float dash = (1. - smoothstep(.05, .05 + pz, az)) * step(fract(vWorld.x / 6.), .34) * gloss;
-    outgoingLight = mix(outgoingLight, vec3(.2, .2, .195), dash);
+    outgoingLight = mix(outgoingLight, vec3(.2, .2, .195), dash * glow);
     // Tuproq donadorligi.
     float grit = fnoise(vWorld.xz * 5.) * .6 + fnoise(vWorld.xz * 17.) * .4;
     outgoingLight *= mix(.55 + .9 * grit, 1., max(gloss, 1. - road));
@@ -68,7 +73,7 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     vec3 led = vec3(vLook.yzw);
     float dz = az - ${EDGE.toFixed(2)};
     float spill = exp(-abs(dz) * 1.9) * .1 + exp(-abs(dz) * .55) * .022;
-    outgoingLight += led * spill * (.35 + .65 * road) * mix(1., .75, gloss);
+    outgoingLight += led * spill * glow * (.35 + .65 * road) * mix(1., .75, gloss);
     // Orqa panellar ostidagi xira yorug'lik: pol va devor chuqurligi ko'rinsin.
     outgoingLight += vec3(.030, .0305, .032) * exp(-abs(vWorld.z + 17.) * .16) * step(vWorld.z, 0.) * (.75 + .25 * cos(vWorld.x * .2856));
     // Studiya chiroqlarining yoyilgan aksi.
@@ -123,14 +128,15 @@ function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
 export class Terrain {
   readonly group = new THREE.Group()
   readonly uniforms: GroundUniforms = {
-    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() },
+    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, glow: { value: 1 },
   }
+  private readonly start = new THREE.Group()
   private readonly chunks = new Map<number, THREE.Group>()
   private readonly ground: THREE.MeshStandardMaterial
   private readonly led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })
-  private readonly tube = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.57, 1.5), fog: false })
+  private readonly tube = new THREE.MeshBasicMaterial({ color: TUBE, fog: false })
   private readonly metal = new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.5, metalness: 0.6 })
-  private readonly soft = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.61, 0.58), fog: false })
+  private readonly soft = new THREE.MeshBasicMaterial({ color: SOFT, fog: false })
   private readonly panel = new THREE.BoxGeometry(1, 1, 0.2)
   private readonly far = new THREE.MeshBasicMaterial({ color: 0x3b4046, fog: false })
   private readonly post = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, 0.5, 0)
@@ -139,7 +145,8 @@ export class Terrain {
   constructor(private readonly track: Track, lights: StripLights) {
     this.ground = groundMaterial(lights, this.uniforms)
 
-    this.gate(0, 'START', '#f4f1ea')
+    this.gate(0, 'START', '#f4f1ea', this.start)
+    this.group.add(this.start)
     this.gate(track.length, 'MARRA', '#ff3b30')
     for (let d = 500; d < track.length; d += 500) {
       const sign = board(`${d} m`, 2, 0.62, '#f4f1ea')
@@ -151,14 +158,23 @@ export class Terrain {
     }
   }
 
+  dim(k: number): void {
+    if (this.uniforms.glow.value === k) return
+    this.uniforms.glow.value = k
+    this.led.color.setScalar(k * k)
+    this.tube.color.copy(TUBE).multiplyScalar(k * k)
+    this.soft.color.copy(SOFT).multiplyScalar(k)
+    this.start.visible = k > 0.5
+  }
+
   /** Yorug' chiziqdan iborat darvoza. */
-  private gate(x: number, text: string, color: string): void {
+  private gate(x: number, text: string, color: string, into: THREE.Group = this.group): void {
     const y = this.track.heightAt(x)
     const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5), fog: false })
     const bar = (w: number, h: number, dx: number, dy: number) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), light)
       b.position.set(x + dx, y + dy, -3.75)
-      this.group.add(b)
+      into.add(b)
     }
     bar(0.05, 4.5, -2.5, 2.25)
     bar(0.05, 4.5, 2.5, 2.25)
@@ -167,7 +183,7 @@ export class Terrain {
     sign.position.set(x, y + 3.95, -3.74)
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, ROAD * 2), new THREE.MeshBasicMaterial({ color: 0xb9b7b1 }))
     stripe.position.set(x, y + 0.008, 0)
-    this.group.add(sign, stripe)
+    into.add(sign, stripe)
   }
 
   /** Mashina atrofidagi bo'laklarni yaratadi, uzoqdagilarni o'chiradi. */

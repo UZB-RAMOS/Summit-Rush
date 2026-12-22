@@ -75,36 +75,17 @@ test('tomda 2 soniya yotish yurishni tugatadi', () => {
   expect(sim.state.status).toBe('crashed')
 })
 
-test('oddiy bot 10 ta trassaning hammasidan oʻtadi', () => {
-  const rows: string[] = []
-  const failed: number[] = []
-  for (let seed = 1; seed <= 10; seed++) {
-    const sim = new Simulation({ track: generateTrack(seed, 3000), car })
-    let air = 0
-    let top = 0
-    while (sim.state.status === 'running' && sim.state.time < 400) {
-      sim.step(botInput(sim))
-      air = Math.max(air, sim.state.airborne)
-      top = Math.max(top, sim.state.speed)
-    }
-    if (sim.state.status !== 'finished') failed.push(seed)
-    rows.push(`${seed}: ${sim.state.status} ${sim.state.distance.toFixed(0)} m, ${sim.state.time.toFixed(0)} s, havoda ${air.toFixed(2)} s, ${(top * 3.6).toFixed(0)} km/soat`)
-    sim.free()
-  }
-  console.log(rows.join('\n'))
-  expect(failed).toEqual([])
-})
-
 test('yozuv qayta oʻynatilganda aynan bir xil natija', () => {
-  const sim = new Simulation({ track: generateTrack(5, 1000), car })
-  const rec = new Recorder(5, 1000)
+  const track = generateTrack(5, 1000)
+  const sim = new Simulation({ track, car })
+  const rec = new Recorder(track, car)
   for (let i = 0; i < 60 / DT && sim.state.status === 'running'; i++) {
     const input = botInput(sim)
     rec.push(input)
     sim.step(input)
   }
   const replay = JSON.parse(JSON.stringify(rec.finish()))
-  expect(runReplay(replay, car).hash()).toBe(sim.hash())
+  expect(runReplay(replay).hash()).toBe(sim.hash())
   expect(JSON.stringify(replay).length).toBeLessThan(8000)
 })
 

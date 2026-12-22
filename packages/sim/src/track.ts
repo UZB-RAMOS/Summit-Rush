@@ -1,5 +1,6 @@
 import { SURFACES, type SurfaceId } from '@sr/content'
 import { clamp } from './dmath.ts'
+import { placeItems, type Item } from './items.ts'
 import { createRng } from './rng.ts'
 
 export const TRACK_STEP = 0.5
@@ -10,6 +11,9 @@ export const TRACK_AFTER = 160
 export interface Track {
   seed: number
   length: number
+  hard: number
+  /** x bo'yicha tartiblangan tanga, benzin va to'siqlar. */
+  items: Item[]
   startX: number
   xs: Float32Array
   ys: Float32Array
@@ -31,7 +35,7 @@ function ease(shape: Shape, t: number): number {
 }
 
 /** Urug'dan trassa yaratadi. Hech bir ko'tarilish yer turi ruxsat bergan tiklikdan oshmaydi. */
-export function generateTrack(seed: number, length: number): Track {
+export function generateTrack(seed: number, length: number, hard = 0): Track {
   const rng = createRng(seed)
   const between = (lo: number, hi: number) => lo + (hi - lo) * rng()
 
@@ -66,8 +70,8 @@ export function generateTrack(seed: number, length: number): Track {
   }
   let last = -1
   while (x < length) {
-    const hard = clamp(x / length, 0, 1)
-    const power = 0.45 + 0.55 * hard
+    const far = clamp(x / length, 0, 1)
+    const power = (0.45 + 0.55 * far) * (1 + 0.18 * hard)
     let kind = Math.floor(rng() * 5)
     if (kind === last) kind = (kind + 1) % 5
     if (x < 120) kind = 0
@@ -150,8 +154,8 @@ export function generateTrack(seed: number, length: number): Track {
   }
 
   const index = (px: number) => clamp(Math.floor((px + TRACK_BEFORE) / TRACK_STEP), 0, count - 2)
-  return {
-    seed, length, startX: 0, xs, ys, surface,
+  const track: Track = {
+    seed, length, hard, items: [], startX: 0, xs, ys, surface,
     heightAt(px) {
       const i = index(px)
       const t = clamp((px - xs[i]) / TRACK_STEP, 0, 1)
@@ -163,6 +167,8 @@ export function generateTrack(seed: number, length: number): Track {
     },
     surfaceAt: (px) => surface[index(px)] as SurfaceId,
   }
+  track.items = placeItems(track, seed, hard)
+  return track
 }
 
 /** Sinovlar uchun mutlaqo tekis asfalt. */
@@ -170,7 +176,7 @@ export function flatTrack(length: number): Track {
   const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
   const xs = Float32Array.from({ length: count }, (_, i) => -TRACK_BEFORE + i * TRACK_STEP)
   return {
-    seed: 0, length, startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
+    seed: 0, length, hard: 0, items: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
     heightAt: () => 0, slopeAt: () => 0, surfaceAt: () => 0,
   }
 }

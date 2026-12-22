@@ -1,9 +1,10 @@
-import type { CarSpec } from '@sr/content'
-import type { SimState, Track } from '@sr/sim'
+import type { CarKey, CarSpec } from '@sr/content'
+import type { SimEvent, SimState, Simulation, Track } from '@sr/sim'
 import * as THREE from 'three'
 import { StripLights } from './car/strips.ts'
-import { createCoupe, INSIDE, type CarModel } from './carModel.ts'
+import { createCar, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
+import { Items } from './items.ts'
 import { Terrain } from './terrain.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -27,6 +28,12 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils
 const GANTRY = 26
 export const INTRO_S = 5.6
 const DUST = [new THREE.Color(0x5b6066), new THREE.Color(0x9a6a3c)]
+const SPLINTER = new THREE.Color(0xb98a52)
+/** Xotirada turadigan tayyor mashinalar soni. */
+const KEEP = 4
+
+/** Garajda mashina uchun bo'sh joy, ekran ulushida. */
+export interface Frame { x: number; y: number; w: number; h: number }
 
 export class View {
   readonly renderer: THREE.WebGLRenderer
@@ -39,7 +46,12 @@ export class View {
   private readonly blob: THREE.Mesh
   private readonly dust = new Dust()
   private readonly lights = new StripLights()
-  private readonly car: CarModel
+  private car: CarModel
+  private spec: CarSpec
+  private readonly models = new Map<CarKey, CarModel>()
+  private readonly items: Items
+  private frame: Frame = { x: 0, y: 0, w: 1, h: 1 }
+  private garage = 0
   private readonly target: THREE.WebGLRenderTarget
   private readonly mirror = new THREE.Matrix4()
   private terrain: Terrain
@@ -53,8 +65,9 @@ export class View {
   private clock = 0
 
   /** touch: ekranda pedallar bor, shuning uchun mashina ulardan yuqoriroqda turadi. */
-  constructor(private readonly canvas: HTMLCanvasElement, track: Track, spec: CarSpec, private readonly touch: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean) {
     this.track = track
+    this.spec = spec
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     // Neutral xarita qizil bo'yoqni to'q sariqqa burib yubormaydi.
     this.renderer.toneMapping = THREE.NeutralToneMapping
@@ -75,8 +88,10 @@ export class View {
     this.key.shadow.normalBias = 0.02
     this.key.shadow.radius = 5
 
-    this.car = createCoupe(spec, this.lights, touch ? 0.7 : 1)
+    this.car = this.model(key)
     this.scene.add(this.car.root)
+    this.items = new Items(track)
+    this.scene.add(this.items.group)
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobTexture(), transparent: true, depthWrite: false, fog: false }))
     this.scene.add(this.blob)
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })
@@ -99,7 +114,38 @@ export class View {
     this.scene.remove(this.terrain.group)
     this.track = track
     this.terrain = this.addTerrain(track)
+    this.items.setTrack(track)
     this.resize()
+  }
+
+  private model(key: CarKey): CarModel {
+    let m = this.models.get(key)
+    if (m) this.models.delete(key)
+    else m = createCar(key, this.spec, this.lights, this.touch ? 0.7 : 1)
+    this.models.set(key, m) // oxirgi ishlatilgan — ro'yxat oxirida
+    return m
+  }
+
+  setCar(key: CarKey, spec: CarSpec): void {
+    this.spec = spec
+    const next = this.model(key)
+    if (next === this.car) return
+    this.scene.remove(this.car.root)
+    this.car = next
+    this.scene.add(next.root)
+    for (const [k, m] of this.models)
+      if (this.models.size > KEEP && m !== next) { m.dispose(); this.models.delete(k) }
+  }
+
+  /** Menyu mashinaga qoldirgan joy. */
+  setFrame(frame: Frame): void {
+    this.frame = frame
+  }
+
+  /** Tanga, kanistr va qutilar uchun ko'rinish. */
+  event(e: SimEvent): void {
+    if (e.kind === 'coin' || e.kind === 'fuel') this.items.pop(e.kind, e.x, e.y, e.value)
+    else if (e.kind === 'hit') for (let i = 0; i < 9; i++) this.dust.emit(e.x, e.y + 0.1, 2, 1.4, SPLINTER)
   }
 
   setQuality(q: Quality): void {
@@ -126,8 +172,10 @@ export class View {
     Object.assign(this.look, { x: pose.v[0], y: pose.v[1], ahead: 4, dist: 17 })
   }
 
-  /** intro: 0…1 — kirish sahnasi, 1 — o'yin. */
-  render(prev: Pose, next: Pose, alpha: number, state: SimState, dt: number, intro: number): void {
+  /** intro: 0…1 — garajdagi ochilish sahnasi; garage: 1 — menyu, 0 — o'yin, oralig'i — kamera ko'chishi. */
+  render(prev: Pose, next: Pose, alpha: number, sim: Simulation, dt: number, intro: number, garage: number): void {
+    const { state } = sim
+    this.garage = garage
     const n = this.now
     for (let i = 0; i < 9; i++) {
       let d = next.v[i] - prev.v[i]
@@ -154,6 +202,7 @@ export class View {
 
     this.emitDust(state)
     this.dust.update(dt)
+    this.items.update(sim, x, alpha, dt)
 
     const speed = Math.max(0, state.speed)
     const portrait = this.camera.aspect < 1
@@ -171,7 +220,10 @@ export class View {
     this.eye.y -= look.dist * drop * 0.5
     this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop), 0)
     let fov = portrait ? 44 : 32
-    if (intro < 1) this.introCamera(intro, x, y)
+    if (garage > 0) {
+      this.garageCamera(intro, x, y, 1 - (1 - garage) ** 2 * (1 + 2 * garage))
+      fov = lerp(fov, 32, garage)
+    } else if (this.camera.view) this.camera.clearViewOffset()
     if (this.debugCamera) {
       const { from, to } = this.debugCamera
       this.eye.set(x + from[0], y + from[1], from[2])
@@ -188,20 +240,22 @@ export class View {
     this.key.position.set(x - 4, y + 26, 7)
     this.blob.position.set(x, ground + 0.02, 0)
     this.blob.rotation.z = Math.atan(tilt)
-    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(0.92 - (y - ground - 0.33) * 0.4, 0, 0.92)
+    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(0.92 - (y - ground - this.spec.wheel.radius) * 0.4, 0, 0.92)
+    this.blob.scale.set(car.half / 2.05, 1, 1.05)
     this.terrain.update(cx)
     this.terrain.uniforms.car.value.set(x, ground, 0)
 
+    this.terrain.dim(1 - 0.82 * smoothstep(garage, 0.2, 0.9))
     this.moveLamps(x, ground, intro)
     this.renderReflection(x, ground, tilt)
     this.lights.upload()
     this.renderer.render(this.scene, this.camera)
   }
 
-  /** Yuqoridan tumshuq oldiga, eshik bo'ylab pastga, so'ng o'yin kamerasiga. */
-  private introCamera(t: number, x: number, y: number): void {
-    const from: [number, number, number][] = [[4.7, 2.9, 1.5], [4.3, 2.5, 2.7], [3.0, 1.15, 4.6], [0.7, 0.12, 5.9], [-0.7, 0.1, 6.3]]
-    const to: [number, number, number][] = [[0.7, 0.25, 0], [0.6, 0.25, 0], [0.35, 0.22, 0], [0, 0.22, 0], [0, 0.25, 0]]
+  /** Yuqoridan tumshuq oldiga, eshik bo'ylab pastga, so'ng garaj turishiga. `weight` — o'yin kamerasi bilan aralashma. */
+  private garageCamera(t: number, x: number, y: number, weight: number): void {
+    const from: [number, number, number][] = [[4.7, 2.9, 1.5], [4.3, 2.5, 2.7], [3.0, 1.15, 4.6], [0.7, 0.12, 5.9], [-0.4, 0.12, 6.2], [2.3, 0.75, 5.8]]
+    const to: [number, number, number][] = [[0.7, 0.25, 0], [0.6, 0.25, 0], [0.35, 0.22, 0], [0, 0.22, 0], [0, 0.25, 0], [0, 0.28, 0]]
     const at = (list: [number, number, number][], s: number, axis: number) => {
       const p = clamp(s, 0, 1) * (list.length - 1)
       const i = Math.min(Math.floor(p), list.length - 2)
@@ -210,15 +264,28 @@ export class View {
       const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]
       return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
     }
-    const s = smoothstep(t, 0.02, 0.84)
-    const wide = this.camera.aspect < 1 ? 2.1 : 1
-    const blend = smoothstep(t, 0.8, 1)
-    const mixIn = (v: THREE.Vector3, list: [number, number, number][], zoom: number) => {
-      v.set(lerp(x + at(list, s, 0) * zoom, v.x, blend), lerp(y + at(list, s, 1) * zoom, v.y, blend), lerp(at(list, s, 2) * zoom, v.z, blend))
-    }
-    mixIn(this.eye, from, wide)
-    mixIn(this.aim, to, 1)
+    const s = smoothstep(t, 0.02, 1)
+    const settled = smoothstep(t, 0.8, 1)
+    // Mashina bo'sh joyga sig'adigan masofa: eni va balandligi bo'yicha.
+    const { frame, camera } = this
+    const view = 2 * Math.tan((16 * Math.PI) / 180)
+    const tall = 0.75 + this.reachTop
+    const need = Math.max((this.car.half * 2.18) / (view * camera.aspect * frame.w), (tall * 1.25) / (view * frame.h))
+    const zoom = Math.max(1, lerp(Math.min(need / 6.3, 1.35), need / 6.3, settled))
+    const sway = Math.sin(this.clock * 0.22) * 0.55 * settled
+    const eye: [number, number, number] = [at(from, s, 0) * zoom + sway * zoom, at(from, s, 1) * zoom + sway * 0.08, at(from, s, 2) * zoom]
+    const aim: [number, number, number] = [at(to, s, 0), at(to, s, 1) + (this.reachTop - 0.85) * 0.35, 0]
+    this.eye.set(lerp(this.eye.x, x + eye[0], weight), lerp(this.eye.y, y + eye[1], weight), lerp(this.eye.z, eye[2], weight))
+    this.aim.set(lerp(this.aim.x, x + aim[0], weight), lerp(this.aim.y, y + aim[1], weight), lerp(this.aim.z, 0, weight))
     this.eye.y = Math.max(this.eye.y, this.track.heightAt(this.eye.x) + 0.3)
+    const w = this.canvas.clientWidth || 1
+    const h = this.canvas.clientHeight || 1
+    camera.setViewOffset(w, h, (0.5 - frame.x - frame.w / 2) * w * weight, (0.5 - frame.y - frame.h / 2) * h * weight, w, h)
+  }
+
+  /** Mashina tomining o'q ustidagi balandligi. */
+  private get reachTop(): number {
+    return Math.max(...this.spec.cabin.map((p) => p[1]))
   }
 
   private moveLamps(x: number, ground: number, intro: number): void {
@@ -229,27 +296,51 @@ export class View {
     L.set(0, [x + drift, ground + 6.2, 7.5], [10, 0, 0], [0, 0.42, -0.42], 1.2 * on)
     L.set(1, [x - drift, ground + 6.5, -17], [15, 0, 0], [0, 0.5, 0], 0.8 * on)
     L.set(2, [x + drift * 0.6, ground + 8, -1.5], [7, 0, 0], [0, 0, 0.35], 0.8 * on)
-    const first = Math.floor(x / GANTRY) * GANTRY
-    for (let i = 0; i < 2; i++) {
-      const a = first + i * GANTRY
-      const top = this.track.heightAt(a)
-      L.set(3 + i, [a, top + 7.5, 0], [0, 0, 10], [0.5, 0, 0], 1.1 * (1 - smoothstep(Math.abs(a - x), 15, GANTRY)))
-      const b = first + (i - 0.5) * GANTRY + (x - first > GANTRY / 2 ? GANTRY : 0)
-      L.set(5 + i, [b, this.track.heightAt(b) + 1, 18], [0, 11, 0], [0.55, 0, 0], 0.62 * (1 - smoothstep(Math.abs(b - x), 16, GANTRY)))
+    // Yo'ldagi darvozalar garajda so'nib turadi va haydash boshlanganda yonadi.
+    const road = clamp(1 - this.garage * 2, 0, 1)
+    const show = clamp(this.garage * 2 - 1, 0, 1)
+    if (road > 0) {
+      const first = Math.floor(x / GANTRY) * GANTRY
+      for (let i = 0; i < 2; i++) {
+        const a = first + i * GANTRY
+        const top = this.track.heightAt(a)
+        L.set(3 + i, [a, top + 7.5, 0], [0, 0, 10], [0.5, 0, 0], 1.1 * road * (1 - smoothstep(Math.abs(a - x), 15, GANTRY)))
+        const b = first + (i - 0.5) * GANTRY + (x - first > GANTRY / 2 ? GANTRY : 0)
+        L.set(5 + i, [b, this.track.heightAt(b) + 1, 18], [0, 11, 0], [0.55, 0, 0], 0.62 * road * (1 - smoothstep(Math.abs(b - x), 16, GANTRY)))
+      }
+      return
     }
+    // Garaj: ko'ndalang chiziq kapotni kesib o'tadi, keyin tik panel eshiklar bo'ylab yuradi.
+    let over: number
+    let along: number
+    let bright: number
+    let side: number
     if (intro < 1) {
-      // Birinchi ko'ndalang chiziq kapotni kesib o'tadi, keyin tik panel eshiklar bo'ylab yuradi.
-      const over = lerp(8.5, -5, smoothstep(intro, 0.02, 0.52))
-      L.set(3, [x + over, ground + 4.6, 0], [0, 0, 7], [0.34, 0, 0], 1.25)
-      L.set(4, [x, ground + 7, 0], [0, 0, 7], [0.4, 0, 0], 0)
-      // Panel joyi aks eshikning qaysi nuqtasida ko'rinishi kerakligidan hisoblanadi.
-      const spot = x + lerp(2.1, -2.3, clamp((intro - 0.44) / 0.4, 0, 1))
-      const eye = this.camera.position
-      const along = spot + (spot - eye.x) * (11.1 / Math.max(1, eye.z - 0.9))
-      L.set(5, [along, ground + 1, 12], [0, 9, 0], [0.42, 0, 0], 0.9 * smoothstep(intro, 0.42, 0.48) * (1 - smoothstep(intro, 0.82, 0.9)))
-      L.set(6, [x, ground, 18], [0, 9, 0], [0.5, 0, 0], 0)
+      over = lerp(8.5, -5, smoothstep(intro, 0.02, 0.52))
+      along = clamp((intro - 0.44) / 0.4, 0, 1)
+      bright = 1.25
+      side = 0.9 * smoothstep(intro, 0.42, 0.48) * (1 - smoothstep(intro, 0.82, 0.9))
+      this.sweep = this.clock
+    } else {
+      const phase = (((this.clock - this.sweep) * this.car.strip) / 11) % 1
+      const fade = (v: number) => smoothstep(v, 0, 0.12) * (1 - smoothstep(v, 0.88, 1))
+      const p = clamp(phase / 0.62, 0, 1)
+      const q = clamp((phase - 0.4) / 0.6, 0, 1)
+      over = lerp(7.5, -7.5, p)
+      along = q
+      bright = 1.25 * fade(p)
+      side = 0.9 * fade(q)
     }
+    L.set(3, [x + over, ground + 4.6, 0], [0, 0, 7], [0.34, 0, 0], bright * show)
+    L.set(4, [x, ground + 7, 0], [0, 0, 7], [0.4, 0, 0], 0)
+    // Panel joyi aks eshikning qaysi nuqtasida ko'rinishi kerakligidan hisoblanadi.
+    const spot = x + lerp(2.1, -2.3, along)
+    const eye = this.camera.position
+    const reach = spot + (spot - eye.x) * (11.1 / Math.max(1, eye.z - 0.9))
+    L.set(5, [reach, ground + 1, 12], [0, 9, 0], [0.42, 0, 0], side * show)
+    L.set(6, [x, ground, 18], [0, 9, 0], [0.5, 0, 0], 0)
   }
+  private sweep = 0
 
   /** Pol tekisligiga ko'zgu qilingan mashina alohida kichik rasmga chiziladi. */
   private renderReflection(x: number, ground: number, slope: number): void {
@@ -265,6 +356,7 @@ export class View {
     this.lights.upload(this.mirror)
     const shadows = renderer.shadowMap.enabled
     this.mirrorScene.add(car.root)
+    car.reflect(true)
     car.root.matrixAutoUpdate = false
     car.root.matrix.copy(this.mirror)
     car.root.updateMatrixWorld(true)
@@ -278,6 +370,7 @@ export class View {
     renderer.setRenderTarget(null)
     renderer.shadowMap.autoUpdate = shadows
     this.scene.add(car.root)
+    car.reflect(false)
     car.root.matrix.identity()
     car.root.updateMatrixWorld(true)
   }

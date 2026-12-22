@@ -12,8 +12,9 @@ const file = new URL('./golden.json', import.meta.url)
 test('namunaviy yurish nazorat yigʻindisi oʻzgarmagan', () => {
   const car = CARS.cityCoupe
   if (process.env.GOLDEN || !existsSync(file)) {
-    const sim = new Simulation({ track: generateTrack(11, 3000), car })
-    const rec = new Recorder(11, 3000)
+    const track = generateTrack(11, 3000)
+    const sim = new Simulation({ track, car })
+    const rec = new Recorder(track, car)
     while (sim.state.status === 'running' && sim.state.time < 400) {
       const input = botInput(sim)
       rec.push(input)
@@ -23,7 +24,7 @@ test('namunaviy yurish nazorat yigʻindisi oʻzgarmagan', () => {
   }
   const golden = JSON.parse(readFileSync(file, 'utf8'))
   expect(golden.replay.version).toBe(PHYSICS_VERSION)
-  const sim = runReplay(golden.replay, car)
+  const sim = runReplay(golden.replay)
   expect(sim.state.status).toBe('finished')
   expect(sim.hash()).toBe(golden.hash)
 })

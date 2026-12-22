@@ -1,9 +1,10 @@
-import type { SimState, Tuning } from '@sr/sim'
+import { CHECKPOINT_M, type SimEvent, type SimState, type Tuning } from '@sr/sim'
+import { coin, money } from './menu.ts'
 import { QUALITY, type Quality } from './view.ts'
 
 export interface HudEvents {
   restart(): void
-  nextTrack(): void
+  garage(): void
   pause(): void
   resume(): void
   tune(tuning: Tuning): void
@@ -31,13 +32,19 @@ export class Hud {
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
   private readonly text = new Map<string, string>()
   private airTimer = 0
+  private warned = false
 
-  constructor(root: HTMLElement, private readonly events: HudEvents, trackLength: number, tuning: Tuning) {
+  constructor(root: HTMLElement, private readonly events: HudEvents, tuning: Tuning) {
     this.root = root
     root.innerHTML = `
       <div class="top">
         <div class="score"><b data-t="distance">0</b><span>m</span><i data-t="best"></i></div>
-        <div class="route" aria-hidden="true"><i></i></div>
+        <div class="gauges">
+          <div class="route" aria-hidden="true"><i></i></div>
+          <div class="fuel" role="meter" aria-label="Benzin" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3.5 20h12M7.5 7.5h4v3.5h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><s><i></i></s></div>
+          <div class="cabin" role="meter" aria-label="Kabina mustahkamligi" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l4-8h9l5 8zM12 8v8"/></svg><s><i></i></s></div>
+        </div>
+        <div class="gain">${coin}<b data-t="coins">0</b></div>
         <div class="tools">
           <span class="fps" title="Kadr soni"><b data-t="fps">–</b> FPS</span>
           <button data-a="tuning" aria-label="Sozlash" aria-expanded="false">${icon('M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6')}</button>
@@ -52,7 +59,7 @@ export class Hud {
         <b data-t="speed">0</b><span>km/soat</span><em data-t="gear">1</em>
       </div>
       <div class="pedal gas" role="button" aria-label="Gaz"><span>Gaz</span></div>
-      <div class="hint">→ gaz &nbsp; ← tormoz &nbsp; havoda ular mashinani buradi &nbsp; R qayta start</div>
+      <div class="hint">→ gaz &nbsp; ← tormoz &nbsp; havoda ular mashinani buradi &nbsp; qizil kanistr — benzin</div>
       <aside class="tuning" hidden>
         <header><h2>Sozlash</h2><button data-a="tuning-close" aria-label="Yopish">${icon('M6 6l12 12M18 6 6 18')}</button></header>
         <p>Suring va darhol haydab koʻring. Yoqqan holatni nusxalab, menga yuboring.</p>
@@ -64,11 +71,9 @@ export class Hud {
       </aside>
       <div class="modal" hidden role="dialog" aria-modal="true"><div>
         <h1></h1><p></p><dl></dl><div class="row"></div></div></div>
-      <div class="skip">Oʻtkazish uchun gazni bosing</div>
       <div class="rotate">Telefonni yotqizing: yoʻl koʻproq koʻrinadi</div>`
     this.gas = this.$('.gas')
     this.brake = this.$('.brake')
-    this.length = trackLength
 
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLElement>('[data-a]')
@@ -95,7 +100,7 @@ export class Hud {
     read()
   }
 
-  private readonly length: number
+  private length = 1
   private readonly readTuning: () => Tuning
 
   setQualityChoice(q: string): void {
@@ -104,7 +109,7 @@ export class Hud {
 
   private action(a: string): void {
     if (a === 'restart') this.events.restart()
-    else if (a === 'next') this.events.nextTrack()
+    else if (a === 'garage') this.events.garage()
     else if (a === 'pause') this.events.pause()
     else if (a === 'resume') this.events.resume()
     else if (a === 'tuning' || a === 'tuning-close') {
@@ -148,22 +153,55 @@ export class Hud {
     this.set('gear', s.gear === -1 ? 'R' : String(s.gear))
     this.$('.rpm').style.strokeDashoffset = String(100 - Math.min(100, (s.rpm / redline) * 100))
     this.$('.route i').style.transform = `scaleX(${Math.min(1, s.distance / this.length)})`
+    this.set('coins', money(s.coins))
+    const fuel = this.$('.fuel')
+    fuel.style.setProperty('--v', s.fuel.toFixed(3))
+    fuel.setAttribute('aria-valuenow', String(Math.round(s.fuel * 100)))
+    fuel.classList.toggle('low', s.fuel < 0.25)
+    if (s.fuel < 0.25 && !this.warned) this.say(s.fuel > 0 ? 'Benzin kam' : 'Benzin tugadi')
+    this.warned = s.fuel < 0.25 && (this.warned || s.fuel > 0)
+    const cabin = this.$('.cabin')
+    cabin.classList.toggle('on', s.cabin < 100)
+    cabin.style.setProperty('--v', (s.cabin / 100).toFixed(3))
+    cabin.setAttribute('aria-valuenow', String(Math.round(s.cabin)))
     this.airTimer -= dt
-    const air = this.$('.air')
-    if (s.airborne > 0.5) {
-      air.textContent = `Havoda ${uz(s.airborne, 1)} s`
-      this.airTimer = 0.7
-    }
-    air.classList.toggle('on', this.airTimer > 0)
+    if (s.airborne > 0.8 && this.airTimer < 0.75) this.say(`Havoda ${uz(s.airborne, 1)} s`, 0.7)
+    this.$('.air').classList.toggle('on', this.airTimer > 0)
   }
 
   fps(value: number): void {
     this.set('fps', String(Math.round(value)))
   }
 
-  /** Kirish sahnasi paytida ko'rsatkichlar yashirinadi. */
-  intro(on: boolean): void {
-    this.root.classList.toggle('intro', on)
+  private say(text: string, seconds = 1.4): void {
+    this.$('.air').textContent = text
+    this.airTimer = seconds
+  }
+
+  /** Yurishdagi hodisalar: trik, nazorat nuqtasi, zarba. */
+  event(e: SimEvent): void {
+    if (e.kind === 'trick') {
+      const what = e.flips > 1 ? `${e.flips} marta aylanish` : e.flips === 1 ? 'Toʻliq aylanish' : `${uz(e.air, 1)} s parvoz`
+      this.say(`${what}${e.clean ? ', toza qoʻnish' : ''} +${e.value}`, 1.8)
+    } else if (e.kind === 'checkpoint') this.say(`${e.metres} m, benzin qoʻshildi +${e.value}`, 1.8)
+    else if (e.kind === 'damage' && e.value > 8) this.say('Kabinaga zarba')
+  }
+
+  /** Yangi yurish. */
+  reset(length: number): void {
+    this.length = length
+    this.warned = false
+    this.airTimer = 0
+    // Nazorat nuqtalari yo'l chizig'ida belgilanadi.
+    this.$('.route').style.setProperty('--step', `${(CHECKPOINT_M / length) * 100}%`)
+  }
+
+  /** Garajda yurish ko'rsatkichlari yashirinadi. */
+  menu(on: boolean): void {
+    this.root.classList.toggle('garage', on)
+    if (on) this.root.classList.remove('driving')
+    this.hideModal()
+    this.$('.tuning').hidden = true
   }
 
   /** Birinchi gazdan keyin yo'riqnoma yo'qoladi. */
@@ -171,17 +209,19 @@ export class Hud {
     this.root.classList.add('driving')
   }
 
-  showPause(): void {
-    this.modal('Pauza', '', [], [['resume', 'Davom etish'], ['restart', 'Qayta start']])
+  showPause(coins: number): void {
+    this.modal('Pauza', '', coins ? [['Tanga', money(coins)]] : [], [['resume', 'Davom etish'], ['restart', 'Qayta start'], ['garage', 'Garaj']])
   }
 
-  showResult(s: SimState, info: { longestAir: number; record: boolean; tuned: boolean }): void {
+  showResult(s: SimState, info: { longestAir: number; record: boolean; tuned: boolean; coins: number; bonus: number; total: number }): void {
     const won = s.status === 'finished'
+    const title = won ? 'Marraga yetdingiz!' : s.status === 'empty' ? 'Benzin tugadi' : s.cabin <= 0 ? 'Kabina sindi' : 'Agʻdarildingiz'
+    const tip = won ? '' : s.status === 'empty' ? 'Tushishda gazni qoʻyib yuboring va qizil kanistrlarni oʻtkazib yubormang.' : 'Choʻqqida gazni qoʻyib yuboring, havoda mashinani yerga parallel tuting.'
     this.modal(
-      won ? 'Marraga yetdingiz!' : 'Agʻdarildingiz',
-      info.tuned ? 'Sozlama oʻzgartirilgan: rekordga yozilmadi.' : info.record ? 'Yangi rekord.' : won ? '' : 'Choʻqqida gazni qoʻyib yuboring, havoda mashinani yerga parallel tuting.',
-      [['Masofa', `${Math.floor(s.distance)} m`], ['Vaqt', clock(s.time)], ['Eng uzun parvoz', `${uz(info.longestAir, 1)} s`]],
-      [['restart', 'Qayta start'], ['next', 'Boshqa trassa']],
+      title,
+      info.tuned ? 'Sozlama oʻzgartirilgan: tanga va rekord yozilmadi.' : info.record ? 'Yangi rekord.' : tip,
+      [['Masofa', `${Math.floor(s.distance)} m`], [info.bonus > 1 ? `Tanga (×${uz(info.bonus, 1)})` : 'Tanga', `+${money(info.coins)}`], ['Hamyonda', money(info.total)], ['Vaqt', clock(s.time)], ['Eng uzun parvoz', `${uz(info.longestAir, 1)} s`]],
+      [['restart', 'Qayta start'], ['garage', 'Garaj']],
     )
   }
 

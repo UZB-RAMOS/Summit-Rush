@@ -18,8 +18,9 @@ export const DEFAULT_TUNING: Tuning = { power: 1, grip: 1, stiffness: 1, damping
 
 export const G = 9.81
 const HUB_MASS = 14
-const GROUND_GROUPS = (0x0001 << 16) | 0x0002
-const CAR_GROUPS = (0x0002 << 16) | 0x0001
+/** Yuqori 16 bit — kimligi, pastki 16 bit — kim bilan to'qnashadi: 1 yer, 2 mashina, 4 quti va bochka. */
+const GROUND_GROUPS = (0x0001 << 16) | 0x0006
+const CAR_GROUPS = (0x0002 << 16) | 0x0005
 const SHIFT_TIME = 0.22
 
 export interface WheelState {
@@ -54,10 +55,14 @@ export class Vehicle {
   braking = false
   roofContact = false
   bodyContact = false
+  /** 1 — to'la bak, 0 — bo'sh. */
+  fuel = 1
+  /** Yaqindagi qimirlamaydigan to'siqlar: g'ildirak ularda ham tayanadi. */
+  solids: RAPIER.Collider[] = []
   private shift = 0
   private hold = 0
-  private readonly cabin: RAPIER.Collider
-  private readonly hull: RAPIER.Collider
+  readonly cabin: RAPIER.Collider
+  readonly hull: RAPIER.Collider
 
   constructor(
     private readonly world: RAPIER.World,
@@ -146,8 +151,9 @@ export class Vehicle {
     const wantsReverse = input.brake && !input.gas && grounded && this.speed < 0.6
     const wantsBrake = (input.brake && !wantsReverse) || (input.gas && this.gear === -1 && this.speed < -0.6)
     this.braking = wantsBrake
-    const target = wantsBrake && input.brake ? 0 : input.gas || wantsReverse ? 1 : 0
+    const target = this.fuel <= 0 || (wantsBrake && input.brake) ? 0 : input.gas || wantsReverse ? 1 : 0
     this.throttle += clamp(target - this.throttle, -dt / 0.08, dt / 0.14)
+    this.fuel = Math.max(0, this.fuel - ((0.16 + 0.84 * this.throttle) * dt) / car.tank)
     if (wantsReverse && this.gear !== -1) { this.gear = -1; this.shift = 0 }
     else if (!wantsReverse && this.gear === -1 && !(input.gas && this.speed < -0.6)) this.gear = 1
 
@@ -168,6 +174,11 @@ export class Vehicle {
     let engine = 0
     if (this.shift === 0 && wheelRpm < car.engine.redline)
       engine = this.torqueAt(Math.max(wheelRpm, 1900)) * this.throttle * tuning.power * 0.9
+    if (car.slipLimit > 0) {
+      // Kuchli mashina g'ildiragini joyida aylantirib turmasin.
+      const spin = Math.abs(driven.body.angvel()) * car.wheel.radius - Math.abs(this.speed)
+      engine *= clamp(1.6 - spin / car.slipLimit, 0.12, 1)
+    }
     const axleTorque = engine * ratio
     if (axleTorque !== 0) {
       for (const [w, share] of [[front, car.drive.front], [rear, car.drive.rear]] as const) {
@@ -255,7 +266,9 @@ export class Vehicle {
 
   private touches(collider: RAPIER.Collider): boolean {
     let hit = false
-    this.world.contactPair(this.ground, collider, (m) => { if (m.numSolverContacts() > 0) hit = true })
+    const check = (m: RAPIER.TempContactManifold) => { if (m.numSolverContacts() > 0) hit = true }
+    this.world.contactPair(this.ground, collider, check)
+    for (const s of this.solids) if (!hit) this.world.contactPair(s, collider, check)
     return hit
   }
 }

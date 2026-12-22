@@ -1,5 +1,6 @@
 export * from './rng.ts'
 export * from './dmath.ts'
+export * from './items.ts'
 export * from './track.ts'
 export * from './vehicle.ts'
 export * from './simulation.ts'

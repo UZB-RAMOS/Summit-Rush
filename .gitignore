@@ -4,3 +4,8 @@ test-results/
 playwright-report/
 *.log
 .claude/settings.local.json
+
+# C++ namunasi natijalari
+cpp/*.exe
+cpp/*.bmp
+cpp/*.obj
