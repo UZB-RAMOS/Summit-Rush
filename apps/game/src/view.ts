@@ -162,7 +162,9 @@ export class View {
     look.y += (y - look.y) * k(state.airborne > 0 ? 4 : 6.5)
     look.ahead += ((portrait ? 1.3 : 3.1) + speed * (portrait ? 0.05 : 0.16) - look.ahead) * k(1.6)
     const height = y - this.track.heightAt(x)
-    look.dist += ((portrait ? 20 : 11.5) + speed * 0.27 + Math.min(height, 12) * 0.6 - look.dist) * k(1.8)
+    // Tik ekranda masofa kenglikka moslanadi: kvadratga yaqin oynada mashina maydalashib ketmaydi.
+    const near = portrait ? clamp(12 / this.camera.aspect, 12.5, 20) : 11.5
+    look.dist += (near + speed * 0.27 + Math.min(height, 12) * 0.6 - look.dist) * k(1.8)
     const cx = look.x + look.ahead
     this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1, look.dist)
     const drop = this.touch && !portrait ? 0.09 : 0
