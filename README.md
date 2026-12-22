@@ -15,13 +15,13 @@ O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal
 | ← yoki A | Tormoz, to‘xtagach orqaga (havoda old qism pastga) |
 | R / Esc | Qayta start / pauza |
 
-Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, `?q=low` grafika, `?bot=1` o‘zi haydaydi.
+Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?intro=0` kirish sahnasisiz.
 
 ## Tekshirish
 
 | Buyruq | Nima qiladi |
 |---|---|
-| `npm test` | Fizika va trassa testlari |
+| `npm test` | Fizika, trassa va kuzov yuzasi testlari |
 | `npm run e2e` | Brauzer va telefon testlari (Chrome kerak) |
 | `npm run typecheck` | Turlar tekshiruvi |
 | `npm run build` | `apps/game/dist` ga yig‘adi |

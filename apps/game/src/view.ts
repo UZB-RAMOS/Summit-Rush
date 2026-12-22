@@ -1,15 +1,16 @@
-import { SURFACES, type CarSpec } from '@sr/content'
+import type { CarSpec } from '@sr/content'
 import type { SimState, Track } from '@sr/sim'
 import * as THREE from 'three'
-import { createCoupe, type CarModel } from './carModel.ts'
+import { StripLights } from './car/strips.ts'
+import { createCoupe, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
-import { Mountains, Terrain } from './terrain.ts'
+import { Terrain } from './terrain.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
-export const QUALITY: Record<Quality, { label: string; pixelRatio: number; shadow: number; trees: number }> = {
-  low: { label: 'Past', pixelRatio: 1, shadow: 0, trees: 0.45 },
-  medium: { label: 'Oʻrta', pixelRatio: 1.5, shadow: 1024, trees: 0.8 },
-  high: { label: 'Yuqori', pixelRatio: 2, shadow: 2048, trees: 1 },
+export const QUALITY: Record<Quality, { label: string; pixelRatio: number; shadow: number; reflection: number }> = {
+  low: { label: 'Past', pixelRatio: 1, shadow: 0, reflection: 0 },
+  medium: { label: 'Oʻrta', pixelRatio: 1.5, shadow: 1024, reflection: 0.4 },
+  high: { label: 'Yuqori', pixelRatio: 2, shadow: 2048, reflection: 0.5 },
 }
 
 /** Bitta fizika qadamidagi ko'rinadigan holat nusxasi (silliqlash uchun). */
@@ -20,65 +21,85 @@ export function capture(pose: Pose, s: SimState): void {
 }
 const TAU = Math.PI * 2
 const isAngle = (i: number) => i % 3 === 2
+const { clamp, lerp, smoothstep } = THREE.MathUtils
 
-const SKY_TOP = 0x4f9fce
-const SKY_LOW = 0xf7e2bd
-const DUST = [new THREE.Color(0xb9bcbd), new THREE.Color(0xc99a68)]
+/** Chiroq ustunlari va yon panellar oralig'i, metr. */
+const GANTRY = 26
+export const INTRO_S = 5.6
+const DUST = [new THREE.Color(0x5b6066), new THREE.Color(0x9a6a3c)]
 
 export class View {
   readonly renderer: THREE.WebGLRenderer
+  /** Sinov va suratlar uchun: berilsa, kamera shu joyda turadi (mashinaga nisbatan). */
+  debugCamera: { from: [number, number, number]; to: [number, number, number]; fov?: number } | null = null
   private readonly scene = new THREE.Scene()
-  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.5, 600)
-  private readonly sun = new THREE.DirectionalLight(0xffe9c4, 2.5)
+  private readonly mirrorScene = new THREE.Scene()
+  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400)
+  private readonly key = new THREE.DirectionalLight(0xf3f6ff, 0.9)
   private readonly blob: THREE.Mesh
   private readonly dust = new Dust()
+  private readonly lights = new StripLights()
   private readonly car: CarModel
+  private readonly target: THREE.WebGLRenderTarget
+  private readonly mirror = new THREE.Matrix4()
   private terrain: Terrain
-  private mountains: Mountains
   private quality: Quality = 'medium'
   private readonly now = new Float64Array(9)
-  private readonly look = { x: 0, y: 1, ahead: 4, dist: 17, shake: 0 }
+  private readonly look = { x: 0, y: 1, ahead: 4, dist: 17 }
+  private readonly eye = new THREE.Vector3()
+  private readonly aim = new THREE.Vector3()
   private readonly ro: ResizeObserver
   private track: Track
+  private clock = 0
 
-  constructor(private readonly canvas: HTMLCanvasElement, track: Track, spec: CarSpec) {
+  /** touch: ekranda pedallar bor, shuning uchun mashina ulardan yuqoriroqda turadi. */
+  constructor(private readonly canvas: HTMLCanvasElement, track: Track, spec: CarSpec, private readonly touch: boolean) {
     this.track = track
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.02
+    // Neutral xarita qizil bo'yoqni to'q sariqqa burib yubormaydi.
+    this.renderer.toneMapping = THREE.NeutralToneMapping
+    this.renderer.toneMappingExposure = 1.05
     this.renderer.shadowMap.type = THREE.PCFShadowMap
 
-    this.scene.background = this.sky()
-    this.scene.fog = new THREE.Fog(0xcfe0dc, 70, 240)
-    this.scene.environment = this.environment()
-    this.scene.environmentIntensity = 0.5
-    this.scene.add(new THREE.HemisphereLight(0xbfdcee, 0x5a6b3a, 0.85), this.sun, this.sun.target, this.dust.points)
-    this.sun.shadow.camera.left = this.sun.shadow.camera.bottom = -26
-    this.sun.shadow.camera.right = this.sun.shadow.camera.top = 26
-    this.sun.shadow.camera.far = 90
-    this.sun.shadow.bias = -0.0006
-    this.sun.shadow.normalBias = 0.04
+    this.scene.background = new THREE.Color(0x030304)
+    this.scene.fog = new THREE.Fog(0x030304, 26, 88)
+    this.scene.environment = this.mirrorScene.environment = this.environment()
+    this.scene.environmentIntensity = this.mirrorScene.environmentIntensity = 0.6
+    this.scene.add(new THREE.HemisphereLight(0xb4b6ba, 0x0c0b0a, 0.42), this.key, this.key.target, this.dust.points)
+    this.mirrorScene.add(new THREE.HemisphereLight(0x0c0a09, 0x9fb0c4, 0.5))
+    this.mirrorScene.matrixWorldAutoUpdate = false
+    this.key.shadow.camera.left = this.key.shadow.camera.bottom = -7
+    this.key.shadow.camera.right = this.key.shadow.camera.top = 7
+    this.key.shadow.camera.far = 60
+    this.key.shadow.bias = -0.0006
+    this.key.shadow.normalBias = 0.02
+    this.key.shadow.radius = 5
 
-    this.car = createCoupe(spec)
-    this.scene.add(this.car.body, this.car.front, this.car.rear, this.car.frontHub, this.car.rearHub)
-    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobTexture(), transparent: true, depthWrite: false }))
+    this.car = createCoupe(spec, this.lights, touch ? 0.7 : 1)
+    this.scene.add(this.car.root)
+    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobTexture(), transparent: true, depthWrite: false, fog: false }))
     this.scene.add(this.blob)
+    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })
 
-    this.terrain = new Terrain(track)
-    this.mountains = new Mountains(track.seed)
-    this.scene.add(this.terrain.group, this.mountains.group)
-
+    this.camera.layers.enable(INSIDE)
+    this.terrain = this.addTerrain(track)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas)
     this.resize()
   }
 
+  private addTerrain(track: Track): Terrain {
+    const t = new Terrain(track, this.lights)
+    t.uniforms.carReflection.value = this.target.texture
+    this.scene.add(t.group)
+    return t
+  }
+
   setTrack(track: Track): void {
-    this.scene.remove(this.terrain.group, this.mountains.group)
+    this.scene.remove(this.terrain.group)
     this.track = track
-    this.terrain = new Terrain(track)
-    this.mountains = new Mountains(track.seed)
-    this.scene.add(this.terrain.group, this.mountains.group)
+    this.terrain = this.addTerrain(track)
+    this.resize()
   }
 
   setQuality(q: Quality): void {
@@ -91,28 +112,29 @@ export class View {
         if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) m.needsUpdate = true
       })
     }
-    this.sun.castShadow = on
-    if (on && this.sun.shadow.mapSize.x !== s.shadow) {
-      this.sun.shadow.mapSize.set(s.shadow, s.shadow)
-      this.sun.shadow.map?.dispose()
-      this.sun.shadow.map = null
+    this.key.castShadow = on
+    if (on && this.key.shadow.mapSize.x !== s.shadow) {
+      this.key.shadow.mapSize.set(s.shadow, s.shadow)
+      this.key.shadow.map?.dispose()
+      this.key.shadow.map = null
     }
-    this.blob.visible = !on
     this.resize()
   }
 
   /** Yangi yurish: kamera darhol startga keladi. */
   snap(pose: Pose): void {
-    Object.assign(this.look, { x: pose.v[0], y: pose.v[1], ahead: 4, dist: 17, shake: 0 })
+    Object.assign(this.look, { x: pose.v[0], y: pose.v[1], ahead: 4, dist: 17 })
   }
 
-  render(prev: Pose, next: Pose, alpha: number, state: SimState, dt: number): void {
+  /** intro: 0…1 — kirish sahnasi, 1 — o'yin. */
+  render(prev: Pose, next: Pose, alpha: number, state: SimState, dt: number, intro: number): void {
     const n = this.now
     for (let i = 0; i < 9; i++) {
       let d = next.v[i] - prev.v[i]
       if (isAngle(i)) d -= TAU * Math.round(d / TAU)
       n[i] = prev.v[i] + d * alpha
     }
+    this.clock += dt
     const { car, look } = this
     const [x, y, angle] = n
     car.body.position.set(x, y, 0)
@@ -123,37 +145,139 @@ export class View {
       hub.position.copy(g.position)
       hub.rotation.z = angle
     }
-    car.brakeLight.emissiveIntensity = state.braking ? 3.2 : 0.35
-    const lean = THREE.MathUtils.clamp((state.front.travel - state.rear.travel) * 2.2, -0.25, 0.25)
+    // Chiroqlar birinchi yorug'lik chizig'i kapotdan o'tganda yonadi.
+    const lit = smoothstep(intro, 0.2, 0.27)
+    car.headLamp.emissiveIntensity = lit * 4.5
+    car.tailLamp.emissiveIntensity = lit * (state.braking ? 6 : 1.7)
+    const lean = clamp((state.front.travel - state.rear.travel) * 2.2, -0.25, 0.25)
     car.head.rotation.z += (lean - car.head.rotation.z) * Math.min(1, dt * 10)
 
     this.emitDust(state)
     this.dust.update(dt)
 
-    // Kamera: tezlikka qarab oldinga va orqaga suriladi.
     const speed = Math.max(0, state.speed)
     const portrait = this.camera.aspect < 1
     const k = (rate: number) => 1 - Math.exp(-rate * dt)
     look.x += (x - look.x) * k(14)
     look.y += (y - look.y) * k(state.airborne > 0 ? 4 : 6.5)
-    look.ahead += ((portrait ? 1.5 : 3.6) + speed * (portrait ? 0.05 : 0.15) - look.ahead) * k(1.6)
+    look.ahead += ((portrait ? 1.3 : 3.1) + speed * (portrait ? 0.05 : 0.16) - look.ahead) * k(1.6)
     const height = y - this.track.heightAt(x)
-    look.dist += ((portrait ? 25 : 16.5) + speed * 0.26 + Math.min(height, 12) * 0.55 - look.dist) * k(1.8)
+    look.dist += ((portrait ? 20 : 11.5) + speed * 0.27 + Math.min(height, 12) * 0.6 - look.dist) * k(1.8)
     const cx = look.x + look.ahead
-    this.camera.position.set(cx - 1.2, look.y + 3 + look.dist * 0.1, look.dist)
-    this.camera.lookAt(cx, look.y + 2.5, 0)
-
-    this.sun.target.position.set(cx, look.y, -4)
-    this.sun.position.set(cx - 20, look.y + 30, 24)
-    if (this.blob.visible) {
-      const gy = this.track.heightAt(x)
-      this.blob.position.set(x, gy + 0.03, 0)
-      this.blob.rotation.z = Math.atan(this.track.slopeAt(x))
-      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.6 - (y - gy) * 0.12)
+    this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1, look.dist)
+    const drop = this.touch && !portrait ? 0.09 : 0
+    this.eye.y -= look.dist * drop * 0.5
+    this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop), 0)
+    let fov = portrait ? 44 : 32
+    if (intro < 1) this.introCamera(intro, x, y)
+    if (this.debugCamera) {
+      const { from, to } = this.debugCamera
+      this.eye.set(x + from[0], y + from[1], from[2])
+      this.aim.set(x + to[0], y + to[1], to[2])
+      fov = this.debugCamera.fov ?? 32
     }
-    this.terrain.update(cx, QUALITY[this.quality].trees)
-    this.mountains.update(this.camera.position.x, look.y)
+    if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix() }
+    this.camera.position.copy(this.eye)
+    this.camera.lookAt(this.aim)
+
+    const ground = this.track.heightAt(x)
+    const tilt = this.track.slopeAt(x)
+    this.key.target.position.set(x, y, 0)
+    this.key.position.set(x - 4, y + 26, 7)
+    this.blob.position.set(x, ground + 0.02, 0)
+    this.blob.rotation.z = Math.atan(tilt)
+    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(0.92 - (y - ground - 0.33) * 0.4, 0, 0.92)
+    this.terrain.update(cx)
+    this.terrain.uniforms.car.value.set(x, ground, 0)
+
+    this.moveLamps(x, ground, intro)
+    this.renderReflection(x, ground, tilt)
+    this.lights.upload()
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /** Yuqoridan tumshuq oldiga, eshik bo'ylab pastga, so'ng o'yin kamerasiga. */
+  private introCamera(t: number, x: number, y: number): void {
+    const from: [number, number, number][] = [[4.7, 2.9, 1.5], [4.3, 2.5, 2.7], [3.0, 1.15, 4.6], [0.7, 0.12, 5.9], [-0.7, 0.1, 6.3]]
+    const to: [number, number, number][] = [[0.7, 0.25, 0], [0.6, 0.25, 0], [0.35, 0.22, 0], [0, 0.22, 0], [0, 0.25, 0]]
+    const at = (list: [number, number, number][], s: number, axis: number) => {
+      const p = clamp(s, 0, 1) * (list.length - 1)
+      const i = Math.min(Math.floor(p), list.length - 2)
+      const f = p - i
+      const g = (k: number) => list[clamp(k, 0, list.length - 1)][axis]
+      const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]
+      return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+    }
+    const s = smoothstep(t, 0.02, 0.84)
+    const wide = this.camera.aspect < 1 ? 2.1 : 1
+    const blend = smoothstep(t, 0.8, 1)
+    const mixIn = (v: THREE.Vector3, list: [number, number, number][], zoom: number) => {
+      v.set(lerp(x + at(list, s, 0) * zoom, v.x, blend), lerp(y + at(list, s, 1) * zoom, v.y, blend), lerp(at(list, s, 2) * zoom, v.z, blend))
+    }
+    mixIn(this.eye, from, wide)
+    mixIn(this.aim, to, 1)
+    this.eye.y = Math.max(this.eye.y, this.track.heightAt(this.eye.x) + 0.3)
+  }
+
+  private moveLamps(x: number, ground: number, intro: number): void {
+    const L = this.lights
+    const on = smoothstep(intro, 0.22, 0.55)
+    const drift = Math.sin(this.clock * 0.35) * 0.9
+    // 0 — yelka bo'ylab uzun chiziq, 1 — kapot va tom uchun orqa panel, 2 — tepa panel.
+    L.set(0, [x + drift, ground + 6.2, 7.5], [10, 0, 0], [0, 0.42, -0.42], 1.2 * on)
+    L.set(1, [x - drift, ground + 6.5, -17], [15, 0, 0], [0, 0.5, 0], 0.8 * on)
+    L.set(2, [x + drift * 0.6, ground + 8, -1.5], [7, 0, 0], [0, 0, 0.35], 0.8 * on)
+    const first = Math.floor(x / GANTRY) * GANTRY
+    for (let i = 0; i < 2; i++) {
+      const a = first + i * GANTRY
+      const top = this.track.heightAt(a)
+      L.set(3 + i, [a, top + 7.5, 0], [0, 0, 10], [0.5, 0, 0], 1.1 * (1 - smoothstep(Math.abs(a - x), 15, GANTRY)))
+      const b = first + (i - 0.5) * GANTRY + (x - first > GANTRY / 2 ? GANTRY : 0)
+      L.set(5 + i, [b, this.track.heightAt(b) + 1, 18], [0, 11, 0], [0.55, 0, 0], 0.62 * (1 - smoothstep(Math.abs(b - x), 16, GANTRY)))
+    }
+    if (intro < 1) {
+      // Birinchi ko'ndalang chiziq kapotni kesib o'tadi, keyin tik panel eshiklar bo'ylab yuradi.
+      const over = lerp(8.5, -5, smoothstep(intro, 0.02, 0.52))
+      L.set(3, [x + over, ground + 4.6, 0], [0, 0, 7], [0.34, 0, 0], 1.25)
+      L.set(4, [x, ground + 7, 0], [0, 0, 7], [0.4, 0, 0], 0)
+      // Panel joyi aks eshikning qaysi nuqtasida ko'rinishi kerakligidan hisoblanadi.
+      const spot = x + lerp(2.1, -2.3, clamp((intro - 0.44) / 0.4, 0, 1))
+      const eye = this.camera.position
+      const along = spot + (spot - eye.x) * (11.1 / Math.max(1, eye.z - 0.9))
+      L.set(5, [along, ground + 1, 12], [0, 9, 0], [0.42, 0, 0], 0.9 * smoothstep(intro, 0.42, 0.48) * (1 - smoothstep(intro, 0.82, 0.9)))
+      L.set(6, [x, ground, 18], [0, 9, 0], [0.5, 0, 0], 0)
+    }
+  }
+
+  /** Pol tekisligiga ko'zgu qilingan mashina alohida kichik rasmga chiziladi. */
+  private renderReflection(x: number, ground: number, slope: number): void {
+    const u = this.terrain.uniforms
+    const { renderer, car } = this
+    u.mirrorOn.value = QUALITY[this.quality].reflection > 0 ? 1 : 0
+    if (!u.mirrorOn.value) return
+    const l = Math.hypot(slope, 1)
+    const nx = -slope / l
+    const ny = 1 / l
+    const d = nx * x + ny * ground
+    this.mirror.set(1 - 2 * nx * nx, -2 * nx * ny, 0, 2 * nx * d, -2 * nx * ny, 1 - 2 * ny * ny, 0, 2 * ny * d, 0, 0, 1, 0, 0, 0, 0, 1)
+    this.lights.upload(this.mirror)
+    const shadows = renderer.shadowMap.enabled
+    this.mirrorScene.add(car.root)
+    car.root.matrixAutoUpdate = false
+    car.root.matrix.copy(this.mirror)
+    car.root.updateMatrixWorld(true)
+    renderer.shadowMap.autoUpdate = false
+    renderer.setRenderTarget(this.target)
+    renderer.setClearColor(0x000000, 0)
+    renderer.clear()
+    this.camera.layers.disable(INSIDE)
+    renderer.render(this.mirrorScene, this.camera)
+    this.camera.layers.enable(INSIDE)
+    renderer.setRenderTarget(null)
+    renderer.shadowMap.autoUpdate = shadows
+    this.scene.add(car.root)
+    car.root.matrix.identity()
+    car.root.updateMatrixWorld(true)
   }
 
   private emitDust(s: SimState): void {
@@ -162,79 +286,52 @@ export class View {
       const soil = w.surface === 1
       const slip = Math.abs(w.slip)
       const rate = Math.min(0.9, (slip > 1.2 ? slip * 0.12 : 0) + (soil ? Math.abs(s.speed) * 0.022 : 0))
-      if (Math.random() < rate) this.dust.emit(w.x - 0.15, w.y - SURFACES[0].grip * 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, 0.5, DUST[w.surface])
+      if (Math.random() < rate) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, 0.5, DUST[w.surface])
     }
   }
 
   private resize(): void {
     const w = this.canvas.clientWidth || 1
     const h = this.canvas.clientHeight || 1
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[this.quality].pixelRatio))
+    const q = QUALITY[this.quality]
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio))
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
-    this.camera.fov = w / h < 1 ? 44 : 32
     this.camera.updateProjectionMatrix()
-    // Osmon rasmi (2:1) cho'zilmaydi, ortiqcha qismi kesiladi.
-    const sky = this.scene.background as THREE.Texture
-    const fit = w / h / 2
-    sky.repeat.set(Math.min(1, fit), Math.min(1, 1 / fit))
-    sky.offset.set(fit < 1 ? (1 - fit) * 0.18 : 0, 1 - sky.repeat.y)
-    this.dust.setScale(h * this.renderer.getPixelRatio(), this.camera.fov)
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2())
+    this.terrain.uniforms.resolution.value.copy(size)
+    if (q.reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * q.reflection)), Math.max(4, Math.round(size.y * q.reflection)))
+    this.dust.setScale(size.y, w / h < 1 ? 44 : 32)
   }
 
-  private sky(): THREE.Texture {
-    const c = document.createElement('canvas')
-    c.width = 1024
-    c.height = 512
-    const ctx = c.getContext('2d')!
-    const g = ctx.createLinearGradient(0, 0, 0, 512)
-    g.addColorStop(0, '#' + new THREE.Color(SKY_TOP).getHexString())
-    g.addColorStop(0.45, '#a9d3df')
-    g.addColorStop(0.78, '#' + new THREE.Color(SKY_LOW).getHexString())
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 1024, 512)
-    const s = ctx.createRadialGradient(250, 130, 8, 250, 130, 210)
-    s.addColorStop(0, 'rgba(255,250,230,1)')
-    s.addColorStop(0.12, 'rgba(255,246,214,.95)')
-    s.addColorStop(0.17, 'rgba(255,240,200,.38)')
-    s.addColorStop(1, 'rgba(255,236,190,0)')
-    ctx.fillStyle = s
-    ctx.fillRect(0, 0, 1024, 512)
-    ctx.fillStyle = 'rgba(255,255,255,.5)'
-    for (const [x, y, w] of [[560, 120, 150], [760, 200, 110], [90, 235, 100], [930, 90, 90]]) {
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath()
-        ctx.ellipse(x + (i - 2) * w * 0.22, y - (2 - Math.abs(i - 2)) * 8, w * 0.24, 9 + (2 - Math.abs(i - 2)) * 7, 0, 0, TAU)
-        ctx.fill()
-      }
-    }
-    const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    return t
-  }
-
-  /** Bo'yoq va oynada aks etadigan sodda osmon. */
+  /** Qorong'i studiya: faqat bir nechta xira katta panel. */
   private environment(): THREE.Texture {
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     const s = new THREE.Scene()
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.ShaderMaterial({
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide,
       vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec3 p; void main(){ float y=p.y; vec3 sky=mix(vec3(1.15,1.05,.85),vec3(.16,.36,.62),smoothstep(0.,.55,y)); vec3 land=vec3(.22,.28,.12);
-        vec3 c=mix(land,sky,smoothstep(-.04,.06,y)); c+=vec3(3.,2.6,1.8)*smoothstep(.96,.995,dot(p,normalize(vec3(-.45,.75,.5)))); gl_FragColor=vec4(c,1.); }`,
+      fragmentShader: `varying vec3 p;
+        float blob(vec3 c, float w){ return smoothstep(w, 1., dot(p, normalize(c))); }
+        void main(){ vec3 c = mix(vec3(.012,.012,.014), vec3(.055,.056,.06), smoothstep(-.1,.9,p.y));
+          c += vec3(.95,.97,1.) * blob(vec3(.1,1.,.35), .8) * .9 + vec3(.7,.75,.82) * blob(vec3(-1.,.35,-.5), .86) * .5 + vec3(.9,.8,.7) * blob(vec3(1.,.3,.6), .9) * .35;
+          gl_FragColor = vec4(c * step(-.02, p.y) + vec3(.01) , 1.); }`,
     }))
     s.add(dome)
-    const map = pmrem.fromScene(s, 0.02).texture
+    const map = pmrem.fromScene(s, 0.03).texture
     pmrem.dispose()
     return map
   }
 
   private blobTexture(): THREE.Texture {
     const c = document.createElement('canvas')
-    c.width = c.height = 64
+    c.width = 128
+    c.height = 64
     const ctx = c.getContext('2d')!
-    const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32)
+    ctx.scale(2, 1)
+    const g = ctx.createRadialGradient(32, 32, 6, 32, 32, 31)
     g.addColorStop(0, 'rgba(0,0,0,1)')
+    g.addColorStop(0.62, 'rgba(0,0,0,.75)')
     g.addColorStop(1, 'rgba(0,0,0,0)')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, 64, 64)

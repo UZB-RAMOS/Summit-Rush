@@ -23,7 +23,7 @@ export class Dust {
       vertexShader: `attribute vec2 look; attribute vec3 tint; uniform float scale; varying float a; varying vec3 c;
         void main(){ a=look.x; c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=look.y*scale/-p.z; }`,
       fragmentShader: `varying float a; varying vec3 c;
-        void main(){ float d=length(gl_PointCoord-.5)*2.; float k=smoothstep(1.,.2,d)*a; if(k<.01) discard; gl_FragColor=vec4(c,k);
+        void main(){ float d=length(gl_PointCoord-.5)*2.; float k=pow(max(0.,1.-d),1.6)*a; if(k<.01) discard; gl_FragColor=vec4(c,k);
         #include <colorspace_fragment>
         }`,
     }))
@@ -51,8 +51,8 @@ export class Dust {
         this.vel[i * 3 + k] *= 1 - 2.4 * dt
         this.pos[i * 3 + k] += this.vel[i * 3 + k] * dt
       }
-      this.look[i * 2] = 0.5 * (1 - t / 0.9)
-      this.look[i * 2 + 1] = 0.25 + t * 1.1
+      this.look[i * 2] = 0.34 * (1 - t / 0.9)
+      this.look[i * 2 + 1] = 0.35 + t * 1.7
     }
     const a = this.points.geometry.attributes
     a.position.needsUpdate = a.look.needsUpdate = a.tint.needsUpdate = true

@@ -2,7 +2,7 @@ import { BRAND, CARS } from '@sr/content'
 import { botInput, DEFAULT_TUNING, DT, generateTrack, Recorder, Simulation, type Replay, type Tuning } from '@sr/sim'
 import { Hud } from './hud.ts'
 import { Controls } from './input.ts'
-import { capture, createPose, View, type Quality } from './view.ts'
+import { capture, createPose, INTRO_S, View, type Quality } from './view.ts'
 
 const LENGTH = 3000
 const FIRST_SEED = 4
@@ -38,7 +38,11 @@ export function startGame(): void {
   const prev = createPose()
   const next = createPose()
   const canvas = document.getElementById('view') as HTMLCanvasElement
-  const view = new View(canvas, track, car)
+  const coarse = matchMedia('(pointer: coarse)').matches
+  const view = new View(canvas, track, car, coarse)
+  // Kirish sahnasi faqat birinchi ochilishda; istalgan tugma uni o'tkazib yuboradi.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let intro = bot || calm || params.get('intro') === '0' ? 1 : 0
 
   const isTuned = (t: Tuning) => Object.values(t).some((v) => Math.abs(v - 1) > 0.001)
   const restart = () => {
@@ -67,7 +71,6 @@ export function startGame(): void {
 
   // Grafika darajasi: avtomatik rejimda FPS tushsa pastga tushadi.
   const levels: Quality[] = ['low', 'medium', 'high']
-  const coarse = matchMedia('(pointer: coarse)').matches
   let choice = (params.get('q') ?? store.get('quality') ?? 'auto') as Quality | 'auto'
   if (choice !== 'auto' && !levels.includes(choice)) choice = 'auto'
   let level: Quality = choice === 'auto' ? (coarse ? 'medium' : 'high') : choice
@@ -97,7 +100,7 @@ export function startGame(): void {
   view.setQuality(level)
 
   const controls = new Controls((a) => {
-    if (a === 'restart') restart()
+    if (a === 'restart') { intro = 1; restart() }
     else if (paused) resume()
     else pause()
   })
@@ -107,6 +110,7 @@ export function startGame(): void {
   window.addEventListener('blur', () => { if (!bot) pause() })
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause() })
 
+  let skipping = false
   let accumulator = 0
   let last = performance.now()
   let frames = 0
@@ -120,7 +124,14 @@ export function startGame(): void {
     last = time
 
     const input = controls.poll()
-    if (!paused) {
+    if (intro < 1 && !paused) {
+      // Tugma bosilsa sahna keskin uzilmaydi, tez yakunlanadi. Yurish vaqti hali boshlanmagan.
+      const skip = input.gas || input.brake || skipping
+      if (skip) { skipping = true; intro = Math.max(intro, 0.8) }
+      intro = Math.min(1, intro + (dt / INTRO_S) * (skip ? 2.6 : 1))
+      hud.intro(intro < 0.82)
+    }
+    if (!paused && (intro >= 1 || skipping)) {
       accumulator += dt
       while (accumulator >= DT) {
         accumulator -= DT
@@ -147,7 +158,7 @@ export function startGame(): void {
       }
     }
 
-    view.render(prev, next, accumulator / DT, sim.state, paused ? 0 : dt)
+    view.render(prev, next, accumulator / DT, sim.state, paused ? 0 : dt, intro)
     hud.update(sim.state, best, car.engine.redline, dt)
 
     frames++
@@ -170,12 +181,16 @@ export function startGame(): void {
   let fpsMark = last
 
   restart()
+  hud.intro(intro < 0.82)
   requestAnimationFrame(frame)
 
   // Sinovlar va nosozlik qidirish uchun.
   Object.assign(window, {
     __game: {
       get sim() { return sim },
+      get intro() { return intro },
+      set intro(v: number) { intro = v },
+      view,
       get state() { return sim.state },
       get paused() { return paused },
       get level() { return level },

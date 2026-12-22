@@ -1,0 +1,102 @@
+import { CARS } from '@sr/content'
+import { describe, expect, it } from 'vitest'
+import { ARCH_RADIUS, bodyLoft, buildCoupe, cabinLoft, FRONT_AXLE, REAR_AXLE } from '../src/car/coupe.ts'
+import type { V3 } from '../src/car/loft.ts'
+
+const angle = (a: V3, b: V3) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
+
+/**
+ * O'yindagi pastki yon kamera va yelka chirog'i uchun: berilgan u da chiziq qaysi v da ko'rinadi.
+ * 0 qaytarsa, shu joyda chiziq uzilgan.
+ */
+function stripAt(u: number): number {
+  const eye: V3 = [0, 0.1, 6.3]
+  const lamp = [5.87, 7.5] // y, z
+  const miss = (v: number) => {
+    const p = bodyLoft.point(u, v)
+    const n = bodyLoft.normal(u, v)
+    const d: V3 = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]
+    const k = 2 * (d[0] * n[0] + d[1] * n[1] + d[2] * n[2])
+    const r = [d[1] - k * n[1], d[2] - k * n[2]]
+    const want = [lamp[0] - p[1], lamp[1] - p[2]]
+    return Math.atan2(r[0], r[1]) - Math.atan2(want[0], want[1])
+  }
+  let last = miss(2.6)
+  for (let v = 2.62; v < 5; v += 0.02) {
+    const now = miss(v)
+    if (last < 0 !== now < 0 && Math.abs(now - last) < 1) return v - 0.02 * (now / (now - last))
+    last = now
+  }
+  return 0
+}
+
+describe('kuzov yuzasi', () => {
+  it('chiroq chizigʻi old qanotdan dumgacha uzilmaydi va sinmaydi', () => {
+    // Uzilish bo'lsa, qadam maydalangani bilan siljish kichraymaydi; sinish bo'lsa, burilish kichraymaydi.
+    const trace = (h: number, from: number, to: number) => {
+      const line: number[] = []
+      for (let i = 0; from + i * h <= to; i++) line.push(stripAt(from + i * h))
+      let jump = 0
+      let kink = 0
+      for (let i = 2; i < line.length; i++) {
+        jump = Math.max(jump, Math.abs(line[i] - line[i - 1]))
+        kink = Math.max(kink, Math.abs(line[i] - 2 * line[i - 1] + line[i - 2]))
+      }
+      return { least: Math.min(...line), jump, kink }
+    }
+    const coarse = trace(0.05, 2.6, 10.3)
+    const fine = trace(0.025, 2.6, 10.3)
+    expect(coarse.least, 'chiziq har joyda bor').toBeGreaterThan(2.6)
+    expect(fine.jump / coarse.jump).toBeLessThan(0.56)
+    expect(fine.kink / coarse.kink).toBeLessThan(0.4)
+    // Eshik va orqa qanot tutashgan joyda (u 4…8) chiziq deyarli to'g'ri.
+    expect(trace(0.05, 4, 8).jump).toBeLessThan(0.004)
+  })
+
+  it('eshikdan orqa qanotga oʻtishda normal sakramaydi: qadam ikki marta kichraysa, burilish ham kichrayadi', () => {
+    for (const loft of [bodyLoft, cabinLoft])
+      for (const v of [1.5, 2.5, 3.2, 3.8, 4.3]) {
+        const worst = (h: number) => {
+          let m = 0
+          for (let u = 1; u < loft.uMax - 1; u += h) m = Math.max(m, angle(loft.normal(u, Math.min(v, loft.vMax - 0.5)), loft.normal(u + h, Math.min(v, loft.vMax - 0.5))))
+          return m
+        }
+        expect(worst(0.01) / worst(0.02)).toBeLessThan(0.56)
+      }
+  })
+
+  it('normallar tashqariga qaragan va teng 1', () => {
+    for (let u = 0.2; u < bodyLoft.uMax; u += 0.37)
+      for (let v = 1; v < bodyLoft.vMax; v += 0.23) {
+        const p = bodyLoft.point(u, v)
+        const n = bodyLoft.normal(u, v)
+        expect(Math.hypot(...n)).toBeCloseTo(1, 6)
+        expect((p[0] - Math.max(-1.2, Math.min(1.2, p[0]))) * n[0] + (p[1] - 0.15) * n[1] + p[2] * n[2]).toBeGreaterThan(-0.02)
+      }
+  })
+
+  it.each([1, 0.7])('teshiklar toza kesiladi (sifat %s)', (detail) => {
+    const s = buildCoupe(detail)
+    expect(s.arches.map((a) => a.loops.length)).toEqual([1, 1])
+    expect(s.windows.map((w) => w.loops.length)).toEqual([1, 1, 1, 1])
+    expect(s.intakes.map((w) => w.loops.length)).toEqual([1, 1])
+    s.arches.forEach((a, i) => {
+      for (const p of a.loops[0]) expect(Math.abs(Math.hypot(p[0] - [FRONT_AXLE, REAR_AXLE][i], p[1]) - ARCH_RADIUS)).toBeLessThan(0.004)
+    })
+    for (const m of [s.body, s.cabin]) for (const p of m.p) for (const c of p) expect(Number.isFinite(c)).toBe(true)
+  })
+
+  it('fizikadagi profil koʻrinadigan kuzovdan 5 sm dan ortiq chiqib turmaydi', () => {
+    const car = CARS.cityCoupe
+    expect([car.axle.front, car.axle.rear]).toEqual([FRONT_AXLE, REAR_AXLE])
+    const s = buildCoupe(0.7)
+    const all = [...s.body.p, ...s.cabin.p, ...s.windows.flatMap((w) => w.patch.p)]
+    const box = (list: number[][]) => [Math.min(...list.map((p) => p[0])), Math.max(...list.map((p) => p[0])), Math.max(...list.map((p) => p[1]))]
+    const seen = box(all)
+    box([...car.hull, ...car.cabin]).forEach((v, i) => expect(Math.abs(v - seen[i])).toBeLessThan(0.05))
+    for (const [x, y] of car.hull.filter((p) => p[1] > 0.3)) {
+      const top = Math.max(...all.filter((p) => Math.abs(p[0] - x) < 0.05).map((p) => p[1]))
+      expect(y - top).toBeLessThan(0.05)
+    }
+  })
+})

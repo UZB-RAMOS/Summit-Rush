@@ -64,6 +64,7 @@ export class Hud {
       </aside>
       <div class="modal" hidden role="dialog" aria-modal="true"><div>
         <h1></h1><p></p><dl></dl><div class="row"></div></div></div>
+      <div class="skip">Oʻtkazish uchun gazni bosing</div>
       <div class="rotate">Telefonni yotqizing: yoʻl koʻproq koʻrinadi</div>`
     this.gas = this.$('.gas')
     this.brake = this.$('.brake')
@@ -158,6 +159,11 @@ export class Hud {
 
   fps(value: number): void {
     this.set('fps', String(Math.round(value)))
+  }
+
+  /** Kirish sahnasi paytida ko'rsatkichlar yashirinadi. */
+  intro(on: boolean): void {
+    this.root.classList.toggle('intro', on)
   }
 
   /** Birinchi gazdan keyin yo'riqnoma yo'qoladi. */

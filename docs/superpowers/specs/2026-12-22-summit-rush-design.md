@@ -214,7 +214,13 @@ Har xaritaning boshi qo‘lda sozlanadi, davomi urug‘li generatordan cheksiz c
 
 ## 8. Ko‘rinish va ovoz
 
-**Uslub:** real materiallar, soddalashgan tabiat. Bo‘yoq, oyna, karbon, rezina PBR; tog‘ va daraxtlar soda shaklli, yorug‘lik kuchli. Telefonni qiynamaydi va mashina ajralib turadi.
+**Uslub (2026-12-23 da foydalanuvchi so‘rovi bilan o‘zgardi):** qorong‘i avtomobil studiyasi. To‘q qizil lak ustida uzun oq chiroq chiziqlari yuradi, pol jilolangan, ufq qorong‘i. Yo‘l shakli chetidagi uzluksiz yorug‘ chiziqdan o‘qiladi: oq — asfalt, sariq — tuproq.
+
+- **Kuzov:** bikubik B-splayn yuzasi (`apps/game/src/car/loft.ts`, `coupe.ts`); oyna, g‘ildirak kamari va havo yo‘llari aniq kesiladi. Yuza uzluksizligi test bilan tekshiriladi.
+- **Aks:** har piksel uchun aks nuri 7 ta uzun panel bilan kesishtiriladi (`strips.ts`). Lak ostida metall zarralar alohida qatlam.
+- **Pol:** ikkinchi kamera mashinani yo‘l tekisligiga ko‘zgu qilib chizadi, shader uni yumshatadi. Past sifatda o‘chiq.
+- **Kirish sahnasi:** kamera tumshuq tepasidan past yon ko‘rinishga tushadi; birinchi chiziq kapotdan o‘tganda faralar yonadi. Faqat ochilishda, gaz bosilsa o‘tib ketadi.
+- **Ochiq savol:** 7-bo‘limdagi 6 xarita shu studiya uslubiga qanday moslashishi 4-bosqichdan oldin kelishiladi.
 
 **Jonli detallar:** aylanadigan tormoz disklari, ishlaydigan osma, fara va stop-chiroq, g‘ildirakdan chang/qor/loy, asta to‘planadigan kir (yomg‘irda yuviladi).
 

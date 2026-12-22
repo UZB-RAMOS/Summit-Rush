@@ -67,6 +67,24 @@ test('tomda qolsa natija oynasi chiqadi, qayta start ishlaydi', async ({ page })
   expect((await game(page)).status).toBe('running')
 })
 
+test('kirish sahnasi: yurish vaqti boshlanmaydi, gaz bosilsa oʻtib ketadi', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.intro > 0.05)
+  expect((await game(page)).tick).toBe(0)
+  await expect(page.getByText('Oʻtkazish uchun gazni bosing')).toBeVisible()
+  await page.keyboard.down('ArrowRight')
+  await page.waitForFunction(() => window.__game.intro === 1, null, { timeout: 3000 })
+  await page.waitForFunction(() => window.__game.state.speed > 2)
+  await expect(page.getByText('Oʻtkazish uchun gazni bosing')).toBeHidden()
+})
+
+test('harakatni kamaytirish yoqilgan boʻlsa kirish sahnasi yoʻq', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.state.tick > 5)
+  expect(await page.evaluate(() => window.__game.intro)).toBe(1)
+})
+
 test('boshqa trassaga oʻtish va notoʻgʻri manzil', async ({ page }) => {
   const problems = await open(page, '?seed=abc&q=xyz')
   await page.keyboard.press('Escape')
