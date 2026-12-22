@@ -1,0 +1,1 @@
+{ "name": "@sr/sim", "private": true, "version": "0.0.0", "type": "module", "exports": "./src/index.ts", "dependencies": { "@sr/content": "*", "@dimforge/rapier2d-deterministic": "0.21.0" } }

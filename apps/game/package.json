@@ -1,0 +1,1 @@
+{ "name": "@sr/game", "private": true, "version": "0.0.0", "type": "module", "dependencies": { "@sr/content": "*", "@sr/sim": "*", "three": "0.188.0" } }

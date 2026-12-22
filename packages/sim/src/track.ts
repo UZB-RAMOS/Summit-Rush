@@ -1,0 +1,176 @@
+import { SURFACES, type SurfaceId } from '@sr/content'
+import { clamp } from './dmath.ts'
+import { createRng } from './rng.ts'
+
+export const TRACK_STEP = 0.5
+/** Startdan orqadagi va marradan keyingi tekis joy, metr. */
+export const TRACK_BEFORE = 40
+export const TRACK_AFTER = 160
+
+export interface Track {
+  seed: number
+  length: number
+  startX: number
+  xs: Float32Array
+  ys: Float32Array
+  /** surface[i] — i va i+1 nuqtalar orasidagi yer turi. */
+  surface: Uint8Array
+  heightAt(x: number): number
+  slopeAt(x: number): number
+  surfaceAt(x: number): SurfaceId
+}
+
+type Shape = 'smooth' | 'kicker'
+interface Node { x: number; y: number; shape: Shape }
+
+/** Eng katta tiklik h/w dan necha barobar ko'p. */
+const STEEPNESS: Record<Shape, number> = { smooth: 1.5, kicker: 2 }
+
+function ease(shape: Shape, t: number): number {
+  return shape === 'smooth' ? t * t * (3 - 2 * t) : t * t
+}
+
+/** Urug'dan trassa yaratadi. Hech bir ko'tarilish yer turi ruxsat bergan tiklikdan oshmaydi. */
+export function generateTrack(seed: number, length: number): Track {
+  const rng = createRng(seed)
+  const between = (lo: number, hi: number) => lo + (hi - lo) * rng()
+
+  // 1. Yer turlari navbat bilan almashadi.
+  const zones: { end: number; id: SurfaceId }[] = []
+  let zoneId: SurfaceId = 0
+  for (let x = 220 + between(0, 60); ; x += between(180, 380)) {
+    zones.push({ end: x, id: zoneId })
+    zoneId = zoneId === 0 ? 1 : 0
+    if (x > length + TRACK_AFTER) break
+  }
+  const zoneAt = (x: number) => (zones.find((z) => x < z.end) ?? zones[zones.length - 1]).id
+  const slopeLimit = (a: number, b: number) => {
+    let limit = 1
+    for (let x = a; x <= b + 1; x += 2) {
+      const s = SURFACES[zoneAt(x)]
+      limit = Math.min(limit, s.maxSlope - s.roughness * 0.9)
+    }
+    return limit
+  }
+
+  // 2. Relyef: tayyor bo'laklar ketma-ketligi.
+  const nodes: Node[] = [{ x: -TRACK_BEFORE, y: 0, shape: 'smooth' }, { x: 30, y: 0, shape: 'smooth' }]
+  let x = 30
+  let y = 0
+  const add = (width: number, dy: number, shape: Shape = 'smooth') => {
+    const maxDy = (slopeLimit(x, x + width) * width) / STEEPNESS[shape]
+    // Tushish ko'tarilishdan biroz tikroq bo'lishi mumkin, lekin yengil.
+    y += clamp(dy, -maxDy * 1.15, maxDy)
+    x += width
+    nodes.push({ x, y, shape })
+  }
+  let last = -1
+  while (x < length) {
+    const hard = clamp(x / length, 0, 1)
+    const power = 0.45 + 0.55 * hard
+    let kind = Math.floor(rng() * 5)
+    if (kind === last) kind = (kind + 1) % 5
+    if (x < 120) kind = 0
+    last = kind
+    const steep = slopeLimit(x, x + 80)
+    switch (kind) {
+      case 0: { // tepalik: chiqish va tushish
+        const w = between(26, 52)
+        const h = w * steep * between(0.4, 0.66) * power
+        add(w, h)
+        add(between(4, 12), 0)
+        add(w * between(0.9, 1.3), -h * between(0.7, 1.25))
+        break
+      }
+      case 1: { // to'lqinlar
+        const n = 3 + Math.floor(rng() * 3)
+        const w = between(9, 14)
+        for (let i = 0; i < n; i++) {
+          const h = w * steep * between(0.3, 0.6) * power
+          add(w, h)
+          add(w, -h)
+        }
+        break
+      }
+      case 2: { // tramplin va qo'nish qiyaligi
+        add(between(12, 20), 0)
+        const w = between(15, 24)
+        const h = w * steep * between(0.32, 0.48) * power
+        add(w, h, 'kicker')
+        add(between(24, 40), -h * between(1.1, 1.8))
+        break
+      }
+      case 3: { // zinapoyasimon ko'tarilish
+        const n = 2 + Math.floor(rng() * 2)
+        for (let i = 0; i < n; i++) {
+          const w = between(20, 32)
+          add(w, w * steep * between(0.42, 0.66) * power)
+          add(between(8, 14), 0)
+        }
+        break
+      }
+      default: { // vodiyga uzun tushish
+        const w = between(50, 85)
+        add(w, -w * steep * between(0.35, 0.6) * power)
+        add(between(16, 28), 0)
+      }
+    }
+    // Juda baland yoki past ketib qolmasin.
+    if (y > 34) add(between(60, 90), -between(12, 20))
+    if (y < -30) add(between(60, 90), between(8, 12))
+  }
+  add(30, 0)
+  const flatY = y
+  nodes.push({ x: length + TRACK_AFTER + 200, y: flatY, shape: 'smooth' })
+
+  // 3. Nuqtalarga aylantirish.
+  const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
+  const xs = new Float32Array(count)
+  const ys = new Float32Array(count)
+  const surface = new Uint8Array(count)
+  const bumps = Array.from({ length: Math.ceil(count * TRACK_STEP / 4) + 2 }, () => rng() * 2 - 1)
+  let n = 0
+  for (let i = 0; i < count; i++) {
+    const px = -TRACK_BEFORE + i * TRACK_STEP
+    while (n < nodes.length - 2 && px > nodes[n + 1].x) n++
+    const a = nodes[n]
+    const b = nodes[n + 1]
+    const t = clamp((px - a.x) / (b.x - a.x), 0, 1)
+    const id = zoneAt(px)
+    // Notekislik zona chetida nolga tushadi, aks holda zina paydo bo'ladi.
+    const zone = zones.findIndex((z) => px < z.end)
+    const from = zone > 0 ? zones[zone - 1].end : -TRACK_BEFORE
+    const edge = clamp(Math.min(px - from, zones[Math.max(zone, 0)].end - px) / 6, 0, 1)
+    const cell = (px + TRACK_BEFORE) / 4
+    const k = Math.floor(cell)
+    const noise = bumps[k] + (bumps[k + 1] - bumps[k]) * ease('smooth', cell - k)
+    xs[i] = px
+    ys[i] = a.y + (b.y - a.y) * ease(b.shape, t) + noise * SURFACES[id].roughness * edge
+    surface[i] = id
+  }
+
+  const index = (px: number) => clamp(Math.floor((px + TRACK_BEFORE) / TRACK_STEP), 0, count - 2)
+  return {
+    seed, length, startX: 0, xs, ys, surface,
+    heightAt(px) {
+      const i = index(px)
+      const t = clamp((px - xs[i]) / TRACK_STEP, 0, 1)
+      return ys[i] + (ys[i + 1] - ys[i]) * t
+    },
+    slopeAt(px) {
+      const i = index(px)
+      return (ys[i + 1] - ys[i]) / TRACK_STEP
+    },
+    surfaceAt: (px) => surface[index(px)] as SurfaceId,
+  }
+}
+
+/** Sinovlar uchun mutlaqo tekis asfalt. */
+export function flatTrack(length: number): Track {
+  const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
+  const xs = Float32Array.from({ length: count }, (_, i) => -TRACK_BEFORE + i * TRACK_STEP)
+  return {
+    seed: 0, length, startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
+    heightAt: () => 0, slopeAt: () => 0, surfaceAt: () => 0,
+  }
+}

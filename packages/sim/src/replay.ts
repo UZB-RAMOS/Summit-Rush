@@ -1,0 +1,62 @@
+import type { CarSpec } from '@sr/content'
+import { Simulation } from './simulation.ts'
+import { generateTrack } from './track.ts'
+import type { Input } from './vehicle.ts'
+
+/** Fizika o'zgarsa oshiriladi: eski yozuvlar yangi fizikada boshqa natija beradi. */
+export const PHYSICS_VERSION = 1
+
+/** Yurish yozuvi: faqat tugma holati o'zgargan qadamlar saqlanadi. */
+export interface Replay {
+  version: number
+  seed: number
+  length: number
+  ticks: number
+  /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz)] */
+  changes: number[]
+}
+
+export class Recorder {
+  private readonly changes: number[] = []
+  private last = 0
+  private since = 0
+  private ticks = 0
+  constructor(private readonly seed: number, private readonly length: number) {}
+
+  push(input: Input): void {
+    const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0)
+    if (mask !== this.last) {
+      this.changes.push(this.since, mask)
+      this.since = 0
+      this.last = mask
+    }
+    this.since++
+    this.ticks++
+  }
+
+  finish(): Replay {
+    return { version: PHYSICS_VERSION, seed: this.seed, length: this.length, ticks: this.ticks, changes: [...this.changes] }
+  }
+}
+
+export function* replayInputs(replay: Replay): Generator<Input> {
+  let i = 0
+  let mask = 0
+  let wait = replay.changes[0] ?? Infinity
+  for (let t = 0; t < replay.ticks; t++) {
+    while (wait === 0) {
+      mask = replay.changes[i + 1]
+      i += 2
+      wait = replay.changes[i] ?? Infinity
+    }
+    wait--
+    yield { gas: (mask & 1) !== 0, brake: (mask & 2) !== 0 }
+  }
+}
+
+export function runReplay(replay: Replay, car: CarSpec): Simulation {
+  if (replay.version !== PHYSICS_VERSION) throw new Error(`Yozuv eski fizika versiyasida: ${replay.version}`)
+  const sim = new Simulation({ track: generateTrack(replay.seed, replay.length), car })
+  for (const input of replayInputs(replay)) sim.step(input)
+  return sim
+}
