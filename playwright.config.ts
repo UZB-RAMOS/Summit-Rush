@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test'
+
+const chrome = { channel: 'chrome', launchOptions: { args: ['--enable-gpu', '--ignore-gpu-blocklist'] } }
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 45_000,
+  fullyParallel: true,
+  workers: 4,
+  reporter: 'list',
+  use: { baseURL: 'http://localhost:5190', viewport: { width: 1280, height: 720 } },
+  webServer: { command: 'npm run dev', url: 'http://localhost:5190', reuseExistingServer: true },
+  projects: [
+    { name: 'chrome', use: chrome, testIgnore: /phone/ },
+    { name: 'phone', use: { ...devices['Pixel 7 landscape'], ...chrome }, testMatch: /phone/ },
+    { name: 'firefox', use: { browserName: 'firefox' }, testMatch: /determinism/ },
+    { name: 'webkit', use: { browserName: 'webkit' }, testMatch: /determinism/ },
+  ],
+})
