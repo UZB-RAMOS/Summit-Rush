@@ -1,6 +1,6 @@
 /**
- * Garaj qatoridagi kichik mashinalar shu yerda suratga olinadi. O'yin bu faylni yuklamaydi:
- * uni faqat `npm run portraits` (tools/portraits.ts) brauzerda chaqiradi.
+ * Garaj qatoridagi va saytdagi mashinalar shu yerda suratga olinadi. O'yin bu faylni yuklamaydi:
+ * uni faqat `npm run portraits` va `npm run shots` brauzerda chaqiradi.
  */
 import { CARS, type CarKey } from '@sr/content'
 import * as THREE from 'three'
@@ -13,12 +13,13 @@ export const PX = 84
 const OVER = 3 // yirik chizib kichraytiriladi: qirralar silliq chiqadi
 const [W, H] = [6.4, 2.9]
 
-export async function portrait(key: CarKey): Promise<{ url: string; width: number; height: number }> {
+/** px — 1 metr necha piksel; yaw, pitch — kamera burchagi. Sayt uchun kattarog'i olinadi (tools/shots.ts). */
+export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13 } = {}): Promise<{ url: string; width: number; height: number }> {
   const canvas = document.createElement('canvas')
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.25
-  renderer.setSize(W * PX * OVER, H * PX * OVER, false)
+  renderer.setSize(W * px * OVER, H * px * OVER, false)
   renderer.setClearColor(0, 0)
   const scene = new THREE.Scene()
   scene.environment = studioEnvironment(renderer)
@@ -47,7 +48,6 @@ export async function portrait(key: CarKey): Promise<{ url: string; width: numbe
 
   const far = 26
   const camera = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(2 * Math.atan(H / 2 / far)), W / H, 1, 80)
-  const [yaw, pitch] = [0.42, 0.13]
   camera.position.set(Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far + 0.45, Math.cos(yaw) * Math.cos(pitch) * far)
   camera.lookAt(0, 0.45, 0)
   camera.layers.enable(INSIDE)
@@ -55,7 +55,7 @@ export async function portrait(key: CarKey): Promise<{ url: string; width: numbe
   renderer.render(scene, camera)
 
   const small = document.createElement('canvas')
-  ;[small.width, small.height] = [W * PX, H * PX]
+  ;[small.width, small.height] = [W * px, H * px]
   const ctx = small.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(canvas, 0, 0, small.width, small.height)

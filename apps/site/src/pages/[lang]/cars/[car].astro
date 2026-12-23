@@ -1,0 +1,103 @@
+---
+import { Image } from 'astro:assets'
+import { CAR_KEYS, CARS, ROUTES, type CarKey } from '@sr/content'
+import CarRow from '../../../components/CarRow.astro'
+import Crumbs from '../../../components/Crumbs.astro'
+import Grade from '../../../components/Grade.astro'
+import Layout from '../../../components/Layout.astro'
+import { GUIDE, place } from '../../../lib/guide.ts'
+import { carPaths, clock, GAME, href, mapHref, num, type Lang } from '../../../lib/i18n.ts'
+import { carImage } from '../../../lib/images.ts'
+import { CAR_TEXT } from '../../../text/cars.ts'
+import { CAR_PAGE as T } from '../../../text/catalog.ts'
+import { MAP_TEXT } from '../../../text/maps.ts'
+import { DRIVE, driveOf, GROUND, UI } from '../../../text/ui.ts'
+export function getStaticPaths() { return carPaths() }
+const lang = Astro.params.lang as Lang
+const key: CarKey = Astro.props.key
+const car = CARS[key]
+const g = GUIDE.cars[key]
+const text = CAR_TEXT[key]
+const page = `cars/${car.id}`
+const trail: [string, string][] = [[UI.cars[lang], 'cars'], [car.name, page]]
+const at = CAR_KEYS.indexOf(key)
+const near = CAR_KEYS.filter((k) => k !== key).sort((a, b) => Math.abs(CAR_KEYS.indexOf(a) - at) - Math.abs(CAR_KEYS.indexOf(b) - at)).slice(0, 4).sort((a, b) => CAR_KEYS.indexOf(a) - CAR_KEYS.indexOf(b))
+const specs = [
+  [T.power[lang], `${num(lang, car.horsepower)} ${UI.hp[lang]}`],
+  [T.mass[lang], `${num(lang, car.mass)} ${UI.kg[lang]}`],
+  [T.drive[lang], DRIVE[driveOf(car.drive)][lang]],
+  [T.tank[lang], `${car.tank} ${UI.seconds[lang]}`],
+]
+---
+<Layout lang={lang} page={page} title={T.title[lang].replace('{car}', car.name)} description={`${text.about[lang]} ${text.tip[lang]}`.slice(0, 157).replace(/\s\S*$/, '') + '…'} card={`car-${key}`} trail={trail} type="article">
+  <div class="head">
+    <div class="wrap top">
+      <div>
+        <Crumbs lang={lang} trail={trail} />
+        <h1>{car.name}</h1>
+        <p class="lead">{text.about[lang]}</p>
+        <p class="price">{car.price ? `${num(lang, car.price)} ${UI.coins[lang]}` : UI.free[lang]}</p>
+      </div>
+    </div>
+    <div class="stand"><div class="wrap"><Image src={carImage(key)} alt={car.name} widths={[480, 932]} sizes="(max-width: 700px) 92vw, 760px" loading="eager" fetchpriority="high" /></div></div>
+  </div>
+
+  <div class="wrap band body">
+    <section>
+      <h2>{T.climb[lang]}</h2>
+      <p class="text">{T.climbText[lang]}</p>
+      <ul class="grades">
+        {(['asphalt', 'mud', 'snow'] as const).map((s) => <li><Grade percent={g.climb[s]} label={`${GROUND[s][lang]}: ${g.climb[s]}%`} size={150} /><span aria-hidden="true">{GROUND[s][lang]}</span></li>)}
+      </ul>
+    </section>
+    <section class="tip stack">
+      <h2>{T.tip[lang]}</h2>
+      <p class="lead">{text.tip[lang]}</p>
+    </section>
+    <section>
+      <h2>{T.numbers[lang]}</h2>
+      <table>
+        <thead><tr><td></td><th scope="col" class="n">{T.stock[lang]}</th><th scope="col" class="n">{T.full[lang]}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">{T.to100[lang]}</th><td class="n">{num(lang, g.stock.to100, 1)} {UI.seconds[lang]}</td><td class="n">{num(lang, g.full.to100, 1)} {UI.seconds[lang]}</td></tr>
+          <tr><th scope="row">{T.stop[lang]}</th><td class="n">{g.stock.stop} {UI.metres[lang]}</td><td class="n">{g.full.stop} {UI.metres[lang]}</td></tr>
+        </tbody>
+      </table>
+      <dl>{specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+    <section>
+      <h2>{T.runs[lang]}</h2>
+      <div class="scroll"><table class="runs">
+        <thead><tr>{T.runCols[lang].map((c, i) => <th scope="col" class:list={{ n: i > 0 }}>{c}</th>)}</tr></thead>
+        <tbody>{ROUTES.map((r) => <tr><th scope="row"><a href={mapHref(lang, r.id)}>{MAP_TEXT[r.id].name[lang]}</a></th><td class="n">{clock(lang, g.maps[r.id].time)}</td><td class="n">{place(key, r.id)}</td><td class="n">{Math.round(g.maps[r.id].fuel * 100)}%</td><td class="n">{num(lang, g.maps[r.id].coins)}</td></tr>)}</tbody>
+      </table></div>
+      <p class="small note">{T.runsNote[lang]} <a href={href(lang, 'about')}>{T.source[lang]}</a>.</p>
+    </section>
+    <p class="row"><a class="sign" href={GAME}>{UI.play[lang]}</a></p>
+  </div>
+  <section class="near">
+    <div class="wrap"><h2>{T.others[lang]}</h2></div>
+    <CarRow lang={lang} keys={near} label={T.others[lang]} />
+  </section>
+</Layout>
+<style>
+  .head { padding-bottom: 0; }
+  .top { min-height: 0; }
+  .price { margin-top: 0.9em; font: 800 30px/1 var(--head); }
+  .stand { margin-top: 20px; background: linear-gradient(#3c464b, #3c464b) 0 100% / 100% clamp(34px, 5vw, 64px) no-repeat; }
+  .stand :global(img) { width: min(100%, 760px); height: auto; padding-bottom: 10px; }
+  .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 84px) clamp(32px, 6vw, 88px); }
+  .body h2 { margin-bottom: 0.35em; font-size: clamp(32px, 3.2vw, 46px); }
+  .grades { list-style: none; padding: 0; margin-top: 26px; display: flex; flex-wrap: wrap; gap: 20px clamp(16px, 3vw, 36px); }
+  .grades li { margin: 0; display: grid; justify-items: center; gap: 8px; }
+  .grades :global(svg) { width: clamp(92px, 11vw, 150px); height: auto; }
+  dl { margin-top: 0; }
+  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 0.55em 0 0.5em; border-bottom: 1px solid var(--rule); }
+  dt { font-weight: 600; }
+  dd { margin: 0; text-align: right; }
+  .runs { min-width: 500px; }
+  .note { margin-top: 14px; }
+  .near { padding-bottom: calc(var(--gap) / 2); }
+  .near .wrap { margin-bottom: 40px; }
+  @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } }
+</style>

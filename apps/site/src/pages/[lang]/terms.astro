@@ -1,0 +1,9 @@
+---
+import Doc from '../../components/Doc.astro'
+import { langPaths, type Lang } from '../../lib/i18n.ts'
+import { TERMS } from '../../text/pages.ts'
+import { UI } from '../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+---
+<Doc lang={lang} page="terms" doc={TERMS[lang]} name={UI.terms[lang]} dated={true} />

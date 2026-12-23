@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets'
+import { ROUTES } from '@sr/content'
+import Crumbs from '../../../components/Crumbs.astro'
+import Layout from '../../../components/Layout.astro'
+import Profile from '../../../components/Profile.astro'
+import { langPaths, mapHref, num, type Lang } from '../../../lib/i18n.ts'
+import { mapImage } from '../../../lib/images.ts'
+import { MAPS_PAGE as T } from '../../../text/catalog.ts'
+import { MAP_TEXT } from '../../../text/maps.ts'
+import { UI } from '../../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+const trail: [string, string][] = [[UI.maps[lang], 'maps']]
+---
+<Layout lang={lang} page="maps" title={T.title[lang]} description={T.description[lang]} trail={trail}>
+  <div class="head">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{T.h1[lang]}</h1>
+      <p class="lead">{T.lead[lang]}</p>
+    </div>
+  </div>
+  <div class="wrap band">
+    {ROUTES.map((r, i) => (
+      <article>
+        <a class="shot" href={mapHref(lang, r.id)} tabindex="-1" aria-hidden="true"><Image src={mapImage(r.id)} alt="" widths={[400, 800]} sizes="(max-width: 760px) 92vw, 420px" quality={72} loading={i ? 'lazy' : 'eager'} /></a>
+        <div>
+          <h2><a href={mapHref(lang, r.id)}>{MAP_TEXT[r.id].name[lang]}</a></h2>
+          <p class="text">{MAP_TEXT[r.id].about[lang]}</p>
+          <p class="small">{num(lang, r.length)} {UI.metres[lang]}, {UI.coins[lang]} ×{num(lang, r.bonus, r.bonus % 1 ? 1 : 0)}</p>
+        </div>
+        <div class="line"><Profile id={r.id} lang={lang} length={r.length} name={MAP_TEXT[r.id].name[lang]} fill={MAP_TEXT[r.id].ground} signs={false} /></div>
+      </article>
+    ))}
+  </div>
+</Layout>
+<style>
+  article { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 56px); align-items: center; }
+  article + article { margin-top: var(--gap); }
+  .shot :global(img) { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  h2 a { text-decoration: none; }
+  h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  h2 + p { margin: 0.6em 0 0.5em; }
+  .line { grid-column: 1 / -1; }
+  .line :global(.view svg) { height: clamp(90px, 10vw, 130px); }
+  @media (max-width: 760px) { article { grid-template-columns: minmax(0, 1fr); } }
+</style>

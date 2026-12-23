@@ -1,6 +1,6 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **4-bosqich**: 21 mashina, garaj va yaxshilashlar, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **5-bosqich**: o‘yin sayti uch tilda tayyor, hali internetga joylanmagan. O‘yinda 21 mashina, garaj va yaxshilashlar, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
@@ -31,6 +31,23 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 | `npm run hulls` | Kuzov shakli o‘zgarsa, fizika konturini qayta hisoblaydi |
 | `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak) |
 
+## Sayt
+
+```powershell
+npm run site:build
+npm run site
+```
+
+Sayt `http://localhost:4321` da ochiladi, o‘yin uning ichida `/game/` da turadi. Matnlar `apps/site/src/text` da (o‘zbek, rus, ingliz), ism va aloqa `apps/site/src/owner.ts` da, o‘yin nomi `packages/content/src/brand.ts` da.
+
+| Buyruq | Nima qiladi |
+|---|---|
+| `npm run site:dev` | Matn yoki ko‘rinishni tahrirlash uchun (o‘yinsiz) |
+| `npm run guide` | Qo‘llanmadagi raqamlarni o‘yin fizikasida qayta o‘lchaydi. Fizika, mashina yoki yo‘l o‘zgarsa shart, aks holda test yiqiladi |
+| `npm run shots` | Saytdagi rasm va videoni o‘yindan qayta oladi (`npm run dev` ishlab turishi kerak) |
+
+`SITE_URL` berilmasa, sahifalar qidiruv tizimlariga yopiq (`noindex`) yig‘iladi. Joylashda: `$env:SITE_URL='https://domen'; npm run site:build`, keyin `apps/site/dist` yuklanadi. Xavfsizlik sarlavhalari `apps/site/public/_headers` da.
+
 ## Yozuv, arvoh va kunlik trassa
 
 Yurish tugma bosishlar ro‘yxati sifatida yoziladi (`packages/sim/src/replay.ts`), qisqa matnga aylantiriladi (`code.ts`) va arvoh sifatida ikkinchi dunyoda qayta haydaladi. Takror ko‘rish alohida: `apps/game/src/tape.ts` ekrandagi holatni soniyasiga 60 marta yozib boradi, shuning uchun lentani orqaga surish darhol ishlaydi.
@@ -42,6 +59,7 @@ Kunlik trassalar ro‘yxati `packages/content/src/dailyList.ts` da, 90 kunlik, k
 - `packages/content` — mashinalar, narxlar, yaxshilashlar, yo‘llar, brend nomi
 - `packages/sim` — fizika, trassa, yurish yozuvi (ekrandan mustaqil)
 - `apps/game` — Three.js ko‘rinish, boshqaruv, interfeys
+- `apps/site` — uch tilli sayt (Astro, tayyor HTML)
 - `cpp` — yuborilgan C++ namunaning tuzatilgan nusxasi (o‘yindan mustaqil)
 - `docs/superpowers/specs` — dizayn hujjati, `docs/KNOWN-ISSUES.md` — ma’lum kamchiliklar, `docs/LICENSES.csv` — litsenziya jurnali (yangi rasm yoki ovoz qo‘shilsa, shu yerga yoziladi)
 

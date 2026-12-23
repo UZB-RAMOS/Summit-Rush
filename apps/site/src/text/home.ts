@@ -1,0 +1,70 @@
+import type { Text } from '../lib/i18n.ts'
+
+export const HOME = {
+  title: { uz: 'brauzerda o‘ynaladigan tepalik poygasi', ru: 'гонка по холмам прямо в браузере', en: 'a hill climb game in your browser' },
+  description: {
+    uz: '21 mashina, 6 xarita va haqiqiy hisoblangan fizika. Brauzerda ochiladi: o‘rnatish, ro‘yxatdan o‘tish va reklama yo‘q.',
+    ru: '21 машина, 6 карт и честно просчитанная физика. Открывается в браузере: без установки, регистрации и рекламы.',
+    en: '21 cars, 6 maps and properly simulated physics. Opens in the browser with no install, no sign-up and no ads.',
+  },
+  h1: { uz: 'Gazni bosing, dovondan oshing', ru: 'Газ в пол — и через перевал', en: 'Hit the gas, get over the pass' },
+  lead: {
+    uz: 'Benzin tugamasdan tepadan oshing, havoda mashinani tekislang, tangaga kuchliroq mashina oling.',
+    ru: 'Перевалите через вершину, пока есть бензин, выровняйте машину в воздухе и купите на монеты что-нибудь помощнее.',
+    en: 'Crest the hill before the fuel runs out, level the car in mid-air, and spend your coins on something stronger.',
+  },
+  fact: {
+    uz: 'Telefon va kompyuterda, taxminan {mb} MB. Bepul.',
+    ru: 'На телефоне и компьютере, около {mb} МБ. Бесплатно.',
+    en: 'On phones and computers, about {mb} MB. Free.',
+  },
+  roadTitle: { uz: 'Sizni kutayotgan yo‘l', ru: 'Дорога, которая вас ждёт', en: 'The road ahead of you' },
+  roadText: {
+    uz: 'Bu chizma emas, birinchi xaritaning haqiqiy balandlik kesimi (balandligi ko‘rinarli bo‘lishi uchun cho‘zilgan). Uch kilometr, uchta ko‘prik, eng tik joyi 1 740-metrda.',
+    ru: 'Это не рисунок, а настоящий профиль высот первой карты (по вертикали растянут для наглядности). Три километра, три моста, самый крутой подъём — на 1 740-м метре.',
+    en: 'This is not an illustration. It is the actual elevation profile of the first map, stretched vertically so you can read it. Three kilometres, three bridges, and the steepest climb at 1,740 m.',
+  },
+  roadLink: { uz: 'Yashil vodiy haqida batafsil', ru: 'Подробнее о Зелёной долине', en: 'More about Green Valley' },
+  gripTitle: { uz: 'Yer o‘zgarsa, mashina ham o‘zgaradi', ru: 'Меняется дорога — меняется машина', en: 'Change the ground and you change the car' },
+  gripText: {
+    uz: 'O‘yinda o‘n ikki xil yer bor va har birining tishlashishi boshqacha. Muzda u asfaltdagidan olti barobar kam: o‘sha mashina, o‘sha pedal, natija butunlay boshqa.',
+    ru: 'В игре двенадцать покрытий, и у каждого своё сцепление. На льду оно в шесть раз ниже, чем на асфальте: та же машина, та же педаль, а результат совсем другой.',
+    en: 'There are twelve kinds of ground and each one grips differently. Ice has a sixth of the grip of asphalt: same car, same pedal, a completely different result.',
+  },
+  gripLabel: { uz: 'Tishlashish, asfaltga nisbatan', ru: 'Сцепление относительно асфальта', en: 'Grip compared with asphalt' },
+  gripLink: { uz: 'Fizika qanday ishlaydi', ru: 'Как работает физика', en: 'How the physics works' },
+  carsTitle: { uz: '21 mashina, biri ikkinchisiga o‘xshamaydi', ru: '21 машина, и все ведут себя по-разному', en: '21 cars that all drive differently' },
+  carsText: {
+    uz: 'Massasi, og‘irlik markazi, yuritmasi va osmasi har birida o‘ziniki. Hamma brend va shakl shu o‘yin uchun o‘ylab topilgan.',
+    ru: 'У каждой своя масса, центр тяжести, привод и подвеска. Все марки и формы придуманы для этой игры.',
+    en: 'Each has its own mass, centre of gravity, drivetrain and suspension. Every brand and body shape was made up for this game.',
+  },
+  carsLink: { uz: 'Hamma mashinalarni solishtirish', ru: 'Сравнить все машины', en: 'Compare all the cars' },
+  mapsTitle: { uz: 'Olti xarita, olti xil ob-havo', ru: 'Шесть карт, шесть погод', en: 'Six maps, six kinds of weather' },
+  extraTitle: { uz: 'Yurish tugagach ham ish bor', ru: 'Когда заезд закончился', en: 'After the run is over' },
+  extra: {
+    uz: [
+      ['O‘z arvohingiz bilan poyga', 'Eng yaxshi yurishingiz yoningizda shaffof mashina bo‘lib yuradi. Uni do‘stingizga havola qilib yuborsangiz, u siz bilan bellashadi.'],
+      ['Har kuni yangi trassa', 'Kunlik trassada hamma bir xil mashinada, bir xil yo‘lda yuradi. Farqni faqat haydash qiladi.'],
+      ['Takror va foto', 'Yurishni istalgan burchakdan qayta ko‘ring, soat va ob-havoni almashtirib rasmga oling.'],
+    ],
+    ru: [
+      ['Гонка с собственным призраком', 'Ваш лучший заезд едет рядом прозрачной машиной. Отправьте его другу ссылкой, и он поедет против вас.'],
+      ['Новая трасса каждый день', 'На трассе дня у всех одна машина и одна дорога. Разница только в том, кто как водит.'],
+      ['Повтор и фото', 'Пересмотрите заезд с любой стороны, смените время суток и погоду и сделайте снимок.'],
+    ],
+    en: [
+      ['Race your own ghost', 'Your best run drives beside you as a transparent car. Send it to a friend as a link and they can race you.'],
+      ['A new track every day', 'On the daily track everyone gets the same car and the same road. Driving is the only difference.'],
+      ['Replay and photos', 'Watch the run back from any angle, change the hour and the weather, and take a picture.'],
+    ],
+  } as Text<[string, string][]>,
+  photoAlt: { uz: 'O‘yindagi foto rejimi: qizil mashina shom yorug‘ida', ru: 'Фоторежим в игре: красная машина на закате', en: 'Photo mode in the game: a red car at sunset' },
+  honestTitle: { uz: 'Pulga ustunlik sotilmaydi', ru: 'Преимущество здесь не продаётся', en: 'You cannot buy an advantage' },
+  honestText: {
+    uz: 'O‘yinda xarid ham, reklama ham yo‘q. Mashina va qismlar faqat yo‘lda yig‘ilgan tangaga olinadi. Bu saytda o‘ylab topilgan baho, sharh yoki o‘yinchilar sonini ham ko‘rmaysiz.',
+    ru: 'В игре нет ни покупок, ни рекламы. Машины и детали покупаются только за монеты, собранные на дороге. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
+    en: 'There are no purchases and no ads. Cars and parts cost only the coins you pick up on the road. You will not find invented ratings, reviews or player counts on this site either.',
+  },
+  heroAlt: { uz: 'Qizil City Coupe tuproq yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Красная City Coupe поднимается по грунтовой дороге, позади заснеженные горы', en: 'A red City Coupe climbing a dirt road with snowy mountains behind' },
+}

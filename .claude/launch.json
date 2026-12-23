@@ -1,1 +1,7 @@
-{ "version": "0.0.1", "configurations": [ { "name": "game", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5190 } ] }
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "game", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5190 },
+    { "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["run", "site"], "port": 4321 }
+  ]
+}

@@ -1,0 +1,79 @@
+---
+/** Xaritaning haqiqiy balandlik kesimi: o'yin fizikasidagi yo'ldan olingan (tools/guide.ts). */
+import type { MapId } from '@sr/content'
+import { GUIDE } from '../lib/guide.ts'
+import { num, type Lang } from '../lib/i18n.ts'
+import { GROUND, GROUND_COLOR, UI } from '../text/ui.ts'
+import Grade from './Grade.astro'
+interface Props { id: MapId; lang: Lang; length: number; name: string; fill: string; signs?: boolean }
+const { id, lang, length, name, fill, signs = true } = Astro.props
+const g = GUIDE.maps[id]
+const [W, H, TOP] = [1200, 190, 64]
+const span = Math.max(24, g.highest - g.lowest)
+const X = (m: number) => (m / length) * W
+const Y = (h: number) => TOP + ((g.highest - h) / span) * (H - TOP - 34)
+const line = (pts: [number, number][]) => pts.map(([m, h], i) => `${i ? 'L' : 'M'}${X(m).toFixed(1)} ${Y(h).toFixed(1)}`).join('')
+const at = (m: number) => g.profile[Math.min(g.profile.length - 1, Math.round(m / 10))][1]
+const ribbons = g.zones.map((z) => ({ key: z.key, d: line([[z.from, at(z.from)], ...g.profile.filter(([m]) => m > z.from && m < z.to), [z.to, at(z.to)]] as [number, number][]) }))
+/** Chetdagi belgi chizmadan chiqib ketmasin: ichkariga suriladi, oyog'i o'z joyida qoladi. */
+const spot = (m: number) => {
+  const at100 = (m / length) * 100
+  return `left:${at100}%;bottom:${100 - (Y(at(m)) / H) * 100}%;--lean:${at100 > 96 ? 1 : at100 < 4 ? 0 : 0.5}`
+}
+/** Tiklik belgisi ko'prik belgisiga yaqin: tor ekranda balandroq turadi. */
+const crowded = g.decks.some((d) => Math.abs(d.from - g.steepest.at) < length * 0.13)
+const step = length > 3000 ? 1000 : 500
+const ticks = Array.from({ length: Math.floor(length / step) + 1 }, (_, i) => i * step)
+const T = {
+  alt: {
+    uz: `${name}: yo‘lning balandlik kesimi, ${num('uz', length)} metr`,
+    ru: `${name}: профиль высот дороги, ${num('ru', length)} метров`,
+    en: `${name}: elevation profile of the road, ${num('en', length)} metres`,
+  },
+  steep: { uz: `Eng tik ko‘tarilish ${g.steepest.up}%`, ru: `Самый крутой подъём ${g.steepest.up}%`, en: `Steepest climb ${g.steepest.up}%` },
+  deck: { uz: 'ko‘prik', ru: 'мост', en: 'bridge' },
+}
+---
+<figure class="profile">
+  <div class="view">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={T.alt[lang]}>
+      <path d={`${line(g.profile)}L${W} ${H}L0 ${H}z`} fill={fill} />
+      {ribbons.map((r) => <path d={r.d} fill="none" stroke={GROUND_COLOR[r.key]} stroke-width="7" vector-effect="non-scaling-stroke" />)}
+    </svg>
+    {signs && <div class:list={['flag', { crowded }]} style={spot(g.steepest.at)}><Grade percent={g.steepest.up} label={T.steep[lang]} size={62} /></div>}
+    {signs && g.decks.map((d) => (
+      <div class="flag deck" style={spot(d.from)}><b>{d.speed}</b><span>{UI.kmh[lang]}</span></div>
+    ))}
+  </div>
+  <div class="ticks" aria-hidden="true">{ticks.map((m) => <span style={`left:${(m / length) * 100}%`}>{num(lang, m)}{m === 0 ? ` ${UI.metres[lang]}` : ''}</span>)}</div>
+  <figcaption>
+    {g.surfaces.map((s) => <span><i style={`background:${GROUND_COLOR[s.key]}`}></i>{GROUND[s.key][lang]} {s.share}%</span>)}
+    {signs && <span><i class="blue"></i>{T.deck[lang]}, {UI.kmh[lang]}</span>}
+  </figcaption>
+</figure>
+<style>
+  .view { position: relative; }
+  .view svg { width: 100%; height: clamp(150px, 17vw, 210px); }
+  .flag { position: absolute; width: max-content; transform: translate(calc(var(--lean) * -100%), -6px); }
+  .flag::after { content: ''; position: absolute; left: calc(var(--lean) * (100% - 2px)); top: 100%; width: 2px; height: 8px; background: var(--ink); }
+  .flag :global(svg) { width: clamp(44px, 5vw, 62px); max-width: none; height: auto; }
+  .deck { display: grid; justify-items: center; padding: 5px 8px 4px; border-radius: 6px; background: var(--info); color: #fff; box-shadow: inset 0 0 0 1px var(--info), inset 0 0 0 2.5px #fff; line-height: 1; }
+  .deck b { font: 800 20px/1 var(--head); }
+  .deck span { font-size: 11px; }
+  .ticks { position: relative; height: 26px; font-size: 14px; }
+  .ticks span { position: absolute; top: 4px; white-space: nowrap; transform: translateX(-50%); }
+  .ticks span:first-child { transform: none; }
+  .ticks span:last-child { transform: translateX(-100%); }
+  figcaption { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-size: 15px; }
+  figcaption span { display: inline-flex; align-items: center; gap: 8px; }
+  figcaption i { width: 18px; height: 7px; }
+  figcaption .blue { height: 14px; border-radius: 3px; background: var(--info); }
+  @media (max-width: 700px) {
+    .crowded { transform: translate(calc(var(--lean) * -100%), -46px); }
+    .crowded::after { height: 48px; }
+    .deck span { display: none; }
+    .deck { padding: 4px 6px 3px; }
+    .deck b { font-size: 17px; }
+    .ticks { font-size: 13px; }
+  }
+</style>

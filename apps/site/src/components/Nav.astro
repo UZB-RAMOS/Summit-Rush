@@ -1,0 +1,14 @@
+---
+import { href, LANG_NAME, LANGS, type Lang } from '../lib/i18n.ts'
+import { UI } from '../text/ui.ts'
+interface Props { lang: Lang; page: string }
+const { lang, page } = Astro.props
+const links = [[UI.how, 'how-to-play'], [UI.cars, 'cars'], [UI.maps, 'maps'], [UI.devlog, 'devlog'], [UI.about, 'about']] as const
+const here = (path: string) => page === path || page.startsWith(path + '/')
+---
+<nav aria-label={UI.nav[lang]}>
+  {links.map(([name, path]) => <a href={href(lang, path)} aria-current={here(path) ? 'page' : undefined}>{name[lang]}</a>)}
+</nav>
+<nav class="langs" aria-label={UI.language[lang]}>
+  {LANGS.map((l) => <a href={href(l, page)} lang={l} hreflang={l} title={LANG_NAME[l]} aria-current={l === lang ? 'true' : undefined}>{l === 'uz' ? 'O‘z' : l === 'ru' ? 'Рус' : 'Eng'}</a>)}
+</nav>

@@ -1,0 +1,15 @@
+---
+/** Tog' yo'lidagi tiklik belgisi: qizil hoshiyali uchburchak, ichida qiyalik va foiz. */
+interface Props { percent: number; label: string; size?: number; down?: boolean }
+const { percent, label, size = 112, down = false } = Astro.props
+const rise = Math.min(22, 7 + percent * 0.15)
+---
+<svg class="grade" viewBox="0 0 112 100" width={size} height={(size * 100) / 112} role="img" aria-label={label}>
+  <path d="M56 5 107 94H5z" fill="#c8141d" stroke="#c8141d" stroke-width="9" stroke-linejoin="round" />
+  <path d="M56 21 92 84H20z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round" />
+  <path d={down ? `M24 ${85 - rise}V85H88z` : `M24 85H88V${85 - rise}z`} fill="#12201d" />
+  <text x="56" y="61" text-anchor="middle" font-size="25" font-weight="800" fill="#12201d">{percent}%</text>
+</svg>
+<style>
+  .grade { flex: none; font-family: var(--head); }
+</style>

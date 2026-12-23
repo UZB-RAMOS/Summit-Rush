@@ -3,6 +3,9 @@ import portraits from './assets/cars/index.json'
 import type { Save } from './save.ts'
 import type { Frame } from './view.ts'
 
+/** Sayt ichida (/game/) ochilgan: nom bosh sahifaga olib boradi. */
+const onSite = location.pathname.endsWith('/game/')
+
 /** Hud bilan bir xil karnay belgisi (hud.ts bu fayldan import qiladi, teskarisi aylana bo'lardi). */
 export const SPEAKER = '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="wave" d="M15.5 9a4.3 4.3 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/>'
 
@@ -54,7 +57,7 @@ export class Menu {
     this.root.hidden = true
     this.root.setAttribute('aria-label', 'Garaj')
     this.root.innerHTML = `
-      <header><h1>${BRAND.name}</h1><p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
+      <header><h1>${onSite ? `<a href="../">${BRAND.name}</a>` : BRAND.name}</h1><p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
         <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button>
         <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
         <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>

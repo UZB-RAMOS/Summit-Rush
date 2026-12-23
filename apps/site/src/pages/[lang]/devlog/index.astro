@@ -1,0 +1,38 @@
+---
+import Crumbs from '../../../components/Crumbs.astro'
+import Layout from '../../../components/Layout.astro'
+import { day, href, langPaths, type Lang } from '../../../lib/i18n.ts'
+import { DEVLOG as T } from '../../../text/catalog.ts'
+import { POSTS } from '../../../text/devlog.ts'
+import { UI } from '../../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+const trail: [string, string][] = [[UI.devlog[lang], 'devlog']]
+---
+<Layout lang={lang} page="devlog" title={T.title[lang]} description={T.description[lang]} trail={trail}>
+  <div class="head">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{T.title[lang]}</h1>
+      <p class="lead">{T.lead[lang]}</p>
+    </div>
+  </div>
+  <div class="wrap band">
+    {POSTS.map((p) => (
+      <article>
+        <time datetime={p.date}>{day(lang, p.date)}</time>
+        <div><h2><a href={href(lang, `devlog/${p.slug}`)}>{p.title[lang]}</a></h2><p class="text">{p.lead[lang]}</p></div>
+      </article>
+    ))}
+  </div>
+</Layout>
+<style>
+  article { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 8px clamp(24px, 4vw, 56px); padding-block: 32px; border-bottom: 1px solid var(--rule); }
+  article:first-child { padding-top: 0; }
+  time { color: var(--soft); padding-top: 0.3em; }
+  h2 { font-size: clamp(32px, 3.4vw, 48px); max-width: 20ch; }
+  h2 a { text-decoration: none; }
+  h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  h2 + p { margin-top: 0.6em; }
+  @media (max-width: 760px) { article { grid-template-columns: minmax(0, 1fr); } }
+</style>

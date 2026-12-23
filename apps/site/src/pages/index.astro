@@ -1,0 +1,40 @@
+---
+/** Til tanlash. JavaScript bor bo'lsa, start.js brauzer tiliga qarab o'zi o'tkazadi. */
+import '../styles/site.css'
+import { BRAND } from '@sr/content'
+import { href, LANG_NAME, LANGS } from '../lib/i18n.ts'
+import { IS_LIVE } from '../owner.ts'
+import { HOME } from '../text/home.ts'
+const url = (path: string) => new URL(path, Astro.site).href
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{BRAND.name}: {HOME.title.en}</title>
+    <meta name="description" content={HOME.description.en} />
+    {!IS_LIVE && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url('/')} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={url(href(l))} />)}
+    <link rel="alternate" hreflang="x-default" href={url('/')} />
+    <meta property="og:title" content={BRAND.name} />
+    <meta property="og:description" content={HOME.description.en} />
+    <meta property="og:image" content={url('/og/home.jpg')} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline src="/start.js"></script>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>{BRAND.name}</h1>
+      <ul>{LANGS.map((l) => <li lang={l}><a class="sign" href={href(l)} hreflang={l}>{LANG_NAME[l]}</a><p>{HOME.description[l]}</p></li>)}</ul>
+    </main>
+  </body>
+</html>
+<style>
+  body { background: var(--sky); }
+  main { padding-block: clamp(48px, 12vh, 140px); }
+  ul { list-style: none; padding: 0; margin-top: 40px; display: grid; gap: 26px; }
+  li { margin: 0; display: grid; grid-template-columns: 210px minmax(0, 52ch); gap: 12px 28px; align-items: center; }
+  @media (max-width: 640px) { li { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+</style>

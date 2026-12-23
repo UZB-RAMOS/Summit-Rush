@@ -1,0 +1,57 @@
+---
+import { Image } from 'astro:assets'
+import { BRAND } from '@sr/content'
+import CarRow from '../../../components/CarRow.astro'
+import Crumbs from '../../../components/Crumbs.astro'
+import Layout from '../../../components/Layout.astro'
+import { day, href, LANGS, type Lang } from '../../../lib/i18n.ts'
+import { mapImage, uiImage } from '../../../lib/images.ts'
+import { person } from '../../../lib/schema.ts'
+import { OWNER } from '../../../owner.ts'
+import { DEVLOG as T } from '../../../text/catalog.ts'
+import { POSTS, type Post } from '../../../text/devlog.ts'
+import { UI } from '../../../text/ui.ts'
+export function getStaticPaths() { return LANGS.flatMap((lang) => POSTS.map((post) => ({ params: { lang, post: post.slug }, props: { post } }))) }
+const lang = Astro.params.lang as Lang
+const post: Post = Astro.props.post
+const page = `devlog/${post.slug}`
+const trail: [string, string][] = [[UI.devlog[lang], 'devlog'], [post.title[lang], page]]
+const article = {
+  '@type': 'BlogPosting', headline: post.title[lang], description: post.lead[lang], datePublished: post.date, inLanguage: lang, author: person,
+  image: new URL('/og/home.jpg', Astro.site).href, mainEntityOfPage: new URL(href(lang, page), Astro.site).href, about: BRAND.name,
+}
+const picture = post.picture === 'map' ? mapImage('vodiy') : uiImage(post.picture === 'photo' ? 'photo' : 'drive')
+---
+<Layout lang={lang} page={page} title={post.title[lang]} description={post.lead[lang]} trail={trail} type="article" data={[article]}>
+  <article>
+    <div class="head">
+      <div class="wrap">
+        <Crumbs lang={lang} trail={trail} />
+        <h1>{post.title[lang]}</h1>
+        <p class="lead">{post.lead[lang]}</p>
+        <p class="by"><a href={href(lang, 'about')}>{OWNER.name}</a>, <time datetime={post.date}>{day(lang, post.date)}</time></p>
+      </div>
+    </div>
+    {post.picture === 'cars' ? <div class="cars"><CarRow lang={lang} keys={['cityCoupe', 'solenne', 'monolit', 'fiamma', 'zarba', 'libellula']} label={UI.cars[lang]} /></div>
+      : <div class="wrap shot"><Image src={picture} alt={UI.start[lang]} widths={[640, 1280]} sizes="(max-width: 1180px) 100vw, 1180px" quality={74} loading="eager" /></div>}
+    <div class="wrap band"><div class="text">
+      {post.body[lang].map((p) => (p.startsWith('## ') ? <h2>{p.slice(3)}</h2> : <p>{p}</p>))}
+    </div></div>
+  </article>
+  <nav class="wrap others" aria-label={T.more[lang]}>
+    <h2>{T.more[lang]}</h2>
+    <ul>{POSTS.filter((p) => p !== post).map((p) => <li><a href={href(lang, `devlog/${p.slug}`)}>{p.title[lang]}</a></li>)}</ul>
+  </nav>
+</Layout>
+<style>
+  .head h1 { max-width: 18ch; font-size: clamp(44px, 5.4vw, 78px); }
+  .by { margin-top: 1.2em; }
+  .cars { background: var(--sky); }
+  .shot { background: linear-gradient(var(--sky), var(--sky)) 0 0 / 100% 50% no-repeat; max-width: none; }
+  .shot :global(img) { width: 100%; max-width: 1180px; margin-inline: auto; }
+  .others { padding-bottom: var(--gap); }
+  .others h2 { font-size: 34px; margin-bottom: 0.4em; }
+  .others ul { list-style: none; padding: 0; }
+  .others li { margin: 0; }
+  .others a { display: inline-block; padding: 6px 0; }
+</style>

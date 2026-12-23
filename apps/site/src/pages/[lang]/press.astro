@@ -1,0 +1,55 @@
+---
+import { Image } from 'astro:assets'
+import { BRAND, ROUTES } from '@sr/content'
+import hero from '../../assets/hero.webp'
+import Crumbs from '../../components/Crumbs.astro'
+import Layout from '../../components/Layout.astro'
+import { langPaths, type Lang } from '../../lib/i18n.ts'
+import { mapImage, uiImage } from '../../lib/images.ts'
+import { HOME } from '../../text/home.ts'
+import { MAP_TEXT } from '../../text/maps.ts'
+import { PRESS } from '../../text/pages.ts'
+import { UI } from '../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+const trail: [string, string][] = [[UI.press[lang], 'press']]
+const shots = [
+  { image: hero, alt: HOME.heroAlt[lang] },
+  ...ROUTES.map((r) => ({ image: mapImage(r.id), alt: `${BRAND.name}: ${MAP_TEXT[r.id].name[lang]}` })),
+  { image: uiImage('photo'), alt: HOME.photoAlt[lang] },
+]
+---
+<Layout lang={lang} page="press" title={PRESS.title[lang]} description={PRESS.description[lang]} trail={trail}>
+  <div class="head">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{PRESS.title[lang]}</h1>
+      <p class="lead">{PRESS.lead[lang]}</p>
+    </div>
+  </div>
+  <div class="wrap band press">
+    <section>
+      <h2>{PRESS.factsTitle[lang]}</h2>
+      <table><tbody>{PRESS.facts[lang].map(([k, v]) => <tr><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
+    </section>
+    <section class="stack">
+      <h2>{PRESS.shortTitle[lang]}</h2>
+      <p>{PRESS.short[lang]}</p>
+      <p><a href="/favicon.svg" download={`${BRAND.name.toLowerCase().replaceAll(' ', '-')}.svg`}>{PRESS.logo[lang]}</a></p>
+    </section>
+    <section class="all">
+      <h2>{PRESS.shots[lang]}</h2>
+      <p class="small">{PRESS.shotsNote[lang]}</p>
+      <ul>{shots.map((s) => <li><a href={s.image.src}><Image src={s.image} alt={s.alt} widths={[360, 640]} sizes="(max-width: 700px) 92vw, 380px" /></a></li>)}</ul>
+    </section>
+  </div>
+</Layout>
+<style>
+  .press { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) clamp(32px, 6vw, 88px); }
+  .all { grid-column: 1 / -1; }
+  h2 { margin-bottom: 0.4em; }
+  ul { list-style: none; padding: 0; margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  li { margin: 0 !important; }
+  li a { display: block; }
+  @media (max-width: 760px) { .press { grid-template-columns: minmax(0, 1fr); } }
+</style>

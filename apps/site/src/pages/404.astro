@@ -1,0 +1,30 @@
+---
+import '../styles/site.css'
+import { BRAND } from '@sr/content'
+import { href, LANGS } from '../lib/i18n.ts'
+import { LOST } from '../text/pages.ts'
+import { UI } from '../text/ui.ts'
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 | {BRAND.name}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>404</h1>
+      <ul>{LANGS.map((l) => <li lang={l}><h2>{LOST.title[l]}</h2><p>{LOST.text[l]} <a href={href(l)}>{UI.home[l]}</a></p></li>)}</ul>
+    </main>
+  </body>
+</html>
+<style>
+  body { background: var(--sky); }
+  main { padding-block: clamp(48px, 12vh, 140px); }
+  ul { list-style: none; padding: 0; margin-top: 36px; display: grid; gap: 28px; }
+  li { margin: 0; }
+  h2 { font-size: 34px; }
+</style>

@@ -1,0 +1,14 @@
+---
+import { href, type Lang } from '../lib/i18n.ts'
+import { UI } from '../text/ui.ts'
+interface Props { lang: Lang; trail: [string, string][] }
+const { lang, trail } = Astro.props
+const up = trail.slice(0, -1)
+---
+<nav class="crumbs" aria-label={UI.path[lang]}>
+  <ol>
+    <li><a href={href(lang)}>{UI.home[lang]}</a></li>
+    {up.map(([name, path]) => <li><a href={href(lang, path)}>{name}</a></li>)}
+    <li aria-current="page">{trail[trail.length - 1][0]}</li>
+  </ol>
+</nav>

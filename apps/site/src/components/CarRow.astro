@@ -1,0 +1,35 @@
+---
+/** Yo'l chetiga terilgan mashinalar: yonga suriladi. */
+import { Image } from 'astro:assets'
+import { CARS, type CarKey } from '@sr/content'
+import { carHref, num, type Lang } from '../lib/i18n.ts'
+import { carImage } from '../lib/images.ts'
+import { UI } from '../text/ui.ts'
+interface Props { lang: Lang; keys: CarKey[]; label: string }
+const { lang, keys, label } = Astro.props
+---
+<div class="road" role="region" aria-label={label} tabindex="0">
+  <ul>
+    {keys.map((key) => (
+      <li><a href={carHref(lang, key)}>
+        <Image src={carImage(key)} alt="" widths={[260, 520]} sizes="260px" />
+        <b>{CARS[key].name}</b>
+        <span>{CARS[key].price ? `${num(lang, CARS[key].price)} ${UI.coins[lang]}` : UI.free[lang]}</span>
+      </a></li>
+    ))}
+  </ul>
+</div>
+<style>
+  .road { --edge: max(var(--side), calc((100vw - 1180px) / 2 - 12px)); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-color: var(--ink) transparent; }
+  ul { list-style: none; display: flex; width: max-content; padding: 0 var(--edge); }
+  li { margin: 0; scroll-snap-align: start; }
+  a { display: grid; width: 276px; text-decoration: none; }
+  a :global(img) { width: 260px; height: 96px; object-fit: contain; object-position: center bottom; margin: 0 8px -7px; position: relative; transition: transform 0.18s; }
+  /* Mashina ostidagi yo'l: hamma mashina bitta asfaltda turadi. */
+  a b { padding: 34px 12px 0; font: 800 23px/1.1 var(--head); background: linear-gradient(#3c464b, #3c464b) 0 0 / 100% 20px no-repeat; }
+  a span { padding: 2px 12px 18px; font-size: 16px; color: var(--soft); }
+  a:hover :global(img) { transform: translateX(6px); }
+  a:hover b { text-decoration: underline; text-decoration-thickness: 2px; }
+  a:focus-visible { outline-offset: -3px; }
+  @media (prefers-reduced-motion: reduce) { a :global(img) { transition: none; } }
+</style>

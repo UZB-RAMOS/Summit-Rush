@@ -1,0 +1,54 @@
+---
+import { BRAND } from '@sr/content'
+import { GAME, href, type Lang } from '../lib/i18n.ts'
+import { UI } from '../text/ui.ts'
+import Nav from './Nav.astro'
+interface Props { lang: Lang; page: string; over?: boolean }
+const { lang, page, over = false } = Astro.props
+---
+<header class:list={['bar', { over }]}>
+  <div class="wrap">
+    <a class="brand" href={href(lang)}>
+      <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#f6c40a"/><rect x="2.5" y="2.5" width="27" height="27" rx="4.8" fill="none" stroke="#12201d" stroke-width="1.7"/><path d="M6 24 13.5 10l4 6 2.5-3 6 11z" fill="#12201d"/></svg>
+      {BRAND.name}
+    </a>
+    <div class="wide"><Nav lang={lang} page={page} /></div>
+    <details class="menu">
+      <summary>{UI.menu[lang]}</summary>
+      <div class="sheet"><Nav lang={lang} page={page} /></div>
+    </details>
+    <a class="sign slim" href={GAME}>{UI.play[lang]}</a>
+  </div>
+</header>
+<style is:global>
+  .bar { background: var(--sky); position: relative; z-index: 3; }
+  .bar.over { position: absolute; inset: 0 0 auto; background: none; }
+  .bar > .wrap { display: flex; align-items: center; gap: 12px 26px; min-height: 76px; }
+  .bar .brand svg { flex: none; }
+  .bar .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font: 800 28px/1 var(--head); text-decoration: none; white-space: nowrap; }
+  .bar nav { display: flex; gap: 4px 22px; }
+  .bar nav a { padding: 10px 0; text-decoration: none; white-space: nowrap; }
+  .bar nav a:hover { text-decoration: underline; }
+  .bar nav a[aria-current] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .bar .langs { gap: 14px; }
+  .bar .wide { display: flex; gap: 40px; align-items: center; }
+  .bar .menu { display: none; }
+  @media (max-width: 1040px) {
+    .bar > .wrap { min-height: 66px; }
+    .bar .brand { font-size: 25px; }
+    .bar .wide { display: none; }
+    .bar .menu { display: block; order: 3; }
+    .bar summary { display: flex; align-items: center; min-height: 44px; padding: 0 4px; cursor: pointer; list-style: none; font-weight: 600; }
+    .bar summary::-webkit-details-marker { display: none; }
+    .bar summary::after { content: ''; width: 9px; height: 9px; margin: -5px 2px 0 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .bar [open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+    .bar .sheet { position: absolute; inset: 100% 0 auto; display: grid; gap: 14px; padding: 8px var(--side) 26px; background: var(--sky); border-bottom: 1px solid var(--rule); }
+    .bar .sheet nav { display: grid; gap: 0; }
+    .bar .sheet nav a { padding: 12px 0; font-size: 20px; border-bottom: 1px solid var(--rule); }
+    .bar .sheet nav a[aria-current] { box-shadow: none; font-weight: 700; }
+    .bar .sheet .langs { display: flex; gap: 26px; }
+    .bar .sheet .langs a { border: 0; padding: 12px 6px 12px 0; }
+  }
+  @media (max-width: 420px) { .bar > .wrap { gap: 10px 12px; } .bar .brand { font-size: 23px; gap: 8px; } .bar .brand svg { width: 28px; } .bar .sign { padding-inline: 14px; } }
+  @media (max-width: 350px) { .bar > .wrap { column-gap: 8px; } .bar .brand { font-size: 20px; gap: 6px; } .bar .brand svg { width: 24px; } .bar .sign { padding-inline: 11px; } }
+</style>

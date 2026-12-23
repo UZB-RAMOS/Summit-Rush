@@ -474,7 +474,7 @@ export const CARS = {
   tovron: {
     id: 'tovron-x16',
     name: 'Tovron X16',
-    about: 'Eng tez va eng qimmat. O‘n olti silindr, tormoz yo‘li uzun.',
+    about: 'O‘n olti silindrli og‘ir giperkar. Yuzga eng tez yetadiganlardan, tormoz yo‘li uzun.',
     price: 400_000,
     horsepower: 1600,
     mass: 1980,
@@ -500,7 +500,7 @@ export const CARS = {
   trassa: {
     id: 'velkor-trassa',
     name: 'Velkor Trassa',
-    about: 'Faqat poyga uchun. Yengil, qattiq va eng kuchli bosim beradigan qanotli.',
+    about: 'Faqat poyga uchun. Yengil, qattiq, katta qanotlari yerga bosib turadi.',
     price: 450_000,
     horsepower: 825,
     mass: 1190,
@@ -578,7 +578,7 @@ export const CARS = {
   parsek: {
     id: 'tovron-parsek',
     name: 'Tovron Parsek',
-    about: 'Uzun dumli tezlik mashinasi. Tekis yo‘lda unga yetadigani yo‘q.',
+    about: 'Garajdagi eng qimmat mashina. Uzun dumli, faqat orqa g‘ildiraklari tortadi.',
     price: 750_000,
     horsepower: 1580,
     mass: 1420,

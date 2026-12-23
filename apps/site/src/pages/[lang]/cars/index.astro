@@ -1,0 +1,59 @@
+---
+import { CAR_KEYS, CARS } from '@sr/content'
+import CarRow from '../../../components/CarRow.astro'
+import Crumbs from '../../../components/Crumbs.astro'
+import Layout from '../../../components/Layout.astro'
+import { GUIDE } from '../../../lib/guide.ts'
+import { carHref, langPaths, num, type Lang } from '../../../lib/i18n.ts'
+import { CARS_PAGE as T } from '../../../text/catalog.ts'
+import { DRIVE_SHORT, driveOf, UI } from '../../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+const trail: [string, string][] = [[UI.cars[lang], 'cars']]
+const cols = T.cols[lang]
+const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: CARS[k].name, url: new URL(carHref(lang, k), Astro.site).href })) }
+---
+<Layout lang={lang} page="cars" title={T.title[lang]} description={T.description[lang]} trail={trail} data={[list]}>
+  <div class="head cars">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{T.h1[lang]}</h1>
+      <p class="lead">{T.lead[lang]}</p>
+    </div>
+    <CarRow lang={lang} keys={CAR_KEYS} label={UI.cars[lang]} />
+  </div>
+  <section class="wrap band">
+    <h2>{T.table[lang]}</h2>
+    <p class="text small">{T.note[lang]}</p>
+    <div class="scroll" role="region" aria-label={T.table[lang]} tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col" rowspan="2">{cols[0]}</th><th scope="col" rowspan="2" class="n">{cols[1]}</th><th scope="col" rowspan="2">{cols[2]}</th><th scope="col" rowspan="2" class="n">{cols[3]}</th><th scope="col" rowspan="2" class="n">{cols[4]}</th><th scope="colgroup" colspan="3" class="n group">{T.climb[lang]}</th></tr>
+          <tr>{cols.slice(5).map((c) => <th scope="col" class="n">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {CAR_KEYS.map((k) => (
+            <tr>
+              <th scope="row"><a href={carHref(lang, k)}>{CARS[k].name}</a></th>
+              <td class="n">{num(lang, CARS[k].price)}</td>
+              <td>{DRIVE_SHORT[driveOf(CARS[k].drive)][lang]}</td>
+              <td class="n">{num(lang, GUIDE.cars[k].stock.to100, 1)}</td>
+              <td class="n">{GUIDE.cars[k].stock.stop}</td>
+              <td class="n">{GUIDE.cars[k].climb.asphalt}%</td><td class="n">{GUIDE.cars[k].climb.mud}%</td><td class="n">{GUIDE.cars[k].climb.snow}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Layout>
+<style>
+  .cars { padding-bottom: 0; }
+  .cars .lead { margin-bottom: clamp(36px, 5vw, 64px); }
+  h2 { margin-bottom: 0.35em; }
+  .scroll { margin-top: 24px; }
+  table { min-width: 700px; }
+  tbody th, td { white-space: nowrap; }
+  .group { border-bottom: 0; padding-bottom: 0; }
+  tbody tr:hover { background: rgb(18 32 29 / 0.05); }
+</style>

@@ -14,7 +14,12 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "hulls": "node tools/hulls.ts",
-    "portraits": "node tools/portraits.ts"
+    "portraits": "node tools/portraits.ts",
+    "guide": "node tools/guide.ts",
+    "shots": "node tools/shots.ts",
+    "site:dev": "astro dev --root apps/site",
+    "site:build": "npm run build && astro build --root apps/site && node tools/pack.ts",
+    "site": "node tools/serve.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

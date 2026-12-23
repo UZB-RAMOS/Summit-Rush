@@ -159,6 +159,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 @keyframes appear { from { opacity: 0; } }
 .menu header { position: absolute; top: var(--t); left: var(--l); right: var(--r); height: 44px; display: flex; align-items: center; gap: 18px; }
 .menu h1 { flex: 1; white-space: nowrap; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.menu h1 a { display: inline-block; margin: -10px 0; padding: 10px 0; pointer-events: auto; color: inherit; text-decoration: none; }
+.menu h1 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .purse { display: flex; align-items: center; gap: 8px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gear { width: 44px; height: 44px; display: grid; place-items: center; }
 .gear svg { width: 24px; }

@@ -1,0 +1,159 @@
+/**
+ * Sayt rasmlari va videosi: hammasi o'yinning o'zidan olinadi.
+ * Ishga tushirish: npm run shots [cars|maps|hero|ui|video …]  (apps/site/src/assets ga yozadi)
+ */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { chromium, devices, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import sharp from 'sharp'
+import { createServer } from 'vite'
+import { CAR_KEYS, type CarKey } from '../packages/content/src/cars.ts'
+import { routeById, type MapId } from '../packages/content/src/routes.ts'
+
+const root = new URL('../', import.meta.url)
+const assets = new URL('apps/site/src/assets/', root)
+const SIM = `/@fs/${fileURLToPath(new URL('packages/sim/src/index.ts', root)).replaceAll('\\', '/')}`
+const save = (name: string, bytes: Buffer) => {
+  const file = new URL(name, assets)
+  mkdirSync(new URL('.', file), { recursive: true })
+  writeFileSync(file, bytes)
+  console.log(name, `${Math.round(bytes.length / 1024)} KB`)
+}
+
+const picture = async (name: string, page: Page) => save(name, await sharp(await page.screenshot()).webp({ quality: 92 }).toBuffer())
+
+/** Xaritadagi eng yaxshi kadr: mashina va joy. */
+const SCENES: Record<MapId, [car: CarKey, x: number]> = {
+  vodiy: ['cityCoupe', 541], qum: ['impuls', 560], qor: ['fiamma', 800], botqoq: ['offroad', 900], neft: ['hyper', 850], tuz: ['vespero', 1300],
+}
+
+const server = await createServer({
+  configFile: fileURLToPath(new URL('apps/game/vite.config.ts', root)), server: { port: 5192, hmr: false, watch: null },
+  cacheDir: fileURLToPath(new URL('node_modules/.vite-shots', root)), logLevel: 'error',
+})
+await server.listen()
+const origin = server.resolvedUrls!.local[0]
+const browser: Browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--ignore-gpu-blocklist'] })
+
+async function open(query: string, options: BrowserContextOptions, stored: Record<string, unknown> = {}): Promise<Page> {
+  const context = await browser.newContext(options)
+  await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(`sr:${k}`, typeof v === 'string' ? v : JSON.stringify(v)) }, stored)
+  const page = await context.newPage()
+  await page.goto(origin + query)
+  await page.waitForFunction('window.__game?.view', null, { timeout: 60_000 })
+  return page
+}
+/** Fizikani x ga yaqin joygacha tez o'tkazadi, oxirgi metrlar odatdagidek yuriladi. */
+async function ride(page: Page, x: number): Promise<void> {
+  await page.evaluate(async ([sim, x]) => {
+    const { botInput } = await import(/* @vite-ignore */ sim as string)
+    const g = (window as any).__game
+    while (g.sim.state.chassis.x < (x as number) - 22 && g.sim.state.status === 'running') g.sim.step(botInput(g.sim))
+  }, [SIM, x])
+  await page.waitForFunction((x) => (window as any).__game.state.chassis.x > x, x, { polling: 'raf', timeout: 30_000 })
+}
+const scene = (map: MapId, car: CarKey) => `?bot&q=high&intro=0&map=${map}&seed=${routeById(map).seed}&car=${car}`
+const bare = (page: Page) => page.addStyleTag({ content: '#ui { display: none !important }' })
+
+const jobs: Record<string, () => Promise<void>> = {
+  async cars() {
+    const page = await browser.newPage()
+    await page.goto(new URL('robots.txt', origin).href)
+    const shoot = async (key: CarKey, options: object) => {
+      const r = await page.evaluate(async ([k, o]) => {
+        const path = '/src/car/portrait.ts'
+        return (await import(/* @vite-ignore */ path)).portrait(k, o)
+      }, [key, options] as const)
+      return Buffer.from(r.url.split(',')[1], 'base64')
+    }
+    for (const key of CAR_KEYS) save(`cars/${key}.webp`, await shoot(key, { px: 200 }))
+    save('road-car.webp', await shoot('cityCoupe', { px: 110, yaw: 0.16, pitch: 0.03 }))
+  },
+  async maps() {
+    await Promise.all((Object.keys(SCENES) as MapId[]).map(async (map, i) => {
+      await new Promise((done) => setTimeout(done, (i % 3) * 400))
+      const [car, x] = SCENES[map]
+      const page = await open(scene(map, car), { viewport: { width: 1600, height: 900 } })
+      await bare(page)
+      await ride(page, x)
+      await picture(`maps/${map}.webp`, page)
+      await page.context().close()
+    }))
+  },
+  /** Bosh sahifa: kamera past turib osmonga qaraydi, sarlavha o'sha yerga yoziladi. */
+  async hero() {
+    const shoot = async (name: string, width: number, height: number, camera: object) => {
+      const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width, height } })
+      await bare(page)
+      await ride(page, 905)
+      await page.keyboard.press('Escape') // sahna shu holatda qotadi
+      await page.evaluate((c) => {
+        const { view } = (window as any).__game
+        view.debugCamera = c
+        // Havodagi gul changi katta rasmda dog'ga o'xshaydi.
+        view.scene.traverse((o: any) => { if (o.isPoints) o.visible = false })
+      }, camera)
+      await page.waitForTimeout(600)
+      await picture(name, page)
+      await page.context().close()
+    }
+    await shoot('hero.webp', 2400, 1350, { from: [7, 1, 12.2], to: [4.5, 3.1, 0], fov: 36 })
+    await shoot('hero-tall.webp', 1080, 1620, { from: [1.6, 1.3, 14], to: [0.4, 4.1, 0], fov: 41 })
+  },
+  async ui() {
+    const owned = { coins: 26_450, car: 'cityCoupe', route: 'vodiy', best: { vodiy: 2210 }, cars: { cityCoupe: [3, 2, 1, 2, 0], sedan: [1, 0, 0, 0, 0] } }
+    const wide = { viewport: { width: 1280, height: 720 } }
+    const garage = await open('?intro=0&q=high', wide, { save: owned })
+    await garage.waitForTimeout(1500)
+    await picture('ui/garage.webp', garage)
+    await garage.click('[data-a="duel"]')
+    await garage.waitForTimeout(400)
+    await picture('ui/daily.webp', garage)
+    await garage.context().close()
+
+    const play = await open(`?drive&intro=0&q=high`, wide, { save: owned })
+    await ride(play, 640)
+    await picture('ui/drive.webp', play)
+    await play.keyboard.press('Escape')
+    await play.click('[data-a="film"]')
+    await play.click('[data-hour="gold"]')
+    await play.waitForTimeout(900)
+    await picture('ui/photo.webp', play)
+    await play.context().close()
+
+    const phone = await open('?drive&intro=0&q=high', { ...devices['Pixel 7 landscape'], deviceScaleFactor: 2 }, { save: owned })
+    await ride(phone, 380)
+    await picture('ui/phone.webp', phone)
+    await phone.context().close()
+  },
+  async video() {
+    const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width: 1280, height: 720 } })
+    await bare(page)
+    await ride(page, 480)
+    const data = await page.evaluate(async () => {
+      const stream = document.querySelector('canvas')!.captureStream(30)
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=avc1.4d0028', videoBitsPerSecond: 3_000_000 })
+      const parts: Blob[] = []
+      recorder.ondataavailable = (e) => parts.push(e.data)
+      const stopped = new Promise((done) => (recorder.onstop = done))
+      recorder.start()
+      await new Promise((done) => setTimeout(done, 9_000))
+      recorder.stop()
+      await stopped
+      const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
+      let text = ''
+      for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
+      return btoa(text)
+    })
+    save('ride.mp4', Buffer.from(data, 'base64'))
+    await page.context().close()
+  },
+}
+
+try {
+  const wanted = process.argv.slice(2)
+  for (const [name, job] of Object.entries(jobs)) if (!wanted.length || wanted.includes(name)) await job()
+} finally {
+  await browser.close()
+  await server.close()
+}

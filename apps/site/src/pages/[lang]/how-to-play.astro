@@ -1,0 +1,86 @@
+---
+import { Image } from 'astro:assets'
+import { SURFACES } from '@sr/content'
+import Crumbs from '../../components/Crumbs.astro'
+import Layout from '../../components/Layout.astro'
+import { GAME, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
+import { uiImage } from '../../lib/images.ts'
+import { GUIDE_TEXT as T } from '../../text/guide.ts'
+import { GROUND, UI } from '../../text/ui.ts'
+export function getStaticPaths() { return langPaths() }
+const lang = Astro.params.lang as Lang
+const trail: [string, string][] = [[UI.how[lang], 'how-to-play']]
+const parts = [['controls', T.controls], ['air', T.air], ['rewards', T.rewards], ['fuel', T.fuel], ['crash', T.crash], ['bridges', T.bridges], ['parts', T.parts], ['physics', T.physics]] as const
+const rows = [...SURFACES].sort((a, b) => b.grip - a.grip)
+const label = { uz: 'Shu sahifada', ru: 'На этой странице', en: 'On this page' }
+---
+<Layout lang={lang} page="how-to-play" title={T.title[lang]} description={T.description[lang]} trail={trail} type="article">
+  <div class="head">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{T.h1[lang]}</h1>
+      <p class="lead">{T.lead[lang]}</p>
+    </div>
+  </div>
+  <div class="wrap band guide">
+    <nav aria-label={label[lang]}><ul>{parts.map(([id, name]) => <li><a href={`#${id}`}>{name[lang]}</a></li>)}</ul></nav>
+    <div class="text">
+      <h2 id="controls">{T.controls[lang]}</h2>
+      <div class="scroll"><table>
+        <thead><tr>{T.device[lang].map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>{T.keys[lang].map(([name, ...cells]) => <tr><th scope="row">{name}</th>{cells.map((c) => <td>{c}</td>)}</tr>)}</tbody>
+      </table></div>
+      <p class="small">{T.padNote[lang]}</p>
+      <Image src={uiImage('phone')} alt={T.phoneAlt[lang]} widths={[480, 800, 1200]} sizes="(max-width: 800px) 92vw, 720px" quality={74} />
+
+      <h2 id="air">{T.air[lang]}</h2>
+      {T.airText[lang].map((p) => <p>{p}</p>)}
+
+      <h2 id="rewards">{T.rewards[lang]}</h2>
+      <table>
+        <thead><tr>{T.rewardHead[lang].map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>{T.rewardRows[lang].map(([name, coins]) => <tr><td>{name}</td><td>{coins}</td></tr>)}</tbody>
+      </table>
+      <p>{T.bonusNote[lang]}</p>
+
+      <h2 id="fuel">{T.fuel[lang]}</h2>
+      {T.fuelText[lang].map((p) => <p>{p}</p>)}
+
+      <h2 id="crash">{T.crash[lang]}</h2>
+      {T.crashText[lang].map((p) => <p>{p}</p>)}
+
+      <h2 id="bridges">{T.bridges[lang]}</h2>
+      <p>{T.bridgesText[lang]}</p>
+
+      <h2 id="parts">{T.parts[lang]}</h2>
+      <p>{T.partsText[lang]}</p>
+      <table>
+        <thead><tr>{T.partsHead[lang].map((h) => <th scope="col">{h}</th>)}</tr></thead>
+        <tbody>{T.partsRows[lang].map(([name, gain]) => <tr><th scope="row">{name}</th><td>{gain}</td></tr>)}</tbody>
+      </table>
+
+      <h2 id="physics">{T.physics[lang]}</h2>
+      {T.physicsText[lang].map((p) => <p>{p}</p>)}
+      <table class="slim">
+        <caption>{T.gripCaption[lang]}</caption>
+        <thead><tr><th scope="col">{T.gripHead[lang][0]}</th><th scope="col" class="n">{T.gripHead[lang][1]}</th><th scope="col" class="n">{T.gripHead[lang][2]}</th></tr></thead>
+        <tbody>{rows.map((s) => <tr><th scope="row">{GROUND[s.key][lang]}</th><td class="n">{num(lang, s.grip, 2)}</td><td class="n">{num(lang, s.rolling, 3)}</td></tr>)}</tbody>
+      </table>
+      <p class="small">{T.how[lang]}</p>
+      <p class="row"><a class="sign" href={GAME}>{UI.play[lang]}</a><a href={href(lang, 'cars')}>{UI.cars[lang]}</a><a href={href(lang, 'maps')}>{UI.maps[lang]}</a></p>
+    </div>
+  </div>
+</Layout>
+<style>
+  .guide { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
+  nav { position: sticky; top: 28px; }
+  nav ul { list-style: none; padding: 0; }
+  nav a { display: block; padding: 6px 0; line-height: 1.3; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  nav li + li { margin: 0; }
+  caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
+  .slim { max-width: 460px; }
+  .text { max-width: 720px; }
+  h2 { scroll-margin-top: 20px; }
+  @media (max-width: 860px) { .guide { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-bottom: 18px; border-bottom: 1px solid var(--rule); } }
+</style>

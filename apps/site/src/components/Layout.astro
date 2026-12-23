@@ -1,0 +1,76 @@
+---
+import '../styles/site.css'
+import headLatin from '@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2?url'
+import headCyrillic from '@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2?url'
+import bodyLatin from '@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2?url'
+import bodyCyrillic from '@fontsource-variable/sofia-sans/files/sofia-sans-cyrillic-wght-normal.woff2?url'
+import { BRAND } from '@sr/content'
+import { href, LANGS, LOCALE, type Lang } from '../lib/i18n.ts'
+import { UI } from '../text/ui.ts'
+import { IS_LIVE } from '../owner.ts'
+import Header from './Header.astro'
+import Footer from './Footer.astro'
+
+interface Props {
+  lang: Lang
+  /** Tilsiz yo'l: 'cars/velkor-city-coupe'; bosh sahifa — ''. */
+  page: string
+  title: string
+  description: string
+  /** og/ ichidagi rasm nomi. */
+  card?: string
+  type?: 'website' | 'article'
+  data?: object[]
+  /** Yo'l: [nom, tilsiz manzil]. Bosh sahifa o'zi qo'shiladi, joriy sahifa oxirgisi. */
+  trail?: [string, string][]
+  /** Sarlavha qatori rasm ustida turadi (bosh sahifa). */
+  over?: boolean
+}
+const { lang, page, title, description, card = 'home', type = 'website', data = [], trail = [], over = false } = Astro.props
+const url = (path: string) => new URL(path, Astro.site).href
+const full = page ? `${title} | ${BRAND.name}` : `${BRAND.name}: ${title}`
+const image = url(`/og/${card}.jpg`)
+const graph = trail.length
+  ? [...data, {
+      '@type': 'BreadcrumbList',
+      itemListElement: [[UI.home[lang], ''] as [string, string], ...trail].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(href(lang, path)) })),
+    }]
+  : data
+const fonts = lang === 'ru' ? [headCyrillic, bodyCyrillic] : [headLatin, bodyLatin]
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    {!IS_LIVE && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={url(href(lang, page))} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={url(href(l, page))} />)}
+    <link rel="alternate" hreflang="x-default" href={url(page ? href('en', page) : '/')} />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={BRAND.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url(href(lang, page))} />
+    <meta property="og:locale" content={LOCALE[lang]} />
+    {LANGS.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LOCALE[l]} />)}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#cfe1ea" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {fonts.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    {graph.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">{UI.skip[lang]}</a>
+    <Header lang={lang} page={page} over={over} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer lang={lang} page={page} />
+  </body>
+</html>

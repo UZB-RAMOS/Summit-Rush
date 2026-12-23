@@ -1,4 +1,4 @@
-# Ma’lum kamchiliklar: 4-bosqich (2026-12-23)
+# Ma’lum kamchiliklar: 5-bosqich (2026-12-23)
 
 | # | Kamchilik | Holati |
 |---|---|---|
@@ -11,10 +11,16 @@
 | 7 | Mashina rasmlari kelmagan. Kuzovlar yuborilgan C++ jadvalidagi nisbatlar va o‘yinning o‘z chizgilari asosida qilingan | Rasm kelsa, nisbatlar aniqlashtiriladi |
 | 8 | Kunlik trassada umumiy reyting yo‘q: natija faqat shu qurilmada turadi, sana ham qurilma soatidan olinadi | 6-bosqich (server) |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
-| 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi | 5-bosqich (akkaunt) |
+| 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi. Sayt buni ochiq aytadi | 6-bosqich (akkaunt, server bilan birga) |
 | 11 | Bir xillik testi Node, Chrome va WebKit’da o‘tdi, Firefox’da o‘tkazilmadi: Playwright’ning Firefox nusxasi bu Windows’da ishga tushmaydi | CI’da tekshiriladi |
-| 12 | Gamepad kodi yozilgan, haqiqiy pultda sinalmagan; menyu pult bilan boshqarilmaydi | 5-bosqichgacha |
+| 12 | Gamepad kodi yozilgan, haqiqiy pultda sinalmagan; menyu pult bilan boshqarilmaydi | 6-bosqich |
 | 13 | Pol aksi faqat mashina uchun; yo‘l keskin bukilgan joyda u biroz siljiydi | Kerak bo‘lsa 6-bosqich |
 | 14 | Do‘stga yuboriladigan kod fizika yangilanganda ishlamay qoladi, o‘yin buni aytadi. Claude sahifasi ichida ochilgan o‘yin havola emas, faqat kod beradi: do‘st uni “Kunlik trassa” oynasiga qo‘yadi | Sayt ochilgach havola ishlaydi |
 | 15 | Takrorda faqat o‘z mashinangiz ko‘rinadi, arvoh yo‘q. 20 daqiqadan uzun yurishning davomi yozilmaydi | Kerak bo‘lsa keyin |
 | 16 | Foto rejimida “Shom” va “Tun” yorug‘lik va osmonni almashtiradi; vodiyda chiroq ustunlari yo‘q, tun faqat oy yorug‘ida | Kerak bo‘lsa keyin |
+| 17 | Eng yuqori tezlikni dvigatel emas, fizika kutubxonasining g‘ildirak aylanishiga qo‘ygan chegarasi belgilaydi. Shuning uchun katta g‘ildirakli Monolit (267 km/soat) va Serenat (261) sport mashinalardan (Tovron 242, Parsek 235) tezroq chiqadi. Saytda eng yuqori tezlik ko‘rsatilmagan | Tuzatish fizika versiyasini o‘zgartiradi, eski arvoh kodlari ishlamay qoladi; 6-bosqich |
+| 18 | O‘yin menyusi faqat o‘zbekcha. Ruscha va inglizcha sahifalar buni aytadi va tugmalar lug‘atini beradi | Tarjima 6-bosqichda taklif qilinadi |
+| 19 | Sayt internetga joylanmagan. HTTPS, siqish va sarlavhalar faqat o‘zimizning lokal serverda tekshirilgan. Ochilish tezligi ham kompyuterdagi taqlidda o‘lchangan (4 barobar sekin protsessor, 1,6 Mbit/s) | Domen va hosting tanlangach qayta o‘lchanadi |
+| 20 | Maxfiylik va shartlar matnini dasturchi tomoni tayyorlagan, yurist ko‘rmagan | Ochilishdan oldin yuristga ko‘rsatish tavsiya qilinadi |
+| 21 | Ruscha va inglizcha matnlarni shu tilda so‘zlashuvchi odam o‘qib chiqmagan | Foydalanuvchi qarori |
+| 22 | `npm audit` 5 ta ogohlantirish beradi (3 o‘rta, 2 yuqori): hammasi Astro’ning sayt yig‘ishda ishlaydigan svgo zanjirida, o‘yinga ham, saytga ham kirmaydi | Astro yangilanganda |

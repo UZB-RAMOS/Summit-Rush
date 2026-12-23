@@ -1,0 +1,34 @@
+---
+/** Matnli sahifa: maxfiylik, shartlar, muallif, aloqa. */
+import type { Lang } from '../lib/i18n.ts'
+import { day } from '../lib/i18n.ts'
+import { UPDATED, UPDATED_LABEL, type Doc } from '../text/pages.ts'
+import Crumbs from './Crumbs.astro'
+import Layout from './Layout.astro'
+interface Props { lang: Lang; page: string; doc: Doc; name: string; dated?: boolean; data?: object[] }
+const { lang, page, doc, name, dated = false, data } = Astro.props
+const trail: [string, string][] = [[name, page]]
+---
+<Layout lang={lang} page={page} title={doc.title} description={doc.description} trail={trail} data={data}>
+  <div class="head">
+    <div class="wrap">
+      <Crumbs lang={lang} trail={trail} />
+      <h1>{doc.h1}</h1>
+      <p class="lead" set:html={doc.lead} />
+    </div>
+  </div>
+  <div class="wrap band doc">
+    <div class="text">
+      {doc.sections.map((s) => (
+        <Fragment>
+          {s.h && <h2>{s.h}</h2>}
+          {s.p?.map((p) => <p set:html={p} />)}
+          {s.list && <ul>{s.list.map((l) => <li>{l}</li>)}</ul>}
+        </Fragment>
+      ))}
+      <slot />
+      {dated && <p class="small">{UPDATED_LABEL[lang]} {day(lang, UPDATED)}</p>}
+    </div>
+    <slot name="side" />
+  </div>
+</Layout>
