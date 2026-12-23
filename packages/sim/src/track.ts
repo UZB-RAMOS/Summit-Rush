@@ -1,5 +1,5 @@
 import { routeById, SURFACES, surfaceId, type MapId, type SurfaceId } from '@sr/content'
-import { KICK, makeDeck, type Deck } from './decks.ts'
+import { KICK, makeDeck, type Deck, type Span } from './decks.ts'
 import { clamp } from './dmath.ts'
 import { placeItems, type Item } from './items.ts'
 import { createRng } from './rng.ts'
@@ -14,10 +14,12 @@ export interface Track {
   length: number
   hard: number
   map: MapId
-  /** x bo'yicha tartiblangan tanga, benzin va to'siqlar. */
+  /** x bo'yicha tartiblangan tanga va benzin. */
   items: Item[]
   /** Yuqori yo'llar, x bo'yicha tartibda. */
   decks: Deck[]
+  /** Jarlik ustidagi sinadigan ko'priklar, x bo'yicha tartibda. */
+  spans: Span[]
   startX: number
   xs: Float32Array
   ys: Float32Array
@@ -29,6 +31,8 @@ export interface Track {
 }
 
 export const BOARDS = surfaceId('boards')
+/** Jar qirg'oqlari: har xaritada tishlashadigan tosh-tuproq, shunda tushib ketgan mashina chiqib oladi. */
+export const BANK = surfaceId('bank')
 
 type Shape = 'smooth' | 'kicker'
 interface Node { x: number; y: number; shape: Shape }
@@ -60,13 +64,14 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     let limit = 1
     for (let x = a; x <= b + 1; x += 2) {
       const s = SURFACES[zoneAt(x)]
-      limit = Math.min(limit, s.maxSlope - s.roughness * 0.9)
+      limit = Math.min(limit, s.maxSlope - s.roughness * 1.8)
     }
     return limit
   }
 
   // 2. Relyef: tayyor bo'laklar ketma-ketligi.
   const decks: Deck[] = []
+  const spans: Span[] = []
   const nodes: Node[] = [{ x: -TRACK_BEFORE, y: 0, shape: 'smooth' }, { x: 30, y: 0, shape: 'smooth' }]
   let x = 30
   let y = 0
@@ -92,10 +97,28 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     go(26, -2)
     go(30, 0)
   }
+  /** Jarlik: tik tushish, tekis tub va chiqsa bo'ladigan qiyalik. Ustida yo'l bilan bir tekis ko'prik. */
+  const ravine = () => {
+    const go = (width: number, dy: number) => { x += width; y += dy; nodes.push({ x, y, shape: 'smooth' }) }
+    go(9, 0)
+    const x0 = x
+    const depth = between(2.8, 4.2)
+    go(depth * 2.6, -depth)
+    const from = x
+    go(between(6, 20), 0)
+    const to = x
+    go((depth * STEEPNESS.smooth) / (SURFACES[BANK].maxSlope * 0.94), depth)
+    spans.push({ x0, y0: y, x1: x, y1: y, depth, low: [from, to] })
+    go(11, 0)
+  }
+  // Qiyin xaritada ko'priklar zichroq.
+  const gap = () => between(45, 110) * (1 - 0.15 * hard)
+  let next = 170 + between(0, 50)
   const forks = Math.max(3, Math.round(length / 1000))
   let last = -1
   while (x < length) {
-    if (decks.length < forks && x > (length * (decks.length + 0.45)) / forks) { fork(); continue }
+    if (decks.length < forks && x > (length * (decks.length + 0.45)) / forks) { fork(); next = Math.max(next, x + 60); continue }
+    if (x > next && x < length - 110) { ravine(); next = x + gap(); continue }
     const far = clamp(x / length, 0, 1)
     const power = (0.45 + 0.55 * far) * (1 + 0.18 * hard)
     let kind = kinds[Math.floor(rng() * 5)]
@@ -167,12 +190,13 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     const b = nodes[n + 1]
     const t = clamp((px - a.x) / (b.x - a.x), 0, 1)
     const plank = decks.some((d) => px >= d.foot && px < d.top)
-    const id = plank ? BOARDS : zoneAt(px)
+    const id = plank ? BOARDS : spans.some((s) => px >= s.x0 && px < s.x1) ? BANK : zoneAt(px)
     // Notekislik zona chetida nolga tushadi, aks holda zina paydo bo'ladi.
     const zone = zones.findIndex((z) => px < z.end)
     const from = zone > 0 ? zones[zone - 1].end : -TRACK_BEFORE
     const edge = clamp(Math.min(px - from, zones[Math.max(zone, 0)].end - px) / 6, 0, 1)
-    const near = decks.reduce((m, d) => Math.min(m, px < d.foot ? d.foot - px : px > d.top ? px - d.top : 0), 6) / 6
+    const reach = (m: number, a: number, b: number) => Math.min(m, px < a ? a - px : px > b ? px - b : 0)
+    const near = spans.reduce((m, s) => reach(m, s.x0, s.x1), decks.reduce((m, d) => reach(m, d.foot, d.top), 6)) / 6
     const cell = (px + TRACK_BEFORE) / 4
     const k = Math.floor(cell)
     const noise = bumps[k] + (bumps[k + 1] - bumps[k]) * ease('smooth', cell - k)
@@ -183,7 +207,7 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
 
   const index = (px: number) => clamp(Math.floor((px + TRACK_BEFORE) / TRACK_STEP), 0, count - 2)
   const track: Track = {
-    seed, length, hard, map, items: [], decks, startX: 0, xs, ys, surface,
+    seed, length, hard, map, items: [], decks, spans, startX: 0, xs, ys, surface,
     heightAt(px) {
       const i = index(px)
       const t = clamp((px - xs[i]) / TRACK_STEP, 0, 1)
@@ -204,7 +228,7 @@ export function flatTrack(length: number): Track {
   const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
   const xs = Float32Array.from({ length: count }, (_, i) => -TRACK_BEFORE + i * TRACK_STEP)
   return {
-    seed: 0, length, hard: 0, map: 'vodiy', items: [], decks: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
+    seed: 0, length, hard: 0, map: 'vodiy', items: [], decks: [], spans: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
     heightAt: () => 0, slopeAt: () => 0, surfaceAt: () => 0,
   }
 }

@@ -170,3 +170,51 @@ test('telefonda onlayn oynalar ekranga sigʻadi, tugmalar bosiladigan kattalikda
     await page.context().close()
   }
 })
+
+test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchirish', async ({ browser }) => {
+  const pals = (page: Page) => page.getByRole('dialog', { name: 'Doʻstlar' })
+  const a = await player(browser, { store: { save: JSON.stringify({ coins: 500 }) } })
+  await a.page.getByRole('button', { name: 'Doʻstlar' }).click()
+  // Rozilik berilmaguncha serverga ulanilmaydi va kalit yaratilmaydi.
+  expect([(await look(a.page)).link, await a.page.evaluate(() => localStorage.getItem('sr:me'))]).toEqual(['idle', null])
+  await pals(a.page).getByRole('button', { name: 'Yoqish' }).click()
+  const code = (await a.page.locator('.plate .code').textContent())!.replace(/ /g, '')
+  expect(code).toMatch(/^[2-9A-Z]{6}$/)
+  await pals(a.page).getByRole('button', { name: 'Yopish' }).click()
+
+  const b = await player(browser, { hash: `#dost=${code}`, size: [844, 390] })
+  await pals(b.page).getByRole('button', { name: 'Yoqish va soʻrov yuborish' }).click()
+  await expect(pals(b.page).getByText('javobi kutilmoqda')).toBeVisible()
+  await a.page.getByRole('button', { name: 'Doʻstlar, 1 ta yangilik' }).click()
+  await pals(a.page).getByRole('button', { name: 'Qabul qilish' }).click()
+  for (const p of [a, b]) await expect(pals(p.page).getByText('garajda')).toBeVisible()
+
+  await pals(b.page).getByRole('button', { name: /100 tanga sovgʻa yuborish/ }).click()
+  await pals(a.page).getByRole('button', { name: /^Olish/ }).click()
+  await until(a.page, (s) => s.coins === 600)
+  await expect(pals(a.page).getByRole('button', { name: /^Olish/ })).toHaveCount(0)
+
+  // Do'st yakka yurayotgan paytda chaqiriladi va bitta bosishda xonaga kiradi.
+  await pals(b.page).getByRole('button', { name: 'Yopish' }).click()
+  await b.page.getByRole('button', { name: 'Haydash' }).click()
+  await expect(pals(a.page).getByText('yakka yuryapti')).toBeVisible()
+  await pals(a.page).getByRole('button', { name: 'Chaqirish', exact: true }).click()
+  await b.page.getByRole('alert').getByRole('button', { name: 'Qoʻshilish' }).click()
+  await a.page.getByRole('checkbox', { name: /kompyuter raqib/ }).uncheck()
+  await expect(b.page.locator('.crew li:visible')).toHaveCount(2)
+  await a.page.getByRole('button', { name: 'Boshlash', exact: true }).click()
+  for (const p of [a, b]) { await until(p.page, (s) => s.race && !s.menu); await drive(p.page) }
+  for (const p of [a, b]) await until(p.page, (s) => s.race?.final)
+  await a.page.getByRole('button', { name: 'Garaj' }).click()
+  await a.page.getByRole('button', { name: /^Doʻstlar/ }).click()
+  await expect(pals(a.page).getByText(/hisob (1:0|0:1)/)).toBeVisible()
+
+  await pals(a.page).getByRole('button', { name: 'Boʻlimni oʻchirish' }).click()
+  await pals(a.page).getByRole('button', { name: 'Oʻchirish', exact: true }).click()
+  await expect(pals(a.page).getByRole('button', { name: 'Yoqish' })).toBeVisible()
+  expect((await look(a.page)).link).toBe('idle')
+  await b.page.getByRole('button', { name: 'Garaj' }).click()
+  await b.page.getByRole('button', { name: 'Doʻstlar' }).click()
+  await expect(pals(b.page).getByText(/Hali doʻst yoʻq/)).toBeVisible()
+  expect([...a.problems, ...b.problems]).toEqual([])
+})

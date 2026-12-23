@@ -18,9 +18,11 @@ export const DEFAULT_TUNING: Tuning = { power: 1, grip: 1, stiffness: 1, damping
 
 export const G = 9.81
 const HUB_MASS = 14
-/** Yuqori 16 bit — kimligi, pastki 16 bit — kim bilan to'qnashadi: 1 yer, 2 mashina, 4 quti va bochka. */
-const GROUND_GROUPS = (0x0001 << 16) | 0x0006
-const CAR_GROUPS = (0x0002 << 16) | 0x0005
+/** Yuqori 16 bit — kimligi, pastki 16 bit — kim bilan to'qnashadi: 1 yer, 2 mashina. */
+const GROUND_GROUPS = (0x0001 << 16) | 0x0002
+const CAR_GROUPS = (0x0002 << 16) | 0x0001
+/** Dvigatel gazsiz, turgan joyida ham yoqadigan ulush. */
+const IDLE_BURN = 0.34
 const SHIFT_TIME = 0.22
 
 export interface WheelState {
@@ -57,7 +59,7 @@ export class Vehicle {
   bodyContact = false
   /** 1 — to'la bak, 0 — bo'sh. */
   fuel = 1
-  /** Yaqindagi qimirlamaydigan to'siqlar: g'ildirak ularda ham tayanadi. */
+  /** Yaqindagi ko'priklar: g'ildirak ularda ham tayanadi. */
   solids: RAPIER.Collider[] = []
   /** Mashina ko'prik ustida bo'lsa — uning yer turi, aks holda −1. */
   plank: SurfaceId = -1
@@ -156,7 +158,7 @@ export class Vehicle {
     this.braking = wantsBrake
     const target = this.fuel <= 0 || (wantsBrake && input.brake) ? 0 : input.gas || wantsReverse ? 1 : 0
     this.throttle += clamp(target - this.throttle, -dt / 0.08, dt / 0.14)
-    this.fuel = Math.max(0, this.fuel - ((0.16 + 0.84 * this.throttle) * dt) / car.tank)
+    this.fuel = Math.max(0, this.fuel - ((IDLE_BURN + (1 - IDLE_BURN) * this.throttle) * dt) / car.tank)
     if (wantsReverse && this.gear !== -1) { this.gear = -1; this.shift = 0 }
     else if (!wantsReverse && this.gear === -1 && !(input.gas && this.speed < -0.6)) this.gear = 1
 

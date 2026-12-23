@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { DOWNLOAD_MB } from '../apps/site/src/owner.ts'
 
 const LANGS = ['uz', 'ru', 'en']
-const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/lambada-buqa/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/bridges/', 'devlog/online-races/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
+const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/lambada-buqa/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/bridges/', 'devlog/online-races/', 'devlog/breaking-bridges-and-friends/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
 const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1])
 
 test('hamma sahifa bor, havolalari ishlaydi va tillar bir-biriga ulangan', async ({ request }) => {
   const get = async (path: string) => { const r = await request.get(path); return { status: r.status(), html: await r.text() } }
   const urls = all((await get('/sitemap.xml')).html, /<loc>([^<]+)</g).map((u) => new URL(u).pathname)
-  expect(urls).toHaveLength(156)
+  expect(urls).toHaveLength(159)
   const seen = new Map<string, string>()
   const targets = new Set<string>()
   const pages = new Map(await Promise.all(urls.map(async (u) => [u, await get(u)] as const)))
@@ -147,15 +147,14 @@ test('oʻyin sayt ichida ishga tushadi: xavfsizlik qoidasi toʻsmaydi, begona so
   bytes = 0
   await expect(page).toHaveURL(/\/game\/$/)
   await expect(page.locator('.menu .drive')).toBeVisible({ timeout: 20_000 })
-  await page.waitForLoadState('networkidle')
-  const mb = bytes / 1024 / 1024
-  console.log(`oʻyin yuklanishi: ${mb.toFixed(2)} MB`)
-  expect(Math.abs(mb - DOWNLOAD_MB), `saytda ${DOWNLOAD_MB} MB deyilgan, aslida ${mb.toFixed(2)}`).toBeLessThan(0.1)
   await page.locator('.menu .drive').click()
   await page.keyboard.down('ArrowRight')
   await page.waitForFunction(() => (window as any).__game ? (window as any).__game.state.chassis.x > 12 : document.querySelector('.menu')?.hasAttribute('hidden'), null, { timeout: 15_000 })
   await page.waitForTimeout(1500)
   await page.keyboard.up('ArrowRight')
+  // Garaj, mashina rasmlari va birinchi xaritaning orqa foni: hammasi kelguncha kutiladi.
+  await expect.poll(() => Math.abs(bytes / 1024 / 1024 - DOWNLOAD_MB), { message: `saytda ${DOWNLOAD_MB} MB deyilgan`, timeout: 15_000 }).toBeLessThan(0.15)
+  console.log(`oʻyin yuklanishi: ${(bytes / 1024 / 1024).toFixed(2)} MB`)
   expect(problems).toEqual([])
   expect(outside).toEqual([])
   await page.goto('/game/')

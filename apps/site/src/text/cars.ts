@@ -160,9 +160,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   serenat: {
     about: about('serenat', 'Огромное тихое купе. Самая мягкая подвеска, на спусках вес не чувствуется.', 'A vast, quiet coupe. The softest suspension here, and it hides its weight downhill.'),
     tip: {
-      uz: 'Garajdagi eng katta bak shunda. Sinovda oltita xaritaning uchtasida marraga eng ko‘p benzin bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
-      ru: 'Самый большой бак в гараже. В тестовых заездах на трёх картах из шести она финишировала с самым большим остатком бензина. После прыжка приземляется мягко.',
-      en: 'It has the biggest tank in the garage. On three of the six maps it crossed the line with more fuel left than any other car. It lands softly after a jump.',
+      uz: 'Garajdagi eng katta bak shunda. Sinovda oltita xaritaning ikkitasida marraga eng ko‘p benzin bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
+      ru: 'Самый большой бак в гараже. В тестовых заездах на двух картах из шести она финишировала с самым большим остатком бензина. После прыжка приземляется мягко.',
+      en: 'It has the biggest tank in the garage. On two of the six maps it crossed the line with more fuel left than any other car. It lands softly after a jump.',
     },
   },
   piuma: {

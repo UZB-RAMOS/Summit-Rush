@@ -1,8 +1,11 @@
-import { CARS, paintOf, upgraded } from '@sr/content'
+import { CARS, inkOf, neonOf, paintOf, plateOf, rimOf, sizeOf, stanceOf, upgraded } from '@sr/content'
 import { SLOT_COLORS } from '@sr/net'
 import * as THREE from 'three'
 import { buildBody, lofts, type CarSurface } from '../car/body.ts'
+import { applyDecal, decalTexture } from '../car/decal.ts'
+import { picture } from '../car/pictures.ts'
 import { SHAPES } from '../car/shapes.ts'
+import { fitParts, type Stuff } from '../car/tuning.ts'
 import { merge, toGeometry } from '../carModel.ts'
 import type { Rival } from './race.ts'
 
@@ -13,7 +16,7 @@ const STEP = 1.3
 const THIN = 0.62
 
 /** Bir xil mashinalar kuzovi bir marta hisoblanadi. */
-let cached: { key: string; s: CarSurface } | null = null
+let cached: { key: string; loft: ReturnType<typeof lofts>; s: CarSurface } | null = null
 
 /** Raqib mashina: o'yinchinikidan sodda, lekin o'z rangida, oynasi, chirog'i va g'ildiragi bilan. */
 export class RivalCar {
@@ -23,6 +26,7 @@ export class RivalCar {
   private readonly body = new THREE.Group()
   private readonly wheels = [new THREE.Group(), new THREE.Group()]
   private readonly owned: { dispose(): void }[] = []
+  private readonly lift: number
   /** Qator: 0 — eng oldingisi. `level` — boriladigan qator, `row` — hozirgi, silliq o'zgaradi. Ism yozuvi ham shunga qarab ko'tariladi. */
   level = 0
   row = 0
@@ -31,19 +35,29 @@ export class RivalCar {
     const { car: key, levels, style, slot } = rival.entry
     const shape = SHAPES[key]
     const spec = upgraded(CARS[key], levels)
-    if (cached?.key !== key) cached = { key, s: buildBody(shape, lofts(shape), 0.4) }
-    const { s } = cached
+    if (cached?.key !== key) {
+      const loft = lofts(shape)
+      cached = { key, loft, s: buildBody(shape, loft, 0.4) }
+    }
+    const { s, loft } = cached
+    this.lift = stanceOf(style)?.lift ?? 0
     this.radius = spec.wheel.radius
     const own = <T extends { dispose(): void }>(o: T): T => { this.owned.push(o); return o }
     const chosen = paintOf(style)
     const color = chosen ? new THREE.Color(chosen.color) : same ? new THREE.Color(SLOT_COLORS[slot]) : new THREE.Color().setRGB(...shape.paint.color, THREE.LinearSRGBColorSpace)
     const paint = own(new THREE.MeshStandardMaterial({ color, metalness: 0.25, roughness: chosen?.finish === 'matte' ? 0.75 : 0.32, side: THREE.DoubleSide }))
+    // Naqshi ham ko'rinadi: do'st o'z mashinasini tanisin.
+    const naqsh = decalTexture(shape, style, inkOf(style)?.color ?? null, color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722 > 0.3, 512)
+    if (naqsh) applyDecal(paint, own(naqsh))
     const black = own(new THREE.MeshStandardMaterial({ color: 0x08090a, roughness: 0.55, side: THREE.DoubleSide }))
     const glass = own(new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.08, metalness: 0.3 }))
     const head = own(new THREE.MeshStandardMaterial({ color: 0x3a3d40, emissive: 0xfff2dc, emissiveIntensity: 1.6 }))
     const tail = own(new THREE.MeshStandardMaterial({ color: 0x3a0204, emissive: 0xff1410, emissiveIntensity: 1.6 }))
     const rubber = own(new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9 }))
-    const metal = own(new THREE.MeshStandardMaterial({ color: 0x9ea3a8, roughness: 0.35, metalness: 0.8 }))
+    const metal = own(new THREE.MeshStandardMaterial({ color: rimOf(style)?.color ?? 0x9ea3a8, roughness: 0.35, metalness: 0.8 }))
+    const chrome = own(new THREE.MeshStandardMaterial({ color: 0x9ea3a8, roughness: 0.25, metalness: 0.8 }))
+    const plain = (hex: number) => () => own(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6 }))
+    const pictured = (map: THREE.Texture) => own(new THREE.MeshStandardMaterial({ map, roughness: 0.6, side: THREE.DoubleSide }))
     const add = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, shadow = false) => {
       const o = new THREE.Mesh(own(g), m)
       o.castShadow = shadow
@@ -56,13 +70,27 @@ export class RivalCar {
     add(this.body, toGeometry(s.windows.map((w) => w.patch)), glass)
     if (lit(false).length) add(this.body, toGeometry(lit(false)), head)
     if (lit(true).length) add(this.body, toGeometry(lit(true)), tail)
+    // Kuzov detallari: bir xil materialdagilari bitta bo'lakka yig'iladi.
+    const bits = new Map<Stuff, THREE.BufferGeometry[]>()
+    fitParts({ shape, loft, s, add: (g, m) => { bits.set(m, [...(bits.get(m) ?? []), g]) } }, style)
+    const stuff: Record<Stuff, () => THREE.Material> = {
+      paint: () => paint, black: () => black, matte: () => black, chrome: () => chrome, headLamp: () => head, tailLamp: () => tail,
+      red: plain(0xb81420), bag: plain(0x7a4a26), green: plain(0x3d4a2c),
+      taxi: () => pictured(picture('taxi')), flag: () => pictured(picture('flag')), plate: () => pictured(picture('plate', plateOf(style)?.name)),
+    }
+    for (const [m, list] of bits) add(this.body, merge(list), stuff[m]())
+    const neon = neonOf(style)
+    if (neon) {
+      const glow = own(new THREE.MeshBasicMaterial({ color: neon.color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
+      add(this.body, new THREE.PlaneGeometry(shape.frame.x[1] - shape.frame.x[0] - 0.5, 0.1).translate(0, shape.frame.under[1] - 0.06, Math.max(...shape.frame.w) * 0.8), glow)
+    }
     // G'ildirak uyalarining ichi: teshikdan narigi tomon ko'rinmasin.
     const [front, rear] = shape.axles
     const tub = add(this.body, new THREE.BoxGeometry(front - rear + shape.arch * 2, shape.arch * 0.9, 1.1), black)
     tub.position.set((front + rear) / 2, shape.arch * 0.42, 0)
 
     const r = this.radius
-    const { rim } = shape.wheels
+    const rim = Math.min(r - 0.045, shape.wheels.rim * (sizeOf(style)?.k ?? 1))
     const wide = Math.max(...shape.frame.w) - 0.12
     const profile = [[rim, -0.11], [r - 0.02, -0.11], [r, -0.08], [r, 0.08], [r - 0.02, 0.11], [rim, 0.11]].map(([x, y]) => new THREE.Vector2(x, y))
     const sides = [-wide, wide]
@@ -118,7 +146,7 @@ export class RivalCar {
     const { at, seen } = this.rival
     this.root.visible = seen && near
     if (!this.root.visible) return
-    this.body.position.set(at[0], at[1], this.lane)
+    this.body.position.set(at[0] - Math.sin(at[2]) * this.lift, at[1] + Math.cos(at[2]) * this.lift, this.lane)
     this.body.rotation.z = at[2]
     this.wheels.forEach((w, i) => {
       w.position.set(at[3 + i * 2], at[4 + i * 2], this.lane)

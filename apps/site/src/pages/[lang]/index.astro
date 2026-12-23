@@ -94,11 +94,19 @@ const valley = ROUTES[0]
   </section>
 
   <section class="band wrap extra">
-    <Image src={uiImage('photo')} alt={T.photoAlt[lang]} widths={[480, 800, 1280]} sizes="(max-width: 860px) 100vw, 640px" quality={74} />
+    <Image src={uiImage('friends')} alt={PRESS.palsAlt[lang]} widths={[480, 800, 1280]} sizes="(max-width: 860px) 100vw, 640px" quality={74} />
+    <div class="stack">
+      <h2>{T.palsTitle[lang]}</h2>
+      {T.palsText[lang].map((p) => <p>{p}</p>)}
+    </div>
+  </section>
+
+  <section class="band wrap extra race">
     <div>
       <h2>{T.extraTitle[lang]}</h2>
       <dl>{T.extra[lang].map(([name, text]) => <Fragment><dt>{name}</dt><dd>{text}</dd></Fragment>)}</dl>
     </div>
+    <Image src={uiImage('photo')} alt={T.photoAlt[lang]} widths={[480, 800, 1280]} sizes="(max-width: 860px) 100vw, 640px" quality={74} />
   </section>
 
   <section class="honest">

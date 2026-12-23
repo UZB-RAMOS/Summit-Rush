@@ -117,6 +117,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* Kunlik trassa va do'st arvohi */
 .sheet { z-index: 2; }
 .sheet > div { touch-action: pan-y; }
+.info h2 { margin-top: 16px; font-size: 20px; }
+.info dl { margin: 6px 0 0; font-size: 16px; }
+.info .cars-note { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgb(12 13 15 / 0.07); font-size: 17px; }
+.info ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 16px; line-height: 1.35; }
+.info .links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.info .links a { padding: 6px 0; color: inherit; pointer-events: auto; }
 .sheet .card { position: relative; height: clamp(92px, 24vh, 150px); margin-top: 12px; display: grid; place-items: end center; border-radius: 10px; background: center 60% / cover; overflow: hidden; }
 .sheet .card img { width: 52%; height: auto; margin-bottom: 8px; }
 .sheet form { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(12 13 15 / 0.16); font-size: 16px; }

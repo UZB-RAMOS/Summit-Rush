@@ -16,5 +16,5 @@ export const IS_LIVE = Boolean(process.env.SITE_URL)
 /** Server turgan joy: maxfiylik sahifasida faqat haqiqiy domen bilan yig'ilganda yoziladi. Boshqa joyga ko'chsa, shu yer va serverdagi PLACE to'g'rilanadi. */
 export const SERVER_PLACE: Text = { uz: 'Toshkent, O‘zbekiston', ru: 'Ташкент, Узбекистан', en: 'Tashkent, Uzbekistan' }
 
-/** O'yinni birinchi ochishda yuklanadigan hajm, MB (siqilgan). Sinov haqiqiy yig'ilgan nusxa bilan solishtiradi. */
-export const DOWNLOAD_MB = 1.6
+/** O'yinni birinchi ochib, birinchi yo'lga chiqquncha yuklanadigan hajm, MB (siqilgan). Sinov haqiqiy yig'ilgan nusxa bilan solishtiradi. */
+export const DOWNLOAD_MB = 2

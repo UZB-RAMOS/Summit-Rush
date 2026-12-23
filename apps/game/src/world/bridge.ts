@@ -7,7 +7,7 @@ const HALF = 2.2
 const PLANK = 0.3
 
 /** Bir qutining ikki uchi (x, y, z) va qalinligi: ustun, to'sin va tirgaklar shundan yig'iladi. */
-function beam(a: [number, number, number], b: [number, number, number], w: number, d = w): THREE.BufferGeometry {
+export function beam(a: [number, number, number], b: [number, number, number], w: number, d = w): THREE.BufferGeometry {
   const from = new THREE.Vector3(...a)
   const to = new THREE.Vector3(...b)
   const way = to.clone().sub(from)

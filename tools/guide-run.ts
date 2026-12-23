@@ -1,6 +1,6 @@
 /** Saytdagi qo'llanma uchun o'lchovlar: hammasi o'yinning o'z fizikasida, dasturiy haydovchi bilan. */
 import { CARS, NO_UPGRADES, ROUTES, SURFACES, surfaceId, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type SurfaceKey } from '@sr/content'
-import { botInput, flatTrack, generateTrack, Simulation, type Track } from '@sr/sim'
+import { deckLine, botInput, flatTrack, generateTrack, Simulation, type Track } from '@sr/sim'
 
 export { PHYSICS_VERSION } from '@sr/sim'
 
@@ -82,7 +82,10 @@ export interface MapGuide {
   highest: number
   surfaces: { key: SurfaceKey; share: number }[]
   zones: { from: number; to: number; key: SurfaceKey }[]
+  /** Tezlik bilan ustiga chiqiladigan baland ko'priklar. */
   decks: { from: number; to: number; speed: number }[]
+  /** Jarlik ustidagi, sekinlagan mashina ostida sinadigan ko'priklar. */
+  spans: { from: number; to: number }[]
   items: Record<string, number>
   /** Benzin kanistrlarining joyi, metr. */
   fuel: number[]
@@ -93,13 +96,16 @@ export function survey(id: MapId): MapGuide {
   const t = generateTrack(r.seed, r.length, r.hard, r.id)
   const profile: [number, number][] = []
   for (let x = 0; x <= r.length; x += 10) profile.push([x, round(t.heightAt(x), 1)])
+  // Tiklik va yer ulushi ko'prik ustidan yurgan mashina uchun hisoblanadi, jar tubidan emas.
+  const over = (x: number) => t.spans.find((s) => x >= s.x0 && x <= s.x1)
+  const road = (x: number) => { const s = over(x); return s ? deckLine(s, x) : t.heightAt(x) }
   const steepest = { up: 0, down: 0, at: 0 }
   let climbed = 0
   for (let x = 0; x < r.length - 10; x += 2) {
-    const s = (t.heightAt(x + 10) - t.heightAt(x)) / 10
+    const s = (road(x + 10) - road(x)) / 10
     if (s > steepest.up) { steepest.up = s; steepest.at = x }
     steepest.down = Math.max(steepest.down, -s)
-    climbed += Math.max(0, t.heightAt(x + 2) - t.heightAt(x))
+    climbed += Math.max(0, road(x + 2) - road(x))
   }
   const zones: MapGuide['zones'] = []
   for (let x = 0; x < r.length; x++) {
@@ -109,7 +115,10 @@ export function survey(id: MapId): MapGuide {
     else zones.push({ from: x, to: x + 1, key })
   }
   const share = new Map<SurfaceKey, number>()
-  for (const z of zones) share.set(z.key, (share.get(z.key) ?? 0) + z.to - z.from)
+  for (let x = 0; x < r.length; x++) {
+    const key = over(x) ? 'boards' : SURFACES[t.surfaceAt(x)].key
+    share.set(key, (share.get(key) ?? 0) + 1)
+  }
   const items: Record<string, number> = {}
   for (const i of t.items) items[i.kind] = (items[i.kind] ?? 0) + 1
   const hs = profile.map((p) => p[1])
@@ -117,7 +126,8 @@ export function survey(id: MapId): MapGuide {
     profile, steepest: { up: round(steepest.up * 100), down: round(steepest.down * 100), at: steepest.at },
     climb: round(climbed), lowest: Math.min(...hs), highest: Math.max(...hs),
     surfaces: [...share].map(([key, m]) => ({ key, share: round((m / r.length) * 100) })).sort((a, b) => b.share - a.share),
-    zones, decks: t.decks.map((d) => ({ from: round(d.x0), to: round(d.x1), speed: round(d.speed * 3.6) })), items,
+    zones, decks: t.decks.map((d) => ({ from: round(d.x0), to: round(d.x1), speed: round(d.speed * 3.6) })),
+    spans: t.spans.map((s) => ({ from: round(s.x0), to: round(s.x1) })), items,
     fuel: t.items.filter((i) => i.kind === 'fuel').map((i) => round(i.x)),
   }
 }

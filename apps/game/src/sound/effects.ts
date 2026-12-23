@@ -57,20 +57,29 @@ export const EFFECTS = {
     add(x, modal(0.25, [[240, 0.5, 0.035], [430, 0.4, 0.04], [1010, 0.2, 0.025]], r), 0.6, Math.round(0.11 * RATE))
     return normalize(x, 0.7, 'peak')
   },
-  /** Yashik: taxta qarsillashi va mayda parchalar. */
-  crate: () => {
+  /** Taxta qirsillashi: quruq yog'ochning qisqa, qo'pol yorilishi. */
+  crack: () => {
     const r = random(70)
-    const x = modal(0.5, [[164, 1, 0.045], [287, 0.8, 0.04], [451, 0.6, 0.03], [690, 0.5, 0.025], [1120, 0.35, 0.018], [1790, 0.2, 0.012]], r)
-    add(x, filter(burst(0.12, 0.012, r), 'band', 1300, 0.6), 1.3)
-    for (let i = 0; i < 9; i++) add(x, modal(0.09, [[pick(r, 500, 1500), 0.6, 0.012], [pick(r, 1500, 3200), 0.4, 0.007]], r), pick(r, 0.15, 0.55), Math.round((0.03 + r() * 0.32) * RATE))
-    return normalize(x, 0.8, 'peak')
+    const x = modal(0.3, [[287, 0.7, 0.03], [451, 0.6, 0.026], [690, 0.5, 0.02], [1120, 0.4, 0.014], [1790, 0.25, 0.01]], r)
+    add(x, filter(burst(0.06, 0.005, r), 'band', 1900, 0.7), 1.4)
+    // Tolalar ketma-ket uziladi: oralig'i borgan sari qisqaradi.
+    for (let i = 0; i < 7; i++) add(x, filter(burst(0.02, pick(r, 0.0015, 0.004), r), 'band', pick(r, 900, 3400), 1.1), pick(r, 0.4, 1), Math.round((0.02 + 0.2 * (1 - (1 - i / 7) ** 1.7)) * RATE))
+    return normalize(x, 0.7, 'peak')
   },
-  /** Bochka: bo'sh temir. */
-  barrel: () => {
+  /** Ko'prik qulashi: to'sin sinadi, taxtalar birin-ketin jarga tushadi. */
+  collapse: () => {
     const r = random(80)
-    const x = modal(0.8, [[121, 0.9, 0.12], [203, 0.8, 0.14], [337, 0.6, 0.12], [512, 0.42, 0.1], [811, 0.3, 0.07], [1270, 0.2, 0.05], [2140, 0.1, 0.03]], r)
-    add(x, filter(burst(0.06, 0.008, r), 'band', 1900, 0.6), 1)
-    return normalize(x, 0.75, 'peak')
+    const x = sec(1.9)
+    add(x, modal(0.5, [[164, 1, 0.05], [287, 0.8, 0.045], [451, 0.6, 0.03], [690, 0.5, 0.025], [1120, 0.35, 0.018]], r), 1)
+    add(x, filter(burst(0.18, 0.018, r), 'band', 1200, 0.6), 1.7)
+    add(x, EFFECTS.crack(), 0.9, Math.round(0.07 * RATE))
+    for (let i = 0; i < 22; i++) {
+      const k = pick(r, 0.75, 1.35)
+      const at = Math.round((0.16 + (i / 22) ** 0.9 * 1.25 + r() * 0.06) * RATE)
+      add(x, modal(0.14, [[210 * k, 0.8, 0.026], [372 * k, 0.6, 0.022], [604 * k, 0.4, 0.016], [1010 * k, 0.25, 0.01]], r), pick(r, 0.25, 0.75) * (1 - i / 34), at)
+      add(x, filter(burst(0.03, 0.004, r), 'band', pick(r, 900, 2600), 0.8), pick(r, 0.15, 0.5) * (1 - i / 34), at)
+    }
+    return normalize(x, 0.85, 'peak')
   },
   /** Mashina yerga tushishi: osma va shinaning bo'g'iq zarbasi. */
   land: () => {

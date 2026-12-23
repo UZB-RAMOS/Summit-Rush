@@ -1,14 +1,14 @@
-import { deckBelow, type Deck, type SimEvent, type SimState, type Simulation, type Track, type WheelState } from '@sr/sim'
+import { bridgeBelow, type BridgeState, type Line, type SimEvent, type SimState, type Simulation, type Track, type WheelState } from '@sr/sim'
 import { capture, createPose, type Pose } from './view.ts'
 
 /** Ekran va ovozga kerakli hamma narsa: haqiqiy yurish ham, uning lentasi ham shunga mos keladi. */
 export interface Stage {
   readonly track: Track
   readonly state: SimState
-  /** Urilgan quti va bochkalar: oldingi va hozirgi holati. */
-  readonly loose: { item: number; x: number; y: number; angle: number; last: { x: number; y: number; angle: number } }[]
+  /** Ko'priklarning shu paytdagi holati. */
+  readonly bridges: readonly BridgeState[]
   took(item: number): boolean
-  deckBelow(x: number, y: number): Deck | null
+  deckBelow(x: number, y: number): Line | null
 }
 
 /** Lentaga har ikkinchi qadam yoziladi: soniyasiga 60 kadr. */
@@ -19,12 +19,13 @@ const SIZE = 26
 /** 20 daqiqadan keyin yozilmaydi: xotira ~7,5 MB dan oshmaydi. */
 const LIMIT = 20 * 60 * RATE
 
-interface Track1 { from: number; data: number[] }
+/** Ko'prik holati o'zgargan kadr. */
+interface Change { from: number; strain: number; broke: number; at: number }
 
 /** Oxirgi yurish lentasi. Orqaga surish bepul: hech narsa qayta hisoblanmaydi. */
 export class Tape implements Stage {
   readonly state: SimState
-  readonly loose: Stage['loose'] = []
+  readonly bridges: { line: Line; strain: number; broke: number; at: number }[]
   readonly prev: Pose = createPose()
   readonly next: Pose = createPose()
   alpha = 0
@@ -33,7 +34,7 @@ export class Tape implements Stage {
   private readonly events: { at: number; event: SimEvent }[] = []
   /** Mashina bir joydan boshqasiga ko'chgan kadrlar (nazorat nuqtasidan davom etish). */
   private readonly cuts = new Set<number>()
-  private readonly paths: Track1[][]
+  private readonly changes: Change[][]
   private taken: Uint32Array
   private tick = 0
   private skip = 0
@@ -41,12 +42,10 @@ export class Tape implements Stage {
   constructor(readonly track: Track, sim: Simulation) {
     this.taken = sim.taken
     this.state = structuredClone(sim.state)
-    this.paths = sim.loose.map(() => [])
-    this.loose = sim.loose.map((o) => ({ item: o.item, x: o.x, y: o.y, angle: o.angle, last: { x: o.x, y: o.y, angle: o.angle } }))
-    this.start = this.loose.map((o) => ({ ...o.last }))
+    this.bridges = sim.bridges.map(({ line }) => ({ line, strain: 0, broke: 0, at: 0 }))
+    this.changes = this.bridges.map(() => [{ from: 0, strain: 0, broke: 0, at: 0 }])
     this.write(sim)
   }
-  private readonly start: { x: number; y: number; angle: number }[]
 
   /** Har fizika qadamidan keyin chaqiriladi. */
   record(sim: Simulation, events: readonly SimEvent[]): void {
@@ -54,11 +53,10 @@ export class Tape implements Stage {
     if (++this.skip % EVERY === 0) this.write(sim)
   }
 
-  /** Nazorat nuqtasidan davom etildi: yangi dunyo, qutilar yana joyida. */
+  /** Nazorat nuqtasidan davom etildi: yangi dunyo, ko'priklar yana butun. */
   cut(sim: Simulation): void {
     this.cuts.add(this.length - 1)
     this.taken = sim.taken
-    this.paths.forEach((p, i) => { if (p.length) p.push({ from: this.length, data: Object.values(this.start[i]) }) })
     this.write(sim)
   }
 
@@ -78,23 +76,13 @@ export class Tape implements Stage {
       (s.braking ? 1 : 0) + (s.front.contact ? 2 : 0) + (s.rear.contact ? 4 : 0), s.gear, s.front.surface, s.rear.surface,
       s.tick, s.distance, s.fuel, s.coins, ['running', 'crashed', 'empty', 'finished'].indexOf(s.status),
     ], at + 9)
-    sim.loose.forEach((o, i) => {
-      if (o.hitTick < 0) return
-      const list = this.paths[i]
-      let path = list[list.length - 1]
-      if (!path || path.from + path.data.length / 3 !== this.length) list.push((path = { from: this.length, data: [] }))
-      path.data.push(o.x, o.y, o.angle)
+    sim.bridges.forEach(({ strain, broke, at }, i) => {
+      const last = this.changes[i].at(-1)!
+      if (last.strain !== strain || last.broke !== broke) this.changes[i].push({ from: this.length, strain, broke, at })
     })
     this.length++
   }
   private readonly scratch = createPose()
-
-  private pose(i: number, k: number): { x: number; y: number; angle: number } {
-    const path = this.paths[i].findLast((p) => p.from <= k)
-    if (!path) return this.start[i]
-    const at = Math.min(k - path.from, path.data.length / 3 - 1) * 3
-    return { x: path.data[at], y: path.data[at + 1], angle: path.data[at + 2] }
-  }
 
   /** Lentani `at`-kadrga qo'yadi (kasr — ikki kadr orasi). */
   seek(at: number): void {
@@ -118,9 +106,9 @@ export class Tape implements Stage {
       tick: v[12], distance: v[13], fuel: v[14], coins: v[15], status: (['running', 'crashed', 'empty', 'finished'] as const)[v[16]],
     })
     this.tick = v[12]
-    this.loose.forEach((o, n) => {
-      o.last = this.pose(n, i)
-      Object.assign(o, this.pose(n, j))
+    this.bridges.forEach((b, n) => {
+      const { strain, broke, at } = this.changes[n].findLast((c) => c.from <= i) ?? this.changes[n][0]
+      Object.assign(b, { strain, broke, at })
     })
   }
 
@@ -140,7 +128,7 @@ export class Tape implements Stage {
     return this.taken[item] > 0 && this.taken[item] <= this.tick
   }
 
-  deckBelow(x: number, y: number): Deck | null {
-    return deckBelow(this.track.decks, x, y)
+  deckBelow(x: number, y: number): Line | null {
+    return bridgeBelow(this.bridges, x, y)
   }
 }

@@ -1,5 +1,7 @@
+import type { MapId } from '@sr/content'
 import * as THREE from 'three'
 import { hash, noiseTexture, wave } from './noise.ts'
+import { PICTURES, PICTURE_SIZE, pictureUrl } from './pictures.ts'
 import type { Profile, Theme } from './theme.ts'
 
 const TEXELS = 2048
@@ -58,21 +60,36 @@ function outline(kind: Profile, seed: number): (t: number) => number {
 }
 const soft = (t: number) => t * t * (3 - 2 * t)
 
+function half(image: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  ;[c.width, c.height] = [PICTURE_SIZE[0] / 2, PICTURE_SIZE[1] / 2]
+  const g = c.getContext('2d')!
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(image, 0, 0, c.width, c.height)
+  return c
+}
+
 const linear = (hex: number) => new THREE.Color(hex)
 const LAYERS = 3
 
 /**
- * Osmon va ufq: bitta to'liq ekran shaderi. Tog'lar geometriya emas, balandlik chizig'i;
+ * Osmon va ufq: bitta to'liq ekran shaderi. Osmon hisoblanadi, o'rmon va tog'lar ikki qatlamli rasm;
  * har qatlam o'z masofasida hisoblangani uchun kamera yurganda parallaks to'g'ri chiqadi.
+ * Rasm yuklanguncha uning o'rnida sodda balandlik chiziqlari turadi, keyin rasm asta ochiladi.
  * Yerdan keyin chiziladi: yer yopgan piksellar hisoblanmaydi.
  */
 export class Backdrop {
   readonly mesh: THREE.Mesh
   private readonly uniforms
   private readonly profile: THREE.DataTexture
+  private readonly pictures: THREE.Texture[] = []
+  private gone = false
+  private ready = false
 
-  constructor(theme: Theme, seed: number) {
+  constructor(theme: Theme, seed: number, map: MapId, sharp = true) {
     const { sky, layers } = theme
+    const views = [PICTURES[map].far, PICTURES[map].near]
+    const [wash, part, light] = theme.wash ?? [0, 0, 1]
     const data = new Uint16Array(TEXELS * LAYERS * 4)
     layers.forEach((l, i) => {
       const f = outline(l.kind, seed + i * 7 + 3)
@@ -93,15 +110,45 @@ export class Backdrop {
       cap: { value: pad((l) => linear(l.cap?.[0] ?? l.color), linear(0)) },
       capFrom: { value: pad((l) => l.cap?.[1] ?? 9, 9) },
       lit: { value: pad((l) => (l.kind === 'city' ? 1 : 0), 0) },
+      farMap: { value: null as THREE.Texture | null }, nearMap: { value: null as THREE.Texture | null }, open: { value: 0 },
+      frame: { value: views.map((v) => new THREE.Vector4(v.distance, v.period, v.base - (v.sink ?? 0), v.height)) }, haze: { value: views.map((v) => v.haze) },
+      wash: { value: new THREE.Vector4(...linear(wash).toArray(), part) }, light: { value: light },
     }
+    void this.load(map, sharp)
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms, depthWrite: false,
       vertexShader: `uniform mat4 inverse; varying vec3 ray;
         void main(){ vec4 p = inverse * vec4(position.xy, 1., 1.); ray = p.xyz / p.w; gl_Position = vec4(position.xy, 1., 1.); }`,
       fragmentShader: `
         uniform vec3 eye, top, horizon, sun, sunDir, tone[${LAYERS}], cap[${LAYERS}]; uniform vec4 extra, size[${LAYERS}]; uniform float level, time, flares, day, capFrom[${LAYERS}], lit[${LAYERS}];
-        uniform sampler2D shape, noise; varying vec3 ray;
+        uniform sampler2D shape, noise, farMap, nearMap; uniform vec4 frame[2], wash; uniform float haze[2], open, light; varying vec3 ray;
         float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        // Zavod mash'alalari: minora, alanga va uning osmondagi shu'lasi.
+        vec3 torch(vec3 col, float X, float Y, float foot, float tall, vec3 iron){
+          float span = 88., k = floor(X / span);
+          vec2 at = vec2((k + .3 + .4 * h21(vec2(k, 3.))) * span, foot + tall * (.78 + .16 * h21(vec2(k, 5.))));
+          vec2 p = vec2(X, Y) - at;
+          float sway = texture2D(noise, vec2(time * .22 + k * .37, p.y * .02 - time * .4)).g - .5;
+          p.x -= sway * max(p.y, 0.) * .9;
+          float flame = smoothstep(1., .25, length(p / vec2(1.2 + max(p.y, 0.) * .14, 4.2) - vec2(0., .75)));
+          col += vec3(1., .42, .1) * (exp(-length(p) * .08) * .34 + exp(-length(p) * .3) * .5) * (.85 + sway * .6);
+          col = mix(col, iron, step(abs(X - at.x), .45) * step(Y, at.y));
+          return mix(col, vec3(2.6, 1.5, .5), flame);
+        }
+        // Rasm qatlami: rang alfaga ko'paytirib saqlangan, aks holda barglar chetida qora hoshiya chiqadi.
+        vec3 picture(vec3 col, sampler2D map, vec4 f, float veil, float mist, vec2 q){
+          float away = f.x + eye.z;
+          float X = eye.x + q.x * away, Y = eye.y + q.y * away - level;
+          float v = (Y - f.z) / f.w;
+          // Rasm tagidan pastda (jarga qaralganda) chetki qator tik chiziq bo'lib cho'zilmasin: o'sha yerning o'rtacha rangi turadi.
+          float under = clamp((.03 - v) * 30., 0., 1.);
+          vec4 t = texture2D(map, vec2(X / f.y, max(v, .004)), under * 7.);
+          float a = max(t.a, step(.5, under)) * step(v, .998);
+          vec3 c = t.rgb / pow(max(t.a, .06), 2.2);
+          c = mix(c, wash.rgb * (.35 + 1.3 * dot(c, vec3(.3, .5, .2))), wash.w) * light;
+          veil = clamp(veil + exp(-max(Y - f.z - f.w * .1, 0.) * .13) * mist * (1. - veil), 0., 1.);
+          return mix(col, mix(c, horizon, veil), a);
+        }
         void main(){
           vec3 way = ray - eye;
           vec3 d = normalize(way);
@@ -138,7 +185,8 @@ export class Backdrop {
             float spots = mix(.7 + .5 * texture2D(noise, d.xy * 5.).r, 1., day);
             col += sun * mix(.7, 2.6, day) * spots * (1. - smoothstep(extra.x - aa, extra.x + aa, off));
           }
-          for (int i = 0; i < ${LAYERS}; i++) {
+          vec3 air = col;
+          if (open < 1.) for (int i = 0; i < ${LAYERS}; i++) {
             float far = size[i].x + eye.z;
             float X = eye.x + q.x * far, Y = eye.y + q.y * far - level;
             float row = (float(i) + .5) / ${LAYERS}.;
@@ -147,18 +195,7 @@ export class Backdrop {
             float line = size[i].z + raw * size[i].y;
             float gap = line - Y;
             float inside = clamp(gap / max(fwidth(Y) * 1.5, 1e-3) + .5, 0., 1.);
-            if (flares > 0. && i == 0) {
-              // Zavod mash'alalari: minora, alanga va uning osmondagi shu'lasi.
-              float span = 88., k = floor(X / span);
-              vec2 at = vec2((k + .3 + .4 * h21(vec2(k, 3.))) * span, size[i].z + size[i].y * (.78 + .16 * h21(vec2(k, 5.))));
-              vec2 p = vec2(X, Y) - at;
-              float sway = texture2D(noise, vec2(time * .22 + k * .37, p.y * .02 - time * .4)).g - .5;
-              p.x -= sway * max(p.y, 0.) * .9;
-              float flame = smoothstep(1., .25, length(p / vec2(1.2 + max(p.y, 0.) * .14, 4.2) - vec2(0., .75)));
-              col += vec3(1., .42, .1) * (exp(-length(p) * .08) * .34 + exp(-length(p) * .3) * .5) * (.85 + sway * .6);
-              col = mix(col, tone[0] * .6, step(abs(X - at.x), .45) * step(Y, at.y));
-              col = mix(col, vec3(2.6, 1.5, .5), flame);
-            }
+            if (flares > 0. && i == 0) col = torch(col, X, Y, size[i].z, size[i].y, tone[0] * .6);
             if (inside <= 0.) continue;
             float grain = texture2D(noise, vec2(X, Y * 1.6) * .012).r;
             // Yonbag'ir burmalari: ikki qiya shovqin farqi bir tomonni yoritib, bir tomonni soyalaydi.
@@ -174,6 +211,12 @@ export class Backdrop {
             }
             float veil = clamp(size[i].w + exp(-max(Y - size[i].z, 0.) * .09) * .4 * (1. - size[i].w), 0., 1.);
             col = mix(col, mix(c, horizon, veil), inside);
+          }
+          if (open > 0.) {
+            if (flares > 0.) { float away = frame[0].x + 40. + eye.z; air = torch(air, eye.x + q.x * away, eye.y + q.y * away - level, 0., 62., tone[0] * .6); }
+            air = picture(air, farMap, frame[0], haze[0], .3, q);
+            air = picture(air, nearMap, frame[1], haze[1], .1, q);
+            col = mix(col, air, open);
           }
           gl_FragColor = vec4(col, 1.);
           #include <tonemapping_fragment>
@@ -191,13 +234,39 @@ export class Backdrop {
     }
   }
 
+  private async load(map: MapId, sharp: boolean): Promise<void> {
+    const urls = [pictureUrl(map, 'far'), pictureUrl(map, 'near')]
+    if (!urls[0] || !urls[1]) return
+    try {
+      const images = await Promise.all((urls as string[]).map((u) => new THREE.ImageLoader().loadAsync(u)))
+      if (this.gone) return
+      const [far, near] = images.map((image) => {
+        // Kuchsiz telefonda yarim o'lcham: xotira to'rt barobar kam.
+        const t = new THREE.Texture(sharp ? image : half(image))
+        t.colorSpace = THREE.SRGBColorSpace
+        t.premultiplyAlpha = true
+        t.wrapS = THREE.RepeatWrapping
+        t.anisotropy = 4
+        t.needsUpdate = true
+        this.pictures.push(t)
+        return t
+      })
+      this.uniforms.farMap.value = far
+      this.uniforms.nearMap.value = near
+      this.ready = true
+    } catch { /* tarmoq uzildi: sodda manzara qolaveradi */ }
+  }
+
   /** level — atrofdagi yerning o'rtacha balandligi: ufq yo'l bilan birga ko'tariladi. */
   update(level: number, time: number): void {
     this.uniforms.level.value = level
     this.uniforms.time.value = time
+    if (this.ready && this.uniforms.open.value < 1) this.uniforms.open.value = Math.min(1, this.uniforms.open.value + 0.04)
   }
 
   dispose(): void {
+    this.gone = true
+    for (const t of this.pictures) t.dispose()
     this.profile.dispose()
     this.mesh.geometry.dispose()
     ;(this.mesh.material as THREE.Material).dispose()

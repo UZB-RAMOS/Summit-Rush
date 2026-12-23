@@ -13,10 +13,10 @@ interface Kit {
   add(g: THREE.BufferGeometry, m: Material): void
 }
 
-const block = (w: number, h: number, d: number, x: number, y: number, z = 0, tilt = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(tilt).translate(x, y, z)
+export const block = (w: number, h: number, d: number, x: number, y: number, z = 0, tilt = 0) => new THREE.BoxGeometry(w, h, d).rotateZ(tilt).translate(x, y, z)
 
 /** Qanot kesimi: old qirrasi yumaloq, orqasi ingichka. bow — o'rtasi oldinga egiladi. */
-function foil(chord: number, thick: number, span: number, x: number, y: number, tilt: number, bow = 0): THREE.BufferGeometry {
+export function foil(chord: number, thick: number, span: number, x: number, y: number, tilt: number, bow = 0): THREE.BufferGeometry {
   const s = new THREE.Shape()
   s.moveTo(chord / 2, 0)
   s.bezierCurveTo(chord / 2, thick, 0, thick, -chord / 2, 0.004)
@@ -32,13 +32,13 @@ function foil(chord: number, thick: number, span: number, x: number, y: number, 
 }
 
 /** Yassi plita: tepadan ko'rinishdagi (x, z) ko'pburchak, qalinligi bilan. */
-function plate(points: P2[], y: number, thick: number): THREE.BufferGeometry {
+export function plate(points: P2[], y: number, thick: number): THREE.BufferGeometry {
   const s = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z)))
   return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.004, bevelSegments: 1 }).rotateX(Math.PI / 2).translate(0, y + thick / 2, 0)
 }
 
 /** Yon ko'rinishdagi yupqa qirqma: qanot tirgagi, suzgich. */
-function fin(points: P2[], z: number, thick: number, straight = false): THREE.BufferGeometry {
+export function fin(points: P2[], z: number, thick: number, straight = false): THREE.BufferGeometry {
   const s = new THREE.Shape()
   s.moveTo(...points[0])
   if (straight) for (const p of points.slice(1, -1)) s.lineTo(...p)
@@ -61,6 +61,19 @@ export function withSpoiler(shape: Shape, id: string): Extra[] {
   return [...rest, boxy ? ({ lip: 'roofLip', duck: 'roofDuck', wing: 'roofWing', swan: 'roofSwan' } as Record<string, Extra>)[chosen] : chosen]
 }
 
+/** Kuzov pastki chetining tepadan ko'rinishi, ozgina tashqariga surilgan. */
+export function outlineOf(loft: Lofts, from: number, to: number, out: number): P2[] {
+  const line: P2[] = []
+  for (let u = 0; u <= loft.body.uMax + 1e-9; u += 0.1) {
+    const { p, n } = loft.body.spot(Math.min(u, loft.body.uMax), 1.6)
+    if (p[0] < from || p[0] > to) continue
+    const k = Math.hypot(n[0], n[2]) || 1
+    line.push([p[0] + (n[0] / k) * out, Math.max(0, p[2] + (n[2] / k) * out)])
+  }
+  return line
+}
+export const both = (line: P2[]): P2[] => [...line, ...[...line].reverse().map(([x, z]): P2 => [x, -z])]
+
 /** Kuzovga qo'shiladigan alohida qismlar. */
 export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): void {
   const { frame, axles, arch } = shape
@@ -77,21 +90,9 @@ export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): 
     }
     return best
   }
-  /** Kuzov pastki chetining tepadan ko'rinishi, ozgina tashqariga surilgan. */
-  const outline = (from: number, to: number, out: number): P2[] => {
-    const line: P2[] = []
-    const at = (u: number) => loft.body.spot(u, 1.6)
-    for (let u = 0; u <= loft.body.uMax + 1e-9; u += 0.1) {
-      const { p, n } = at(Math.min(u, loft.body.uMax))
-      if (p[0] < from || p[0] > to) continue
-      const k = Math.hypot(n[0], n[2]) || 1
-      line.push([p[0] + (n[0] / k) * out, Math.max(0, p[2] + (n[2] / k) * out)])
-    }
-    return line
-  }
+  const outline = (from: number, to: number, out: number) => outlineOf(loft, from, to, out)
   /** Kuzov tagining haqiqiy balandligi: qo'shimcha plita shunga yopishib turadi. */
   const foot = (u: number) => loft.body.spot(u, 0.35).p[1]
-  const both = (line: P2[]): P2[] => [...line, ...[...line].reverse().map(([x, z]): P2 => [x, -z])]
   const under = frame.under[0]
 
   for (const e of list) {

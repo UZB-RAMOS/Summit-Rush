@@ -27,12 +27,72 @@
 .talk button { min-height: 40px; padding: 0 12px; border-radius: 20px; background: rgb(12 13 15 / 0.08); font-size: 15px; }
 .talk button:hover { background: rgb(12 13 15 / 0.16); }
 
+/* Do'stlar oynasi. */
+.friends > div { width: min(540px, 100%); }
+.online .act { flex: none; min-height: 38px; margin-left: auto; padding: 0 14px; border-radius: 10px; background: var(--ink); color: var(--cream); font-size: 15px; font-weight: 700; }
+.online .icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+.online .icon:hover { background: rgb(12 13 15 / 0.1); }
+.online .icon svg { width: 21px; stroke: var(--ink); }
+.online .icon.done { opacity: 0.32; }
+.online .far { margin-left: auto; }
+.plate { margin-top: 12px; padding: 10px 10px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: 14px; background: rgb(12 13 15 / 0.07); }
+.plate span { display: grid; }
+.plate small { font-size: 14px; opacity: 0.72; }
+.plate .code { font: 800 32px/1 var(--head); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+.plate button { flex: none; min-height: 44px; padding: 0 18px; display: flex; align-items: center; gap: 6px; border-radius: 12px; background: var(--ink); color: var(--cream); font-size: 17px; font-weight: 700; }
+.plate.gifts { background: #f8dda0; }
+.plate.gifts b { font-size: 18px; }
+.friends form { margin-top: 12px; padding-top: 0; border: 0; }
+.friends .said { min-height: 0; font-size: 15px; }
+.friends .said:empty { display: none; }
+.friends .fine { font-size: 14px; opacity: 0.8; }
+.friends .empty { padding: 16px 0 4px; }
+.pages { margin-top: 14px; display: flex; gap: 18px; border-bottom: 1px solid rgb(12 13 15 / 0.16); }
+.pages button { min-height: 42px; font: 700 20px/1 var(--head); opacity: 0.55; }
+.pages [aria-pressed='true'] { opacity: 1; box-shadow: inset 0 -3px 0 var(--ink); }
+.pals { margin-top: 0; border-top: 0; }
+.pals li { flex-wrap: wrap; min-height: 60px; gap: 6px 8px; padding: 6px 0; }
+.pals li > span { flex: 1; min-width: 0; flex-direction: column; }
+.pals li > span b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pals .act { margin-left: 0; }
+.pals .ride { position: relative; margin-right: 4px; width: 74px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: #25282d; filter: grayscale(1); opacity: 0.55; }
+.pals .ride img { width: 64px; height: auto; }
+.pals .on .ride { filter: none; opacity: 1; }
+.pals .on .ride::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--cream); background: #1f9d55; }
+.sheet .extra { flex-basis: 100%; margin: 0; padding: 4px 0 4px 80px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; }
+.extra button { min-height: 38px; padding: 0 12px; border-radius: 10px; background: rgb(12 13 15 / 0.08); font-size: 14px; font-weight: 700; }
+.online .ask > span { flex: 1; flex-direction: column; }
+.online .quiet { background: none; font-size: 15px; font-weight: 400; text-decoration: underline; text-underline-offset: 0.2em; }
+.maps { margin-top: 10px; }
+.maps [aria-pressed='true'] { background: var(--ink); color: var(--cream); }
+.sheet .records { margin: 8px 0 0; padding: 0; list-style: none; font-size: 17px; font-variant-numeric: tabular-nums; }
+.records li { padding: 7px 0 9px; display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; }
+.records .me { font-weight: 700; }
+.records b { font-weight: inherit; }
+.records s { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ink) calc(var(--v) * 100%), rgb(12 13 15 / 0.14) 0); }
+.near { margin-top: 12px; }
+.near h2 { font-size: 16px; }
+.near .talk { margin-top: 6px; }
+.near button b { margin-left: 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.near button:disabled { opacity: 0.6; }
+.near button:disabled b { text-decoration: none; }
+
+/* Do'st chaqiryapti: ekran tepasida, menyuda ham, yo'lda ham. */
+.call { position: absolute; z-index: 4; top: calc(var(--t) + 6px); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 8px; border-radius: 30px; background: var(--cream); color: var(--ink); box-shadow: 0 10px 40px rgb(0 0 0 / 0.5); pointer-events: auto; animation: ring 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.call[hidden] { display: none; }
+@keyframes ring { from { transform: translateY(-90px); } }
+.call p { font-size: 17px; line-height: 1.2; }
+@media (max-width: 460px) { .call { gap: 4px; padding-left: 16px; } .call p { font-size: 15px; } .call p b { display: block; } .call button { padding: 0 13px; font-size: 16px; } }
+.call button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--ink); color: var(--cream); font-size: 17px; font-weight: 700; }
+.call .later { background: none; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .call { animation: none; } }
+
 /* Umumiy reyting: kunlik trassa oynasida. */
 .ladder { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(12 13 15 / 0.16); }
 .ladder h2 { font-size: 20px; }
 .sheet .ladder ol { margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; font-variant-numeric: tabular-nums; }
 .ladder li { display: grid; align-items: baseline; grid-template-columns: 30px 1fr auto; gap: 6px; padding: 5px 0; border-bottom: 1px solid rgb(12 13 15 / 0.1); }
-.ladder li.mine { font-weight: 700; }
+.ladder li.plate { font-weight: 700; }
 .ladder .row { margin-top: 10px; }
 .ladder .tick { min-height: 44px; margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: 16px; }
 .ladder small { display: block; font-size: 14px; line-height: 1.35; opacity: 0.75; }
@@ -80,7 +140,11 @@
   .online > div { width: min(720px, 100%); }
   .online > div > :is(.crew, .rules) { margin-top: 0; }
   .online .row, .online .alias { margin-top: 8px; }
-  .online .invite, .online .talk, .online .when, .online .wrong { grid-column: 1 / -1; }
+  .online .invite, .online .talk, .online .when, .online .wrong, .online .near { grid-column: 1 / -1; }
+  .friends > div > * { grid-column: 1 / -1; }
+  .friends > div > :is(.plate, form) { grid-column: auto; }
+  .friends form { margin-top: 8px; }
+  .friends .plate { margin-top: 8px; }
   .crew li { min-height: 36px; font-size: 16px; }
   .ladder { grid-column: 1 / -1; }
   .modal .finish { margin: 6px 0 0; }

@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "hulls": "node tools/hulls.ts",
     "portraits": "node tools/portraits.ts",
+    "scenes": "node tools/scenes.ts",
     "guide": "node tools/guide.ts",
     "shots": "node tools/shots.ts",
     "site:dev": "astro dev --root apps/site",

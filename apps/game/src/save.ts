@@ -154,6 +154,17 @@ export class Save {
     return true
   }
 
+  /** Tanlangan qismlardan hali olinmaganlarining umumiy narxi. */
+  priceOf(key: CarKey, wish: Partial<Style>): number {
+    return Object.entries(wish).reduce((sum, [slot, id]) => sum + (this.hasPart(key, slot as Slot, id) ? 0 : partPrice(slot as Slot, id) ?? 0), 0)
+  }
+
+  /** Bir nechta qismni birga oladi va o'rnatadi: tanga hammasiga yetmasa, hech biri olinmaydi. */
+  fitAll(key: CarKey, wish: Partial<Style>): boolean {
+    if (!this.owns(key) || this.data.coins < this.priceOf(key, wish)) return false
+    return Object.entries(wish).every(([slot, id]) => this.fit(key, slot as Slot, id))
+  }
+
   /** Yurishdan keyin: yig'indi qo'shiladi, eng katta qiymatlar yangilanadi. */
   count(add: Partial<Record<Stat, number>>): void {
     for (const [k, v] of Object.entries(add) as [Stat, number][]) this.data.stats[k] = PEAKS.includes(k) ? Math.max(this.data.stats[k] ?? 0, v) : (this.data.stats[k] ?? 0) + v

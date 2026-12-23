@@ -1,9 +1,53 @@
 import type { Text } from '../lib/i18n.ts'
 
-export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' | 'race' }
+export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' | 'race' | 'gully' }
 
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
+  {
+    slug: 'breaking-bridges-and-friends', date: '2026-12-23', picture: 'gully',
+    title: { uz: 'Yo‘ldan qutilar ketdi, sinadigan ko‘priklar keldi', ru: 'Ящики с дороги убраны, вместо них — хрупкие мосты', en: 'The crates are gone, the bridges now break' },
+    lead: {
+      uz: 'Quti, tosh va do‘ngliklar yo‘lni qiziqroq emas, asabiyroq qilar edi. Ularning o‘rnida endi ustida to‘xtab bo‘lmaydigan ko‘priklar turibdi.',
+      ru: 'Ящики, камни и кочки делали дорогу не интереснее, а только нервнее. Теперь вместо них мосты, на которых нельзя останавливаться.',
+      en: 'Crates, rocks and bumps did not make the road more interesting, only more annoying. In their place are bridges you cannot stop on.',
+    },
+    body: {
+      uz: [
+        'Eski yo‘lda mashina qutiga tegib sekinlashar yoki xodaga tiqilib qolar edi. O‘yinchi xato qilmagan bo‘lsa ham yurishi buzilardi. Shuning uchun yo‘ldagi hamma to‘siqni olib tashladik: endi unda faqat tanga, benzin va ko‘prik bor.',
+        '## Ko‘prik qancha chidaydi',
+        'Har ko‘prik o‘z yukini hisoblab turadi. 22 km/soatdan tez mashina unga zarar bermaydi. Sekinroq bo‘lsa, taxtalar yorila boshlaydi, to‘xtab qolsa, bir yarim-ikki yarim soniyada sinadi. Og‘ir mashinaga eng kam vaqt beriladi.',
+        '## Jarga tushish oxiri emas',
+        'Jar chuqurligi uch-to‘rt metr, qirg‘og‘ining tikligi esa eng kuchsiz mashinaga ham mos. Sinov dasturi 28 mashinaning har birini ko‘prik bilan birga jarga tushirdi, hammasi o‘zi chiqib oldi.',
+        '## Turgan mashina ham benzin yoqadi',
+        'Endi dvigatel ishlab tursa, bak kamayadi. Joyida turib o‘ylash tekin emas, lekin to‘liq gazdagidan uch barobar arzon. Yangi hisob bilan 28 mashina oltita xaritaning hammasida marraga yetishini qayta tekshirdik.',
+        '## Do‘stlar',
+        'Garajda “Do‘stlar” bo‘limi ochildi. Kod bilan qo‘shasiz, kim onlayn ekanini ko‘rasiz, bitta tugma bilan poygaga chaqirasiz va har kuni 100 tanga sovg‘a yuborasiz. Ismlar baribir tayyor so‘zlardan, erkin yozishma yo‘q.',
+      ],
+      ru: [
+        'Раньше машина цеплялась за ящик и теряла ход или застревала на бревне, даже если игрок всё делал правильно. Поэтому мы убрали с дороги все препятствия: остались только монеты, бензин и мосты.',
+        '## Сколько выдержит мост',
+        'Каждый мост считает свою нагрузку. Машина быстрее 22 км/ч ему не вредит. Если ехать медленнее, доски начинают трещать, а если встать, мост рухнет за полторы-две с половиной секунды. Меньше всего времени у тяжёлых машин.',
+        '## Упасть в овраг — ещё не конец',
+        'Глубина оврага — три-четыре метра, а склон рассчитан и на самую слабую машину. Тестовая программа обрушила мост под каждой из 28 машин, и все выбрались сами.',
+        '## Стоящая машина тоже жжёт бензин',
+        'Теперь бак пустеет, пока работает двигатель. Стоять и думать больше не бесплатно, хотя и втрое дешевле, чем ехать на полном газу. С новым расходом мы заново проверили, что все 28 машин доезжают до финиша на всех шести картах.',
+        '## Друзья',
+        'В гараже появился раздел «Doʻstlar» (друзья). Друга добавляют по коду, видно, кто сейчас в сети, в гонку зовёт одна кнопка, а раз в день можно подарить 100 монет. Имена по-прежнему из готовых слов, свободной переписки нет.',
+      ],
+      en: [
+        'On the old road a car would clip a crate and lose its speed, or get stuck on a log, even when the player had done nothing wrong. So we took every obstacle off the road. What is left is coins, fuel and bridges.',
+        '## How long a bridge holds',
+        'Each bridge keeps track of its own load. A car going faster than 22 km/h does it no harm. Slower than that and the planks begin to crack. Stop, and it gives way in one and a half to two and a half seconds. Heavy cars get the least time.',
+        '## Falling in is not the end',
+        'The gullies are three to four metres deep, and their banks are shallow enough for the weakest car. A test program broke the bridge under each of the 28 cars, and every one climbed out by itself.',
+        '## A parked car burns fuel too',
+        'The tank now empties whenever the engine is running. Stopping to think is no longer free, though it costs a third of what full gas does. With the new rate we checked again that all 28 cars reach the finish on all six maps.',
+        '## Friends',
+        'The garage has a new “Doʻstlar” (friends) section. You add a friend by code, see who is online, call them into a race with one button and send a gift of 100 coins once a day. Names still come from ready-made words, and there is no free chat.',
+      ],
+    },
+  },
   {
     slug: 'online-races', date: '2026-12-23', picture: 'race',
     title: { uz: 'Onlayn poyga: server quruq gapga ishonmaydi', ru: 'Онлайн-гонки: сервер не верит на слово', en: 'Online races: the server does not take your word for it' },

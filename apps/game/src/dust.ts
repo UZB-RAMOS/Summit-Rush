@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-const MAX = 220
+const MAX = 320
 
 /** G'ildirakdan chiqadigan chang: bitta chizish chaqiruvi, oldindan ajratilgan xotira. */
 export class Dust {
@@ -10,6 +10,8 @@ export class Dust {
   private readonly look = new Float32Array(MAX * 2) // shaffoflik, o'lcham
   private readonly tint = new Float32Array(MAX * 3)
   private readonly age = new Float32Array(MAX).fill(9)
+  /** Zichlik va o'lcham ko'paytirgichi: rangli tutun changdan quyuqroq. */
+  private readonly body = new Float32Array(MAX)
   private next = 0
 
   constructor() {
@@ -37,13 +39,14 @@ export class Dust {
     ;(this.points.material as THREE.ShaderMaterial).uniforms.scale.value = this.scale
   }
 
-  emit(x: number, y: number, vx: number, vy: number, color: THREE.Color): void {
+  emit(x: number, y: number, vx: number, vy: number, color: THREE.Color, body = 1): void {
     const i = this.next
     this.next = (i + 1) % MAX
     this.pos.set([x, y, (Math.random() < 0.5 ? -1 : 1) * 0.7 + (Math.random() - 0.5) * 0.3], i * 3)
     this.vel.set([vx + (Math.random() - 0.5) * 1.6, vy + Math.random() * 1.4, (Math.random() - 0.5) * 1.2], i * 3)
     this.tint.set([color.r, color.g, color.b], i * 3)
     this.age[i] = 0
+    this.body[i] = body
   }
 
   update(dt: number): void {
@@ -54,8 +57,8 @@ export class Dust {
         this.vel[i * 3 + k] *= 1 - 2.4 * dt
         this.pos[i * 3 + k] += this.vel[i * 3 + k] * dt
       }
-      this.look[i * 2] = 0.34 * (1 - t / 0.9)
-      this.look[i * 2 + 1] = 0.35 + t * 1.7
+      this.look[i * 2] = 0.34 * this.body[i] * (1 - t / 0.9)
+      this.look[i * 2 + 1] = (0.35 + t * 1.7) * (0.6 + 0.4 * this.body[i])
     }
     const a = this.points.geometry.attributes
     a.position.needsUpdate = a.look.needsUpdate = a.tint.needsUpdate = true

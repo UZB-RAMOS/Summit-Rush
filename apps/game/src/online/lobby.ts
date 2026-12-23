@@ -1,5 +1,5 @@
 import { CARS, ROUTES, type MapId } from '@sr/content'
-import { nameText, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
+import { MAX_PLAYERS, nameText, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
 import type { Online } from './online.ts'
 
 export const slotColor = (slot: number) => `#${SLOT_COLORS[slot].toString(16).padStart(6, '0')}`
@@ -15,6 +15,8 @@ export class Lobby {
   private painted = ''
   private timer = 0
   private shared = 0
+  /** Shu xonada do'stlikka taklif qilinganlar. */
+  private readonly asked = new Set<number>()
 
   constructor(parent: HTMLElement, private readonly online: Online, private readonly toggle: (open: boolean) => void) {
     this.root.className = 'sheet online'
@@ -36,6 +38,8 @@ export class Lobby {
       else if (a === 'reload') location.reload()
       else if (a === 'share') void this.share()
       else if (a === 'say') online.say(Number(b!.dataset.n))
+      else if (a === 'pal') { online.ask(Number(b!.dataset.n)); this.asked.add(Number(b!.dataset.n)); this.paint() }
+      else if (a === 'call') online.invite(b!.dataset.code!)
     })
     this.root.addEventListener('change', () => {
       const $ = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)
@@ -57,6 +61,7 @@ export class Lobby {
   /** `code` — havoladan kelgan xona. */
   show(code = ''): void {
     this.online.need('lobby')
+    this.online.palNote = ''
     if (code) this.online.join(code)
     this.painted = ''
     this.root.hidden = false
@@ -110,9 +115,7 @@ export class Lobby {
   }
 
   private get address(): string {
-    // Shu kompyuterdan ochilgan bo'lsa, "localhost" boshqalarga ishlamaydi: uy tarmog'idagi manzil beriladi.
-    const base = /^(localhost|127\.|\[::1\])/.test(location.host) && this.online.lan ? this.online.lan : location.origin + location.pathname
-    return `${base}#xona=${this.online.room?.code ?? ''}`
+    return `${this.online.base}#xona=${this.online.room?.code ?? ''}`
   }
 
   private async share(): Promise<void> {
@@ -155,8 +158,11 @@ export class Lobby {
     const me = room.members.find((m) => m.id === link.id)
     const members = room.members.map((m) => {
       const said = online.said.get(m.id)
-      const notes = [m.id === link.id ? 'siz' : '', m.host && !room.open ? 'xona egasi' : '', m.away ? 'aloqasi uzildi' : '', room.racing && m.racing ? 'poygada' : ''].filter(Boolean).join(', ')
-      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[room.same || room.open ? '' : CARS[m.car].name, notes].filter(Boolean).join(', ')}</small></span>${said && said.until > performance.now() ? `<q>${PHRASES[said.n]}</q>` : ''}</li>`
+      const notes = [m.id === link.id ? 'siz' : '', m.host && !room.open ? 'xona egasi' : '', m.away ? 'aloqasi uzildi' : '', room.racing && m.racing ? 'poygada' : ''].filter(Boolean)
+      const pal = online.pals?.list.some((f) => f.id === m.id)
+      const add = !online.pals || m.id === link.id || !m.pal || pal ? '' : this.asked.has(m.id) ? '<small class="far">soʻrov yuborildi</small>' : `<button class="act" data-net="pal" data-n="${m.id}">Doʻst boʻlish</button>`
+      if (pal) notes.unshift('doʻst')
+      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[room.same || room.open ? '' : CARS[m.car].name, ...notes].filter(Boolean).join(', ')}</small></span>${add}${said && said.until > performance.now() ? `<q>${PHRASES[said.n]}</q>` : ''}</li>`
     }).join('')
     const list = `<ul class="crew">${members}</ul>`
     const talk = room.members.length > 1 ? `<div class="talk" role="group" aria-label="Tayyor iboralar">${PHRASES.map((p, i) => `<button data-net="say" data-n="${i}">${p}</button>`).join('')}</div>` : ''
@@ -168,6 +174,10 @@ export class Lobby {
         ${list}${talk}<div class="row">${online.mayStart ? '<button class="main" data-net="start">Kompyuter bilan boshlash</button>' : ''}<button data-net="leave">Chiqish</button></div>`)
     }
     const host = me?.host
+    // Onlayn do'stlar shu yerning o'zidan chaqiriladi.
+    const near = room.members.length < MAX_PLAYERS ? (online.pals?.list ?? []).filter((f) => f.state !== 'off' && f.state !== 'race' && !room.members.some((m) => m.id === f.id)) : []
+    const pals = near.length ? `<div class="near"><h2>Onlayn doʻstlar</h2><div class="talk">${near.map((f) => `<button data-net="call" data-code="${f.code}"${online.calledTo.has(f.code) ? ' disabled' : ''}>${nameText(f.name)}<b>${online.calledTo.has(f.code) ? 'chaqirildi' : 'chaqirish'}</b></button>`).join('')}</div></div>` : ''
+    const heard = online.palNote ? `<p class="said" role="status">${online.palNote}</p>` : ''
     const map = room.map === 'any' ? 'Tasodifiy xarita' : ROUTES.find((r) => r.id === room.map)!.name
     const rules = host
       ? `<div class="rules"><label>Xarita<select name="map"><option value="any">Tasodifiy</option>${ROUTES.map((r) => `<option value="${r.id}"${room.map === r.id ? ' selected' : ''}>${r.name}</option>`).join('')}</select></label>
@@ -176,8 +186,8 @@ export class Lobby {
       : `<p>${map}. ${room.same ? 'Mashina hammaga bir xil.' : 'Har kim oʻz mashinasida.'}${room.bots ? ' Boʻsh joylarga kompyuter raqib qoʻshiladi.' : ''}</p>`
     const start = host ? `<button class="main" data-net="start"${online.mayStart ? '' : ' disabled'}>Boshlash</button>` : ''
     return box(`Xona <span class="code" aria-label="${[...room.code].join(' ')}">${room.code}</span>`, `${lost}${wait}
-      <div class="row invite"><button data-net="share">${this.shared ? 'Havola nusxalandi' : 'Doʻstni chaqirish'}</button></div><input class="link" readonly hidden value="${this.address}" aria-label="Xona havolasi" />
-      ${list}${rules}${talk}${host || room.racing ? '' : '<p>Poygani xona egasi boshlaydi.</p>'}
+      <div class="row invite"><button data-net="share">${this.shared ? 'Havola nusxalandi' : 'Havola yuborish'}</button></div><input class="link" readonly hidden value="${this.address}" aria-label="Xona havolasi" />
+      ${list}${pals}${heard}${rules}${talk}${host || room.racing ? '' : '<p>Poygani xona egasi boshlaydi.</p>'}
       <div class="row">${start}<button data-net="leave">Chiqish</button></div>`)
   }
 }

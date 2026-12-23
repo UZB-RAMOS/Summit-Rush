@@ -1,12 +1,14 @@
 import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
-import { FRAME_HZ, PRIZES, type Frame, type Row } from '@sr/net'
+import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
 import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Replay, type SimState, type Tuning } from '@sr/sim'
 import { challengeText, Duel, sharing, type Challenge } from './duel.ts'
 import { Film } from './film.ts'
 import { GhostCar } from './ghostCar.ts'
 import { clock, Hud } from './hud.ts'
+import { Info } from './info.ts'
 import { Controls } from './input.ts'
 import { Menu, money } from './menu.ts'
+import { Call, FriendsSheet } from './online/friends.ts'
 import { Lobby } from './online/lobby.ts'
 import { Online } from './online/online.ts'
 import type { NetRace } from './online/race.ts'
@@ -253,7 +255,8 @@ export async function startGame(): Promise<void> {
       setOff({ id: '', ...to.course }, to.ride)
     })
   }
-  const toMenu = (stay = false) => {
+  /** `room` — do'st chaqirgan xona: garajga qaytib, darrov shu xonaga kiriladi. */
+  const toMenu = (stay = false, room = '') => {
     if (moving) return
     bank() // parda yopilguncha sahifa yopilsa ham tanga hamyonda
     if (!stay) { online.leave(); online.drop('lobby') }
@@ -270,7 +273,8 @@ export async function startGame(): Promise<void> {
       garage = intro = 1
       hud.menu(true)
       menu.show()
-      if (stay) lobby.show()
+      if (room) lobby.show(room)
+      else if (stay) lobby.show()
     })
   }
   const pause = () => {
@@ -397,6 +401,8 @@ export async function startGame(): Promise<void> {
   const hud = new Hud(ui, {
     restart, pause, resume, garage: () => toMenu(),
     online: () => lobby.show(),
+    friends: () => friends.show(),
+    info: () => info.show(),
     again() {
       if (online.mayStart) online.start()
       else toMenu(true)
@@ -456,8 +462,33 @@ export async function startGame(): Promise<void> {
     ride: () => ({ car: save.data.car, levels: save.levels(save.data.car), style: save.style(save.data.car) }),
     enter: (to) => void enter(to),
     race: showRace,
+    about: () => ({ car: save.data.car, best: ROUTES.map((r) => Math.min(r.length, Math.floor(save.best(r.id)))), solo: !inMenu && !race }),
+    gifts(count) {
+      save.earn(count * FRIEND_GIFT)
+      sound.play('coins', 0.6)
+      menu.refresh()
+    },
+    called(name, room) {
+      if (race || online.room?.code === room) return // poygadagi odam chalg'itilmaydi
+      call.show(name, room)
+      sound.play('tick', 0.5)
+    },
   })
-  const lobby = new Lobby(ui, online, (open) => { menu.covered = open })
+  const cover = (open: boolean) => { menu.covered = open }
+  const lobby = new Lobby(ui, online, cover)
+  const info = new Info(ui, cover)
+  const friends = new FriendsSheet(ui, online, {
+    toggle: cover,
+    room(act) { lobby.show(); act() },
+    best: () => ROUTES.map((r) => Math.floor(save.best(r.id))),
+  })
+  const call = new Call(ui, (room) => {
+    friends.close()
+    if (inMenu && !moving) return lobby.show(room)
+    if (race || moving) return
+    if (film.open) film.close()
+    toMenu(false, room) // yakka yurish shu yerda tugaydi, yig'ilgan tanga hamyonga tushadi
+  })
   const duel = new Duel(ui, save, online, {
     daily: () => drive(daily()),
     challenge: (c) => drive(against(c)),
@@ -474,7 +505,13 @@ export async function startGame(): Promise<void> {
     pose: (slot) => view.pose(slot),
     bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
   })
-  online.onchange = () => { lobby.paint(); duel.ladder() }
+  online.onchange = () => {
+    lobby.paint()
+    duel.ladder()
+    friends.paint()
+    const { pals } = online
+    menu.friends(pals ? pals.asks.length + (pals.gifts ? 1 : 0) : 0, pals ? pals.list.filter((f) => f.state !== 'off').length : 0)
+  }
   hud.setSound(sound.on)
   hud.setEngine(loudness)
   setTimeout(() => sound.prepare(), 800) // ochilish sahnasiga xalaqit bermay, birinchi bosishgacha tayyorlanadi
@@ -526,12 +563,12 @@ export async function startGame(): Promise<void> {
       for (const e of sim.events) {
         if (e.kind === 'trick') { plus('flips', e.flips); if (e.clean) plus('clean') }
         else if (e.kind === 'fuel') plus('cans')
-        else if (e.kind === 'hit') plus('hits')
+        else if (e.kind === 'crossed') plus('bridges')
       }
       if (sim.state.status === 'finished' && !calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 5)
     }
     if (!reported) tape.record(sim, sim.events)
-    for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
+    for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e) }
     sim.events.length = 0
   }
   /** Onlayn poyganing bir kadri: qadamlar server soatiga ergashadi, joyimiz yuboriladi, sanoq ko'rsatiladi. */
@@ -608,7 +645,7 @@ export async function startGame(): Promise<void> {
       const play = film.advance(dt)
       tape.seek(film.at)
       if (play.jump) view.snap(tape.next)
-      for (const e of tape.between(play.from, Math.floor(film.at))) { view.event(e); if (play.live) sound.event(e, tape) }
+      for (const e of tape.between(play.from, Math.floor(film.at))) { view.event(e); if (play.live) sound.event(e) }
       sound.update(tape, play.live, dt)
       view.moveGhost(tape.prev, tape.next, 0, 0)
       view.render(tape.prev, tape.next, tape.alpha, tape, play.dt, 1, 0)
@@ -639,6 +676,7 @@ export async function startGame(): Promise<void> {
     if (fpsTime >= 0.5) {
       fps = frames / fpsTime
       hud.fps(fps)
+      online.tell()
       // Uch soniya davomida 54 dan past bo'lsa, grafika bir pog'ona tushadi.
       slow = !paused && !document.hidden && fps < 54 ? slow + fpsTime : 0
       if (slow > 3 && choice === 'auto' && level !== 'low') {
@@ -656,15 +694,17 @@ export async function startGame(): Promise<void> {
   hud.menu(inMenu)
   await view.ready().catch(console.error)
   if (inMenu) menu.show()
-  // Do'st yuborgan havola (#arvoh=... yoki #xona=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
+  // Do'st yuborgan havola (#arvoh=..., #xona=... yoki #dost=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
   const invited = () => {
     const { hash } = location
-    if (!/^#(arvoh|xona)=/.test(hash) || !inMenu) return
+    if (!/^#(arvoh|xona|dost)=/.test(hash) || !inMenu) return
     history.replaceState(null, '', location.pathname + location.search)
     if (hash.startsWith('#xona=')) lobby.show(hash.slice(6))
+    else if (hash.startsWith('#dost=')) friends.show(cleanFriendCode(hash.slice(6)))
     else duel.accept(hash)
   }
   window.addEventListener('hashchange', invited)
+  if (online.friendly) online.need('friends')
   invited()
   last = fpsMark = performance.now()
   requestAnimationFrame(frame)

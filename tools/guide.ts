@@ -11,7 +11,7 @@ import { CAR_KEYS } from '../packages/content/src/cars.ts'
 import { ROUTES } from '../packages/content/src/routes.ts'
 import { rapierWasm } from './rapier-wasm.ts'
 
-const WORKERS = 6
+const WORKERS = 10
 const self = fileURLToPath(import.meta.url)
 
 async function part(keys: string[]): Promise<Record<string, unknown>> {

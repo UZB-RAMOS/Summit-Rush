@@ -182,7 +182,7 @@ export class Sound {
     if (this.ctx) this.engineBus.gain.setTargetAtTime(part, this.ctx.currentTime, 0.05)
   }
 
-  event(e: SimEvent, sim: Stage): void {
+  event(e: SimEvent): void {
     if (e.kind === 'coin') {
       // Zich tangalar bir-birining ustiga chiqib shovqinga aylanmaydi.
       const now = this.ctx?.currentTime ?? 0
@@ -191,7 +191,9 @@ export class Sound {
       this.coinTurn = (this.coinTurn + 1) % 3
       this.play(`coin${this.coinTurn}` as EffectName, 0.2, 0.97 + Math.random() * 0.06)
     } else if (e.kind === 'fuel') this.play('can', 0.6)
-    else if (e.kind === 'hit') this.play(sim.track.items[e.item]?.kind === 'barrel' ? 'barrel' : 'crate', clamp(0.25 + Math.abs(sim.state.speed) / 28, 0.25, 0.8), 0.92 + Math.random() * 0.16)
+    else if (e.kind === 'crack') this.play('crack', 0.3 + e.value * 0.4, 0.9 + Math.random() * 0.2)
+    else if (e.kind === 'break') this.play('collapse', 0.85, 0.96 + Math.random() * 0.08)
+    else if (e.kind === 'crossed') this.play('coin0', 0.24, 1.05)
     else if (e.kind === 'damage') this.play('crunch', clamp(e.value / 30, 0.12, 0.8), 0.9 + Math.random() * 0.2)
     else if (e.kind === 'checkpoint') this.play('coins', 0.45)
     else if (e.kind === 'trick') this.play('coins', 0.32, 1.06)

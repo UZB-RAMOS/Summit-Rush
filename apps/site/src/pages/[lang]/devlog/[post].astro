@@ -21,7 +21,7 @@ const article = {
   '@type': 'BlogPosting', headline: post.title[lang], description: post.lead[lang], datePublished: post.date, inLanguage: lang, author: person,
   image: new URL('/og/home.jpg', Astro.site).href, mainEntityOfPage: new URL(href(lang, page), Astro.site).href, about: BRAND.name,
 }
-const picture = post.picture === 'map' ? mapImage('vodiy') : uiImage(post.picture === 'photo' || post.picture === 'tuning' || post.picture === 'race' ? post.picture : 'drive')
+const picture = post.picture === 'map' ? mapImage('vodiy') : post.picture === 'gully' ? mapImage('qum') : uiImage(post.picture === 'photo' || post.picture === 'tuning' || post.picture === 'race' ? post.picture : 'drive')
 ---
 <Layout lang={lang} page={page} title={post.title[lang]} description={post.lead[lang]} trail={trail} type="article" data={[article]}>
   <article>

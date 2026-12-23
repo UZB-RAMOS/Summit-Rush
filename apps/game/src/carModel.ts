@@ -1,11 +1,16 @@
-import { caliperOf, FACTORY, lampsOf, neonOf, paintOf, rimOf, tintOf, wheelsOf, type CarKey, type CarSpec, type Paint, type Style } from '@sr/content'
+import { caliperOf, FACTORY, helmetOf, inkOf, lampsOf, neonOf, paintOf, plateOf, rimOf, sizeOf, smokeOf, stanceOf, tintOf, wheelsOf, type CarKey, type CarSpec, type Paint, type Style } from '@sr/content'
 import * as THREE from 'three'
 import { buildBody, lofts, type Opening } from './car/body.ts'
-import { addExtras, withSpoiler } from './car/extras.ts'
+import { decalTexture } from './car/decal.ts'
 import type { Cut, Shape } from './car/frame.ts'
 import { cross, Projector, resample, unit, type P2, type Patch, type V3, type View } from './car/loft.ts'
 import { SHAPES } from './car/shapes.ts'
-import { applyStrips, refinish, type StripLights } from './car/strips.ts'
+import { applyStrips, decorate, refinish, type StripLights } from './car/strips.ts'
+import { fitParts, shapeKey, type Stuff } from './car/tuning.ts'
+import { doppiTexture, letterRing, picture } from './car/pictures.ts'
+
+const TAU = Math.PI * 2
+const { lerp } = THREE.MathUtils
 
 /** Shu qatlam faqat asosiy kamerada chiziladi. */
 export const INSIDE = 1
@@ -28,7 +33,11 @@ export interface CarModel {
   /** Neon rangi; null — neonsiz. Kamalak neon rangini View har kadrda almashtiradi. */
   neon: THREE.Color | null
   rainbow: boolean
-  /** Rang, oyna, chiroq va neonni almashtiradi. Disk yoki spoyler o'zgarsa, mashina qayta quriladi (buildKey). */
+  /** Kuzov o'qlarga nisbatan shuncha metr baland yoki past ko'rinadi. */
+  lift: number
+  /** G'ildirak tutuni rangi; null — oddiy chang. */
+  smoke: THREE.Color | 'rainbow' | null
+  /** Rang, naqsh, oyna, chiroq va neonni almashtiradi. Kuzov detali yoki disk o'zgarsa, mashina qayta quriladi (buildKey). */
   dress(style: Style): void
   /** Poldagi aks uchun materiallarni almashtiradi: true — aks, false — mashinaning o'zi. */
   reflect(on: boolean): void
@@ -397,7 +406,7 @@ function spokeShapes(style: Shape['wheels']['style'], R: number): THREE.Shape[] 
 }
 
 /** Shakli bir xil mashinalar bitta modelni ishlatadi: rang almashganda qayta qurilmaydi. */
-export const buildKey = (key: CarKey, style: Style) => `${key}/${style.wheels}/${style.spoiler}`
+export const buildKey = (key: CarKey, style: Style) => `${key}/${shapeKey(style)}`
 
 /** Bo'yoq turlari: rang ustidagi lak qanday yaltiraydi. */
 const FINISH: Record<Paint['finish'], { metal: number; rough: number; coat: number; base: number; sharp: number; flake: number; sky: number; clear: number }> = {
@@ -428,6 +437,9 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const { loft, surfaces: s } = bodyOf(key, detail)
   const { paint: look, axles } = shape
   const wheels = { ...shape.wheels, ...wheelsOf(style) }
+  wheels.rim = Math.min(car.wheel.radius - 0.045, wheels.rim * (sizeOf(style)?.k ?? 1))
+  const { tyre: sort } = style
+  if (sort === 'silliq' || sort === 'dala') wheels.width += 0.026
   if (Math.abs(car.axle.front - axles[0]) + Math.abs(car.axle.rear - axles[1]) > 1e-6) throw new Error('Kuzov va fizika oʻqlari mos emas')
   const owned: { dispose(): void }[] = []
   const own = <T extends THREE.Material>(m: T): T => { owned.push(m); return m }
@@ -532,7 +544,7 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const inner = Math.max(...frame.w)
   // Shina qanot bilan bir tekis turadi: uya tepasidagi kuzov kengligidan hisoblanadi.
   const hw = wheels.width / 2
-  const tracks = s.arches.map((a) => a.loops[0].reduce((best, p) => (p[1] > best[1] ? p : best))[2] + (shape.cladding ? 0.03 : 0) - hw - 0.012)
+  const tracks = s.arches.map((a) => a.loops[0].reduce((best, p) => (p[1] > best[1] ? p : best))[2] + (shape.cladding ? 0.03 : 0) - hw - 0.012 + (stanceOf(style)?.track ?? 0) + (style.arches === 'keng' || style.arches === 'rangli' ? 0.042 : 0))
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, rot = 0) => {
     const o = mesh(new THREE.BoxGeometry(w, h, d), m)
     o.position.set(x, y, z)
@@ -589,7 +601,8 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const [sx, sy] = shape.seat
   const sz = Math.min(0.42, inner * 0.35)
   const seat = own(new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.8 }))
-  const helmet = own(new THREE.MeshStandardMaterial({ color: 0xff8a14, roughness: 0.35, emissive: 0xff7a08, emissiveIntensity: 0.1 }))
+  const folk = style.helmet === 'doppi'
+  const helmet = own(new THREE.MeshStandardMaterial(folk ? { color: 0xb87a50, roughness: 0.7 } : { color: 0xff8a14, roughness: 0.35, emissive: 0xff7a08, emissiveIntensity: 0.1 }))
   const scarf = own(new THREE.MeshStandardMaterial({ color: 0x2c6fb0, roughness: 0.9, emissive: 0x1d5a99, emissiveIntensity: 0.12 }))
   const visor = own(new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.15, metalness: 0.5 }))
   for (const z of [-sz, sz]) box(0.12, 0.46, 0.4, sx - 0.44, sy + 0.48, z, seat, 0.32)
@@ -599,7 +612,15 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   head.position.set(sx - 0.2, sy + 0.52, sz)
   mesh(new THREE.TorusGeometry(0.07, 0.035, 8, 14), scarf, head).rotation.x = Math.PI / 2
   mesh(new THREE.SphereGeometry(0.115, 18, 14), helmet, head).position.y = 0.105
-  const v = mesh(new THREE.SphereGeometry(0.1175, 18, 10, -0.75, 1.5, 1.15, 0.62), visor, head)
+  if (folk) {
+    // Do'ppi: qora kvadratga yaqin qalpoq, oq qalampir gullari bilan; ko'zoynak dubulg'a oynasi o'rnida.
+    const cap = new THREE.CylinderGeometry(0.098, 0.113, 0.088, 28, 1, true)
+    const roof = new THREE.CircleGeometry(0.098, 28).rotateX(-Math.PI / 2).translate(0, 0.044, 0)
+    const cloth = own(new THREE.MeshStandardMaterial({ map: doppiTexture(), roughness: 0.85 }))
+    mesh(cap, cloth, head).position.y = 0.17
+    mesh(roof, own(new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.85 })), head).position.y = 0.17
+  }
+  const v = mesh(new THREE.SphereGeometry(0.1175, 18, 10, -0.75, 1.5, folk ? 1.36 : 1.15, folk ? 0.26 : 0.62), visor, head)
   v.position.y = 0.105
   v.rotation.y = Math.PI
   body.add(head)
@@ -607,19 +628,18 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   wheelRing.position.set(sx + 0.12, sy + 0.5, sz)
   wheelRing.rotation.set(0, Math.PI / 2 - 0.35, 0)
 
-  addExtras(withSpoiler(shape, style.spoiler), { shape, loft, roof: Math.max(...shape.cabin.y), top: (x, z) => face.top.find(x, z)?.p[1] ?? null, add: (g, m) => { mesh(g, { paint, black, matte, chrome, headLamp, tailLamp }[m]) } })
-  for (const [z, y, r] of shape.exhaust) {
-    const at = face.rear.find(z, y)
-    const x = (at?.p[0] ?? frame.x[0]) - 0.012
-    for (const k of z ? [-1, 1] : [1]) {
-      mesh(new THREE.CylinderGeometry(r, r, 0.14, 24, 1, true).rotateZ(Math.PI / 2), chrome).position.set(x + 0.06, y, z * k)
-      mesh(new THREE.TorusGeometry(r * 0.96, r * 0.12, 8, 24).rotateY(Math.PI / 2), chrome).position.set(x - 0.01, y, z * k)
-      mesh(new THREE.CircleGeometry(r * 0.95, 20).rotateY(-Math.PI / 2), matte).position.set(x + 0.03, y, z * k)
-    }
+  const plain = (color: number, roughness = 0.6) => () => own(applyStrips(new THREE.MeshStandardMaterial({ color, roughness }), lights, { coat: 0.7, base: 0.5, sharp: 0.08, broad: 0.4 }))
+  const special: Partial<Record<Stuff, THREE.Material>> = { paint, black, matte, chrome, headLamp, tailLamp }
+  const make: Partial<Record<Stuff, () => THREE.Material>> = {
+    red: plain(0xb81420, 0.5), bag: plain(0x7a4a26, 0.8), green: plain(0x3d4a2c, 0.85),
+    taxi: () => own(new THREE.MeshStandardMaterial({ map: picture('taxi'), emissiveMap: picture('taxi'), emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.5 })),
+    flag: () => own(new THREE.MeshStandardMaterial({ map: picture('flag'), roughness: 0.8, side: THREE.DoubleSide })),
+    plate: () => own(new THREE.MeshStandardMaterial({ map: picture('plate', plateOf(style)?.name), roughness: 0.4 })),
   }
+  fitParts({ shape, loft, s, add: (g, m) => { mesh(g, (special[m] ??= make[m]!()), body, m === 'black' || m === 'paint' || m === 'chrome') } }, style)
 
   // G'ildirak: rezina, yaltiroq gardish, kegaylar, charxlangan disk — alohida materiallar.
-  const r = car.wheel.radius
+  const r = car.wheel.radius - (sort === 'dala' ? 0.014 : 0)
   const R = wheels.rim
   const lathe = (pts: number[][], seg: number) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg).rotateX(Math.PI / 2)
   const seg = detail < 1 ? 36 : 56
@@ -631,6 +651,14 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const tyre = lathe([[R, -hw + 0.014], [R + (r - R) * 0.28, -hw + 0.001], [side, -hw], [r - 0.012, -hw + 0.013], [r - 0.002, -hw + 0.031], [r, -hw * 0.42], [r, hw * 0.42], [r - 0.002, hw - 0.031], [r - 0.012, hw - 0.013], [side, hw], [R + (r - R) * 0.28, hw - 0.001], [R, hw - 0.014]], seg)
   const barrel = lathe([[R - 0.004, -hw + 0.019], [R - 0.021, -hw + 0.039], [R - 0.031, 0], [R - 0.021, hw - 0.039], [R - 0.004, hw - 0.019]], seg)
   const lip = new THREE.TorusGeometry(R + 0.002, 0.0075, 8, seg)
+  // Balon turlari: yon devordagi halqa yoki yozuv, yirik tishlar.
+  const [wallIn, wallOut] = [R + (r - R) * 0.3, side]
+  const wall = sort === 'oq' ? [wallIn, wallOut] : sort === 'qizil' ? [lerp(wallIn, wallOut, 0.42), lerp(wallIn, wallOut, 0.42) + 0.012] : sort === 'silliq' ? [lerp(wallIn, wallOut, 0.7), lerp(wallIn, wallOut, 0.7) + 0.014] : sort === 'yozuv' ? [wallIn, wallOut] : null
+  const band = wall && new THREE.RingGeometry(wall[0], wall[1], seg)
+  const bandLook = band && own(sort === 'yozuv' ? new THREE.MeshStandardMaterial({ map: letterRing(wallIn / wallOut), transparent: true, roughness: 0.8, depthWrite: false })
+    : new THREE.MeshStandardMaterial({ color: sort === 'oq' ? 0xe9e6de : sort === 'qizil' ? 0xc81820 : 0xf0c018, roughness: 0.8 }))
+  const knobs = sort === 'dala' ? merge(Array.from({ length: 26 }, (_, i) => i).flatMap((i) => [-1, 0, 1].map((k) =>
+    new THREE.BoxGeometry(k ? 0.03 : 0.024, k ? 0.046 : 0.038, hw * (k ? 0.62 : 0.52)).translate(r + 0.003, 0, k * hw * 0.68).rotateZ(((i + (k ? 0 : 0.5)) * TAU) / 26)))) : null
   const blades = spokeShapes(wheels.style, R)
   const spokes = (at: number) => {
     const list: THREE.BufferGeometry[] = []
@@ -657,6 +685,12 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
       const w = new THREE.Group()
       w.position.z = at * track
       mesh(tyre, rubber, w, true)
+      if (knobs) mesh(knobs, rubber, w)
+      if (band) {
+        const ring = mesh(band, bandLook!, w)
+        ring.position.z = at * (hw + 0.0012)
+        if (at < 0) ring.rotation.y = Math.PI
+      }
       mesh(barrel, satin, w)
       mesh(lip, bright, w).position.z = at * (hw - 0.016)
       mesh(spokeSet[at], bright, w)
@@ -679,13 +713,14 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const [front, rear, frontHub, rearHub] = [wheel(tracks[0]), wheel(tracks[1]), hub(tracks[0]), hub(tracks[1])]
   body.remove(head)
   for (const g of [body, head, front, rear, frontHub, rearHub]) bake(g, hidden)
-  for (const g of [tyre, barrel, lip, rotor, spokeSet[1], spokeSet[-1]]) g.dispose()
+  for (const g of [tyre, barrel, lip, rotor, spokeSet[1], spokeSet[-1], band, knobs]) g?.dispose()
   body.add(head)
   root.add(body, front, rear, frontHub, rearHub)
   const mirror = twins(root)
-  const stock = { paint: paint.color.clone(), trim: trim.color.clone(), rim: bright.color.clone(), caliper: caliper.color.clone(), lamp: headLamp.emissive.clone(), tint: tint.color.clone() }
+  const stock = { paint: paint.color.clone(), trim: trim.color.clone(), rim: bright.color.clone(), caliper: caliper.color.clone(), lamp: headLamp.emissive.clone(), tint: tint.color.clone(), helmet: helmet.color.clone() }
+  let decal: { id: string; map: THREE.Texture | null } = { id: '', map: null }
   const model: CarModel = {
-    reflect: mirror.reflect, neon: null, rainbow: false,
+    reflect: mirror.reflect, neon: null, rainbow: false, lift: 0, smoke: null,
     dress(next) {
       const p = paintOf(next)
       const f = p && FINISH[p.finish]
@@ -717,11 +752,32 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
       model.neon = n ? tube.color.set(n.color) : null
       model.rainbow = n?.id === 'kamalak'
       tube.visible = !!n
+
+      // Naqsh: rang tanlanmagan bo'lsa, och bo'yoqda qora, to'q bo'yoqda oq chiqadi.
+      const { r: pr, g: pg, b: pb } = paint.color
+      const light = pr * 0.2126 + pg * 0.7152 + pb * 0.0722 > 0.3
+      const id = [next.stripe, next.ink, next.hood, light].join('/')
+      if (id !== decal.id) {
+        decal.map?.dispose()
+        decal = { id, map: decalTexture(shape, next, inkOf(next)?.color ?? null, light, detail < 1 ? 1024 : 2048) }
+        decorate(paint, decal.map)
+        if (roofPaint !== paint) decorate(roofPaint, decal.map)
+      }
+      const cap = helmetOf(next)
+      if (!folk) {
+        helmet.color.copy(stock.helmet)
+        if (cap) helmet.color.set(cap.color)
+        helmet.emissive.copy(helmet.color)
+      }
+      model.lift = stanceOf(next)?.lift ?? 0
+      const s = smokeOf(next)
+      model.smoke = !s ? null : s.id === 'kamalak' ? 'rainbow' : new THREE.Color(s.color)
     },
     root, body, front, rear, frontHub, rearHub, head, headLamp, tailLamp, strip: shape.strip, half,
     dispose() {
       root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
       for (const m of owned) m.dispose()
+      decal.map?.dispose()
       mirror.dispose()
     },
   }

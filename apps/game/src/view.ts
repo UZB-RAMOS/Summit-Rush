@@ -41,7 +41,10 @@ const SPLINTER = new THREE.Color(0xb98a52)
 const KEEP = 4
 
 /** Garajda mashina qaysi tomoni bilan burilib turadi: tanlangan qism ko'rinsin. */
-const POSE: Partial<Record<Slot, number>> = { spoiler: 2.45, lamps: -0.62, wheels: 0.3, rim: 0.3, caliper: 0.3 }
+const POSE: Partial<Record<Slot, number>> = {
+  spoiler: 2.45, rear: 2.6, exhaust: 2.45, plate: 2.75, smoke: 2.1, lamps: -0.62, front: -0.6, hood: -0.42, skirts: 0.2, arches: 0.25,
+  wheels: 0.3, rim: 0.3, caliper: 0.3, size: 0.3, tyre: 0.3, stance: 0.05, stripe: 0.12, ink: 0.12, roof: 0.2,
+}
 
 /** Erkin kamera: mashina atrofida burchaklar (rad) va masofa. */
 export interface Orbit { yaw: number; pitch: number; dist: number }
@@ -74,6 +77,8 @@ export class View {
   private readonly pool = new NeonPool()
   readonly party = new Party()
   private readonly hue = new THREE.Color()
+  private readonly puff = new THREE.Color()
+  private showing: Slot | null = null
   /** Garajdagi aylanma supa: hozirgi va so'ralgan burchak, rad. */
   private turn = 0
   private wantedTurn = 0
@@ -154,7 +159,7 @@ export class View {
     hemi.intensity = theme?.hemi.power ?? 0.42
     if (theme) this.lights.setSky(theme.sky.top, theme.sky.horizon, new THREE.Color(theme.verge[0]).lerp(new THREE.Color(0x3a3c3f), 0.65), theme.day ? 0.7 : 1.2)
     else this.lights.setSky(0, 0, 0, 0)
-    const t = new Terrain(track, this.lights, theme)
+    const t = new Terrain(track, this.lights, theme, this.quality !== 'low')
     t.uniforms.carReflection.value = this.target.texture
     this.dusts = t.looks.map((l) => new THREE.Color(l.dust))
     scene.add(t.group)
@@ -222,6 +227,7 @@ export class View {
 
   /** Tuningda tanlangan qism ko'rinadigan burchak; null — odatdagi turish. Eng yaqin yo'ldan buriladi. */
   pose(slot: Slot | null): void {
+    this.showing = slot
     const to = (slot && POSE[slot]) ?? 0
     this.wantedTurn = to + TAU * Math.round((this.turn - to) / TAU)
   }
@@ -275,9 +281,10 @@ export class View {
       car.row += (level - car.row) * (1 - Math.exp(-5 * dt))
       car.move(Math.abs(x - this.look.x) < 70, 1.25)
       blob.visible = car.root.visible
-      const ground = this.track.heightAt(x)
+      const span = this.track.spans.find((d) => x > d.x0 && x < d.x1 && y > deckLine(d, x))
+      const ground = span ? deckLine(span, x) : this.track.heightAt(x)
       blob.position.set(x, ground + 0.015, car.lane)
-      blob.rotation.z = Math.atan(this.track.slopeAt(x))
+      blob.rotation.z = span ? 0 : Math.atan(this.track.slopeAt(x))
       ;(blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - car.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.5 : 0.85)
     }
   }
@@ -313,10 +320,11 @@ export class View {
     this.frame = { x: lerp(f.x, to.x, k), y: lerp(f.y, to.y, k), w: lerp(f.w, to.w, k), h: lerp(f.h, to.h, k) }
   }
 
-  /** Tanga, kanistr va qutilar uchun ko'rinish. */
+  /** Tanga, kanistr va ko'priklar uchun ko'rinish. */
   event(e: SimEvent): void {
     if (e.kind === 'coin' || e.kind === 'fuel') this.items.pop(e.kind, e.x, e.y, e.value)
-    else if (e.kind === 'hit') for (let i = 0; i < 9; i++) this.dust.emit(e.x, e.y + 0.1, 2, 1.4, SPLINTER)
+    else if (e.kind === 'crack') for (let i = 0; i < 5; i++) this.dust.emit(e.x + (Math.random() - 0.5) * 3, e.y - 0.1, 0, 0.3, SPLINTER)
+    else if (e.kind === 'break') for (let i = 0; i < 34; i++) this.dust.emit(e.x + (Math.random() - 0.5) * 9, e.y - Math.random() * 1.6, (Math.random() - 0.5) * 2, 0.8 + Math.random(), SPLINTER)
   }
 
   setQuality(q: Quality): void {
@@ -357,7 +365,7 @@ export class View {
     this.clock += dt
     const { car, look } = this
     const [x, y, angle] = n
-    car.body.position.set(x, y, 0)
+    car.body.position.set(x - Math.sin(angle) * car.lift, y + Math.cos(angle) * car.lift, 0)
     car.body.rotation.z = angle
     for (const [g, hub, o] of [[car.front, car.frontHub, 3], [car.rear, car.rearHub, 6]] as const) {
       g.position.set(n[o], n[o + 1], 0)
@@ -379,10 +387,11 @@ export class View {
     const lean = clamp((state.front.travel - state.rear.travel) * 2.2, -0.25, 0.25)
     car.head.rotation.z += (lean - car.head.rotation.z) * Math.min(1, dt * 10)
 
-    this.emitDust(state, Math.min(1, dt * 60))
+    this.emitDust(state, Math.min(1, dt * 60), garage > 0.5)
     this.dust.update(dt)
     this.party.update(dt, state.chassis.x, state.chassis.y)
-    this.items.update(stage, x, alpha, dt)
+    this.items.update(stage, x, dt)
+    this.terrain.spans?.update(stage.bridges, x, state.tick, [{ x: n[3], contact: state.front.contact }, { x: n[6], contact: state.rear.contact }], this.clock)
 
     const speed = Math.max(0, state.speed)
     const portrait = this.camera.aspect < 1
@@ -577,7 +586,18 @@ export class View {
   }
 
   /** share — 1/60 soniyaga nisbatan kadr ulushi: pauzada chang chiqmaydi, sekin takrorda kam chiqadi. */
-  private emitDust(s: SimState, share: number): void {
+  private emitDust(s: SimState, share: number, parked: boolean): void {
+    const { smoke } = this.car
+    if (smoke === 'rainbow') this.puff.setHSL((this.clock * 0.35) % 1, 1, 0.6)
+    else if (smoke) this.puff.copy(smoke)
+    if (parked) {
+      // Garajda tutun faqat uni tanlayotganda ko'rinadi.
+      if (smoke && this.showing === 'smoke' && Math.random() < 0.55 * share) {
+        const side = this.turn
+        this.dust.emit(s.rear.x - Math.cos(side) * 0.2, s.rear.y - 0.26, -Math.cos(side) * 1.6, 0.7, this.puff, 1.6)
+      }
+      return
+    }
     for (const w of [s.front, s.rear]) {
       if (!w.contact) continue
       // Yumshoq yer yurganda ham changiydi, ho'l yer sachraydi.
@@ -586,6 +606,9 @@ export class View {
       const slip = Math.abs(w.slip)
       const rate = Math.min(0.9, (slip > 1.2 ? slip * 0.12 : 0) + (natural ? Math.abs(s.speed) * 0.022 : wet ? Math.abs(s.speed) * 0.03 : 0))
       if (Math.random() < rate * share) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, wet ? 1.3 : 0.5, this.dusts[w.surface])
+      // Rangli tutun: g'ildirak sirpanganda quyuq, oddiy yurganda ingichka iz.
+      if (smoke && w === s.rear && Math.random() < Math.min(0.9, 0.12 + slip * 0.3) * Math.min(1, Math.abs(s.speed) * 0.4 + slip) * share)
+        this.dust.emit(w.x - 0.2, w.y - 0.26, s.speed * 0.2 - 0.6, 0.5, this.puff, 1.5)
     }
   }
 

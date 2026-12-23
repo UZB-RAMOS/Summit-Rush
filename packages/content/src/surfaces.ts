@@ -13,7 +13,7 @@ export interface Surface {
   roughness: number
   /** Bo'lak uzunligi, odatdagiga nisbatan: muz va ko'lmak qisqa bo'ladi. */
   span: number
-  /** Tabiiy yer: bu yerda sakratgich o'rniga tosh va yog'och turadi. */
+  /** Tabiiy yer: yurganda ham changiydi. */
   natural: boolean
 }
 
@@ -22,17 +22,18 @@ const surface = (key: string, grip: number, rolling: number, maxSlope: number, r
 
 export const SURFACES = [
   surface('asphalt', 1.0, 0.014, 0.4, 0),
-  surface('soil', 0.8, 0.035, 0.33, 0.035, true),
-  surface('sand', 0.58, 0.05, 0.2, 0.03, true),
-  surface('hardpan', 0.88, 0.022, 0.35, 0.03, true),
-  surface('snow', 0.52, 0.026, 0.19, 0.02, true),
+  surface('soil', 0.8, 0.035, 0.33, 0.018, true),
+  surface('sand', 0.58, 0.05, 0.2, 0.015, true),
+  surface('hardpan', 0.88, 0.022, 0.35, 0.015, true),
+  surface('snow', 0.52, 0.026, 0.19, 0.01, true),
   surface('ice', 0.16, 0.008, 0.05, 0, false, 0.22),
-  surface('mud', 0.5, 0.06, 0.15, 0.04, true),
-  surface('boards', 0.78, 0.02, 0.31, 0.008, false, 0.5),
+  surface('mud', 0.5, 0.06, 0.15, 0.02, true),
+  surface('boards', 0.78, 0.02, 0.31, 0.004, false, 0.5),
   surface('wet', 0.8, 0.014, 0.33, 0),
   surface('steel', 0.72, 0.014, 0.29, 0, false, 0.4),
-  surface('salt', 0.9, 0.016, 0.37, 0.008),
+  surface('salt', 0.9, 0.016, 0.37, 0.004),
   surface('brine', 0.6, 0.05, 0.2, 0, false, 0.4),
+  surface('bank', 0.88, 0.03, 0.34, 0, true),
 ] as const satisfies readonly Surface[]
 export type SurfaceKey = (typeof SURFACES)[number]['key']
 /** SURFACES dagi tartib raqami. */

@@ -7,7 +7,7 @@
 | 3 | Birinchi bosishda bir marta 0,1 soniyagacha qotish bo‘lishi mumkin (brauzer ovozni shu paytda ochadi) | 6-bosqich |
 | 4 | Kuchsiz telefonda garajda yangi mashinani birinchi ko‘rsatish 0,4–0,6 soniya kutdiradi. Xaritaga birinchi o‘tish kompyuterda 1 soniya, keyingilari 0,4 soniya | 6-bosqich |
 | 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
-| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
+| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Endi to‘siqlar o‘rnida sinadigan ko‘priklar bor: 28 mashinaning har biri singan ko‘prik ostidan o‘zi chiqib oladi, lekin odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
 | 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
 | 8 | Onlayn server hali internetda emas: hozir faqat shu kompyuter va shu Wi-Fi’dagi qurilmalar birga o‘ynay oladi (telefon uchun Windows xavfsizlik devorida ruxsat kerak). O‘zbekistondagi serverga o‘rnatish to‘plami tayyor: [SERVER.md](SERVER.md) | Server va domenni egasi oladi, keyin `npm run deploy` |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
@@ -29,6 +29,10 @@
 | 25 | Onlayn poyga faqat bitta kompyuterdagi bir nechta brauzer bilan sinalgan. Haqiqiy telefon, mobil internet va sekin aloqada tekshirilmagan | Foydalanuvchi sinovi |
 | 26 | Yozuv qayta haydab tekshiriladi, lekin uni odam emas, dastur haydagan bo‘lsa, server bila olmaydi | Kerak bo‘lsa keyin |
 | 27 | Onlayn raqiblar bir-biriga urilmaydi va biroz yupqaroq chiziladi: aks holda olti mashina yo‘l eniga sig‘maydi | Ataylab shunday |
-| 28 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
-| 29 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
-| 30 | Serverga o‘rnatish skripti haqiqiy Linux’da sinalmagan, faqat soxta tizim buyruqlari bilan. HTTPS sertifikat olish, systemd cheklovlari va mobil operator orqali javob vaqti noma’lum | Birinchi haqiqiy o‘rnatishda |
+| 28 | “O‘yin haqida” oynasidagi yozuv (“mashinalar real hayotdan olingan, litsenziya yo‘qligi sababli nom va dizayn o‘zgartirilgan”) foydalanuvchi so‘zi bilan qo‘yilgan. Nizo chiqsa, u o‘xshatish ataylab qilinganini tan olish deb o‘qilishi mumkin. Saytda yumshoqroq “ilhomlangan” deb yozilgan | Pul ishlashdan oldin yurist bilan kelishish tavsiya qilinadi |
+| 29 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
+| 30 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
+| 31 | Do‘stlar ro‘yxati bitta brauzerga bog‘langan: telefon va kompyuterda ikki xil kod bo‘ladi, brauzer tozalansa ro‘yxat qaytmaydi. Telefon qulflangan yoki o‘yin yopiq bo‘lsa, chaqiruv yetib bormaydi (bildirishnoma yo‘q) | Akkaunt va Android ilovasi bilan |
+| 32 | Sovg‘a tangasi brauzerda qo‘shiladi, uni ham qo‘lda o‘zgartirsa bo‘ladi. Reytingga ta’sir qilmaydi | Akkaunt qo‘shilsa |
+| 33 | Orqa fon endi rasm: 12 fayl, 1,9 MB, har xaritada ikkitasi yuklanadi. Rasm kelguncha bir zum sodda tog‘lar ko‘rinadi | Ataylab shunday |
+| 34 | Serverga o‘rnatish skripti haqiqiy Linux’da sinalmagan, faqat soxta tizim buyruqlari bilan. HTTPS sertifikat olish, systemd cheklovlari va mobil operator orqali javob vaqti noma’lum | Birinchi haqiqiy o‘rnatishda |

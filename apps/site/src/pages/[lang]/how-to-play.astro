@@ -3,6 +3,7 @@ import { Image } from 'astro:assets'
 import { SURFACES } from '@sr/content'
 import Crumbs from '../../components/Crumbs.astro'
 import Layout from '../../components/Layout.astro'
+import { GUIDE } from '../../lib/guide.ts'
 import { GAME, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
 import { uiImage } from '../../lib/images.ts'
 import { GUIDE_TEXT as T } from '../../text/guide.ts'
@@ -50,7 +51,7 @@ const label = { uz: 'Shu sahifada', ru: 'На этой странице', en: 'O
       {T.crashText[lang].map((p) => <p>{p}</p>)}
 
       <h2 id="bridges">{T.bridges[lang]}</h2>
-      <p>{T.bridgesText[lang]}</p>
+      <p>{T.bridgesText[lang].replace('{n}', String(Math.max(...Object.values(GUIDE.maps).map((m) => m.spans.length))))}</p>
 
       <h2 id="parts">{T.parts[lang]}</h2>
       <p>{T.partsText[lang]}</p>

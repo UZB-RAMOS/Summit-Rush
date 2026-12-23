@@ -1,4 +1,4 @@
-import { PAINTS, TINTS, type Part, type Slot, type Tone, type Wheels } from '@sr/content'
+import { NEONS, PAINTS, RIMS, TINTS, type Part, type Slot, type Style, type Tone, type Wheels } from '@sr/content'
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const polar = (r: number, a: number) => `${(12 + Math.cos(a) * r).toFixed(1)} ${(12 + Math.sin(a) * r).toFixed(1)}`
@@ -26,13 +26,74 @@ const TAILS: Record<string, string> = {
   qanot: 'M22 10c-4 0-6 4-10 4.500L4 15v5h18M7 14.500V10M2 9.500l9 .5', baland: 'M22 11c-4 0-6 3.500-10 4L4 15.500V20h18M8 15c1-3 0-7-2-8.500M1.500 5l10 1.500',
 }
 
+const X = 'M3 4l5 5M8 4l-5 5'
+const NOSE = 'M2 8c6 0 9 3 15 4.500L21 15v4H2'
+const HOOD = 'M6 4h12l3.500 16h-19z'
+const SILL = 'M1 7h22M1 14.500h2a4 4 0 0 1 4 3.500h10a4 4 0 0 1 4-3.500h2'
+const ARCH = 'M12 13.500a4.500 4.500 0 1 0 .01 0z'
+const CABIN = 'M1 20c4 0 4-9 8-9h5c4 0 5 6 9 7'
+const TAIL = 'M22 6c-6 0-9 2-14 3L4 10.500V18h18'
+const BUMPER = 'M2 5h20v8H2z'
+const CAR = 'M2 14c3-1 3-5 7-5h5c3 0 4 3 8 5M5 16.500a2 2 0 1 0 .01 0zM18 16.500a2 2 0 1 0 .01 0z'
+/** Kuzov detallarining chizmasi: zavod holati ('') ustiga tanlangan qism qo'shiladi. */
+const DRAWN: Partial<Record<Slot, Record<string, string>>> = {
+  front: { '': NOSE, yoq: NOSE + X, lab: NOSE + 'M11 21.500h12.500', poyga: NOSE + 'M9 21.500h14.500M15 15l5 1.500M15 17.500l5 1M22.500 21.500V18', temir: 'M2 8c6 0 9 3 13 4.500V19H2M19 8v12M16 11.500h3M16 18h5v-4h-5' },
+  hood: { '': HOOD, karbon: HOOD + 'M6 9l5-5M4.500 15L16 4M4 20L19 6M9 20L20 10M15 20l6-6', panjara: HOOD + 'M7 9h3.500M6.500 12h4M6 15h4M13.500 9H17M13.500 12h4M14 15h4', havo: HOOD + 'M9 9h6l1.500 7h-9zM8.500 13h7', motor: HOOD + 'M8 8h8v7H8zM10.700 8v7M13.300 8v7M6.500 17.500h11' },
+  skirts: { '': SILL, yoq: SILL + 'M9 10l6 6M15 10l-6 6', lab: SILL + 'M5 21h14', poyga: SILL + 'M5 21h14M6 21l1-6 5 6', quvur: SILL + 'M4 22h16M8 18v4M16 18v4' },
+  arches: { '': ARCH + 'M4 18a8 8 0 0 1 16 0', himoya: ARCH + 'M4 18a8 8 0 0 1 16 0M2 18a10 10 0 0 1 20 0', keng: ARCH + 'M5 18a7 7 0 0 1 14 0h4a11 11 0 0 0-22 0zM4 12v.01M8 8.700v.01M16 8.700v.01M20 12v.01', rangli: ARCH + 'M5 18a7 7 0 0 1 14 0h4a11 11 0 0 0-22 0z' },
+  roof: { '': CABIN, yoq: CABIN + X, chiroq: CABIN + 'M8 6h9v2.500H8zM11 6v2.500M14 6v2.500', havo: CABIN + 'M8 10.500l5-4h2v4', quti: CABIN + 'M7 8.500V6c0-1.500 1-2 2-2h5l4 4.500z', yuk: CABIN + 'M6 9h12M7 9V4h4.500v5M12.500 9V6h4.500v3', bayroq: CABIN + 'M9 11V2h7v4.500H9', taksi: CABIN + 'M8 9V4.500h8V9zM10.500 6.800h3' },
+  rear: { '': TAIL, yoq: TAIL + 'M13 1l4 4M17 1l-4 4', diffuzor: TAIL + 'M2 20.500h11M4 18v2.500', poyga: TAIL + 'M1 21.500h13M5 18l-3 3.500M9 18l-3 3.500M13 18l-3 3.500', loy: TAIL + 'M14 18v5h2.500v-5' },
+  exhaust: { '': BUMPER + 'M5.500 15a2 2 0 1 0 .01 0z', markaz: BUMPER + 'M9.500 15a2 2 0 1 0 .01 0zM14.500 15a2 2 0 1 0 .01 0z', tort: BUMPER + 'M4 15a1.700 1.700 0 1 0 .01 0zM8.200 15a1.700 1.700 0 1 0 .01 0zM15.800 15a1.700 1.700 0 1 0 .01 0zM20 15a1.700 1.700 0 1 0 .01 0z', yirik: BUMPER + 'M6 14.500a3.300 3.300 0 1 0 .01 0zM18 14.500a3.300 3.300 0 1 0 .01 0z', yon: SILL + 'M20 21.500H7l-3-1.500', tik: 'M2 14h20v6H2zM6.500 14V6L4 3.500M17.500 14V6L15 3.500M4.500 8.500h4M15.500 8.500h4' },
+  stance: { '': CAR, past: CAR + 'M12 1v5M10 4l2 2 2-2', yer: CAR + 'M8 1v5M6 4l2 2 2-2M16 1v5M14 4l2 2 2-2', baland: CAR + 'M12 6V1M10 3l2-2 2 2', keng: 'M7 6h10v9H7zM4 11v9M20 11v9M1 15.500h2M21 15.500h2M7 13H4M17 13h3' },
+  helmet: { doppi: 'M4 17V10c5-3.500 11-3.500 16 0v7zM4 14.500h16M7 12.500c0-2 2.500-2 2.500 0M14.500 12.500c0-2 2.500-2 2.500 0' },
+}
+const drawing = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+
+/** Balon: tashqi halqa — rezina, ichkarisi — disk o'lchami. */
+const TYRE: Record<string, string> = {
+  '': '<circle cx="12" cy="12" r="8.6" stroke-width="4.500" stroke="#6b7078"/>',
+  silliq: '<circle cx="12" cy="12" r="8.6" stroke-width="5" stroke="#6b7078"/><circle cx="12" cy="12" r="8.6" stroke="#f0c018" stroke-width="1.2"/>',
+  dala: '<circle cx="12" cy="12" r="8" stroke-width="4" stroke="#6b7078"/><circle cx="12" cy="12" r="10.600" stroke-width="2.400" stroke="#8d9299" stroke-dasharray="2.2 2"/>',
+  oq: '<circle cx="12" cy="12" r="8.6" stroke-width="5" stroke="#6b7078"/><circle cx="12" cy="12" r="7.900" stroke-width="2.200" stroke="#f1efe8"/>',
+  qizil: '<circle cx="12" cy="12" r="8.6" stroke-width="5" stroke="#6b7078"/><circle cx="12" cy="12" r="8.4" stroke-width="1.200" stroke="#e8303a"/>',
+  yozuv: '<circle cx="12" cy="12" r="8.6" stroke-width="5" stroke="#6b7078"/><circle cx="12" cy="12" r="8.500" stroke-width="2.200" stroke="#f1efe8" stroke-dasharray="1.500 0.900 1.500 0.900 1.500 5.700"/>',
+}
+
+/** Naqsh namunasi: kapotga tepadan qaragandek kvadrat. */
+const SWATCH: Record<string, string> = {
+  poyga: 'linear-gradient(90deg, #4c535c 32%, #f0f1f2 32% 45%, #4c535c 45% 55%, #f0f1f2 55% 68%, #4c535c 68%)',
+  yakka: 'linear-gradient(90deg, #4c535c 54%, #f0f1f2 54% 78%, #4c535c 78%)',
+  yon: 'linear-gradient(#4c535c 40%, #f0f1f2 40% 56%, #4c535c 56% 62%, #f0f1f2 62% 67%, #4c535c 67%)',
+  raqam: 'radial-gradient(circle, #111215 0 22%, #f0f1f2 24% 52%, #4c535c 55%)',
+  shaxmat: 'repeating-conic-gradient(#f0f1f2 0 25%, #4c535c 0 50%) 0 0 / 10px 10px',
+  tog: 'linear-gradient(135deg, #4c535c 50%, #f0f1f2 50%) 0 100% / 50% 60% no-repeat, linear-gradient(225deg, #4c535c 50%, #f0f1f2 50%) 100% 100% / 50% 60% no-repeat, #4c535c',
+  olov: 'linear-gradient(90deg, #4c535c 18%, #d8200c 40%, #ff8a14 65%, #ffd23c)',
+  adras: 'radial-gradient(ellipse 34% 46%, #14305c 0 18%, #efac1e 20% 40%, #b3152c 42% 66%, #14305c 68% 96%, #f4ead4 100%)',
+}
+
 const dot = (background: string, cls = '') => `<i class="dot ${cls}" style="background:${background}"></i>`
+
+/** Tasodifiy ko'rinish: soqqa. */
+export const DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.500 8.500v.01M15.500 8.500v.01M12 12v.01M8.500 15.500v.01M15.500 15.500v.01"/></svg>'
+
+/** Tayyor to'plam: bo'yoq, ustida naqshi va disk rangi. */
+export function kitSample({ paint, stripe, rim, neon }: Partial<Style>): string {
+  const tone = (list: Tone[], id = '') => hex(list.find((t) => t.id === id)?.color ?? 0x8d9299)
+  const band = stripe === 'adras' ? '#f4ead4, #b3152c, #efac1e, #14305c' : stripe === 'olov' ? '#d8200c, #ff8a14, #ffd23c' : stripe ? '#c4121c, #c4121c' : ''
+  return `<i class="kit" style="background:${band ? `linear-gradient(90deg, ${band}) 50% 62% / 100% 26% no-repeat, ` : ''}${tone(PAINTS, paint)};--rim:${tone(RIMS, rim)};--glow:${neon ? tone(NEONS, neon) : 'transparent'}"></i>`
+}
 
 /** Tuning ro'yxatidagi namuna. */
 export function sample(slot: Slot, part: Part | null, stock: string): string {
+  const drawn = DRAWN[slot]?.[part?.id ?? '']
+  if (drawn) return drawing(drawn)
   if (slot === 'wheels') return part ? wheel(part as Wheels) : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" stroke-width="1.6"/><path d="M8 12.500l3 3 5-6"/></svg>'
+  if (slot === 'size') return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" stroke="#6b7078"/><circle cx="12" cy="12" r="${({ kichik: 5, katta: 8, ulkan: 9.2 } as Record<string, number>)[part?.id ?? ''] ?? 6.8}"/><path d="M12 12v.01"/></svg>`
+  if (slot === 'tyre') return `<svg viewBox="0 0 24 24" aria-hidden="true">${TYRE[part?.id ?? '']}</svg>`
   if (slot === 'spoiler') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAILS[part?.id ?? '']}"/>${part?.id === 'yoq' ? '<path d="M3 4l6 6M9 4l-6 6"/>' : part ? '' : '<path d="M3 7l2.500 2.500L10 4"/>'}</svg>`
-  if (!part) return slot === 'neon' ? dot('none', 'empty') : dot(slot === 'tint' ? '#0a0b0d' : stock)
+  if (slot === 'stripe') return part ? `<i class="swatch" style="background:${SWATCH[part.id]}"></i>` : '<i class="swatch" style="background:#4c535c"></i>'
+  if (slot === 'plate') return `<i class="tag">${part?.name ?? ''}</i>`
+  if (!part) return ['neon', 'smoke'].includes(slot) ? dot('none', 'empty') : dot(slot === 'tint' ? '#0a0b0d' : slot === 'ink' ? 'linear-gradient(135deg, #f0f1f2 50%, #121316 50%)' : slot === 'helmet' ? '#ff8a14' : stock)
   if (slot === 'paint') {
     const p = PAINTS.find((x) => x.id === part.id)!
     return p.shift === undefined ? dot(hex(p.color), p.finish) : dot(`linear-gradient(130deg, ${hex(p.color)} 35%, ${hex(p.shift)} 80%)`, 'metal')
@@ -43,5 +104,6 @@ export function sample(slot: Slot, part: Part | null, stock: string): string {
   }
   if (part.id === 'kamalak') return dot('conic-gradient(#f33, #fc3, #3f6, #3cf, #83f, #f3a, #f33)')
   const color = hex((part as Tone).color)
+  if (slot === 'smoke') return dot(`radial-gradient(circle at 40% 45%, ${color}, transparent 72%)`, 'puff')
   return slot === 'neon' || slot === 'lamps' ? `<i class="dot lit" style="background:${color};--glow:${color}"></i>` : dot(color, slot === 'rim' ? 'metal' : 'gloss')
 }

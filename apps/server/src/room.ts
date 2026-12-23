@@ -26,6 +26,8 @@ export interface Player {
   ride: Ride
   room: Room | null
   slot: number
+  /** Do'stlar bo'limini yoqqan. */
+  readonly pal: boolean
   /** Ulanish uzilgan payt; null — ulangan. */
   lostAt: number | null
   send(m: ServerMessage): void
@@ -38,6 +40,10 @@ export interface Env {
   judge: Judge
   /** Hozir yana nechta kompyuter haydovchi qo'shsa bo'ladi. */
   spareBots(): number
+  /** Poyga tugadi: odamlar, birinchisi — g'olib. Chiqib ketgan va tekshiruvdan o'tmaganlar kirmaydi. */
+  ended?(order: number[]): void
+  /** Kimdir xonaga kirdi, chiqdi yoki poyga boshlandi: do'stlarining ro'yxati yangilanadi. */
+  moved?(p: Player): void
   /** Sinov uchun qisqa yo'l, metr. */
   length?: number
 }
@@ -98,6 +104,7 @@ export class Room {
     this.members.push(p)
     this.gather(GATHER_MS)
     this.tell()
+    this.stir()
   }
 
   remove(p: Player): void {
@@ -109,6 +116,8 @@ export class Room {
     if (racer?.result === 'racing') this.settle(racer, 'left')
     this.gather(GATHER_MS)
     this.tell()
+    this.env.moved?.(p)
+    this.stir()
   }
 
   lost(p: Player): void {
@@ -164,6 +173,7 @@ export class Room {
     }
     this.racers = racers
     this.tell()
+    this.stir()
     this.shout({ t: 'go', at: this.at, course, cars: racers.map(({ id, slot, name, ride: r, bot }) => ({ id, slot, name, bot: bot !== null, ...r })) })
   }
 
@@ -257,12 +267,19 @@ export class Room {
       r.bot?.free()
     }
     this.table(true)
+    this.env.ended?.(this.rows().filter((r) => !r.bot && r.result !== 'left' && r.result !== 'out').map((r) => r.id))
     // Tez poygada qimirlamagan odam joyni band qilib turmaydi.
     const idle = this.open ? this.members.filter((m) => racers.some((r) => r.id === m.id && r.metres < 5)) : []
     this.racers = null
     for (const p of idle) { this.remove(p); p.send({ t: 'left' }) }
     this.gather(REST_MS)
     this.tell()
+    this.stir()
+  }
+
+  /** Xonadagilarning holati o'zgardi. */
+  private stir(): void {
+    for (const p of this.members) this.env.moved?.(p)
   }
 
   /** Xona yopilyapti: kompyuter haydovchilarning xotirasi bo'shatiladi. */
@@ -275,7 +292,7 @@ export class Room {
     return {
       code: this.code, open: this.open, racing: !this.waiting, map: this.map, same: this.same, bots: this.bots,
       startsIn: this.startAt === null ? null : Math.max(0, this.startAt - this.env.now()),
-      members: this.members.map((p, i) => ({ id: p.id, slot: p.slot, name: p.name, bot: false, car: p.ride.car, host: i === 0, away: p.lostAt !== null, racing: this.racers?.some((r) => r.id === p.id) ?? false })),
+      members: this.members.map((p, i) => ({ id: p.id, slot: p.slot, name: p.name, bot: false, car: p.ride.car, host: i === 0, away: p.lostAt !== null, racing: this.racers?.some((r) => r.id === p.id) ?? false, pal: p.pal })),
     }
   }
 

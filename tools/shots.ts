@@ -17,7 +17,8 @@ const SIM = `/@fs/${fileURLToPath(new URL('packages/sim/src/index.ts', root)).re
 const save = (name: string, bytes: Buffer) => {
   const file = new URL(name, assets)
   mkdirSync(new URL('.', file), { recursive: true })
-  writeFileSync(file, bytes)
+  // Windows faylni bir lahza band qilib turishi mumkin (antivirus, ko'rib turgan dastur): qayta uriniladi.
+  for (let i = 1; ; i++) try { writeFileSync(file, bytes); break } catch (e) { if (i === 5) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300) }
   console.log(name, `${Math.round(bytes.length / 1024)} KB`)
 }
 
@@ -29,7 +30,7 @@ const picture = async (name: string, page: Page) => save(name, await sharp(await
 
 /** Xaritadagi eng yaxshi kadr: mashina va joy. */
 const SCENES: Record<MapId, [car: CarKey, x: number]> = {
-  vodiy: ['cityCoupe', 541], qum: ['impuls', 560], qor: ['fiamma', 800], botqoq: ['offroad', 900], neft: ['hyper', 850], tuz: ['vespero', 1300],
+  vodiy: ['cityCoupe', 474], qum: ['impuls', 1270], qor: ['fiamma', 922], botqoq: ['offroad', 1062], neft: ['hyper', 1012], tuz: ['vespero', 1300],
 }
 
 const server = await createServer({
@@ -116,10 +117,12 @@ const jobs: Record<string, () => Promise<void>> = {
     await picture('ui/daily.webp', garage)
     await garage.context().close()
 
-    const on = { paint: 'tovus', tint: 'oltin', wheels: 'parrak', rim: 'oltin', spoiler: 'qanot', neon: 'feruza', lamps: 'muz', caliper: 'sariq' }
+    const on = { paint: 'qor', stripe: 'poyga', ink: 'qizil', front: 'poyga', skirts: 'poyga', rear: 'poyga', arches: 'keng', spoiler: 'baland', hood: 'panjara', size: 'katta', rim: 'qizil', caliper: 'sariq', neon: 'qizil', lamps: 'muz' }
     const tuned = { ...owned, car: 'chaqmoq', cars: { ...owned.cars, chaqmoq: [2, 2, 2, 2, 2] }, styles: { chaqmoq: { on, got: Object.entries(on).map(([slot, id]) => `${slot}:${id}`) } } }
     const looks = await open('?intro=0&q=high', { ...wide, deviceScaleFactor: 1.5 }, { save: tuned })
     await looks.click('[data-tab="looks"]')
+    await looks.waitForTimeout(400)
+    await looks.getByRole('radio', { name: 'Kuzov', exact: true }).click()
     await looks.waitForTimeout(1500)
     await picture('ui/tuning.webp', looks)
     await looks.context().close()
@@ -152,6 +155,32 @@ const jobs: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).__game.race.time > 1)
     await picture('ui/race.webp', page)
     await page.context().close()
+  },
+  /** Do'stlar oynasi: ikki o'yinchi tanishadi, biri yakka yurishga chiqadi. Oxirida ikkalasi ham serverdan o'chiriladi. */
+  async friends() {
+    const save = (car: CarKey, best: object) => ({ save: { coins: 26_450, car, best, cars: { [car]: [3, 2, 1, 2, 0] } } })
+    const me = await open('?intro=0&q=high', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 }, save('cityCoupe', { vodiy: 2210, qum: 940 }))
+    await me.click('[data-a="friends"]')
+    await me.click('[data-pal="on"]')
+    await me.waitForSelector('.plate .code')
+    const code = await me.evaluate(() => (window as any).__game.online.pals.code)
+    const pals: Page[] = []
+    for (const [car, best] of [['offroad', { vodiy: 2980, qum: 1480 }], ['impuls', { vodiy: 1730, qor: 610 }]] as const) {
+      const pal = await open(`?intro=0&q=low#dost=${code}`, { viewport: { width: 640, height: 400 } }, save(car, best))
+      pals.push(pal)
+      await pal.click('[data-pal="on"]')
+      await me.click('[data-pal="yes"]')
+      await me.waitForFunction((n) => (window as any).__game.online.pals.list.length === n, pals.length)
+    }
+    await pals[0].click('[data-pal="gift"]')
+    await pals[1].click('[data-pal="close"]')
+    await pals[1].click('.drive')
+    await me.waitForSelector('[data-pal="gifts"]')
+    await me.waitForTimeout(3500)
+    await picture('ui/friends.webp', me)
+    for (const page of [me, ...pals]) await page.evaluate(() => (window as any).__game.online.forget())
+    await me.waitForTimeout(500)
+    for (const page of [me, ...pals]) await page.context().close()
   },
   async video() {
     const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width: 1280, height: 720 } })

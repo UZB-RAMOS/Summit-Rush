@@ -5,6 +5,7 @@ import type { StripLights } from './car/strips.ts'
 import { Backdrop } from './world/backdrop.ts'
 import { createBridge } from './world/bridge.ts'
 import { EDGE, groundMaterial, ROAD, type GroundUniforms } from './world/ground.ts'
+import { Spans } from './world/span.ts'
 import { hash } from './world/noise.ts'
 import { PROPS, type PropShape } from './world/props.ts'
 import { PATTERN, type Prop, type SurfaceLook, type Theme } from './world/theme.ts'
@@ -92,6 +93,7 @@ export class Terrain {
   /** SURFACES tartibida. */
   readonly looks: SurfaceLook[]
   private readonly backdrop: Backdrop | null = null
+  readonly spans: Spans | null = null
   private readonly props = new Map<Prop, PropKit>()
   private readonly spot = spotTexture()
   private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
@@ -111,15 +113,19 @@ export class Terrain {
   private readonly lamp = new THREE.BoxGeometry(0.05, 1, 0.03).translate(0, 0.5, 0)
 
   /** theme berilmasa — garajdagi studiya. */
-  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null) {
+  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, sharp = true) {
     this.ground = groundMaterial(lights, this.uniforms, theme)
     this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
-    this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (theme && k.key === 'boards' ? PLANKS : STUDIO))
+    const bank: SurfaceLook | null = theme && { color: theme.bank, gloss: 0, pattern: 'plain', edge: [0, 0, 0], dust: theme.bank }
+    this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (k.key === 'bank' ? bank : theme && k.key === 'boards' ? PLANKS : null) ?? STUDIO)
     if (theme) {
-      this.backdrop = new Backdrop(theme, track.seed)
+      this.backdrop = new Backdrop(theme, track.seed, track.map, sharp)
       this.group.add(this.backdrop.mesh)
       this.uniforms.glow.value = theme.spill
-      for (const d of track.decks) this.group.add(createBridge(d, (x, z) => groundHeight(track, x, z, true)))
+      const height = (x: number, z: number) => groundHeight(track, x, z, true)
+      for (const d of track.decks) this.group.add(createBridge(d, height))
+      this.spans = new Spans(track, height, theme.stream)
+      this.group.add(this.spans.group)
     }
 
     this.gate(0, 'START', '#f4f1ea', this.start)
@@ -247,6 +253,8 @@ export class Terrain {
         const x = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
         const z = z0 + (z1 - z0) * r(2)
         const scale = s0 + (s1 - s0) * r(3)
+        // Jar ichida va ko'prik oldida hech narsa o'smaydi: soy va belgi ochiq turadi.
+        if (this.track.spans.some((d) => x > d.x0 - (fixed ? 0.5 : 9) && x < d.x1 + (fixed ? 0.5 : 2) && (fixed || z > -24 || (x > d.low[0] - 6 && x < d.low[1] + 6)))) continue
         const y = height(x, z)
         const slope = (height(x + 0.6, z) - height(x - 0.6, z)) / 1.2
         if (kit.shape.along) q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope))
@@ -380,7 +388,9 @@ export class Terrain {
           pos.push(x, y + dy, side * EDGE + dz)
           col.push(c[0] * k, c[1] * k, c[2] * k)
         }
-        if (i) for (const s of [0, 1]) {
+        // Jar ustida chet chizig'i uziladi: yo'lni ko'prikning o'zi davom ettiradi.
+        const gap = this.theme && this.track.spans.some((d) => x > d.x0 && x <= d.x1 + 0.99)
+        if (i && !gap) for (const s of [0, 1]) {
           const a = base + (i - 1) * 3 + s
           index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4)
         }

@@ -1,17 +1,34 @@
-import { cleanCode, isName, makeName, nameText, type BoardRow, type Name, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
+import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, nameText, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
 import { store } from '../save.ts'
 import { Link, type LinkState } from './link.ts'
 import { NetRace } from './race.ts'
 
+/** Shu qurilma uchun tasodifiy kalit; odam haqida hech narsa bildirmaydi. */
+const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
 const pick = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n
 
 /** Nima uchun ulanib turibmiz. Hech biri kerak bo'lmasa, ulanish yopiladi: o'yin fonda tarmoqda turmaydi. */
-type Need = 'lobby' | 'board' | 'submit'
+type Need = 'lobby' | 'board' | 'submit' | 'friends'
 export interface BoardView { day: number; total: number; rows: BoardRow[]; mine: BoardRow | null }
+
+type About = Omit<Extract<ClientMessage, { t: 'about' }>, 't'>
+const PAL_WHY: Partial<Record<Refusal, string>> = {
+  'no-pal': 'Bunday kodli oʻyinchi topilmadi. Kodni tekshiring: doʻstingiz oʻz boʻlimini yoqqan boʻlishi kerak.',
+  self: 'Bu sizning kodingiz. Doʻstingiznikini yozing.',
+  many: 'Roʻyxat toʻlgan: avval kimnidir chiqaring yoki eski soʻrovni qaytarib oling.',
+  busy: 'Juda tez-tez soʻralyapti, birozdan keyin urinib koʻring.',
+  away: 'Doʻstingiz hozirgina oʻyindan chiqdi.',
+}
 
 export interface OnlineEvents {
   /** Garajda tanlangan mashina: "har kim o'z mashinasida" poygasi uchun. */
   ride(): Ride
+  /** Do'stlarga ko'rinadigan holat: mashina, rekordlar, yakka yurishda ekani. */
+  about(): About
+  /** Do'stlardan kelgan sovg'a olindi. */
+  gifts(count: number): void
+  /** Do'st o'z xonasiga chaqiryapti. */
+  called(name: string, room: string): void
   /** Poyga boshlanyapti: yo'l qurilib, o'yinchi startga olib chiqiladi. */
   enter(race: NetRace): void
   /** Jadval yoki aloqa holati o'zgardi. */
@@ -33,10 +50,19 @@ export class Online {
   refusal: Refusal | null = null
   readonly said = new Map<number, { n: number; until: number }>()
   board: BoardView | null = null
+  /** Do'stlar bo'limi; null — hali kelmagan yoki yoqilmagan. */
+  pals: Pals | null = null
+  /** Do'stlar bo'limi yoqilgan: o'yin ochiq turganda server bilan aloqa saqlanadi. */
+  friendly = store.get('me') !== null && store.get('me') !== ''
+  palNote = ''
+  /** Yaqinda chaqirilgan do'stlar: kod va shu yozuv ko'rinib turadigan vaqt. */
+  readonly calledTo = new Map<string, number>()
   name: Name
   onchange: () => void = () => {}
   private readonly needs = new Set<Need>()
   private joining = ''
+  private asking = ''
+  private told = ''
   private day = 0
   private submitting: { day: number; code: string; done(text: string): void; timer: number } | null = null
   private ghostAsk: { place: number; done(g: { name: Name; code: string } | null): void } | null = null
@@ -108,6 +134,62 @@ export class Online {
     this.link.send({ t: 'done', code })
   }
 
+  /** O'yin turgan manzil. Shu kompyuterdan ochilgan bo'lsa, "localhost" boshqalarga ishlamaydi: uy tarmog'idagisi beriladi. */
+  get base(): string {
+    return /^(localhost|127\.|\[::1\])/.test(location.host) && this.lan ? this.lan : location.origin + location.pathname
+  }
+
+  /** Do'stlar bo'limini yoqadi: shu qurilma uchun tasodifiy kalit yaratiladi. */
+  enableFriends(): void {
+    if (!this.friendly) store.set('me', newKey())
+    this.friendly = true
+    this.need('friends')
+    this.greet()
+  }
+
+  private greet(): void {
+    const key = this.friendly && store.get('me')
+    if (!key || !this.link.send({ t: 'me', key })) return
+    this.told = ''
+    this.tell()
+    if (this.asking) this.ask(this.asking)
+  }
+
+  /** Holat o'zgargan bo'lsa, do'stlarga bildiriladi. */
+  tell(): void {
+    if (!this.friendly) return
+    const about = this.events.about()
+    const text = JSON.stringify(about)
+    if (text !== this.told && this.link.send({ t: 'about', ...about })) this.told = text
+  }
+
+  ask(code: string | number): void {
+    this.palNote = ''
+    if (typeof code === 'number') { this.link.send({ t: 'ask', id: code }); return }
+    this.asking = cleanFriendCode(code)
+    if (this.asking.length !== FRIEND_CODE_LENGTH) {
+      this.asking = ''
+      this.palNote = `Kod ${FRIEND_CODE_LENGTH} belgidan iborat, masalan K7M PQ4.`
+      return this.onchange()
+    }
+    if (this.asking && this.link.send({ t: 'ask', code: this.asking })) this.asking = ''
+  }
+  answer(code: string, yes: boolean): void { this.link.send({ t: 'answer', code, yes }) }
+  part(code: string): void { this.link.send({ t: 'unfriend', code }) }
+  gift(code: string): void { this.link.send({ t: 'gift', code }) }
+  takeGifts(): void { this.link.send({ t: 'gifts' }) }
+  invite(code: string): void { this.link.send({ t: 'invite', code }) }
+  follow(code: string): void { this.refusal = null; this.link.send({ t: 'follow', code }) }
+
+  /** Bo'lim o'chiriladi: serverdagi yozuv ham, qurilmadagi kalit ham. */
+  forget(): void {
+    if (!this.link.send({ t: 'forget' })) { this.palNote = 'Server bilan aloqa yoʻq, hali oʻchirilmadi. Ulangach qayta urinib koʻring.'; return this.onchange() }
+    store.set('me', '')
+    this.friendly = false
+    this.pals = null
+    this.drop('friends')
+  }
+
   watch(day: number): void {
     this.day = day
     this.need('board')
@@ -148,8 +230,7 @@ export class Online {
     if (!s) return
     let who = store.get('who')
     if (!who) {
-      // Faqat shu qurilmaning natijasini yangilash uchun tasodifiy kalit; odam haqida hech narsa bildirmaydi.
-      who = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      who = newKey() // faqat shu qurilmaning natijasini yangilash uchun
       store.set('who', who)
     }
     this.link.send({ t: 'submit', day: s.day, who, code: s.code })
@@ -164,6 +245,8 @@ export class Online {
       this.ghostAsk = null
     }
     if (s === 'lost' && this.race) this.events.race()
+    // Server uzoq javob bermasa ham do'stlar ro'yxati keyinroq o'zi tiklanadi.
+    if (s === 'off' && this.needs.has('friends')) setTimeout(() => { if (this.link.state === 'off' && this.needs.has('friends')) this.link.open() }, 60_000)
     this.onchange()
   }
 
@@ -176,6 +259,7 @@ export class Online {
         this.link.send({ t: 'ride', ride: this.events.ride() })
         // Server qayta yoqilgan bo'lsa, bizni tanimaydi: eski poyga endi yo'q.
         if (this.race && !this.race.final && this.race.me.id !== m.id) { this.race.dead = true; this.room = null; this.events.race() }
+        this.greet()
         if (this.joining) this.join(this.joining)
         this.askBoard()
         this.sendRun()
@@ -208,8 +292,20 @@ export class Online {
         if (this.submitting?.day === m.day && m.mine) this.submitting.done(`Umumiy reytingda ${m.mine.place}-oʻrin, jami ${m.total} kishi.`)
         break
       case 'ghost': this.ghostAsk?.done({ name: m.name, code: m.code }); this.ghostAsk = null; break
+      case 'pals': this.pals = m.pals; break
+      case 'asked':
+        this.palNote = m.friend ? `${nameText(m.name)} endi doʻstingiz.` : `Soʻrov yuborildi: ${nameText(m.name)}. Qabul qilsa, roʻyxatda koʻrinadi.`
+        break
+      case 'invitation': {
+        this.calledTo.set(m.code, performance.now() + 8000)
+        setTimeout(() => { this.calledTo.delete(m.code); this.onchange() }, 8000)
+        break
+      }
+      case 'invited': this.events.called(nameText(m.name), m.room); break
+      case 'got': this.events.gifts(m.count); break
       case 'no':
-        if (m.why === 'no-ghost') { this.ghostAsk?.done(null); this.ghostAsk = null }
+        if (PAL_WHY[m.why] && !(m.why === 'busy' && this.submitting)) this.palNote = PAL_WHY[m.why]!
+        else if (m.why === 'no-ghost') { this.ghostAsk?.done(null); this.ghostAsk = null }
         else if (['bad-run', 'late', 'busy'].includes(m.why)) this.submitting?.done(m.why === 'late' ? 'Reytingga yuborilmadi: bu trassaning kuni tugagan.' : m.why === 'busy' ? 'Reyting hozir band, natija yuborilmadi.' : 'Reyting bu yurishni qabul qilmadi.')
         else this.refusal = m.why
     }

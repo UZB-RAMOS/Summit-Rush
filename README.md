@@ -1,6 +1,6 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda, onlayn server va O‘zbekistondagi serverga o‘rnatish to‘plami tayyor, hali internetga joylanmagan. O‘yinda onlayn poyga (6 kishigacha), kunlik trassa reytingi, 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda, onlayn server va O‘zbekistondagi serverga o‘rnatish to‘plami tayyor, hali internetga joylanmagan. O‘yinda onlayn poyga (6 kishigacha), kunlik trassa reytingi, 28 mashina, garaj, yaxshilash va tuning (23 bo‘lim, tayyor to‘plamlar), do‘stlar bo‘limi (kod, chaqiruv, sovg‘a), vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, sinadigan va baland ko‘priklar, tanga, benzin, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
@@ -29,7 +29,8 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 | `npm run typecheck` | Turlar tekshiruvi |
 | `npm run build` | `apps/game/dist` ga yig‘adi |
 | `npm run hulls` | Kuzov shakli o‘zgarsa, fizika konturini qayta hisoblaydi |
-| `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak) |
+| `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak); `-- maps` faqat xaritalarni |
+| `npm run scenes` | Ufqdagi orqa fon rasmlarini `world/panorama.ts` dagi sahnalardan qayta chizadi |
 
 ## Onlayn
 

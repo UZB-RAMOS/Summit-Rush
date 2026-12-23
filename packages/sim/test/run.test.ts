@@ -6,7 +6,7 @@ const car = CARS.cityCoupe
 const GAS: Input = { gas: true, brake: false }
 const IDLE: Input = { gas: false, brake: false }
 const withItems = (items: Item[], length = 1200): Track => ({ ...flatTrack(length), items })
-const item = (kind: Item['kind'], x: number, y = 0, value = 0): Item => ({ kind, x, y, value, tilt: 0 })
+const item = (kind: Item['kind'], x: number, y = 0, value = 0): Item => ({ kind, x, y, value })
 function run(sim: Simulation, input: Input, seconds: number): SimEvent[] {
   for (let i = 0; i < seconds / DT; i++) sim.step(input)
   return sim.events
@@ -53,13 +53,22 @@ describe('tanga va benzin', () => {
     expect(sim.state.status).toBe('empty')
   })
 
+  test('joyida turgan mashinaning ham benzini ketadi va oxiri tugaydi', () => {
+    const sim = new Simulation({ track: withItems([]), car })
+    run(sim, IDLE, 10)
+    expect(Math.abs(sim.state.chassis.x)).toBeLessThan(0.5)
+    expect(sim.state.fuel).toBeLessThan(0.95)
+    for (let i = 0; i < 400 / DT && sim.state.status === 'running'; i++) sim.step(IDLE)
+    expect(sim.state.status).toBe('empty')
+  })
+
   test('gaz bosilmasa benzin sekinroq ketadi', () => {
     const [a, b] = [IDLE, GAS].map((input) => {
       const sim = new Simulation({ track: withItems([]), car })
       run(sim, input, 5)
       return 1 - sim.state.fuel
     })
-    expect(b / a).toBeGreaterThan(4)
+    expect(b / a).toBeGreaterThan(2)
   })
 
   test('har 500 metrda mukofot va benzin', () => {

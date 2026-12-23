@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
-import { BRAND, CAR_KEYS, CARS, ROUTES, SURFACES } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, ROUTES, SLOTS, SURFACES } from '@sr/content'
+import { SAFE_SPEED } from '@sr/sim'
 import { describe, expect, it } from 'vitest'
 import { GUIDE } from '../src/lib/guide.ts'
 import { LANGS, num } from '../src/lib/i18n.ts'
@@ -18,7 +19,7 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
     expect(best((k) => GUIDE.cars[k].climb.asphalt)).toBe('zarba')
     expect(best((k) => CARS[k].air.maxSpin)).toBe('fiamma')
     expect(best((k) => CARS[k].price)).toBe('parsek')
-    expect(ROUTES.filter((r) => best((k) => GUIDE.cars[k].maps[r.id].fuel) === 'serenat')).toHaveLength(3)
+    expect(ROUTES.filter((r) => best((k) => GUIDE.cars[k].maps[r.id].fuel) === 'serenat')).toHaveLength(2)
   })
   it('mashina matnlaridagi sonlar', () => {
     for (const lang of LANGS) {
@@ -30,9 +31,14 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
   })
   it('xaritalar haqidagi sonlar', () => {
     const { vodiy, qum, qor, neft } = GUIDE.maps
-    expect(vodiy.decks[0]).toMatchObject({ from: 524, speed: 56 })
-    expect(vodiy.steepest.at).toBe(1740)
-    expect([qum.steepest.down, qor.steepest.down, neft.items.ramp]).toEqual([32, 31, 27])
+    expect(vodiy.decks[0]).toMatchObject({ from: 574, speed: 56 })
+    expect([vodiy.spans.length, vodiy.spans[0].from, vodiy.steepest.at]).toEqual([12, 226, 1162])
+    expect([qum.steepest.down, qor.steepest.down, neft.spans.length]).toEqual([31, 31, 18])
+    expect(Math.max(...Object.values(GUIDE.maps).map((m) => m.spans.length))).toBe(18)
+    expect([qum.surfaces, qor.surfaces].map((s, i) => s.find((x) => x.key === ['sand', 'ice'][i])!.share)).toEqual([41, 18])
+    expect(SURFACES).toHaveLength(13)
+    expect(SLOTS).toHaveLength(23)
+    expect(SAFE_SPEED * 3.6).toBeCloseTo(22, 0)
     expect(neft.steepest.at).toBeGreaterThan(3900)
     expect(grip.asphalt / grip.ice).toBeCloseTo(6.25)
     expect(grip.boards / grip.mud).toBeGreaterThan(1.5)

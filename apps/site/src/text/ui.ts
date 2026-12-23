@@ -55,6 +55,7 @@ export const GROUND: Record<SurfaceKey, Text> = {
   steel: { uz: 'po‘lat', ru: 'сталь', en: 'steel plate' },
   salt: { uz: 'tuz', ru: 'соль', en: 'salt' },
   brine: { uz: 'sho‘r suv', ru: 'рассол', en: 'brine' },
+  bank: { uz: 'jar qirg‘og‘i', ru: 'склон оврага', en: 'gully bank' },
 }
 /** Kesim chizmasidagi ranglar. */
 export const GROUND_COLOR: Record<SurfaceKey, string> = {

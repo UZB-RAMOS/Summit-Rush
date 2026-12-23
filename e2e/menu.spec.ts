@@ -135,11 +135,13 @@ test('tuning: avval koʻriladi, keyin olinadi va yoʻlda ham turadi', async ({ p
   await page.getByRole('radio', { name: /Lojuvard/ }).click()
   await page.getByRole('button', { name: /^Oʻrnatish/ }).click()
   await expect(page.getByRole('button', { name: 'Oʻrnatilgan' })).toBeDisabled()
+  await page.getByRole('radio', { name: 'Chiroq va tutun', exact: true }).click()
   await page.getByRole('radio', { name: 'Neon', exact: true }).click()
   await page.getByRole('radio', { name: /Feruza/ }).click()
   await page.getByRole('button', { name: /^Oʻrnatish/ }).click()
   expect(await saved(page)).toMatchObject({ coins: 100, styles: { cityCoupe: { on: { paint: 'lojuvard', neon: 'feruza' } } } })
   // Pul tugadi: keyingisi koʻrinadi, lekin olinmaydi.
+  await page.getByRole('radio', { name: 'Kuzov', exact: true }).click()
   await page.getByRole('radio', { name: 'Spoyler', exact: true }).click()
   await page.getByRole('radio', { name: /Baland qanot/ }).click()
   await expect(page.getByRole('button', { name: /^Yana/ })).toBeDisabled()

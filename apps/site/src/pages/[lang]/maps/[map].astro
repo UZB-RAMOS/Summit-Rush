@@ -25,6 +25,7 @@ const facts = [
   [T.length[lang], `${num(lang, route.length)} ${UI.metres[lang]}`],
   [T.steep[lang], `${g.steepest.up}% / ${g.steepest.down}%`],
   [T.climb[lang], `${num(lang, g.climb)} ${UI.metres[lang]}`],
+  [T.wooden[lang], String(g.spans.length)],
   [T.bridges[lang], String(g.decks.length)],
   [T.cans[lang], String(g.fuel.length)],
   [T.bonus[lang], `×${num(lang, route.bonus, route.bonus % 1 ? 1 : 0)}`],

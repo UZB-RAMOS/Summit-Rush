@@ -76,6 +76,12 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
       return b.left < box.left - 0.5 || b.top < box.top - 0.5 || b.right > box.right + 0.5 || b.bottom > box.bottom + 0.5 || b.height < 34
     }).map((e) => e.textContent || e.tagName), sel)
     await openMenu(page)
+    await page.getByRole('button', { name: 'Oʻyin haqida' }).click()
+    await expect(page.getByText('Bu mashinalar real hayotdan olingan.')).toBeVisible()
+    await page.getByRole('button', { name: 'Yopish' }).click()
+    await page.getByRole('button', { name: 'Doʻstlar' }).click()
+    expect(await lost('.sheet button')).toEqual([])
+    await page.getByRole('button', { name: 'Yopish' }).click()
     await page.getByRole('button', { name: /Kunlik trassa/ }).click()
     expect(await lost('.sheet button, .sheet input:not([type=checkbox])')).toEqual([])
     await page.getByRole('button', { name: 'Koʻrish' }).click()

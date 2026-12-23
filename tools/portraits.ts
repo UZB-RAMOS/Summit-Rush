@@ -1,6 +1,6 @@
 /**
  * Garajdagi kichik rasmlar: mashinalar va xaritalar. O'yinning o'zidan olinadi.
- * Ishga tushirish: npm run portraits  (apps/game/src/assets/cars va maps ni qayta yozadi)
+ * Ishga tushirish: npm run portraits [-- maps]  (`maps` — faqat xaritalar; apps/game/src/assets/cars va maps ni qayta yozadi)
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -24,10 +24,15 @@ async function landscape(page: Page, origin: string, r: Route): Promise<Buffer> 
     const { view, sim } = (window as any).__game
     const { track, state } = sim
     let at = 0
-    while (track.surfaceAt(at) === track.surfaceAt(0)) at++
+    const gully = (x: number) => track.spans.some((s: { x0: number; x1: number }) => x > s.x0 - 26 && x < s.x1 + 14)
+    while (track.surfaceAt(at) === track.surfaceAt(0) || gully(at)) at++
     at += 6
     const y = track.heightAt(at) - state.chassis.y
     view.items.group.visible = false
+    // Yer odatda mashina atrofida yuklanadi, bizga esa suratga olinadigan joy kerak.
+    const { terrain } = view
+    const update = terrain.update.bind(terrain)
+    terrain.update = (_: number, time: number) => update(at, time)
     view.debugCamera = { from: [at - 5, y + 3.6, 13], to: [at + 1, y + 2.7, 0], fov: 38 }
   })
   await page.waitForTimeout(1500)
@@ -58,7 +63,8 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     await page.goto(new URL('robots.txt', origin).href)
     const index: Record<string, { stamp: string; width: number; height: number }> = {}
     const files: [string, Buffer][] = [] // hammasi tayyor bo'lgach yoziladi: xato chiqsa, eski rasmlar butun qoladi
-    for (const key of CAR_KEYS) {
+    const only = process.argv[2] === 'maps'
+    for (const key of only ? [] : CAR_KEYS) {
       const r = await page.evaluate(async (k) => {
         const path = '/src/car/portrait.ts'
         return (await import(/* @vite-ignore */ path)).portrait(k)
@@ -70,7 +76,7 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     }
     // Xaritalar o'yinning o'zida suratga olinadi, menyuga esa hamma mashinaning rasmi kerak: avval ular yoziladi.
     for (const [name, bytes] of files) writeFileSync(new URL(name, dir), bytes)
-    writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
+    if (!only) writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
     const scenes: [string, Buffer][] = []
     const maps = new URL('../maps/', dir)
     mkdirSync(maps, { recursive: true })

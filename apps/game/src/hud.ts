@@ -25,6 +25,10 @@ export interface HudEvents {
   challenge(): string
   /** Onlayn poyga oynasi. */
   online(): void
+  /** Do'stlar oynasi. */
+  friends(): void
+  /** O'yin haqida: mashinalar, boshqaruv, qoidalar. */
+  info(): void
   /** Onlayn poygadan keyin: xonaga qaytish yoki darrov yangi poyga. */
   again(): void
 }
@@ -99,7 +103,7 @@ export class Hud {
         <b data-t="speed">0</b><span>km/soat</span><em data-t="gear">1</em>
       </div>
       <div class="pedal gas" role="button" aria-label="Gaz"><span>Gaz</span></div>
-      <div class="hint">→ gaz &nbsp; ← tormoz &nbsp; havoda ular mashinani buradi &nbsp; qizil kanistr — benzin</div>
+      <div class="hint">→ gaz &nbsp; ← tormoz &nbsp; havoda ular mashinani buradi &nbsp; qizil kanistr — benzin &nbsp; koʻprikda toʻxtamang</div>
       <aside class="tuning" hidden>
         <header><h2>Sozlash</h2><button data-a="tuning-close" aria-label="Yopish">${icon('M6 6l12 12M18 6 6 18')}</button></header>
         <p>Suring va darhol haydab koʻring. Yoqqan holatni nusxalab, menga yuboring.</p>
@@ -180,6 +184,8 @@ export class Hud {
     else if (a === 'film') this.events.film()
     else if (a === 'duel') this.events.duel()
     else if (a === 'online') this.events.online()
+    else if (a === 'friends') this.events.friends()
+    else if (a === 'info') this.events.info()
     else if (a === 'again') this.events.again()
     else if (a === 'stay') this.hideModal()
     else if (a === 'challenge') void this.give(this.events.challenge(), this.$('[data-a="challenge"]'), this.$('.modal .manual'), true)
@@ -284,6 +290,9 @@ export class Hud {
       const what = e.flips > 1 ? `${e.flips} marta aylanish` : e.flips === 1 ? 'Toʻliq aylanish' : `${uz(e.air, 1)} s parvoz`
       this.say(`${what}${e.clean ? ', toza qoʻnish' : ''} +${e.value}`, 1.8)
     } else if (e.kind === 'checkpoint') this.say(`${e.metres} m, benzin qoʻshildi +${e.value}`, 1.8)
+    else if (e.kind === 'crossed') this.say(`Koʻprikdan oʻtdingiz +${e.value}`, 1.1)
+    else if (e.kind === 'crack') this.say('Koʻprik sinyapti, gaz bering!', 1)
+    else if (e.kind === 'break') this.say('Koʻprik quladi', 1.4)
     else if (e.kind === 'damage' && e.value > 8) this.say('Kabinaga zarba')
   }
 

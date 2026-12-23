@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { DECAL_GLSL } from './decal.ts'
 
 export const LAMPS = 7
 
@@ -108,6 +109,9 @@ interface Dials {
   finSky: { value: number }
   /** Sadaf bo'yoqning ikkinchi rangi, a — kuchi. */
   finShift: { value: THREE.Vector4 }
+  /** Kuzov naqshi va u yoqilganmi. */
+  decal: { value: THREE.Texture | null }
+  decalOn: { value: number }
 }
 const dials = new WeakMap<THREE.Material, Dials>()
 
@@ -120,11 +124,19 @@ export function refinish(material: THREE.Material, { shift, ...f }: { coat: numb
   d.finShift.value.set(shift?.r ?? 0, shift?.g ?? 0, shift?.b ?? 0, shift ? 1 : 0)
 }
 
+/** Kuzovga naqsh qo'yadi yoki olib tashlaydi. */
+export function decorate(material: THREE.Material, map: THREE.Texture | null): void {
+  const d = dials.get(material)!
+  d.decal.value = map
+  d.decalOn.value = +!!map
+}
+
 /** Standart yoki fizik materialga studiya chiroqlarining aksini qo'shadi. */
 export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, lights: StripLights, finish: Finish): T {
   const own: Dials = {
     finA: { value: new THREE.Vector4(finish.coat, finish.base, finish.sharp, finish.broad) },
     finFlake: { value: finish.flake ?? 0 }, finSky: { value: finish.sky ?? 0 }, finShift: { value: new THREE.Vector4() },
+    decal: { value: null }, decalOn: { value: 0 },
   }
   dials.set(material, own)
   material.onBeforeCompile = (shader) => {
@@ -134,9 +146,9 @@ export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, l
       gapSeg: { value: Array.from({ length: GAP_SEGMENTS }, (_, i) => finish.gaps?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
     })
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying float vUp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vUp = normal.y;')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}];` : ''}\n${LAMP_GLSL}\n
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying float vUp; varying float vWide;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vUp = normal.y; vWide = abs(normal.z);')
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}]; varying float vWide; uniform sampler2D decal; uniform float decalOn;${DECAL_GLSL}` : ''}\n${LAMP_GLSL}\n
 float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }`)
     if (finish.gaps)
@@ -150,6 +162,7 @@ float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - 
     gapLine = (1. - smoothstep(.0028, .0028 + aa * 1.5, d)) * min(1., .0045 / aa);
     float turned = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
     diffuseColor.rgb = mix(diffuseColor.rgb, finShift.rgb, finShift.a * smoothstep(.12, .72, turned));
+    if (decalOn > 0.) diffuseColor.rgb = withDecal(diffuseColor.rgb, decal, vLocal, vWide);
     diffuseColor.rgb *= 1. - .95 * gapLine;
   }`)
     fragment = fragment.replace('#include <opaque_fragment>', `

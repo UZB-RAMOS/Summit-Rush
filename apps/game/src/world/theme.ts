@@ -29,6 +29,9 @@ export interface Layer {
   haze: number
 }
 
+/** Jar tubidagi suv, muz yoki neft. */
+export interface Stream { color: number; rough: number; opacity: number; /** Oqish tezligi; muz va neft joyida turadi. */ flow: number }
+
 export type Weather = 'snow' | 'rain' | 'sand' | 'fireflies' | 'pollen'
 export type Prop = 'broadleaf' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'saxaul' | 'snowPole'
   | 'deadTree' | 'lantern' | 'streetLamp' | 'pipe' | 'tank' | 'container' | 'flag' | 'saltHeap'
@@ -50,7 +53,12 @@ export interface Theme {
   ground: Partial<Record<SurfaceKey, SurfaceLook>>
   /** Yo'l yonidagi yer: yaqin, uzoq, dog'lar rangi. */
   verge: [near: number, far: number, patch: number]
+  /** Ko'prik tagidagi jar: qirg'oq rangi va tubidagi suv. */
+  bank: number
+  stream: Stream | null
   layers: Layer[]
+  /** Kunning boshqa vaqtida ufqdagi rasmga tushadigan rang, uning ulushi va yorug'lik. */
+  wash?: [to: number, part: number, light: number]
   scatter: Scatter[]
   weather: { kind: Weather; count: number }[]
   /** Darvoza ramkasi; null — nurli chiziq. */
@@ -71,6 +79,7 @@ export const THEMES: Record<MapId, Theme> = {
       soil: { color: 0x94683f, gloss: 0, pattern: 'plain', edge: [0.2, 0.11, 0.05], dust: 0xb48a5c },
     },
     verge: [0x64803f, 0x86995c, 0x47662f],
+    bank: 0x7c6248, stream: { color: 0x3d86a0, rough: 0.1, opacity: 0.9, flow: 0.09 },
     layers: [
       { kind: 'ridge', distance: 330, height: 40, base: 4, color: 0x5f7f9c, cap: [0xf3f7fb, 0.5], haze: 0.34 },
       { kind: 'hills', distance: 190, height: 14, base: 1, color: 0x5d7f55, haze: 0.32 },
@@ -93,6 +102,7 @@ export const THEMES: Record<MapId, Theme> = {
       sand: { color: 0xd8a062, gloss: 0, pattern: 'plain', edge: [0.42, 0.24, 0.1], dust: 0xe6bd86 },
     },
     verge: [0xb97a52, 0xc99466, 0x9f6242],
+    bank: 0x8f4a32, stream: null,
     layers: [
       { kind: 'mesa', distance: 300, height: 40, base: 2, color: 0xa65a42, cap: [0xc58261, 0.7], haze: 0.45 },
       { kind: 'mesa', distance: 190, height: 24, base: -2, color: 0x9a4a30, cap: [0xbb6b45, 0.72], haze: 0.24 },
@@ -115,6 +125,7 @@ export const THEMES: Record<MapId, Theme> = {
       ice: { color: 0x2c4a6a, gloss: 1, pattern: 'ice', edge: [0.7, 1.6, 2.1], dust: 0xbfdcf5 },
     },
     verge: [0x9aa9c2, 0x7c8dab, 0x7e90ae],
+    bank: 0x4d5a70, stream: { color: 0x3f6f96, rough: 0.12, opacity: 1, flow: 0 },
     layers: [
       { kind: 'ridge', distance: 330, height: 36, base: 3, color: 0x222e48, cap: [0x93a7c9, 0.3], haze: 0.24 },
       { kind: 'ridge', distance: 200, height: 19, base: -1, color: 0x1a263d, cap: [0x7388ad, 0.42], haze: 0.14 },
@@ -137,6 +148,7 @@ export const THEMES: Record<MapId, Theme> = {
       boards: { color: 0x6b4a2a, gloss: 0.1, pattern: 'boards', edge: [1.9, 1.0, 0.32], dust: 0x6d5a44 },
     },
     verge: [0x2f3b26, 0x2b3a30, 0x1b271d],
+    bank: 0x33291c, stream: { color: 0x25402e, rough: 0.05, opacity: 0.94, flow: 0.012 },
     layers: [
       { kind: 'grove', distance: 170, height: 22, base: 0, color: 0x14231c, haze: 0.62 },
       { kind: 'trunks', distance: 105, height: 60, base: -8, color: 0x0f1a16, haze: 0.46 },
@@ -159,6 +171,7 @@ export const THEMES: Record<MapId, Theme> = {
       steel: { color: 0x2e3338, gloss: 0.7, pattern: 'steel', edge: [2.0, 0.92, 0.26], dust: 0x8a97a6 },
     },
     verge: [0x2b2822, 0x24211d, 0x39322a],
+    bank: 0x2d2a27, stream: { color: 0x14161b, rough: 0.04, opacity: 1, flow: 0.01 },
     layers: [
       { kind: 'city', distance: 260, height: 36, base: 2, color: 0x221b1d, haze: 0.4 },
       { kind: 'city', distance: 150, height: 17, base: -2, color: 0x131116, haze: 0.14 },
@@ -180,6 +193,7 @@ export const THEMES: Record<MapId, Theme> = {
       brine: { color: 0x8a7f97, gloss: 1, pattern: 'water', edge: [0.5, 0.42, 0.5], dust: 0xe9dcea },
     },
     verge: [0xd0cac6, 0xc6bcb8, 0xe4dfda],
+    bank: 0xa8948f, stream: { color: 0xc58a9d, rough: 0.05, opacity: 0.9, flow: 0.015 },
     layers: [
       { kind: 'ridge', distance: 340, height: 24, base: 0, color: 0x62547c, haze: 0.3 },
       { kind: 'hills', distance: 230, height: 1.6, base: 0, color: 0xc4b4b6, haze: 0.2 },
@@ -220,6 +234,7 @@ export function moodTheme(base: Theme, { hour, air }: Mood): Theme {
     Object.assign(theme, h)
     const [to, part, light]: [number, number, number] = hour === 'night' ? [0x1c2a48, base.day ? 0.45 : 0.1, base.day ? 0.42 : 1]
       : hour === 'gold' ? [0xd08a5a, 0.3, base.day ? 0.85 : 1.6] : [0x9fb4c4, base.day ? 0 : 0.35, base.day ? 1 : 1.9]
+    theme.wash = [to, part, light]
     theme.layers = base.layers.map((l) => ({ ...l, color: tint(l.color, to, part, light), ...(l.cap ? { cap: [tint(l.cap[0], to, part, light), l.cap[1]] as [number, number] } : {}) }))
     theme.fog = h.day ? [Math.max(base.fog[0], 40), Math.max(base.fog[1], 200)] : base.fog
   }

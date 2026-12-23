@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { FRAME_HZ, MAX_MESSAGE } from '@sr/net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { Board } from './board.ts'
+import { Friends } from './friends.ts'
 import { Hub } from './hub.ts'
 import type { Judge } from './judge.ts'
 import { serveSite } from './static.ts'
@@ -39,9 +40,10 @@ export function lanAddress(): string | null {
 export async function startServer(o: ServerOptions): Promise<{ http: Server; hub: Hub; close(): Promise<void> }> {
   const now = () => performance.timeOrigin + performance.now()
   const board = new Board(o.data, o.judge, now)
+  const friends = new Friends(o.data, now)
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
-  const hub = new Hub({ now, judge: o.judge, board, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
+  const hub = new Hub({ now, judge: o.judge, board, friends, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
@@ -89,8 +91,8 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
 
   const timers = [
     setInterval(() => hub.tick(), 1000 / FRAME_HZ),
-    setInterval(() => board.flush(), 5000),
-    setInterval(() => board.sweep(), 3_600_000),
+    setInterval(() => { board.flush(); friends.flush() }, 5000),
+    setInterval(() => { board.sweep(); friends.sweep() }, 3_600_000),
     // Jim qolgan ulanish (telefon tarmoqdan chiqib ketgan) uziladi, o'yinchi esa o'zi qayta ulanadi.
     setInterval(() => {
       for (const ws of wss.clients) {
@@ -109,6 +111,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
     async close() {
       timers.forEach(clearInterval)
       board.flush()
+      friends.flush()
       for (const ws of wss.clients) ws.close(1001)
       wss.close()
       http.closeAllConnections()

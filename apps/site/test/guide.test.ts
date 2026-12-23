@@ -13,7 +13,7 @@ describe('saytdagi raqamlar (guide.json)', () => {
   })
   it('mashina qayta oʻlchansa aynan oʻsha son chiqadi', () => {
     expect(measure('cityCoupe')).toEqual(GUIDE.cars.cityCoupe)
-  })
+  }, 180_000) // oltita to'liq yurish: boshqa testlar bilan yonma-yon bir daqiqadan oshadi
   it('xarita qayta oʻlchansa aynan oʻsha son chiqadi', () => {
     expect(JSON.parse(JSON.stringify(survey('vodiy')))).toEqual(GUIDE.maps.vodiy)
   })

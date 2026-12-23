@@ -1,12 +1,12 @@
-import { BRAND, CAR_KEYS, CARS, dayOf, GIFTS, MAX_LEVEL, partPrice, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, dayOf, FACTORY, GIFTS, GROUPS, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Group, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
-import { sample } from './icons.ts'
+import { DICE, kitSample, sample } from './icons.ts'
 import type { Save } from './save.ts'
 import type { Frame } from './view.ts'
 
 /** Sayt ichida (/game/) ochilgan: nom bosh sahifaga olib boradi. */
-const onSite = location.pathname.endsWith('/game/')
+export const onSite = location.pathname.endsWith('/game/')
 
 /** Hud bilan bir xil karnay belgisi (hud.ts bu fayldan import qiladi, teskarisi aylana bo'lardi). */
 export const SPEAKER = '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="wave" d="M15.5 9a4.3 4.3 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/>'
@@ -68,9 +68,13 @@ export class Menu {
   private shown: CarKey
   private open = false
   private tab: Tab = 'cars'
+  /** Tuning guruhi; 'kits' — tayyor to'plamlar. */
+  private group: Group | 'kits' = 'rang'
   private slot: Slot = 'paint'
-  /** Ko'rib turilgan, hali o'rnatilmagan qism. */
-  private trying: string | null = null
+  /** Ko'rib turilgan, hali o'rnatilmagan qismlar: bir nechtasini birga sinab, birga olish mumkin. */
+  private trying: Partial<Style> = {}
+  /** Tanlangan tayyor to'plam; 'dice' — tasodifiy ko'rinish. */
+  private kit = ''
   /** Ustida boshqa oyna ochiq: klaviatura menyuga tegmaydi. */
   covered = false
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
@@ -83,11 +87,13 @@ export class Menu {
     this.root.setAttribute('aria-label', 'Garaj')
     this.root.innerHTML = `
       <header><h1>${onSite ? `<a href="../">${BRAND.name}</a>` : BRAND.name}</h1>
+        <nav class="social" aria-label="Boshqalar bilan"><button data-a="friends" class="duel pal" aria-label="Doʻstlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M17.500 14.300c2.600.7 4 2.600 4 5.700"/></svg><span>Doʻstlar</span><em hidden></em></button>
         <button data-a="online" class="duel" aria-label="Onlayn poyga"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg><span>Onlayn</span></button>
-        <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button>
+        <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button></nav>
         <p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
         <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
-        <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>
+        <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button>
+        <button data-a="info" class="gear" aria-label="Oʻyin haqida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button></header>
       <div class="spec"><h2></h2><p class="facts"></p><p class="about"></p><dl class="stats"></dl></div>
       <div class="go">
         <p class="short"></p>
@@ -98,7 +104,7 @@ export class Menu {
         <div class="tabs" role="tablist" aria-label="Garaj boʻlimlari">${TABS.map(([id, name]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}">${name}<em hidden></em></button>`).join('')}</div>
         <div class="panel cars" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars"><div class="lane" role="radiogroup" aria-label="Mashinalar">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${miniature(k)}<span></span></button>`).join('')}</div></div>
         <div class="panel parts" role="tabpanel" id="panel-parts" aria-labelledby="tab-parts"></div>
-        <div class="panel looks" role="tabpanel" id="panel-looks" aria-labelledby="tab-looks"><div class="slots" role="radiogroup" aria-label="Qaysi qism"></div><div class="choices" role="radiogroup" aria-label="Tanlov"></div><button class="fit"></button></div>
+        <div class="panel looks" role="tabpanel" id="panel-looks" aria-labelledby="tab-looks"><div class="groups" role="radiogroup" aria-label="Tuning guruhi">${[['kits', 'Toʻplam'], ...GROUPS].map(([id, name]) => `<button role="radio" data-group="${id}">${name}</button>`).join('')}</div><div class="slots" role="radiogroup" aria-label="Qaysi qism"></div><div class="choices" role="radiogroup" aria-label="Tanlov"></div><div class="till"><button class="undo" aria-label="Tanlanganlarni bekor qilish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="fit"></button></div></div>
         <div class="panel routes" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes"><div class="lane" role="radiogroup" aria-label="Xarita"></div></div>
         <div class="panel tasks" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks"></div>
       </div>`
@@ -106,20 +112,23 @@ export class Menu {
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')
       if (!b) return
-      const { car, part, route, tab, slot, look, claim } = b.dataset
+      const { car, part, route, tab, group, slot, look, kit, claim } = b.dataset
       if (car) this.select(car as CarKey)
       else if (part) this.upgrade(Number(part))
       else if (route) { this.save.chooseRoute(route); this.events.sound('pick'); this.paint() }
       else if (tab) this.go(tab as Tab)
+      else if (group) this.pickGroup(group as Group | 'kits')
       else if (slot) this.pickSlot(slot as Slot)
+      else if (kit) this.pickKit(kit)
       else if (look !== undefined) this.pickLook(look)
       else if (claim) this.claim(claim)
-      else if (b.classList.contains('fit')) this.fit(this.trying ?? '')
+      else if (b.classList.contains('fit')) this.fit()
+      else if (b.classList.contains('undo')) { this.untry(); this.events.sound('pick'); this.paint() }
       else if (b.classList.contains('ticket')) this.go('routes')
       else if (b.classList.contains('drive')) this.act()
     })
     // Sichqoncha g'ildiragi qatorni yon tomonga suradi.
-    for (const lane of this.root.querySelectorAll<HTMLElement>('.lane, .choices, .tasks')) lane.addEventListener('wheel', (e) => { if (!e.deltaX) lane.scrollLeft += e.deltaY }, { passive: true })
+    for (const lane of this.root.querySelectorAll<HTMLElement>('.lane, .slots, .choices, .tasks')) lane.addEventListener('wheel', (e) => { if (!e.deltaX) lane.scrollLeft += e.deltaY }, { passive: true })
     window.addEventListener('keydown', (e) => {
       if (!this.open || this.covered || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return
       if (e.code === 'Enter' && document.activeElement === document.body && this.save.owns(this.shown)) return this.events.drive()
@@ -137,9 +146,23 @@ export class Menu {
     this.open = true
     this.root.hidden = false
     this.shown = this.save.data.car
-    this.trying = null
+    this.untry()
     this.paint()
     this.reveal()
+  }
+
+  /** Do'stlar tugmasidagi son: javob kutayotgan so'rov va sovg'alar, bo'lmasa — hozir onlayn do'stlar. */
+  friends(news: number, here: number): void {
+    const badge = this.$('.pal em')
+    badge.hidden = !(news || here)
+    badge.textContent = String(news || here)
+    badge.classList.toggle('here', !news)
+    this.$('.pal').setAttribute('aria-label', ['Doʻstlar', news ? `${news} ta yangilik` : '', here ? `${here} kishi onlayn` : ''].filter(Boolean).join(', '))
+  }
+
+  /** Tanga menyudan tashqarida qo'shildi. */
+  refresh(): void {
+    if (this.open) this.paint()
   }
 
   hide(): void {
@@ -167,22 +190,28 @@ export class Menu {
     this.untry()
     this.tab = tab
     this.events.sound('pick')
-    this.events.pose(tab === 'looks' ? this.slot : null)
+    this.events.pose(this.posing)
     this.paint()
     this.reveal()
   }
 
-  /** Ko'rilgan, lekin olinmagan qism mashinadan yechiladi. */
+  private get posing(): Slot | null {
+    return this.tab === 'looks' && this.group !== 'kits' ? this.slot : null
+  }
+
+  /** Ko'rilgan, lekin olinmagan qismlar mashinadan yechiladi. */
   private untry(): void {
-    if (this.trying === null) return
-    this.trying = null
+    this.kit = ''
+    if (!Object.keys(this.trying).length) return
+    this.trying = {}
     this.events.dress(this.save.style(this.shown))
   }
 
   private select(key: CarKey): void {
     if (key === this.shown) return
     this.shown = key
-    this.trying = null
+    this.trying = {}
+    this.kit = ''
     this.events.sound('pick')
     this.save.select(key)
     this.paint()
@@ -203,8 +232,17 @@ export class Menu {
     this.refocus(`[data-part="${part}"]`)
   }
 
+  private pickGroup(group: Group | 'kits'): void {
+    this.group = group
+    if (group !== 'kits') this.slot = TUNING.find((t) => t.group === group)!.slot
+    this.events.sound('pick')
+    this.events.pose(this.posing)
+    this.paint()
+    this.refocus(`[data-group="${group}"]`)
+    this.reveal()
+  }
+
   private pickSlot(slot: Slot): void {
-    this.untry()
     this.slot = slot
     this.events.sound('pick')
     this.events.pose(slot)
@@ -215,24 +253,37 @@ export class Menu {
 
   /** Bosilgan qism darhol mashinada ko'rinadi; olingan bo'lsa, shu zahoti o'rnatiladi. */
   private pickLook(id: string): void {
-    if (this.save.hasPart(this.shown, this.slot, id) && this.save.owns(this.shown)) this.fit(id)
-    else {
-      this.trying = id
-      this.events.sound('pick')
-      this.events.dress(this.look)
-      this.paint()
-    }
+    const { [this.slot]: _, ...rest } = this.trying
+    this.trying = rest
+    this.kit = ''
+    if (this.save.hasPart(this.shown, this.slot, id) && this.save.owns(this.shown)) this.save.fit(this.shown, this.slot, id)
+    else this.trying = { ...rest, [this.slot]: id }
+    this.events.sound('pick')
+    this.events.dress(this.look)
+    this.paint()
     this.refocus(`[data-look="${id}"]`)
   }
 
-  private fit(id: string): void {
-    const had = this.save.hasPart(this.shown, this.slot, id)
-    if (!this.save.fit(this.shown, this.slot, id)) return
-    this.trying = null
-    this.events.sound(had ? 'pick' : 'upgrade')
+  /** Butun ko'rinish birdan: tayyor to'plam yoki tasodifiy tanlov. */
+  private pickKit(id: string): void {
+    const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
+    this.kit = id
+    this.trying = id === 'dice'
+      ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts).id : ''])) as Style
+      : { ...FACTORY, ...KITS.find((k) => k.id === id)!.style }
+    this.events.sound('pick')
+    this.events.dress(this.look)
+    this.paint()
+    this.refocus(`[data-kit="${id}"]`)
+  }
+
+  private fit(): void {
+    if (!this.save.fitAll(this.shown, this.trying)) return
+    this.trying = {}
+    this.events.sound('upgrade')
     this.events.dress(this.save.style(this.shown))
     this.paint()
-    this.refocus(`[data-look="${id}"]`)
+    this.refocus(this.group === 'kits' ? '[data-kit][aria-checked="true"]' : '[data-look][aria-checked="true"]')
   }
 
   private claim(what: string): void {
@@ -247,10 +298,9 @@ export class Menu {
     this.$('.tasks').scrollLeft = 0
   }
 
-  /** Ekrandagi ko'rinish: o'rnatilgani, ustiga sinab ko'rilayotgan qism. */
+  /** Ekrandagi ko'rinish: o'rnatilgani, ustiga sinab ko'rilayotgan qismlar. */
   private get look(): Style {
-    const style = this.save.style(this.shown)
-    return this.trying === null ? style : { ...style, [this.slot]: this.trying }
+    return { ...this.save.style(this.shown), ...this.trying }
   }
 
   private refocus(sel: string): void {
@@ -329,24 +379,41 @@ export class Menu {
   }
 
   private paintLooks(): void {
-    const { save, shown, slot } = this
-    const group = TUNING.find((t) => t.slot === slot)!
-    const on = this.look[slot]
+    const { save, shown, slot, group, trying } = this
     const mine = save.owns(shown)
-    this.$('.slots').innerHTML = TUNING.map((t) => `<button role="radio" data-slot="${t.slot}" aria-checked="${t.slot === slot}">${t.name}</button>`).join('')
+    const kits = group === 'kits'
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-group]')) b.setAttribute('aria-checked', String(b.dataset.group === group))
+    const slots = this.$('.slots')
+    slots.classList.toggle('note', kits)
+    const along = slots.scrollLeft
+    slots.innerHTML = kits ? '<p>Bir bosishda butun koʻrinish</p>' : TUNING.filter((t) => t.group === group).map((t) => `<button role="radio" data-slot="${t.slot}" aria-checked="${t.slot === slot}">${t.name}${trying[t.slot] === undefined ? '' : '<i><span class="sr">, sinab koʻrilyapti</span></i>'}</button>`).join('')
+    slots.scrollLeft = along
     const stock = css(paintColor(shown, { ...save.style(shown), paint: '' }))
-    const at = this.$('.choices').scrollLeft
-    this.$('.choices').innerHTML = [null, ...group.parts].map((p) => {
-      const id = p?.id ?? ''
-      const has = mine && save.hasPart(shown, slot, id)
-      return `<button role="radio" data-look="${id}" aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${p?.name ?? group.stock}</span><small>${has || !p ? '' : coin + money(p.price)}</small></button>`
-    }).join('')
-    this.$('.choices').scrollLeft = at
+    const choices = this.$('.choices')
+    const at = choices.scrollLeft
+    if (kits) {
+      const card = (id: string, name: string, art: string, note: string) => `<button role="radio" data-kit="${id}" aria-checked="${id === this.kit}">${art}<span>${name}</span><small>${note}</small></button>`
+      choices.innerHTML = card('dice', 'Tasodifiy', DICE, '') + KITS.map((k) => {
+        const price = save.priceOf(shown, k.style)
+        return card(k.id, k.name, kitSample(k.style), mine && !price ? '' : coin + money(price))
+      }).join('')
+    } else {
+      const { parts, stock: plain } = TUNING.find((t) => t.slot === slot)!
+      const on = this.look[slot]
+      choices.innerHTML = [null, ...parts].map((p) => {
+        const id = p?.id ?? ''
+        const has = mine && save.hasPart(shown, slot, id)
+        return `<button role="radio" data-look="${id}" aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${p?.name ?? plain}</span><small>${has || !p ? '' : coin + money(p.price)}</small></button>`
+      }).join('')
+    }
+    choices.scrollLeft = at
     const fit = this.$<HTMLButtonElement>('.fit')
-    const price = this.trying === null ? 0 : partPrice(slot, this.trying)!
+    const count = Object.keys(trying).length
+    const price = save.priceOf(shown, trying)
     const lack = price - save.data.coins
-    fit.disabled = !mine || this.trying === null || lack > 0
-    fit.innerHTML = !mine ? 'Avval mashinani oling' : this.trying === null ? 'Oʻrnatilgan' : lack > 0 ? `Yana ${coin}${money(lack)}` : `Oʻrnatish ${coin}${money(price)}`
+    fit.disabled = !mine || !count || lack > 0
+    fit.innerHTML = !mine ? 'Avval mashinani oling' : !count ? 'Oʻrnatilgan' : lack > 0 ? `Yana ${coin}${money(lack)}` : price ? `Oʻrnatish ${coin}${money(price)}` : 'Oʻrnatish'
+    this.$('.undo').hidden = !count
   }
 
   private paintRoutes(): void {

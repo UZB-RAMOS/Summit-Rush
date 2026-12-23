@@ -1,7 +1,7 @@
 import { SURFACES, type SurfaceId } from '@sr/content'
 import { expect, test } from 'vitest'
 import { dcos, dsin } from '../src/dmath.ts'
-import { generateTrack } from '../src/track.ts'
+import { BANK, generateTrack } from '../src/track.ts'
 
 test('dsin va dcos aniqligi', () => {
   let worst = 0
@@ -20,8 +20,9 @@ test('200 ta trassada ruxsat etilgan tiklikdan oshgan koʻtarilish yoʻq', () =>
     const t = generateTrack(seed, 3000)
     for (let i = 0; i < t.xs.length - 1; i++) {
       const slope = (t.ys[i + 1] - t.ys[i]) / (t.xs[i + 1] - t.xs[i])
-      const max = SURFACES[t.surface[i] as SurfaceId].maxSlope
-      if (slope > max + 0.005 || slope < -max * 1.25 || !Number.isFinite(slope))
+      const id = t.surface[i] as SurfaceId
+      const max = SURFACES[id].maxSlope
+      if (slope > max + 0.005 || slope < -max * (id === BANK ? 1.8 : 1.25) || !Number.isFinite(slope))
         throw new Error(`urugʻ ${seed}, x=${t.xs[i]}: tiklik ${slope}`)
     }
   }
