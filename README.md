@@ -17,7 +17,7 @@ O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal
 | M | Ovozni o‘chirish va yoqish |
 | Garajda ← → va Enter | Mashina tanlash, haydash |
 
-Manzilga qo‘shimchalar: `?map=qum` xarita (`vodiy`, `qum`, `qor`, `botqoq`, `neft`, `tuz`), `?seed=12` boshqa trassa, `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?drive` menyusiz, `?intro=0` ochilish sahnasisiz. `npm run dev` da `?car=tovron` mashinani majburlaydi. `?seed` bilan yurilgan masofa yangi yo‘l ochmaydi.
+Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa boshqa xaritada (`vodiy`, `qum`, `qor`, `botqoq`, `neft`, `tuz`), `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?drive` menyusiz, `?intro=0` ochilish sahnasisiz. `npm run dev` da `?car=tovron` mashinani majburlaydi. `?seed` bilan yurilgan masofa yangi yo‘l ochmaydi.
 
 ## Tekshirish
 
