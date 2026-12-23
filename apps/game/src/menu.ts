@@ -19,17 +19,17 @@ export const coin = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><c
 
 const lock = '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2"/><rect x="3" y="7" width="10" height="7" rx="1.5"/></svg>'
 
-/** Solishtirish uchun ko'rsatkichlar, 0…1. */
-function stats(car: CarSpec): [string, number][] {
+const NAMES = ['Tezlik', 'Tezlanish', 'Tishlashish', 'Bak']
+function measure(car: CarSpec): number[] {
   const power = Math.max(...car.engine.curve.map(([rpm, nm]) => rpm * nm)) * 0.1047
-  const top = Math.cbrt(power / (0.6 * car.dragArea))
-  return [
-    ['Tezlik', Math.min(1, top / 130)],
-    ['Tezlanish', Math.min(1, Math.sqrt(power / car.mass / 560))],
-    ['Tishlashish', Math.min(1, (car.grip - 0.7) / 0.9)],
-    ['Bak', Math.min(1, car.tank / 60)],
-  ]
+  return [Math.cbrt(power / (0.6 * car.dragArea)), Math.sqrt(power / car.mass), car.grip, car.tank]
 }
+const MEASURES = CAR_KEYS.map((k) => measure(CARS[k]))
+const RANGE = NAMES.map((_, i) => [Math.min(...MEASURES.map((m) => m[i])), Math.max(...MEASURES.map((m) => m[i]))])
+
+/** Solishtirish uchun ko'rsatkichlar, 0…1: eng kuchsiz mashina — 0,25, eng kuchlisi — 1. */
+const stats = (car: CarSpec): [string, number][] =>
+  measure(car).map((v, i) => [NAMES[i], 0.25 + (0.75 * (v - RANGE[i][0])) / (RANGE[i][1] - RANGE[i][0])])
 
 const PICTURES = import.meta.glob<string>('./assets/{cars,maps}/*.webp', { eager: true, query: '?url', import: 'default' })
 

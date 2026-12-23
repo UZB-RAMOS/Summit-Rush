@@ -126,6 +126,8 @@ export class View {
     hemi.color.set(theme?.hemi.sky ?? 0xb4b6ba)
     hemi.groundColor.set(theme?.hemi.ground ?? 0x0c0b0a)
     hemi.intensity = theme?.hemi.power ?? 0.42
+    if (theme) this.lights.setSky(theme.sky.top, theme.sky.horizon, new THREE.Color(theme.verge[0]).lerp(new THREE.Color(0x3a3c3f), 0.65), theme.day ? 0.7 : 1.2)
+    else this.lights.setSky(0, 0, 0, 0)
     const t = new Terrain(track, this.lights, theme)
     t.uniforms.carReflection.value = this.target.texture
     this.dusts = t.looks.map((l) => new THREE.Color(l.dust))

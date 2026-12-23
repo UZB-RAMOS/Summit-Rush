@@ -16,6 +16,16 @@ export class StripLights {
     lampU: { value: this.long.map((v) => v.clone()) },
     lampV: { value: this.wide.map((v) => v.clone()) },
     lampI: { value: new Float32Array(LAMPS) },
+    skyTop: { value: new THREE.Color(0) },
+    skyLow: { value: new THREE.Color(0) },
+    skySoil: { value: new THREE.Color(0) },
+  }
+
+  /** Lakda aks etadigan osmon va yer: ufq chizig'i kuzov egriligini ko'rsatib turadi. Studiyada qora. */
+  setSky(top: THREE.ColorRepresentation, low: THREE.ColorRepresentation, soil: THREE.ColorRepresentation, power: number): void {
+    this.uniforms.skyTop.value.set(top).multiplyScalar(power)
+    this.uniforms.skyLow.value.set(low).multiplyScalar(power)
+    this.uniforms.skySoil.value.set(soil).multiplyScalar(power)
   }
 
   set(i: number, centre: [number, number, number], long: [number, number, number], wide: [number, number, number], power: number): void {
@@ -80,12 +90,17 @@ export interface Finish {
   flake?: number
   /** Eshik tirqishlari: yon ko'rinishdagi kesmalar (x1, y1, x2, y2). */
   gaps?: THREE.Vector4[]
+  /** Kapot va qopqoq tirqishlari: tepadan ko'rinishda (x, |z|). */
+  seams?: THREE.Vector4[]
+  /** Osmon aksi kuchi. */
+  sky?: number
   /** Shaffof material: aks tushgan joy xira bo'ladi. */
   glass?: boolean
 }
 
 /** Shaderdagi eshik chizig'i kesmalari soni. */
-export const GAP_SEGMENTS = 14
+export const GAP_SEGMENTS = 18
+export const SEAM_SEGMENTS = 18
 
 /** Standart yoki fizik materialga studiya chiroqlarining aksini qo'shadi. */
 export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, lights: StripLights, finish: Finish): T {
@@ -94,21 +109,23 @@ export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, l
     Object.assign(shader.uniforms, lights.uniforms, {
       finA: { value: new THREE.Vector4(finish.coat, finish.base, finish.sharp, finish.broad) },
       finFlake: { value: finish.flake ?? 0 },
+      finSky: { value: finish.sky ?? 0 },
+      seamSeg: { value: Array.from({ length: SEAM_SEGMENTS }, (_, i) => finish.seams?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
       gapSeg: { value: Array.from({ length: GAP_SEGMENTS }, (_, i) => finish.gaps?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
     })
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal;\nuniform vec4 finA; uniform float finFlake; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}];` : ''}\n${LAMP_GLSL}\n
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying float vUp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vUp = normal.y;')
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}];` : ''}\n${LAMP_GLSL}\n
 float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }`)
     if (finish.gaps)
       fragment = fragment.replace('#include <color_fragment>', `#include <color_fragment>
   float gapLine = 0.;
-  if (abs(vLocal.z) > .55) {
-    vec2 g = vLocal.xy;
+  {
     float d = 9.;
-    for (int i = 0; i < ${GAP_SEGMENTS}; i++) d = min(d, seg(g, gapSeg[i].xy, gapSeg[i].zw));
+    if (vUp > .62) { vec2 g = vec2(vLocal.x, abs(vLocal.z)); for (int i = 0; i < ${SEAM_SEGMENTS}; i++) d = min(d, seg(g, seamSeg[i].xy, seamSeg[i].zw)); }
+    else if (abs(vLocal.z) > .55) for (int i = 0; i < ${GAP_SEGMENTS}; i++) d = min(d, seg(vLocal.xy, gapSeg[i].xy, gapSeg[i].zw));
     float aa = max(fwidth(d), .0008);
     gapLine = (1. - smoothstep(.0028, .0028 + aa * 1.5, d)) * min(1., .0045 / aa);
     diffuseColor.rgb *= 1. - .95 * gapLine;
@@ -127,7 +144,11 @@ float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - 
     float fres = .055 + .945 * pow(1. - facing, 5.);
     // Egri qirrada normal bir pikselda keskin buriladi: aks shu miqdorda yoyiladi, uzuq chiziq chiqmaydi.
     float bend = min(length(fwidth(nw)) * 1.6, 1.5);
-    vec2 hit = stripReflection(pw, reflect(view, nw), finA.z + bend, finA.w);
+    vec3 bounce = reflect(view, nw);
+    vec2 hit = stripReflection(pw, bounce, finA.z + bend, finA.w);
+    // Ufq chizig'i keskin: kuzovning har bir qirrasi shu chiziqda ko'rinadi.
+    float over = smoothstep(-.02 - bend * .3, .035 + bend * .3, bounce.y);
+    vec3 heaven = mix(skySoil, mix(skyLow, skyTop, sqrt(clamp(bounce.y, 0., 1.))), over);
     ${finish.gaps ? 'hit *= 1. - .97 * gapLine;' : ''}
     vec3 strip = vec3(1., .985, .96) * hit.x * finA.x * (.16 + fres);
     vec3 under = diffuse * hit.y * finA.y;
@@ -136,7 +157,7 @@ float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - 
     float size = length(fwidth(vLocal)) * 420.;
     float grain = hash31(floor(vLocal * 420.));
     under *= 1. + finFlake * (pow(grain, 6.) * 5. - .7) * clamp(1.6 - size, 0., 1.);` : ''}
-    outgoingLight += strip + under;
+    outgoingLight += strip + under + heaven * finSky * (.012 + .8 * fres)${finish.gaps ? ' * (1. - .9 * gapLine)' : ''};
     ${finish.glass ? 'diffuseColor.a = clamp(diffuseColor.a + dot(strip, vec3(.5)), 0., 1.);' : ''}
   }
   #include <opaque_fragment>`)

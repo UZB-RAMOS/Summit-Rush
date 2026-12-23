@@ -22,6 +22,16 @@ export const VOICES: Record<CarKey, Voice> = {
   fiamma: { cylinders: 8, uneven: 0.03, pipe: 1.3, bright: 3400 },
   piuma: { cylinders: 12, uneven: 0.03, pipe: 1.3, bright: 3300 },
   tovron: { cylinders: 16, uneven: 0.05, pipe: 1.8, bright: 2600 },
+  sado: { cylinders: 10, uneven: 0.03, pipe: 1.5, bright: 3300 },
+  palladio: { cylinders: 8, uneven: 0.11, pipe: 2.56, bright: 2100 },
+  vetta: { cylinders: 6, uneven: 0.04, pipe: 1.45, bright: 3100 },
+  serenat: { cylinders: 12, uneven: 0.02, pipe: 3, bright: 1000 },
+  vespero: { cylinders: 8, uneven: 0.05, pipe: 1.45, bright: 3000 },
+  zarba: { cylinders: 12, uneven: 0.05, pipe: 1.5, bright: 3000 },
+  trassa: { cylinders: 8, uneven: 0.068, pipe: 1.21, bright: 3400 },
+  impuls: { cylinders: 6, uneven: 0.06, pipe: 2.25, bright: 1650 },
+  libellula: { cylinders: 12, uneven: 0.02, pipe: 1.2, bright: 3500 },
+  parsek: { cylinders: 8, uneven: 0.113, pipe: 1.65, bright: 2350 },
 }
 
 /**

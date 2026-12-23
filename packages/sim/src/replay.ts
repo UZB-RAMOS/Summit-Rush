@@ -4,7 +4,7 @@ import { generateTrack } from './track.ts'
 import type { Input } from './vehicle.ts'
 
 /** Fizika o'zgarsa oshiriladi: eski yozuvlar yangi fizikada boshqa natija beradi. */
-export const PHYSICS_VERSION = 3
+export const PHYSICS_VERSION = 4
 
 /** Yurish yozuvi: faqat tugma holati o'zgargan qadamlar saqlanadi. */
 export interface Replay {

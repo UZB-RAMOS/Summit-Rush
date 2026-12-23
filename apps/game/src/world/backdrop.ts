@@ -211,7 +211,7 @@ export function skyEnvironment(renderer: THREE.WebGLRenderer, theme: Theme): THR
   const scene = new THREE.Scene()
   const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    uniforms: { top: { value: linear(sky.top) }, horizon: { value: linear(sky.horizon) }, soil: { value: linear(verge[0]) }, sun: { value: new THREE.Color(...sky.sun) }, sunDir: { value: new THREE.Vector3(theme.key.from[0], theme.key.from[1], theme.key.from[2]).normalize() }, day: { value: +theme.day } },
+    uniforms: { top: { value: linear(sky.top) }, horizon: { value: linear(sky.horizon) }, soil: { value: linear(verge[0]).lerp(new THREE.Color(0x55585c), 0.8) }, sun: { value: new THREE.Color(...sky.sun) }, sunDir: { value: new THREE.Vector3(theme.key.from[0], theme.key.from[1], theme.key.from[2]).normalize() }, day: { value: +theme.day } },
     vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 p; uniform vec3 top, horizon, soil, sun, sunDir; uniform float day;
       void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, top, 1. - exp(-max(d.y, 0.) * 3.2));

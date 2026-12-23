@@ -57,7 +57,7 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     const page = await browser.newPage({ viewport: { width: 1152, height: 576 } })
     await page.goto(new URL('robots.txt', origin).href)
     const index: Record<string, { stamp: string; width: number; height: number }> = {}
-    const files: [string, Buffer][] = [] // oxirida yoziladi: xato chiqsa, eski rasmlar butun qoladi
+    const files: [string, Buffer][] = [] // hammasi tayyor bo'lgach yoziladi: xato chiqsa, eski rasmlar butun qoladi
     for (const key of CAR_KEYS) {
       const r = await page.evaluate(async (k) => {
         const path = '/src/car/portrait.ts'
@@ -68,15 +68,18 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
       index[key] = { stamp: stamp(key), width: r.width, height: r.height }
       console.log(key, `${r.width}×${r.height}`, `${(bytes.length / 1024).toFixed(1)} KB`)
     }
+    // Xaritalar o'yinning o'zida suratga olinadi, menyuga esa hamma mashinaning rasmi kerak: avval ular yoziladi.
+    for (const [name, bytes] of files) writeFileSync(new URL(name, dir), bytes)
+    writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
+    const scenes: [string, Buffer][] = []
     const maps = new URL('../maps/', dir)
     mkdirSync(maps, { recursive: true })
     for (const r of ROUTES) {
       const bytes = await landscape(page, origin, r)
-      files.push([`../maps/${r.id}.webp`, bytes])
+      scenes.push([`../maps/${r.id}.webp`, bytes])
       console.log(r.name, `${(bytes.length / 1024).toFixed(1)} KB`)
     }
-    for (const [name, bytes] of files) writeFileSync(new URL(name, dir), bytes)
-    writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
+    for (const [name, bytes] of scenes) writeFileSync(new URL(name, dir), bytes)
   } finally {
     await browser.close()
     await server.close()

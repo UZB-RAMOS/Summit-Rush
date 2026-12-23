@@ -1,390 +1,701 @@
 import type { CarKey } from '@sr/content'
+import { cap, door, ENDS, FIRM, glass, scale, SQUARE, type CapSpec, type Cut, type Lamp, type Shape, type Trim } from './frame.ts'
+import type { P2 } from './loft.ts'
 
-/** Kesim: x, yarim kenglik, ostona, yelka va o'rta chiziq balandligi, dum/tumshuq egilishi (−1…1). */
-type Station = [x: number, w: number, sill: number, shoulder: number, centre: number, end: number]
-type P2 = [number, number]
+// Old va orqa ko'rinishdagi chizmalar yarim kuzov uchun: (z, y). Manfiy z — o'rta chiziqdan o'tib, ikkinchi yarmi bilan tutashadi.
 
-/** Salon to'ri: ustunlar dumdan tumshuqqa, qatorlar kamardan tomga. */
-export interface Cap { x: number[][]; w: number[]; across: number[]; y: number[]; drop: number[] }
-export interface Window { points: P2[]; round: number; /** Yon oyna: faqat |z| > 0,3 da kesiladi. */ side: boolean }
-/** Yuzaga yopishgan chiroq tig'i: v qatori, tumshuqdan (yoki dumdan) u bo'ylab dan–gacha, yarim qalinligi. */
-export type Blade = [v: number, from: number, to: number, half: number, open?: boolean]
-export type Extra = 'wing' | 'lip' | 'bridge' | 'rack' | 'bar' | 'spare' | 'bed' | 'splitter' | 'fin'
-
-export interface Shape {
-  axles: P2
-  arch: number
-  body: Station[]
-  nose: number[]
-  tail: number[]
-  /** Kesim kengligi qatorlar bo'yicha; berilmasa — yumaloq kuzov. */
-  across?: number[]
-  cabin: Cap
-  windows: Window[]
-  intakes: [v: number, from: number, to: number, r: number][]
-  head: Blade[]
-  rear: Blade[]
-  /** Eshik tirqishlari, yon ko'rinishda. */
-  gaps: P2[][]
-  /** Shu balandlikdan pasti bo'yalmagan. */
-  lower?: number
-  paint: { color: P3; metal: number; sharp: number; flake: number }
-  wheels: { rim: number; width: number; track: number; style: 'fork' | 'blade' | 'twin' | 'disc'; count: number; dark?: boolean }
-  /** G'ildirak uyasi hoshiyasi: bo'yoq rangida yoki qora qalin. */
-  flare?: number
-  caliper: number
-  /** Haydovchi va oynachalar joyi, kupega nisbatan siljish. */
-  seat: P2
-  mirror: P2
-  extras: Extra[]
-  /** Aks chiziqlarining tezligi (garajda). */
-  strip: number
+/** Tumshuq og'zi yoki orqa panjara: yarim kenglik, yuqori va pastki chegara. */
+const mouth = (w: number, top: number, bottom: number, fill: Cut['fill'] = 'hex', more: Partial<Cut> & { lean?: number } = {}): Cut => {
+  const { lean = 0.05, ...rest } = more
+  return { view: 'front', points: [[-0.2, top], [w, top], [w + lean, (top + bottom) / 2], [w - 0.03, bottom], [-0.2, bottom]], fill, ...rest }
 }
-type P3 = [number, number, number]
+/** Burchakdagi havo yo'li. */
+const corner = (from: number, to: number, bottom: number, top: number, fill: Cut['fill'] = 'dark'): Cut =>
+  ({ view: 'front', points: [[from, top - 0.02], [to, top + 0.015], [to + 0.01, bottom + 0.03], [from + 0.05, bottom]], fill, depth: 0.07 })
+/** Raqam o'rni. */
+const plate = (y: number, w = 0.26): Cut => ({ view: 'rear', points: [[-0.2, y + 0.065], [w, y + 0.065], [w - 0.03, y - 0.065], [-0.2, y - 0.065]], fill: 'dark', depth: 0.018 })
+const louvre = (from: number, to: number, w: number): Cut => ({ view: 'top', points: [[from, -0.2], [from, w * 0.8], [from - 0.06, w], [to, w * 0.86], [to, -0.2]], fill: 'bar', depth: 0.03 })
+/** Eshik oldidan boshlanib orqa g'ildirak oldidagi teshikkacha chuqurlashadigan yon botiq. */
+const scoop = (front: number, back: number, top: number, bottom: number, depth: number): Shape['dents'][number] =>
+  ({ view: 'side', path: [[back, top], [back, bottom], [front, (top + bottom) / 2 - 0.02], [front, (top + bottom) / 2 + 0.03]], r: 0.13, depth: -depth, closed: true, ramp: [front + 0.1, back + 0.25] })
+const ridge = (path: P2[], depth = 0.013, r = 0.1): Shape['dents'][number] => ({ view: 'top', path, r, depth })
+const front = (points: P2[], lines: Lamp['lines'], eyes?: Lamp['eyes']): Lamp => ({ view: 'front', points, lines, eyes })
+const rear = (points: P2[], lines: Lamp['lines'], eyes?: Lamp['eyes']): Lamp => ({ view: 'rear', points, lines, eyes })
+const trim = (view: Trim['view'], path: P2[], width: number, look: Trim['look']): Trim => ({ view, path, width, look })
 
-const NOSE = [-0.12, -0.02, 0, -0.03, -0.1, -0.205, -0.32, -0.39]
-const TAIL = [0.18, 0.1, 0.03, 0, -0.03, 0.05, 0.15, 0.2]
-const SQUARE = [0.9, 0.985, 1, 0.997, 0.985, 0.88, 0.46, 0]
-const scale = (list: number[], k: number) => list.map((v) => v * k)
-
-interface CapSpec {
-  /** Kamar balandligidagi orqa va old chekka, tomdagi orqa va old chekka. */
-  base: P2
-  roof: P2
-  y: P2
-  w: number
-  /** Tom orqaga qarab qancha pasayadi. */
-  fall?: number
-  box?: boolean
-}
-const ROUND = {
-  col: [0, 0.015, 0.12, 0.262, 0.46, 0.66, 0.82, 0.93, 0.986, 1], w: [0, 0.525, 0.925, 1, 1, 0.994, 0.988, 0.913, 0.525, 0],
-  x: [0, 0.082, 0.406, 0.7, 0.88, 1], y: [0, 0.195, 0.549, 0.867, 0.973, 1], across: [1, 0.965, 0.86, 0.69, 0.37, 0],
-}
-const BOX = {
-  col: [0, 0.004, 0.03, 0.17, 0.43, 0.68, 0.88, 0.97, 0.995, 1], w: [0, 0.8, 0.985, 1, 1, 1, 0.995, 0.975, 0.78, 0],
-  x: [0, 0.08, 0.36, 0.46, 0.72, 1], y: [0, 0.3, 0.87, 0.985, 1, 1], across: [1, 0.985, 0.935, 0.89, 0.5, 0],
-}
-
-function cap(c: CapSpec): Cap {
-  const k = c.box ? BOX : ROUND
-  return {
-    x: k.col.map((f) => k.x.map((t) => {
-      const rear = c.base[0] + (c.roof[0] - c.base[0]) * t
-      const front = c.base[1] + (c.roof[1] - c.base[1]) * t
-      return rear + (front - rear) * f
-    })),
-    w: k.w.map((v) => v * c.w),
-    across: k.across,
-    y: k.y.map((t) => c.y[0] + (c.y[1] - c.y[0]) * t),
-    drop: k.y.map((t) => (t > 0.5 ? (c.fall ?? 0.03) : 0)),
-  }
-}
-
-/** Old (yoki orqa) oynaning o'rta chizig'i shu balandlikda qaysi x da turadi. */
-function edgeX(c: CapSpec, side: 0 | 1, y: number): number {
-  const k = c.box ? BOX : ROUND
-  const t = (y - c.y[0]) / (c.y[1] - c.y[0])
-  let i = 1
-  while (i < k.y.length - 1 && k.y[i] < t) i++
-  const f = Math.min(1, Math.max(0, (t - k.y[i - 1]) / (k.y[i] - k.y[i - 1])))
-  return c.base[side] + (c.roof[side] - c.base[side]) * (k.x[i - 1] + (k.x[i] - k.x[i - 1]) * f)
-}
-
-interface GlassSpec {
-  y: P2
-  /** Old ustun qalinligi: oynaning o'rta chizig'idan old oyna va eshik oynasigacha. */
-  front: P2
-  /** Eshik ustunlari: [pastki x, yuqori x]. */
-  posts: P2[]
-  /** Oxirgi yon oynaning orqa chekkasi. */
-  back: P2
-  /** Orqa oyna: pastki va yuqori chegara, chetdan masofa. */
-  rear?: { y: P2; inset: P2 }
-}
-
-function glass(c: CapSpec, g: GlassSpec): Window[] {
-  const [lo, hi] = g.y
-  const at = (y: number, m: number) => edgeX(c, 1, y) - m
-  const edges: [P2, P2][] = [] // har oynaning old va orqa chekkasi
-  let front: P2 = [at(lo, g.front[1]), at(hi, g.front[1])]
-  for (const [bottom, top] of g.posts) {
-    edges.push([front, [bottom + 0.045, top + 0.045]])
-    front = [bottom - 0.045, top - 0.045]
-  }
-  edges.push([front, g.back])
-  const out: Window[] = edges.map(([a, b]) => ({ points: [[a[0], lo], [a[1], hi], [b[1], hi], [b[0], lo]], round: 0.022, side: true }))
-  out.push({ points: [[at(lo, g.front[0]), lo], [at(hi, g.front[0]), hi + 0.015], [4, hi + 0.015], [4, lo]], round: 0.022, side: false })
-  if (g.rear) {
-    const { y, inset } = g.rear
-    out.push({ points: [[edgeX(c, 0, y[0]) + inset[0], y[0]], [edgeX(c, 0, y[1]) + inset[1], y[1]], [-4, y[1]], [-4, y[0]]], round: 0.014, side: false })
-  }
-  return out
-}
-
-/** Eshik chizig'i: old va orqa chekka, yuqori va pastki balandlik. */
-const door = (front: number, rear: number, top: number, bottom: number): P2[] =>
-  [[front, top], [front + 0.07, (top + bottom) / 2 + 0.03], [front, bottom], [rear + 0.1, bottom], [rear, (top + bottom) / 2 - 0.05], [rear + 0.08, top]]
-
-const sedanCap: CapSpec = { base: [-1.92, 1.22], roof: [-0.95, 0.12], y: [0.38, 1.075], w: 0.78, fall: 0.03 }
-const pickupCap: CapSpec = { base: [-0.98, 1.2], roof: [-0.72, 0.42], y: [0.56, 1.42], w: 0.86, fall: 0.01, box: true }
-const driftCap: CapSpec = { base: [-1.98, 1.24], roof: [-0.88, 0.06], y: [0.36, 0.975], w: 0.82, fall: 0.03 }
-const solenneCap: CapSpec = { base: [-2.28, 1.3], roof: [-0.9, 0.2], y: [0.38, 1.075], w: 0.83, fall: 0.05 }
-const regentCap: CapSpec = { base: [-2.02, 1.3], roof: [-1.3, 0.3], y: [0.42, 1.17], w: 0.84, fall: 0.03 }
-const hyperCap: CapSpec = { base: [-1.95, 1.5], roof: [-0.55, 0.12], y: [0.26, 0.8], w: 0.78, fall: 0.03 }
-const fiammaCap: CapSpec = { base: [-1.7, 1.22], roof: [-0.55, 0.1], y: [0.26, 0.85], w: 0.75, fall: 0.03 }
-const monolitCap: CapSpec = { base: [-2.3, 1.12], roof: [-2.02, 0.42], y: [0.6, 1.53], w: 0.93, fall: 0.01, box: true }
-const piumaCap: CapSpec = { base: [-1.72, 1.3], roof: [-0.5, 0.22], y: [0.22, 0.81], w: 0.74, fall: 0.03 }
-const tovronCap: CapSpec = { base: [-2.05, 1.32], roof: [-0.75, 0.16], y: [0.24, 0.845], w: 0.8, fall: 0.035 }
+const C = {
+  cityCoupe: { base: [-1.72, 1.16], roof: [-0.72, 0.06], y: [0.3, 0.875], w: 0.8, fall: 0.03 },
+  sedan: { base: [-1.92, 1.24], roof: [-0.98, 0.14], y: [0.38, 1.075], w: 0.79, fall: 0.03 },
+  offroad: { base: [-0.98, 1.2], roof: [-0.72, 0.42], y: [0.56, 1.42], w: 0.86, fall: 0.01, box: true },
+  drift: { base: [-1.98, 1.1], roof: [-0.98, -0.02], y: [0.36, 0.985], w: 0.82, fall: 0.03 },
+  solenne: { base: [-2.28, 1.3], roof: [-0.9, 0.2], y: [0.38, 1.075], w: 0.83, fall: 0.05 },
+  regent: { base: [-2.02, 1.3], roof: [-1.3, 0.3], y: [0.42, 1.17], w: 0.84, fall: 0.03 },
+  monolit: { base: [-2.3, 1.12], roof: [-2.02, 0.42], y: [0.6, 1.53], w: 0.93, fall: 0.01, box: true },
+  sado: { base: [-1.86, 0.84], roof: [-0.92, -0.2], y: [0.32, 0.87], w: 0.79, taper: 0.1, fall: 0.03 },
+  hyper: { base: [-1.95, 1.5], roof: [-0.55, 0.12], y: [0.26, 0.8], w: 0.78, taper: 0.16, fall: 0.03 },
+  palladio: { base: [-2.1, 1.14], roof: [-0.95, 0.06], y: [0.4, 1.02], w: 0.82, fall: 0.04 },
+  fiamma: { base: [-1.7, 1.22], roof: [-0.55, 0.1], y: [0.26, 0.85], w: 0.75, taper: 0.1, fall: 0.03 },
+  vetta: { base: [-2.04, 1.12], roof: [-0.62, 0.14], y: [0.32, 0.92], w: 0.78, fall: 0.02 },
+  serenat: { base: [-2.42, 1.2], roof: [-1.12, 0.12], y: [0.5, 1.15], w: 0.87, fall: 0.05 },
+  piuma: { base: [-1.72, 1.3], roof: [-0.5, 0.22], y: [0.22, 0.81], w: 0.74, taper: 0.16, fall: 0.03 },
+  vespero: { base: [-1.55, 1.46], roof: [-0.5, 0.26], y: [0.24, 0.8], w: 0.77, taper: 0.2, fall: 0.03 },
+  zarba: { base: [-1.7, 1.6], roof: [-0.5, 0.2], y: [0.2, 0.785], w: 0.78, taper: 0.24, fall: 0.03 },
+  tovron: { base: [-2.05, 1.32], roof: [-0.75, 0.16], y: [0.24, 0.845], w: 0.8, taper: 0.14, fall: 0.035 },
+  trassa: { base: [-1.62, 1.34], roof: [-0.46, 0.24], y: [0.2, 0.82], w: 0.76, taper: 0.22, fall: 0.03 },
+  impuls: { base: [-2.0, 1.52], roof: [-0.72, 0.22], y: [0.24, 0.8], w: 0.8, taper: 0.16, fall: 0.04 },
+  libellula: { base: [-2.05, 1.42], roof: [-0.42, 0.2], y: [0.14, 0.73], w: 0.62, taper: 0.2, fall: 0.05 },
+  parsek: { base: [-2.1, 1.42], roof: [-0.6, 0.18], y: [0.2, 0.78], w: 0.76, taper: 0.16, fall: 0.05 },
+} satisfies Record<CarKey, CapSpec>
 
 export const SHAPES: Record<CarKey, Shape> = {
   /** Past tumshuq, ikki ko'tarilgan qanot, torayuvchi dum. */
   cityCoupe: {
-    axles: [1.24, -1.22], arch: 0.392,
-    // Eshik qismidagi kenglik deyarli tekis: botiq eshik aksni bir nuqtaga yig'ib, butunlay yonib ketadi.
-    body: [
-      [-1.94, 0, 0.02, 0.425, 0.491, -1], [-1.94, 0.42, 0.0, 0.43, 0.492, -1], [-1.9, 0.78, -0.04, 0.45, 0.499, -0.9],
-      [-1.66, 0.905, -0.1, 0.49, 0.53, -0.35], [-1.22, 0.952, -0.125, 0.515, 0.55, 0], [-0.78, 0.943, -0.145, 0.475, 0.515, 0],
-      [-0.3, 0.934, -0.15, 0.415, 0.47, 0], [0.2, 0.931, -0.15, 0.39, 0.452, 0], [0.7, 0.933, -0.145, 0.41, 0.462, 0],
-      [1.22, 0.938, -0.125, 0.45, 0.492, 0], [1.6, 0.905, -0.12, 0.37, 0.436, 0.35], [1.9, 0.76, -0.115, 0.245, 0.394, 0.85],
-      [2.03, 0.42, -0.115, 0.15, 0.36, 1], [2.05, 0, -0.115, 0.14, 0.349, 1],
-    ],
-    nose: NOSE, tail: TAIL,
-    cabin: {
-      x: [
-        [-1.66, -1.58, -1.27, -1.0, -0.82, -0.7], [-1.62, -1.54, -1.24, -0.98, -0.8, -0.68], [-1.32, -1.26, -1.05, -0.86, -0.72, -0.62],
-        [-0.92, -0.89, -0.78, -0.66, -0.56, -0.5], [-0.4, -0.4, -0.4, -0.38, -0.34, -0.32], [0.1, 0.08, 0.0, -0.08, -0.12, -0.14],
-        [0.56, 0.52, 0.32, 0.1, 0.02, -0.02], [0.88, 0.82, 0.54, 0.26, 0.12, 0.05], [1.06, 0.98, 0.66, 0.35, 0.18, 0.08], [1.1, 1.02, 0.69, 0.37, 0.2, 0.09],
-      ],
-      w: [0, 0.42, 0.74, 0.8, 0.8, 0.795, 0.79, 0.73, 0.42, 0],
-      across: [1, 0.965, 0.86, 0.69, 0.37, 0], y: [0.3, 0.41, 0.61, 0.79, 0.85, 0.865], drop: [0, 0, 0, 0.03, 0.035, 0.03],
+    axles: [1.24, -1.22], arch: 0.385,
+    frame: {
+      x: [-1.94, 2.05], w: [0.85, 0.95, 0.93, 0.935, 0.83], under: [-0.08, -0.155, -0.135],
+      belt: [0.47, 0.5, 0.475, 0.42, 0.41, 0.42, 0.24], deck: [0.5, 0.55, 0.51, 0.46, 0.46, 0.47, 0.29],
     },
-    windows: [
-      { points: [[0.6, 0.5], [0.22, 0.715], [-0.2, 0.745], [-0.34, 0.5]], round: 0.022, side: true }, // eshik oynasi
-      { points: [[-0.46, 0.505], [-0.33, 0.742], [-0.48, 0.727], [-0.93, 0.52]], round: 0.022, side: true }, // orqa burchak oynasi
-      { points: [[0.78, 0.5], [0.385, 0.735], [1.6, 0.735], [1.6, 0.5]], round: 0.022, side: false }, // old oyna
-      { points: [[-1.1, 0.585], [-0.74, 0.725], [-2.2, 0.725], [-2.2, 0.585]], round: 0.014, side: false }, // orqa oyna
+    nose: scale(ENDS.round, 0.8), tail: scale(ENDS.tail, 0.8),
+    side: { tuck: 0.035, crease: 0.018, fender: [0.035, 0.035], flare: [0.022, 0.028] },
+    dents: [ridge([[1.0, 0.36], [1.9, 0.26]])],
+    cabin: cap(C.cityCoupe),
+    windows: glass(C.cityCoupe, { y: [0.5, 0.765], front: [0.05, 0.17], posts: [[-0.42, -0.36]], back: [-1.02, -0.6], rise: 0.03, rear: { y: [0.6, 0.77], inset: [0.16, 0.24] } }),
+    cuts: [mouth(0.44, 0.03, -0.095), corner(0.6, 0.77, -0.09, 0.04), plate(0.14)],
+    lamps: [
+      front([[0.42, 0.15], [0.8, 0.27], [0.88, 0.22], [0.8, 0.13], [0.5, 0.1]], [[[[0.48, 0.125], [0.79, 0.16], [0.85, 0.215]], 0.014]], [[0.6, 0.165, 0.026], [0.71, 0.195, 0.026]]),
+      rear([[0.3, 0.37], [0.8, 0.38], [0.84, 0.3], [0.78, 0.27], [0.34, 0.285]], [[[[0.34, 0.33], [0.79, 0.335]], 0.02], [[[0.4, 0.3], [0.76, 0.295]], 0.012]]),
     ],
-    // O'rtadagi keng va ikki yondagi havo yo'li.
-    intakes: [[1.25, 0.95, 0, 0.044], [1.45, 2.35, 1.75, 0.05]],
-    head: [[4.05, 1.35, 2.75, 0.1], [3.35, 1.5, 2.05, 0.07]],
-    rear: [[3.45, 0, 2.1, 0.085, true]],
-    gaps: [[[0.66, 0.5], [0.74, 0.18], [0.66, -0.085], [-0.42, -0.085], [-0.53, 0.12], [-0.43, 0.5]]],
+    trims: [], gaps: [door(0.68, -0.44, 0.47, -0.1)],
+    seams: [[[1.02, 0.6], [1.5, 0.64], [1.86, 0.5], [1.93, 0]], [[-1.42, 0], [-1.42, 0.52], [-1.84, 0.56]]],
+    handles: [[-0.3, 0.33]],
+    lower: [[-1.94, 0.02], [-1.62, 0], [-1.5, -0.08], [1.5, -0.08], [1.7, -0.06], [2.05, -0.05]],
+    exhaust: [[0.52, -0.03, 0.036]],
     paint: { color: [0.2623, 0.0018, 0.0052], metal: 0.45, sharp: 0.012, flake: 0.55 },
-    wheels: { rim: 0.236, width: 0.238, track: 0.725, style: 'fork', count: 5 },
-    caliper: 0xd8a514, seat: [0, 0], mirror: [0.52, 0.53], extras: [], strip: 1.2,
+    wheels: { rim: 0.24, width: 0.23, style: 'star', count: 5 },
+    caliper: 0xd8a514, seat: [0, 0], mirror: [0.62, 0.56], extras: ['splitter', 'skirts', 'diffuser'], strip: 1.2,
   },
   /** Oddiy, tik va tushunarli: uch hajmli kuzov, to'rt eshik. */
   sedan: {
-    axles: [1.36, -1.34], arch: 0.395,
-    body: [
-      [-2.3, 0, 0.0, 0.5, 0.57, -1], [-2.3, 0.46, -0.02, 0.505, 0.575, -1], [-2.25, 0.78, -0.05, 0.525, 0.585, -0.9],
-      [-1.95, 0.878, -0.1, 0.55, 0.605, -0.35], [-1.36, 0.905, -0.13, 0.555, 0.61, 0], [-0.8, 0.902, -0.15, 0.54, 0.58, 0],
-      [-0.25, 0.9, -0.155, 0.525, 0.56, 0], [0.3, 0.899, -0.155, 0.515, 0.55, 0], [0.85, 0.899, -0.15, 0.505, 0.55, 0],
-      [1.36, 0.9, -0.135, 0.49, 0.545, 0], [1.78, 0.872, -0.13, 0.425, 0.505, 0.3], [2.1, 0.76, -0.125, 0.33, 0.46, 0.8],
-      [2.23, 0.46, -0.125, 0.25, 0.42, 1], [2.25, 0, -0.125, 0.24, 0.41, 1],
+    axles: [1.36, -1.34], arch: 0.388,
+    frame: {
+      x: [-2.3, 2.25], w: [0.84, 0.91, 0.9, 0.905, 0.83], under: [-0.09, -0.16, -0.14], round: [0.1, 0.13],
+      belt: [0.53, 0.56, 0.545, 0.51, 0.495, 0.475, 0.34], deck: [0.575, 0.62, 0.58, 0.54, 0.54, 0.54, 0.4],
+    },
+    nose: scale(ENDS.shark, 0.85), tail: scale(ENDS.tail, 0.5), across: FIRM,
+    side: { tuck: 0.022, crease: 0.02, fender: [0.012, 0.012], flare: [0.016, 0.018] },
+    dents: [ridge([[1.1, 0.44], [2.05, 0.4]], 0.01, 0.07)],
+    cabin: cap(C.sedan),
+    windows: glass(C.sedan, { y: [0.6, 0.955], front: [0.05, 0.17], posts: [[-0.12, -0.14]], back: [-1.22, -0.95], rise: 0.015, rear: { y: [0.7, 0.95], inset: [0.16, 0.25] } }),
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.3], [0.4, 0.3], [0.44, 0.27], [0.38, 0.15], [-0.2, 0.15]], fill: 'slat', rim: 'chrome' },
+      mouth(0.5, 0.0, -0.09, 'hex'), corner(0.62, 0.76, -0.09, 0.02), plate(0.2),
     ],
-    nose: scale(NOSE, 0.72), tail: scale(TAIL, 0.6),
-    cabin: cap(sedanCap),
-    windows: glass(sedanCap, { y: [0.6, 0.915], front: [0.09, 0.28], posts: [[-0.12, -0.14]], back: [-1.06, -0.86], rear: { y: [0.68, 0.9], inset: [0.2, 0.3] } }),
-    intakes: [[1.3, 1.1, 0, 0.05], [3.0, 1.0, 0, 0.028]],
-    head: [[3.55, 1.35, 2.45, 0.16]],
-    rear: [[3.6, 1.0, 2.35, 0.17]],
-    gaps: [door(0.8, -0.13, 0.54, -0.1), [[-0.13, 0.54], [-0.13, -0.1], [-0.78, -0.1], [-1.0, 0.12], [-0.95, 0.54]]],
-    paint: { color: [0.3, 0.36, 0.41], metal: 0.6, sharp: 0.02, flake: 0.6 },
-    wheels: { rim: 0.226, width: 0.22, track: 0.7, style: 'blade', count: 10 },
-    caliper: 0x55585c, seat: [0.08, 0.17], mirror: [0.76, 0.62], extras: [], strip: 1,
+    lamps: [
+      front([[0.47, 0.29], [0.8, 0.33], [0.88, 0.3], [0.84, 0.21], [0.5, 0.18]], [[[[0.5, 0.2], [0.83, 0.23], [0.86, 0.29]], 0.013]], [[0.58, 0.25, 0.03], [0.7, 0.265, 0.03]]),
+      rear([[0.4, 0.45], [0.82, 0.45], [0.86, 0.32], [0.46, 0.32]], [[[[0.45, 0.42], [0.82, 0.42], [0.84, 0.35], [0.49, 0.35]], 0.018]]),
+    ],
+    trims: [trim('rear', [[0, 0.385], [0.4, 0.385]], 0.018, 'chrome')],
+    gaps: [door(0.86, -0.13, 0.55, -0.1), [[-0.13, -0.1], [-0.78, -0.1], [-1.0, 0.12], [-0.95, 0.56]]],
+    seams: [[[1.08, 0.64], [1.7, 0.66], [2.02, 0.5], [2.06, 0]], [[-1.62, 0.56], [-2.2, 0.56]]],
+    handles: [[-0.02, 0.4], [-0.92, 0.42]],
+    lower: [[-2.3, 0.0], [-1.85, -0.02], [-1.7, -0.1], [1.7, -0.1], [2.25, -0.09]],
+    exhaust: [[0.56, -0.04, 0.03]],
+    paint: { color: [0.26, 0.33, 0.4], metal: 0.6, sharp: 0.02, flake: 0.6 },
+    wheels: { rim: 0.232, width: 0.215, style: 'blade', count: 10 },
+    caliper: 0x55585c, seat: [0.08, 0.17], mirror: [0.8, 0.68], extras: ['skirts'], strip: 1,
   },
-  /** Baland pikap: qisqa kabina, uzun yukxona, qora g'ildirak hoshiyalari. */
+  /** Baland pikap: qisqa kabina, uzun yukxona, qora bamper va g'ildirak hoshiyalari. */
   offroad: {
-    axles: [1.5, -1.5], arch: 0.5,
-    body: [
-      [-2.52, 0, 0.0, 0.66, 0.7, -1], [-2.52, 0.7, -0.01, 0.665, 0.702, -1], [-2.49, 0.9, -0.02, 0.672, 0.705, -0.8],
-      [-2.1, 0.945, -0.05, 0.68, 0.71, -0.2], [-1.5, 0.95, -0.06, 0.68, 0.71, 0], [-0.9, 0.945, -0.08, 0.68, 0.71, 0],
-      [-0.3, 0.94, -0.085, 0.68, 0.71, 0], [0.35, 0.94, -0.085, 0.68, 0.71, 0], [1.0, 0.94, -0.08, 0.68, 0.725, 0],
-      [1.5, 0.945, -0.05, 0.67, 0.74, 0], [1.98, 0.94, -0.03, 0.635, 0.72, 0.2], [2.31, 0.895, -0.01, 0.565, 0.68, 0.7],
-      [2.39, 0.68, -0.01, 0.53, 0.66, 1], [2.4, 0, -0.01, 0.525, 0.655, 1],
+    axles: [1.5, -1.5], arch: 0.49,
+    frame: {
+      x: [-2.52, 2.4], w: [0.92, 0.95, 0.94, 0.945, 0.91], under: [-0.02, -0.09, -0.02], round: [0.07, 0.1],
+      belt: [0.68, 0.69, 0.69, 0.69, 0.68, 0.67, 0.6], deck: [0.71, 0.72, 0.72, 0.72, 0.73, 0.75, 0.68],
+    },
+    nose: scale(ENDS.upright, 0.7), tail: scale(ENDS.tail, 0.12), across: SQUARE,
+    side: { tuck: 0.018, crease: 0.022, fender: [0.01, 0.01], flare: [0.02, 0.02] },
+    dents: [ridge([[1.05, 0.42], [2.2, 0.42]], 0.02, 0.08), { view: 'side', path: [[-0.75, 0.2], [0.95, 0.2]], r: 0.09, depth: -0.014 }],
+    cabin: cap(C.offroad),
+    windows: glass(C.offroad, { y: [0.78, 1.27], front: [0.06, 0.18], posts: [[-0.02, -0.03]], back: [-0.8, -0.72], rear: { y: [0.84, 1.24], inset: [0.08, 0.1] } }),
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.58], [0.54, 0.58], [0.56, 0.34], [-0.2, 0.34]], fill: 'bar', depth: 0.06 },
+      mouth(0.4, 0.16, 0.06, 'dark'), corner(0.62, 0.78, 0.05, 0.17), plate(0.24),
     ],
-    nose: scale(NOSE, 0.42), tail: scale(TAIL, 0.2), across: SQUARE,
-    cabin: cap(pickupCap),
-    windows: glass(pickupCap, { y: [0.79, 1.22], front: [0.07, 0.21], posts: [[-0.02, -0.03]], back: [-0.74, -0.7], rear: { y: [0.84, 1.18], inset: [0.1, 0.12] } }),
-    intakes: [[1.5, 1.2, 0, 0.06], [3.1, 1.15, 0, 0.055]],
-    head: [[3.45, 1.45, 2.05, 0.3]],
-    rear: [[3.0, 1.2, 1.7, 0.55]],
-    gaps: [door(0.9, 0.0, 0.69, -0.04), [[-0.02, 0.69], [-0.02, -0.04], [-0.72, -0.04], [-0.86, 0.2], [-0.84, 0.69]]],
-    lower: 0.09,
+    lamps: [
+      front([[0.6, 0.57], [0.86, 0.57], [0.9, 0.54], [0.89, 0.36], [0.6, 0.35]], [[[[0.62, 0.55], [0.86, 0.55]], 0.016], [[[0.62, 0.37], [0.86, 0.37]], 0.016]], [[0.73, 0.46, 0.058]]),
+      rear([[0.74, 0.6], [0.88, 0.6], [0.89, 0.32], [0.75, 0.32]], [[[[0.78, 0.57], [0.86, 0.57], [0.86, 0.36], [0.78, 0.36]], 0.022]]),
+    ],
+    trims: [trim('rear', [[0, 0.62], [0.7, 0.62]], 0.03, 'black')],
+    gaps: [door(0.9, 0.0, 0.69, -0.04), [[-0.02, -0.04], [-0.72, -0.04], [-0.86, 0.2], [-0.84, 0.69]]],
+    seams: [[[1.05, 0.74], [2.24, 0.72], [2.26, 0]]],
+    handles: [[0.14, 0.58], [-0.7, 0.58]],
+    lower: [[-2.52, 0.18], [-2.12, 0.18], [-2.02, 0.06], [2.0, 0.06], [2.1, 0.24], [2.4, 0.24]],
+    exhaust: [],
     paint: { color: [0.5, 0.23, 0.03], metal: 0.2, sharp: 0.03, flake: 0.25 },
-    wheels: { rim: 0.225, width: 0.28, track: 0.76, style: 'disc', count: 8, dark: true },
-    flare: 0.034, caliper: 0x55585c, seat: [0.14, 0.5], mirror: [0.8, 0.86], extras: ['bar', 'bed'], strip: 0.9,
+    wheels: { rim: 0.232, width: 0.29, style: 'disc', count: 8, dark: true },
+    cladding: 0.03, caliper: 0x55585c, seat: [0.14, 0.5], mirror: [0.82, 0.88], extras: ['bar', 'bed', 'skirts'], strip: 0.9,
   },
-  /** Keng yelkali kupe: uzun kapot, orqa qanotlar kengroq, dumida lab. */
+  /** Keng yelkali kupe: uzun kapot, orqa qanotlar kengroq, tomi qora. */
   drift: {
-    axles: [1.42, -1.41], arch: 0.425,
-    body: [
-      [-2.36, 0, -0.02, 0.5, 0.585, -1], [-2.36, 0.46, -0.04, 0.505, 0.588, -1], [-2.3, 0.83, -0.08, 0.525, 0.595, -0.9],
-      [-1.98, 0.962, -0.14, 0.565, 0.625, -0.35], [-1.42, 1.0, -0.17, 0.585, 0.645, 0], [-0.88, 0.972, -0.2, 0.52, 0.585, 0],
-      [-0.32, 0.952, -0.21, 0.462, 0.53, 0], [0.26, 0.946, -0.21, 0.44, 0.51, 0], [0.84, 0.95, -0.205, 0.455, 0.52, 0],
-      [1.42, 0.962, -0.18, 0.49, 0.55, 0], [1.84, 0.93, -0.17, 0.415, 0.49, 0.35], [2.18, 0.79, -0.165, 0.3, 0.44, 0.85],
-      [2.33, 0.46, -0.165, 0.2, 0.4, 1], [2.35, 0, -0.165, 0.19, 0.385, 1],
+    axles: [1.42, -1.41], arch: 0.416,
+    frame: {
+      x: [-2.3, 2.33], w: [0.88, 1.0, 0.94, 0.965, 0.86], under: [-0.1, -0.205, -0.19],
+      belt: [0.53, 0.57, 0.53, 0.47, 0.46, 0.46, 0.3], deck: [0.56, 0.63, 0.57, 0.52, 0.52, 0.53, 0.35],
+    },
+    nose: scale(ENDS.shark, 1), tail: scale(ENDS.cut, 0.8), across: FIRM,
+    side: { tuck: 0.045, crease: 0.02, fender: [0.03, 0.045], flare: [0.034, 0.042] },
+    dents: [ridge([[0.9, 0.24], [2.05, 0.18]], 0.022, 0.09)],
+    cabin: cap(C.drift),
+    windows: glass(C.drift, { y: [0.575, 0.875], front: [0.05, 0.17], posts: [[-0.5, -0.44]], back: [-1.2, -0.84], rise: 0.03, rear: { y: [0.69, 0.88], inset: [0.18, 0.27] } }),
+    roof: [],
+    cuts: [
+      mouth(0.52, 0.05, -0.14), corner(0.62, 0.82, -0.14, 0.06, 'hex'), plate(0.2),
+      { view: 'front', points: [[-0.2, 0.26], [0.42, 0.26], [0.38, 0.19], [-0.2, 0.19]], fill: 'dark' },
+      { view: 'top', points: [[1.3, 0.3], [1.34, 0.52], [1.24, 0.5], [1.2, 0.28]], fill: 'dark', depth: 0.03 },
     ],
-    nose: scale(NOSE, 1.05), tail: TAIL,
-    cabin: cap(driftCap),
-    windows: glass(driftCap, { y: [0.585, 0.835], front: [0.09, 0.28], posts: [[-0.42, -0.36]], back: [-1.08, -0.72], rear: { y: [0.7, 0.83], inset: [0.24, 0.34] } }),
-    intakes: [[1.3, 1.25, 0, 0.055], [1.7, 2.45, 1.8, 0.06]],
-    head: [[3.95, 1.45, 2.2, 0.06], [3.62, 1.4, 2.45, 0.06], [3.29, 1.35, 1.95, 0.06]],
-    rear: [[3.7, 0.9, 2.5, 0.07], [3.25, 0.9, 2.1, 0.07]],
-    gaps: [door(0.82, -0.5, 0.52, -0.13)],
-    paint: { color: [0.48, 0.03, 0.04], metal: 0.45, sharp: 0.012, flake: 0.5 },
-    wheels: { rim: 0.268, width: 0.28, track: 0.765, style: 'twin', count: 6 },
-    caliper: 0x2b6bd0, seat: [-0.04, 0.09], mirror: [0.66, 0.6], extras: ['lip', 'splitter'], strip: 1.35,
+    lamps: [
+      front([[0.47, 0.25], [0.84, 0.31], [0.9, 0.27], [0.86, 0.16], [0.52, 0.15]], [[[[0.52, 0.225], [0.86, 0.275]], 0.012], [[[0.53, 0.195], [0.86, 0.24]], 0.012], [[[0.54, 0.168], [0.85, 0.2]], 0.012]]),
+      rear([[0.1, 0.45], [0.84, 0.46], [0.9, 0.36], [0.14, 0.36]], [[[[0.14, 0.43], [0.84, 0.435]], 0.014], [[[0.16, 0.38], [0.84, 0.385]], 0.014]]),
+    ],
+    trims: [], gaps: [door(0.8, -0.56, 0.51, -0.15)],
+    seams: [[[0.98, 0.62], [1.7, 0.66], [2.1, 0.5], [2.14, 0]], [[-1.75, 0.56], [-2.2, 0.58]]],
+    handles: [[-0.42, 0.38]],
+    lower: [[-2.3, 0.06], [-1.95, 0.02], [-1.82, -0.13], [1.8, -0.13], [2.33, -0.13]],
+    exhaust: [[0.5, 0.0, 0.05]],
+    paint: { color: [0.115, 0.022, 0.24], metal: 0.5, sharp: 0.012, flake: 0.6 },
+    wheels: { rim: 0.275, width: 0.28, style: 'twin', count: 6, dark: true },
+    caliper: 0xd8c21c, seat: [-0.12, 0.09], mirror: [0.68, 0.66], extras: ['lip', 'splitter', 'skirts', 'diffuser'], strip: 1.35,
   },
   /** To'rt eshikli uzun yoy: tom chizig'i dumgacha uzluksiz tushadi. */
   solenne: {
-    axles: [1.48, -1.47], arch: 0.425,
-    body: [
-      [-2.46, 0, 0.0, 0.47, 0.55, -1], [-2.46, 0.44, -0.02, 0.475, 0.555, -1], [-2.4, 0.8, -0.07, 0.5, 0.57, -0.9],
-      [-2.06, 0.93, -0.16, 0.545, 0.615, -0.35], [-1.48, 0.985, -0.19, 0.575, 0.65, 0], [-0.92, 0.97, -0.215, 0.545, 0.61, 0],
-      [-0.33, 0.962, -0.225, 0.52, 0.575, 0], [0.28, 0.96, -0.225, 0.505, 0.56, 0], [0.88, 0.96, -0.22, 0.495, 0.555, 0],
-      [1.48, 0.962, -0.2, 0.49, 0.56, 0], [1.92, 0.93, -0.19, 0.41, 0.5, 0.35], [2.27, 0.8, -0.185, 0.3, 0.44, 0.85],
-      [2.43, 0.46, -0.185, 0.21, 0.4, 1], [2.45, 0, -0.185, 0.2, 0.385, 1],
+    axles: [1.48, -1.47], arch: 0.415,
+    frame: {
+      x: [-2.44, 2.44], w: [0.87, 0.985, 0.95, 0.962, 0.85], under: [-0.1, -0.22, -0.19],
+      belt: [0.49, 0.565, 0.55, 0.51, 0.49, 0.48, 0.28], deck: [0.54, 0.64, 0.59, 0.55, 0.54, 0.55, 0.34],
+    },
+    nose: scale(ENDS.shark, 0.95), tail: scale(ENDS.tail, 0.9),
+    side: { tuck: 0.035, crease: 0.018, fender: [0.022, 0.03], flare: [0.02, 0.028] },
+    dents: [ridge([[1.0, 0.4], [2.2, 0.26]], 0.012, 0.09)],
+    cabin: cap(C.solenne),
+    windows: glass(C.solenne, { y: [0.6, 0.965], front: [0.05, 0.17], posts: [[-0.08, -0.1]], back: [-1.44, -0.94], rise: 0.05, rear: { y: [0.72, 0.95], inset: [0.2, 0.34] } }),
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.2], [0.4, 0.2], [0.5, 0.06], [0.4, -0.05], [-0.2, -0.05]], fill: 'slat', rim: 'chrome' },
+      corner(0.6, 0.8, -0.13, 0.02), plate(0.16),
+      { view: 'side', points: [[0.99, 0.31], [0.925, 0.35], [0.8, 0.12], [0.88, 0.085]], fill: 'dark', depth: 0.03, rim: 'chrome' },
     ],
-    nose: scale(NOSE, 0.95), tail: scale(TAIL, 1.15),
-    cabin: cap(solenneCap),
-    windows: glass(solenneCap, { y: [0.615, 0.92], front: [0.09, 0.29], posts: [[-0.08, -0.1]], back: [-1.42, -0.86], rear: { y: [0.72, 0.9], inset: [0.26, 0.4] } }),
-    intakes: [[1.2, 1.3, 0, 0.04], [2.4, 0.95, 0, 0.03]],
-    head: [[3.85, 0, 2.5, 0.05, true]],
-    rear: [[3.9, 0, 2.5, 0.05, true]],
-    gaps: [door(0.9, -0.08, 0.54, -0.16), [[-0.08, 0.54], [-0.08, -0.16], [-0.9, -0.16], [-1.1, 0.1], [-1.02, 0.56]]],
-    paint: { color: [0.38, 0.02, 0.06], metal: 0.5, sharp: 0.011, flake: 0.55 },
-    wheels: { rim: 0.272, width: 0.27, track: 0.75, style: 'blade', count: 14 },
-    caliper: 0xc9ced2, seat: [0.08, 0.18], mirror: [0.8, 0.64], extras: [], strip: 1.3,
+    lamps: [
+      front([[0.48, 0.23], [0.82, 0.31], [0.9, 0.3], [0.84, 0.22], [0.54, 0.16]], [[[[0.53, 0.18], [0.83, 0.24], [0.88, 0.29]], 0.013]], [[0.64, 0.225, 0.022], [0.74, 0.25, 0.022]]),
+      rear([[-0.2, 0.43], [0.8, 0.44], [0.9, 0.42], [0.82, 0.35], [-0.2, 0.37]], [[[[0, 0.4], [0.8, 0.4], [0.87, 0.415]], 0.018]]),
+    ],
+    trims: [],
+    gaps: [door(0.94, -0.08, 0.54, -0.16), [[-0.08, -0.16], [-0.9, -0.16], [-1.1, 0.1], [-1.02, 0.56]]],
+    seams: [[[1.12, 0.64], [1.8, 0.66], [2.18, 0.48], [2.22, 0]]],
+    handles: [[0.04, 0.41], [-1.0, 0.44]],
+    lower: [[-2.44, 0.02], [-2.05, -0.02], [-1.9, -0.15], [1.9, -0.15], [2.44, -0.13]],
+    exhaust: [[0.54, -0.02, 0.042]],
+    paint: { color: [0.2, 0.008, 0.032], metal: 0.5, sharp: 0.011, flake: 0.55 },
+    wheels: { rim: 0.278, width: 0.265, style: 'mesh', count: 10 },
+    caliper: 0xc9ced2, seat: [0.08, 0.18], mirror: [0.84, 0.69], extras: ['skirts', 'diffuser'], strip: 1.3,
   },
-  /** Uch hajmli uzun limuzin: tik tumshuq, uzun kapot, orqa o'rindiq ustida qalin ustun. */
+  /** Uch hajmli uzun limuzin: tik xrom panjara, uzun kapot, orqa o'rindiq ustida qalin ustun. */
   regent: {
-    axles: [1.62, -1.6], arch: 0.445,
-    body: [
-      [-2.7, 0, 0.0, 0.53, 0.6, -1], [-2.7, 0.5, -0.02, 0.535, 0.605, -1], [-2.65, 0.82, -0.06, 0.555, 0.615, -0.9],
-      [-2.3, 0.93, -0.13, 0.58, 0.64, -0.3], [-1.6, 0.965, -0.17, 0.6, 0.655, 0], [-0.98, 0.962, -0.195, 0.6, 0.645, 0],
-      [-0.33, 0.96, -0.2, 0.6, 0.64, 0], [0.33, 0.96, -0.2, 0.6, 0.645, 0], [1.0, 0.96, -0.195, 0.6, 0.655, 0],
-      [1.62, 0.96, -0.17, 0.595, 0.67, 0], [2.1, 0.935, -0.16, 0.565, 0.655, 0.2], [2.45, 0.86, -0.15, 0.5, 0.625, 0.7],
-      [2.56, 0.6, -0.15, 0.455, 0.6, 1], [2.58, 0, -0.15, 0.445, 0.59, 1],
+    axles: [1.62, -1.6], arch: 0.435,
+    frame: {
+      x: [-2.7, 2.58], w: [0.88, 0.965, 0.955, 0.955, 0.88], under: [-0.09, -0.2, -0.17], round: [0.1, 0.12],
+      belt: [0.56, 0.61, 0.61, 0.605, 0.6, 0.585, 0.48], deck: [0.61, 0.665, 0.65, 0.65, 0.655, 0.67, 0.57],
+    },
+    nose: scale(ENDS.upright, 0.8), tail: scale(ENDS.tail, 0.5), across: FIRM,
+    side: { tuck: 0.02, crease: 0.02, fender: [0.012, 0.012], flare: [0.014, 0.016] },
+    dents: [ridge([[1.2, 0.3], [2.45, 0.24]], 0.014, 0.08)],
+    cabin: cap(C.regent),
+    windows: glass(C.regent, { y: [0.695, 1.045], front: [0.05, 0.18], posts: [[0.1, 0.08]], back: [-1.2, -1.08], rear: { y: [0.78, 1.03], inset: [0.14, 0.2] } }),
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.47], [0.34, 0.47], [0.38, 0.43], [0.35, 0.05], [-0.2, 0.05]], fill: 'slat', rim: 'chrome', depth: 0.045 },
+      mouth(0.6, -0.05, -0.13, 'dark'), plate(0.2),
     ],
-    nose: scale(NOSE, 0.45), tail: scale(TAIL, 0.5), across: [0.86, 0.98, 1, 0.995, 0.975, 0.85, 0.46, 0],
-    cabin: cap(regentCap),
-    windows: glass(regentCap, { y: [0.705, 1.0], front: [0.09, 0.28], posts: [[0.1, 0.08]], back: [-1.12, -1.0], rear: { y: [0.78, 0.98], inset: [0.16, 0.22] } }),
-    intakes: [[1.35, 1.0, 0, 0.045], [2.55, 0.62, 0, 0.032], [3.05, 0.62, 0, 0.032]],
-    head: [[3.6, 1.35, 2.1, 0.13], [3.15, 1.35, 1.9, 0.05]],
-    rear: [[3.1, 1.2, 1.6, 0.42]],
-    gaps: [door(1.02, 0.09, 0.62, -0.14), [[0.09, 0.62], [0.09, -0.14], [-0.98, -0.14], [-1.2, 0.14], [-1.14, 0.62]]],
+    lamps: [
+      front([[0.46, 0.45], [0.84, 0.44], [0.9, 0.42], [0.88, 0.28], [0.47, 0.27]], [[[[0.49, 0.29], [0.86, 0.3], [0.88, 0.42]], 0.013]], [[0.58, 0.37, 0.036], [0.72, 0.37, 0.036]]),
+      rear([[0.62, 0.52], [0.86, 0.51], [0.91, 0.5], [0.9, 0.2], [0.66, 0.2]], [[[[0.68, 0.49], [0.87, 0.48]], 0.02], [[[0.71, 0.24], [0.71, 0.45]], 0.02], [[[0.71, 0.23], [0.88, 0.23]], 0.02]]),
+    ],
+    trims: [trim('side', [[-1.05, -0.09], [1.02, -0.09]], 0.022, 'chrome'), trim('rear', [[0, 0.41], [0.6, 0.41]], 0.026, 'chrome'), trim('front', [[0.55, 0.02], [0.84, 0.03]], 0.018, 'chrome')],
+    gaps: [door(1.04, 0.09, 0.62, -0.14), [[0.09, -0.14], [-0.98, -0.14], [-1.2, 0.14], [-1.14, 0.62]]],
+    seams: [[[1.2, 0.7], [2.38, 0.66], [2.42, 0]], [[-2.08, 0.6], [-2.6, 0.6]]],
+    handles: [[0.22, 0.48], [-1.0, 0.49]],
+    lower: [[-2.7, -0.03], [-2.2, -0.03], [-2.05, -0.15], [2.05, -0.15], [2.58, -0.14]],
+    exhaust: [[0.6, -0.04, 0.036]],
     paint: { color: [0.012, 0.085, 0.06], metal: 0.55, sharp: 0.01, flake: 0.5 },
-    wheels: { rim: 0.285, width: 0.26, track: 0.755, style: 'disc', count: 12 },
-    caliper: 0x8d9196, seat: [0.24, 0.24], mirror: [0.92, 0.73], extras: [], strip: 0.95,
+    wheels: { rim: 0.292, width: 0.255, style: 'mesh', count: 14 },
+    caliper: 0x8d9196, seat: [0.24, 0.24], mirror: [0.96, 0.78], extras: ['skirts'], strip: 0.95,
   },
   /** Bitta toshdan kesilgandek yo'ltanlamas: tik oynalar, tekis tom, qalin qora belbog'. */
   monolit: {
-    axles: [1.45, -1.44], arch: 0.475,
-    body: [
-      [-2.32, 0, -0.05, 0.7, 0.76, -1], [-2.32, 0.72, -0.06, 0.705, 0.762, -1], [-2.29, 0.93, -0.08, 0.712, 0.765, -0.8],
-      [-1.95, 0.985, -0.12, 0.72, 0.77, -0.2], [-1.45, 0.995, -0.13, 0.725, 0.77, 0], [-0.88, 0.99, -0.15, 0.73, 0.77, 0],
-      [-0.3, 0.985, -0.155, 0.73, 0.77, 0], [0.3, 0.985, -0.155, 0.73, 0.77, 0], [0.9, 0.985, -0.15, 0.725, 0.775, 0],
-      [1.45, 0.99, -0.13, 0.715, 0.785, 0], [1.92, 0.985, -0.12, 0.7, 0.775, 0.15], [2.24, 0.95, -0.11, 0.66, 0.755, 0.7],
-      [2.3, 0.76, -0.11, 0.635, 0.745, 1], [2.31, 0, -0.11, 0.63, 0.74, 1],
+    axles: [1.45, -1.44], arch: 0.468,
+    frame: {
+      x: [-2.32, 2.31], w: [0.95, 0.995, 0.985, 0.99, 0.95], under: [-0.05, -0.155, -0.08], round: [0.07, 0.09],
+      belt: [0.72, 0.735, 0.74, 0.74, 0.735, 0.725, 0.67], deck: [0.77, 0.78, 0.78, 0.78, 0.785, 0.8, 0.76],
+    },
+    nose: scale(ENDS.upright, 0.6), tail: scale(ENDS.tail, 0.08), across: SQUARE,
+    side: { tuck: 0.015, crease: 0.022, fender: [0.01, 0.01], flare: [0.02, 0.02] },
+    dents: [ridge([[1.0, 0.5], [2.15, 0.5]], 0.016, 0.07)],
+    cabin: cap(C.monolit),
+    windows: glass(C.monolit, { y: [0.83, 1.38], front: [0.06, 0.18], posts: [[0.0, -0.01], [-0.98, -0.98]], back: [-2.06, -2.0], rear: { y: [0.9, 1.34], inset: [0.07, 0.09] } }),
+    roof: [[[2, 2], [2, 1.4], [-3, 1.4], [-3, 2]], [[-0.95, 0], [-0.95, 1.5], [-3, 1.5], [-3, 0]]],
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.62], [0.5, 0.62], [0.53, 0.32], [-0.2, 0.32]], fill: 'slat', depth: 0.05 },
+      mouth(0.5, 0.16, 0.02, 'hex'), corner(0.64, 0.84, 0.0, 0.17), plate(0.12),
     ],
-    nose: scale(NOSE, 0.3), tail: scale(TAIL, 0.12), across: SQUARE,
-    cabin: cap(monolitCap),
-    windows: glass(monolitCap, { y: [0.84, 1.33], front: [0.07, 0.22], posts: [[0.0, -0.01], [-0.98, -0.98]], back: [-1.98, -1.94], rear: { y: [0.88, 1.28], inset: [0.08, 0.1] } }),
-    intakes: [[1.4, 1.35, 0, 0.05], [2.3, 1.2, 0, 0.04], [3.0, 1.2, 0, 0.04]],
-    head: [[3.75, 1.35, 2.3, 0.1], [3.3, 1.35, 1.75, 0.1]],
-    rear: [[2.85, 1.25, 1.55, 0.75]],
-    gaps: [door(0.85, 0.02, 0.74, -0.09), [[0.0, 0.74], [0.0, -0.09], [-0.82, -0.09], [-1.02, 0.2], [-0.98, 0.74]]],
-    lower: 0.05,
+    lamps: [
+      front([[0.57, 0.63], [0.9, 0.62], [0.95, 0.6], [0.93, 0.33], [0.58, 0.33]], [[[[0.61, 0.59], [0.9, 0.58], [0.9, 0.37], [0.61, 0.37], [0.61, 0.57]], 0.016]], [[0.755, 0.48, 0.06]]),
+      rear([[0.78, 0.7], [0.92, 0.7], [0.93, 0.28], [0.79, 0.28]], [[[[0.855, 0.66], [0.86, 0.32]], 0.05]]),
+    ],
+    trims: [trim('side', [[-0.94, 0.04], [0.95, 0.04]], 0.05, 'black')],
+    gaps: [door(0.88, 0.02, 0.74, -0.09), [[0.0, -0.09], [-0.82, -0.09], [-1.02, 0.2], [-0.98, 0.74]]],
+    seams: [[[1.02, 0.78], [2.18, 0.76], [2.2, 0]]],
+    handles: [[0.16, 0.6], [-0.84, 0.6]],
+    lower: [[-2.32, 0.2], [-1.98, 0.2], [-1.9, 0.0], [1.9, 0.0], [1.98, 0.2], [2.31, 0.2]],
+    exhaust: [],
     paint: { color: [0.07, 0.084, 0.098], metal: 0.5, sharp: 0.018, flake: 0.4 },
-    wheels: { rim: 0.29, width: 0.29, track: 0.8, style: 'twin', count: 5, dark: true },
-    flare: 0.028, caliper: 0xb01218, seat: [0.18, 0.55], mirror: [0.86, 0.92], extras: ['rack', 'spare'], strip: 1.15,
+    wheels: { rim: 0.298, width: 0.29, style: 'star', count: 6, dark: true },
+    cladding: 0.026, caliper: 0xb01218, seat: [0.18, 0.55], mirror: [0.86, 0.95], extras: ['rack', 'spare', 'skirts'], strip: 1.15,
+  },
+  /** Uzun kapot, orqaga surilgan kabina, qisqa dum. */
+  sado: {
+    axles: [1.3025, -1.3025], arch: 0.406,
+    frame: {
+      x: [-2.14, 2.36], w: [0.87, 0.97, 0.915, 0.945, 0.83], under: [-0.08, -0.21, -0.18],
+      belt: [0.5, 0.53, 0.49, 0.41, 0.4, 0.41, 0.2], deck: [0.52, 0.58, 0.53, 0.47, 0.47, 0.46, 0.24],
+    },
+    nose: scale(ENDS.round, 1.15), tail: scale(ENDS.cut, 0.85),
+    side: { tuck: 0.05, crease: 0.018, fender: [0.05, 0.05], flare: [0.024, 0.032] },
+    dents: [ridge([[0.6, 0.34], [2.1, 0.2]], 0.018, 0.12), scoop(0.1, -0.72, 0.34, 0.02, 0.03)],
+    cabin: cap(C.sado),
+    windows: glass(C.sado, { y: [0.5, 0.765], front: [0.05, 0.17], posts: [], back: [-1.12, -0.78], rise: 0.05, rear: { y: [0.62, 0.78], inset: [0.2, 0.28] } }),
+    roof: [],
+    cuts: [
+      mouth(0.34, 0.02, -0.12, 'hex', { lean: 0.09 }), corner(0.54, 0.76, -0.12, 0.04),
+      { view: 'side', points: [[-0.7, 0.3], [-0.78, 0.33], [-0.84, 0.04], [-0.76, 0.02]], fill: 'dark', depth: 0.06 },
+      { view: 'top', points: [[1.36, 0.22], [1.4, 0.44], [1.22, 0.46], [1.2, 0.26]], fill: 'bar', depth: 0.03 },
+      { view: 'rear', points: [[-0.2, 0.2], [0.62, 0.2], [0.58, 0.02], [-0.2, 0.02]], fill: 'hex', depth: 0.04 },
+    ],
+    lamps: [
+      front([[0.5, 0.13], [0.72, 0.29], [0.84, 0.33], [0.84, 0.24], [0.64, 0.11]], [[[[0.56, 0.12], [0.75, 0.215], [0.83, 0.3]], 0.013]], [[0.68, 0.2, 0.022], [0.76, 0.265, 0.022]]),
+      rear([[0.4, 0.42], [0.8, 0.44], [0.86, 0.36], [0.78, 0.3], [0.46, 0.32]], [[[[0.46, 0.39], [0.79, 0.405], [0.83, 0.36], [0.77, 0.325], [0.5, 0.34]], 0.014]]),
+    ],
+    trims: [], gaps: [door(0.42, -0.66, 0.43, -0.16)],
+    seams: [[[0.72, 0.6], [1.5, 0.64], [2.0, 0.44], [2.08, 0]], [[-1.6, 0.5], [-2.05, 0.52]]],
+    handles: [[-0.52, 0.38]],
+    lower: [[-2.14, 0.02], [-1.85, -0.02], [-1.7, -0.14], [1.7, -0.14], [2.36, -0.13]],
+    exhaust: [[0.13, 0.11, 0.04], [0.24, 0.11, 0.04]],
+    paint: { color: [0.36, 0.37, 0.4], metal: 0.6, sharp: 0.012, flake: 0.6 },
+    wheels: { rim: 0.266, width: 0.27, style: 'blade', count: 11, dark: true },
+    caliper: 0xd84a12, seat: [-0.3, -0.01], mirror: [0.36, 0.55], extras: ['splitter', 'skirts', 'diffuser', 'lip'], strip: 1.38,
   },
   /** Pona: tumshuqdan tomga bitta to'g'ri chiziq, kesik dum, qirrali yelka. */
   hyper: {
-    axles: [1.36, -1.34], arch: 0.414,
-    body: [
-      [-2.14, 0, 0.02, 0.55, 0.62, -1], [-2.14, 0.62, 0.0, 0.555, 0.622, -1], [-2.1, 0.92, -0.05, 0.565, 0.628, -0.85],
-      [-1.82, 1.01, -0.17, 0.575, 0.632, -0.25], [-1.34, 1.035, -0.21, 0.565, 0.625, 0], [-0.84, 1.01, -0.235, 0.5, 0.575, 0],
-      [-0.3, 0.98, -0.245, 0.435, 0.51, 0], [0.25, 0.968, -0.245, 0.405, 0.465, 0], [0.8, 0.972, -0.24, 0.425, 0.455, 0],
-      [1.36, 0.985, -0.22, 0.475, 0.475, 0], [1.78, 0.955, -0.215, 0.345, 0.385, 0.3], [2.14, 0.85, -0.21, 0.17, 0.275, 0.8],
-      [2.32, 0.6, -0.21, 0.06, 0.2, 1], [2.34, 0, -0.21, 0.05, 0.185, 1],
+    axles: [1.36, -1.34], arch: 0.416,
+    frame: {
+      x: [-2.12, 2.36], w: [0.95, 1.03, 0.97, 0.985, 0.88], under: [-0.08, -0.24, -0.22], round: [0.09, 0.13],
+      belt: [0.54, 0.55, 0.49, 0.4, 0.38, 0.43, 0.08], deck: [0.57, 0.56, 0.54, 0.45, 0.42, 0.38, 0.12],
+    },
+    nose: scale(ENDS.wedge, 1.05), tail: scale(ENDS.cut, 0.9), across: FIRM,
+    side: { tuck: 0.06, crease: 0.022, fender: [0.09, 0.05], flare: [0.026, 0.034] },
+    dents: [ridge([[1.1, 0.46], [2.2, 0.36]], 0.018, 0.09), scoop(0.4, -0.74, 0.36, -0.02, 0.05)],
+    cabin: cap(C.hyper),
+    windows: glass(C.hyper, { y: [0.455, 0.7], front: [0.04, 0.22], posts: [], back: [-0.86, -0.5], rise: 0.07 }),
+    roof: [],
+    cuts: [
+      mouth(0.5, -0.06, -0.18, 'hex'), corner(0.62, 0.84, -0.18, -0.01),
+      { view: 'side', points: [[-0.62, 0.36], [-0.78, 0.4], [-0.84, 0.0], [-0.7, -0.04]], fill: 'dark', depth: 0.09 },
+      louvre(-1.35, -1.86, 0.44), { view: 'rear', points: [[-0.2, 0.24], [0.84, 0.24], [0.78, 0.02], [-0.2, 0.0]], fill: 'hex', depth: 0.05 },
     ],
-    nose: scale(NOSE, 1.25), tail: scale(TAIL, 0.35), across: [0.86, 0.975, 1, 0.995, 0.97, 0.84, 0.46, 0],
-    cabin: cap(hyperCap),
-    windows: glass(hyperCap, { y: [0.5, 0.69], front: [0.08, 0.26], posts: [], back: [-0.72, -0.36], rear: { y: [0.66, 0.7], inset: [0.3, 0.36] } }),
-    intakes: [[1.3, 1.4, 0, 0.05], [2.75, 7.4, 7.95, 0.07], [2.0, 7.5, 7.95, 0.05]],
-    head: [[4.2, 1.35, 2.45, 0.05], [3.5, 1.3, 1.8, 0.05]],
-    rear: [[3.6, 0, 2.2, 0.06, true], [2.9, 1.1, 1.9, 0.06]],
-    gaps: [door(0.76, -0.46, 0.45, -0.17)],
+    lamps: [
+      front([[0.52, 0.07], [0.8, 0.2], [0.9, 0.29], [0.88, 0.14], [0.62, 0.03]], [[[[0.56, 0.075], [0.8, 0.175], [0.87, 0.25]], 0.013], [[[0.64, 0.055], [0.86, 0.15]], 0.013]]),
+      rear([[-0.2, 0.44], [0.9, 0.45], [0.93, 0.38], [0.84, 0.36], [-0.2, 0.37]], [[[[0, 0.405], [0.86, 0.41]], 0.02]]),
+    ],
+    trims: [], gaps: [door(0.84, -0.5, 0.42, -0.17)],
+    seams: [[[1.42, 0.66], [1.66, 0.62], [1.72, 0]], [[-1.0, 0.64], [-2.0, 0.62]]],
+    handles: [],
+    lower: [[-2.12, 0.0], [-1.86, -0.05], [-1.7, -0.17], [1.72, -0.17], [2.0, -0.15], [2.36, -0.19]],
+    exhaust: [[0.12, 0.13, 0.05]],
     paint: { color: [0.008, 0.2, 0.21], metal: 0.55, sharp: 0.009, flake: 0.6 },
-    wheels: { rim: 0.275, width: 0.3, track: 0.775, style: 'twin', count: 5, dark: true },
-    caliper: 0xf0a020, seat: [0.1, -0.03], mirror: [0.68, 0.5], extras: ['lip', 'splitter'], strip: 1.5,
+    wheels: { rim: 0.28, width: 0.3, style: 'twin', count: 5, dark: true },
+    caliper: 0xf0a020, seat: [0.16, -0.05], mirror: [0.86, 0.53], extras: ['lip', 'splitter', 'skirts', 'diffuser'], strip: 1.5,
+  },
+  /** Mushakdor katta kupe: baland kapot, keng orqa yelka, qiya tushadigan tom. */
+  palladio: {
+    axles: [1.4255, -1.4255], arch: 0.425,
+    frame: {
+      x: [-2.38, 2.44], w: [0.89, 0.985, 0.94, 0.965, 0.87], under: [-0.09, -0.21, -0.18],
+      belt: [0.54, 0.6, 0.58, 0.53, 0.51, 0.51, 0.36], deck: [0.57, 0.66, 0.61, 0.57, 0.57, 0.59, 0.44],
+    },
+    nose: scale(ENDS.upright, 1.1), tail: scale(ENDS.tail, 0.8), across: FIRM,
+    side: { tuck: 0.04, crease: 0.024, fender: [0.03, 0.045], flare: [0.024, 0.032] },
+    dents: [ridge([[0.9, 0.36], [2.25, 0.24]], 0.018, 0.1)],
+    cabin: cap(C.palladio),
+    windows: glass(C.palladio, { y: [0.62, 0.92], front: [0.05, 0.17], posts: [[-0.62, -0.56]], back: [-1.3, -0.9], rise: 0.045, rear: { y: [0.72, 0.92], inset: [0.2, 0.3] } }),
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.33], [0.36, 0.33], [0.46, 0.24], [0.38, 0.0], [-0.2, 0.0]], fill: 'hex', rim: 'chrome', depth: 0.05 },
+      corner(0.56, 0.8, -0.13, 0.03, 'hex'), mouth(0.4, -0.07, -0.14, 'dark'), plate(0.2),
+      { view: 'side', points: [[0.98, 0.34], [0.92, 0.38], [0.84, 0.2], [0.94, 0.17]], fill: 'bar', depth: 0.03, rim: 'chrome' },
+    ],
+    lamps: [
+      front([[0.54, 0.32], [0.84, 0.36], [0.9, 0.31], [0.86, 0.17], [0.56, 0.16]], [[[[0.58, 0.18], [0.85, 0.2], [0.87, 0.31]], 0.013]], [[0.65, 0.255, 0.04], [0.78, 0.27, 0.03]]),
+      rear([[0.48, 0.44], [0.82, 0.45], [0.89, 0.41], [0.86, 0.29], [0.5, 0.28]], [[[[0.52, 0.41], [0.84, 0.415], [0.85, 0.32], [0.54, 0.31], [0.53, 0.39]], 0.018]]),
+    ],
+    trims: [trim('rear', [[0, 0.4], [0.44, 0.4]], 0.014, 'chrome')],
+    gaps: [door(0.84, -0.68, 0.56, -0.15)],
+    seams: [[[1.0, 0.68], [1.8, 0.68], [2.2, 0.48], [2.26, 0]], [[-1.9, 0.56], [-2.28, 0.58]]],
+    handles: [[-0.52, 0.45]],
+    lower: [[-2.38, 0.0], [-2.0, -0.02], [-1.86, -0.15], [1.86, -0.15], [2.44, -0.14]],
+    exhaust: [[0.56, -0.02, 0.05]],
+    paint: { color: [0.085, 0.1, 0.12], metal: 0.6, sharp: 0.012, flake: 0.6 },
+    wheels: { rim: 0.284, width: 0.27, style: 'star', count: 7 },
+    caliper: 0x9a1016, seat: [-0.06, 0.13], mirror: [0.72, 0.7], extras: ['splitter', 'skirts', 'diffuser'], strip: 1.22,
   },
   /** Oquvchan yengil kupe: baland old qanotlar, qisqa dum, orqa yelkada bitta uzun to'lqin. */
   fiamma: {
-    axles: [1.3, -1.29], arch: 0.404,
-    body: [
-      [-1.98, 0, 0.0, 0.43, 0.52, -1], [-1.98, 0.42, -0.02, 0.435, 0.525, -1], [-1.93, 0.8, -0.07, 0.465, 0.54, -0.9],
-      [-1.7, 0.955, -0.16, 0.52, 0.585, -0.35], [-1.29, 1.0, -0.19, 0.55, 0.615, 0], [-0.82, 0.965, -0.215, 0.475, 0.55, 0],
-      [-0.3, 0.925, -0.225, 0.395, 0.465, 0], [0.22, 0.912, -0.225, 0.37, 0.425, 0], [0.75, 0.925, -0.22, 0.44, 0.475, 0],
-      [1.3, 0.95, -0.2, 0.515, 0.53, 0], [1.66, 0.905, -0.19, 0.41, 0.46, 0.35], [1.95, 0.76, -0.185, 0.25, 0.375, 0.85],
-      [2.1, 0.42, -0.185, 0.13, 0.32, 1], [2.12, 0, -0.185, 0.12, 0.305, 1],
+    axles: [1.3, -1.29], arch: 0.406,
+    frame: {
+      x: [-1.96, 2.14], w: [0.89, 0.99, 0.905, 0.945, 0.82], under: [-0.1, -0.22, -0.19],
+      belt: [0.45, 0.51, 0.45, 0.36, 0.37, 0.45, 0.15], deck: [0.48, 0.55, 0.52, 0.42, 0.42, 0.43, 0.19],
+    },
+    nose: scale(ENDS.round, 1.05), tail: scale(ENDS.cut, 0.8),
+    side: { tuck: 0.06, crease: 0.012, fender: [0.075, 0.055], flare: [0.024, 0.032] },
+    dents: [ridge([[1.0, 0.44], [2.0, 0.28]], 0.014, 0.12), scoop(0.3, -0.7, 0.32, 0.04, 0.045)],
+    cabin: cap(C.fiamma),
+    windows: glass(C.fiamma, { y: [0.455, 0.75], front: [0.05, 0.16], posts: [], back: [-0.84, -0.5], rise: 0.06, rear: { y: [0.6, 0.74], inset: [0.2, 0.3] } }),
+    cuts: [
+      mouth(0.4, 0.0, -0.13, 'hex', { lean: 0.08 }), corner(0.58, 0.76, -0.12, 0.05),
+      { view: 'side', points: [[-0.62, 0.28], [-0.74, 0.32], [-0.8, 0.07], [-0.66, 0.05]], fill: 'dark', depth: 0.08 },
+      { view: 'rear', points: [[-0.2, 0.16], [0.6, 0.16], [0.54, 0.02], [-0.2, 0.02]], fill: 'hex', depth: 0.04 },
     ],
-    nose: scale(NOSE, 1.1), tail: scale(TAIL, 1.1),
-    cabin: cap(fiammaCap),
-    windows: glass(fiammaCap, { y: [0.505, 0.735], front: [0.08, 0.25], posts: [], back: [-0.7, -0.4], rear: { y: [0.63, 0.73], inset: [0.26, 0.36] } }),
-    intakes: [[1.3, 1.6, 0.7, 0.05], [2.7, 7.4, 7.8, 0.06]],
-    head: [[4.3, 1.5, 2.6, 0.085]],
-    rear: [[3.6, 1.3, 1.62, 0.2], [3.6, 1.95, 2.2, 0.17]],
-    gaps: [door(0.72, -0.42, 0.44, -0.14)],
-    paint: { color: [0.72, 0.075, 0.006], metal: 0.4, sharp: 0.011, flake: 0.5 },
-    wheels: { rim: 0.262, width: 0.27, track: 0.745, style: 'fork', count: 6 },
-    caliper: 0xe8d23a, seat: [0.06, -0.02], mirror: [0.58, 0.51], extras: ['lip'], strip: 1.6,
+    lamps: [
+      front([[0.56, 0.16], [0.7, 0.34], [0.82, 0.42], [0.86, 0.36], [0.8, 0.2], [0.66, 0.13]], [[[[0.61, 0.16], [0.74, 0.24], [0.83, 0.38]], 0.014]], [[0.69, 0.24, 0.026], [0.765, 0.325, 0.026]]),
+      rear([[0.36, 0.35], [0.5, 0.39], [0.76, 0.39], [0.85, 0.33], [0.76, 0.26], [0.5, 0.26]], [], [[0.54, 0.325, 0.045], [0.71, 0.325, 0.045]]),
+    ],
+    trims: [], gaps: [door(0.76, -0.46, 0.4, -0.15)],
+    seams: [[[1.1, 0.6], [1.5, 0.66], [1.84, 0.46], [1.9, 0]], [[-1.0, 0.6], [-1.82, 0.56]]],
+    handles: [],
+    lower: [[-1.96, 0.0], [-1.72, -0.03], [-1.62, -0.15], [1.64, -0.15], [2.14, -0.14]],
+    exhaust: [[0, 0.09, 0.05]],
+    paint: { color: [0.62, 0.075, 0.006], metal: 0.4, sharp: 0.011, flake: 0.5 },
+    wheels: { rim: 0.266, width: 0.27, style: 'fork', count: 6 },
+    caliper: 0xe8d23a, seat: [0.06, -0.02], mirror: [0.72, 0.53], extras: ['lip', 'skirts', 'splitter', 'diffuser'], strip: 1.6,
+  },
+  /** Ixcham trek kupesi: qisqa kapot, dumgacha tushgan tom, ulkan qanot. */
+  vetta: {
+    axles: [1.2285, -1.2285], arch: 0.406,
+    frame: {
+      x: [-2.12, 2.18], w: [0.89, 0.985, 0.9, 0.94, 0.83], under: [-0.07, -0.21, -0.19],
+      belt: [0.48, 0.52, 0.48, 0.42, 0.41, 0.42, 0.18], deck: [0.5, 0.6, 0.55, 0.48, 0.47, 0.44, 0.22],
+    },
+    nose: scale(ENDS.round, 0.95), tail: scale(ENDS.cut, 0.9),
+    side: { tuck: 0.05, crease: 0.014, fender: [0.07, 0.05], flare: [0.034, 0.042] },
+    dents: [ridge([[0.9, 0.3], [1.95, 0.2]], 0.014, 0.1), scoop(0.1, -0.66, 0.36, 0.1, 0.03)],
+    cabin: cap(C.vetta),
+    windows: glass(C.vetta, { y: [0.505, 0.815], front: [0.05, 0.16], posts: [[-0.4, -0.34]], back: [-1.08, -0.66], rise: 0.04, rear: { y: [0.62, 0.82], inset: [0.22, 0.34] } }),
+    cuts: [
+      mouth(0.5, 0.0, -0.14, 'hex'), corner(0.6, 0.8, -0.14, 0.02),
+      { view: 'top', points: [[1.72, 0.08], [1.7, 0.36], [1.5, 0.42], [1.46, 0.08]], fill: 'bar', depth: 0.05 },
+      { view: 'side', points: [[-0.64, 0.33], [-0.74, 0.37], [-0.78, 0.14], [-0.68, 0.12]], fill: 'dark', depth: 0.06 },
+      { view: 'rear', points: [[-0.2, 0.16], [0.7, 0.16], [0.66, 0.02], [-0.2, 0.02]], fill: 'hex', depth: 0.04 },
+    ],
+    lamps: [
+      front([[0.5, 0.17], [0.62, 0.32], [0.8, 0.36], [0.86, 0.26], [0.78, 0.15], [0.6, 0.12]], [[[[0.55, 0.17], [0.65, 0.29], [0.79, 0.325], [0.825, 0.26], [0.76, 0.175], [0.62, 0.15]], 0.012]], [[0.7, 0.235, 0.036]]),
+      rear([[-0.2, 0.36], [0.82, 0.38], [0.88, 0.34], [0.8, 0.3], [-0.2, 0.3]], [[[[0, 0.33], [0.81, 0.34]], 0.016]]),
+    ],
+    trims: [], gaps: [door(0.7, -0.5, 0.46, -0.16)],
+    seams: [[[0.98, 0.54], [1.34, 0.6], [1.84, 0.46], [1.9, 0]], [[-1.5, 0.52], [-2.0, 0.52]]],
+    handles: [[-0.34, 0.37]],
+    lower: [[-2.12, 0.0], [-1.8, -0.03], [-1.64, -0.14], [1.6, -0.14], [2.18, -0.13]],
+    exhaust: [[0.12, 0.08, 0.045]],
+    paint: { color: [0.52, 0.55, 0.59], metal: 0.45, sharp: 0.012, flake: 0.5 },
+    wheels: { rim: 0.268, width: 0.29, style: 'mesh', count: 9, dark: true },
+    caliper: 0xe0b010, seat: [0.02, 0.03], mirror: [0.66, 0.57], extras: ['swan', 'splitter', 'skirts', 'diffuser'], strip: 1.4,
+  },
+  /** Ulkan ikki eshikli kupe: uzun tekis kapot, dumgacha oqadigan tom, kumush kabina. */
+  serenat: {
+    axles: [1.605, -1.605], arch: 0.456,
+    frame: {
+      x: [-2.74, 2.7], w: [0.89, 0.995, 0.975, 0.98, 0.9], under: [-0.1, -0.22, -0.19], round: [0.14, 0.12],
+      belt: [0.54, 0.66, 0.67, 0.655, 0.645, 0.62, 0.5], deck: [0.56, 0.72, 0.71, 0.7, 0.7, 0.71, 0.61],
+    },
+    nose: scale(ENDS.upright, 0.9), tail: scale(ENDS.tail, 1.1), across: FIRM,
+    side: { tuck: 0.022, crease: 0.018, fender: [0.016, 0.03], flare: [0.014, 0.018] },
+    dents: [ridge([[1.1, 0.34], [2.56, 0.28]], 0.012, 0.08)],
+    cabin: cap(C.serenat),
+    windows: glass(C.serenat, { y: [0.75, 1.045], front: [0.06, 0.19], posts: [[-0.62, -0.6]], back: [-1.46, -1.04], rise: 0.03, rear: { y: [0.84, 1.03], inset: [0.24, 0.36] } }),
+    roofColor: [0.42, 0.44, 0.47],
+    cuts: [
+      { view: 'front', points: [[-0.2, 0.5], [0.42, 0.5], [0.47, 0.45], [0.44, 0.1], [-0.2, 0.1]], fill: 'slat', rim: 'chrome', depth: 0.05 },
+      mouth(0.62, -0.04, -0.13, 'dark'), plate(0.12),
+    ],
+    lamps: [
+      front([[0.55, 0.5], [0.86, 0.48], [0.92, 0.46], [0.9, 0.43], [0.55, 0.445]], [[[[0.57, 0.472], [0.9, 0.455]], 0.018]]),
+      front([[0.58, 0.32], [0.84, 0.32], [0.87, 0.29], [0.85, 0.18], [0.58, 0.18]], [], [[0.67, 0.25, 0.042], [0.79, 0.25, 0.034]]),
+      rear([[0.7, 0.48], [0.82, 0.48], [0.83, 0.2], [0.72, 0.2]], [[[[0.765, 0.45], [0.775, 0.23]], 0.04]]),
+    ],
+    trims: [trim('side', [[-1.02, -0.1], [1.0, -0.1]], 0.024, 'chrome'), trim('rear', [[0, 0.38], [0.6, 0.38]], 0.018, 'chrome'), trim('top', [[1.25, 0.0], [2.62, 0.0]], 0.03, 'chrome')],
+    gaps: [door(1.02, -0.7, 0.68, -0.15)],
+    seams: [[[1.24, 0.74], [2.5, 0.7], [2.54, 0]], [[-2.12, 0.5], [-2.62, 0.52]]],
+    handles: [[0.86, 0.5]],
+    lower: [[-2.74, -0.06], [-2.2, -0.06], [-2.08, -0.17], [2.08, -0.17], [2.7, -0.16]],
+    exhaust: [],
+    paint: { color: [0.02, 0.045, 0.12], metal: 0.55, sharp: 0.01, flake: 0.5 },
+    wheels: { rim: 0.318, width: 0.265, style: 'turbine', count: 11 },
+    caliper: 0x33363a, seat: [0.02, 0.24], mirror: [0.88, 0.84], extras: ['skirts'], strip: 1.05,
   },
   /** Tomchi shaklidagi shisha kabina, keng orqa yelkalar, ochiq karbon pastki qism. */
   piuma: {
-    axles: [1.4, -1.39], arch: 0.412,
-    body: [
-      [-2.24, 0, -0.02, 0.42, 0.51, -1], [-2.24, 0.46, -0.04, 0.425, 0.515, -1], [-2.18, 0.84, -0.09, 0.455, 0.53, -0.9],
-      [-1.88, 1.01, -0.19, 0.51, 0.575, -0.35], [-1.39, 1.065, -0.22, 0.535, 0.6, 0], [-0.87, 1.02, -0.245, 0.45, 0.53, 0],
-      [-0.32, 0.965, -0.255, 0.355, 0.44, 0], [0.25, 0.95, -0.255, 0.33, 0.4, 0], [0.82, 0.97, -0.25, 0.43, 0.475, 0],
-      [1.4, 1.0, -0.23, 0.53, 0.55, 0], [1.8, 0.95, -0.22, 0.4, 0.465, 0.35], [2.1, 0.79, -0.215, 0.21, 0.36, 0.85],
-      [2.24, 0.44, -0.215, 0.09, 0.29, 1], [2.26, 0, -0.215, 0.08, 0.275, 1],
+    axles: [1.4, -1.39], arch: 0.416,
+    frame: {
+      x: [-2.22, 2.28], w: [0.9, 1.05, 0.93, 0.99, 0.84], under: [-0.07, -0.25, -0.22],
+      belt: [0.44, 0.52, 0.43, 0.31, 0.33, 0.46, 0.1], deck: [0.47, 0.52, 0.5, 0.38, 0.37, 0.4, 0.15],
+    },
+    nose: scale(ENDS.round, 1.1), tail: scale(ENDS.cut, 1),
+    side: { tuck: 0.08, crease: 0.012, fender: [0.07, 0.07], flare: [0.024, 0.032] },
+    dents: [ridge([[1.2, 0.3], [2.15, 0.12]], 0.018, 0.12), scoop(0.4, -0.74, 0.3, -0.02, 0.06)],
+    cabin: cap(C.piuma),
+    windows: glass(C.piuma, { y: [0.42, 0.715], front: [0.05, 0.16], posts: [], back: [-0.8, -0.36], rise: 0.1, rear: { y: [0.56, 0.72], inset: [0.22, 0.36] } }),
+    roof: [],
+    cuts: [
+      mouth(0.34, -0.04, -0.16, 'hex', { lean: 0.1 }), corner(0.56, 0.8, -0.17, 0.0),
+      { view: 'side', points: [[-0.62, 0.3], [-0.78, 0.35], [-0.86, 0.0], [-0.7, -0.03]], fill: 'dark', depth: 0.09 },
+      { view: 'rear', points: [[-0.2, 0.22], [0.7, 0.22], [0.64, 0.0], [-0.2, -0.02]], fill: 'hex', depth: 0.05 },
     ],
-    nose: scale(NOSE, 1.15), tail: scale(TAIL, 1.2),
-    cabin: cap(piumaCap),
-    windows: glass(piumaCap, { y: [0.485, 0.7], front: [0.08, 0.24], posts: [], back: [-0.5, -0.24], rear: { y: [0.6, 0.7], inset: [0.3, 0.42] } }),
-    intakes: [[1.3, 1.3, 0, 0.045], [2.6, 7.35, 7.75, 0.075]],
-    head: [[4.35, 1.7, 2.35, 0.075], [3.95, 1.6, 2.1, 0.075]],
-    rear: [[3.75, 1.25, 1.75, 0.13], [3.35, 1.25, 1.6, 0.13]],
-    gaps: [door(0.78, -0.42, 0.44, -0.16)],
-    lower: -0.05,
-    paint: { color: [0.58, 0.52, 0.44], metal: 0.55, sharp: 0.01, flake: 0.65 },
-    wheels: { rim: 0.272, width: 0.29, track: 0.785, style: 'fork', count: 7 },
-    caliper: 0x1f7a5a, seat: [0.1, -0.05], mirror: [0.62, 0.5], extras: ['wing', 'splitter', 'fin'], strip: 1.45,
+    lamps: [
+      front([[0.58, 0.18], [0.72, 0.36], [0.84, 0.42], [0.88, 0.34], [0.8, 0.19], [0.68, 0.14]], [[[[0.86, 0.36], [0.79, 0.215], [0.67, 0.165]], 0.013]], [[0.69, 0.25, 0.03], [0.775, 0.335, 0.03]]),
+      rear([[0.44, 0.38], [0.8, 0.39], [0.9, 0.35], [0.82, 0.28], [0.46, 0.28]], [[[[0.48, 0.35], [0.85, 0.355]], 0.013], [[[0.49, 0.31], [0.82, 0.31]], 0.013]]),
+    ],
+    trims: [], gaps: [door(0.84, -0.46, 0.36, -0.17)],
+    seams: [[[1.3, 0.54], [1.7, 0.56], [1.96, 0.3], [2.0, 0]], [[-0.98, 0.6], [-2.05, 0.58]]],
+    handles: [],
+    lower: [[-2.22, 0.06], [-1.95, -0.02], [-1.8, -0.08], [-0.8, -0.1], [0.9, -0.12], [1.8, -0.14], [2.28, -0.16]],
+    exhaust: [[0.1, 0.1, 0.036], [0.2, 0.1, 0.036]],
+    paint: { color: [0.5, 0.43, 0.33], metal: 0.6, sharp: 0.01, flake: 0.65 },
+    wheels: { rim: 0.276, width: 0.29, style: 'fork', count: 7 },
+    caliper: 0x1f7a5a, seat: [0.1, -0.05], mirror: [0.8, 0.5], extras: ['wing', 'splitter', 'skirts', 'diffuser', 'scoop'], strip: 1.45,
+  },
+  /** Past va oquvchan: yelka to'lqini tumshuqdan dumgacha uzilmaydi. */
+  vespero: {
+    axles: [1.325, -1.325], arch: 0.406,
+    frame: {
+      x: [-2.3, 2.36], w: [0.9, 0.995, 0.95, 0.975, 0.86], under: [-0.08, -0.22, -0.2],
+      belt: [0.44, 0.5, 0.46, 0.35, 0.37, 0.43, 0.1], deck: [0.47, 0.5, 0.52, 0.42, 0.42, 0.37, 0.13],
+    },
+    nose: scale(ENDS.wedge, 0.9), tail: ENDS.cut,
+    side: { tuck: 0.07, crease: 0.016, fender: [0.06, 0.07], flare: [0.026, 0.034] },
+    dents: [scoop(0.35, -0.72, 0.31, 0.0, 0.04), ridge([[1.2, 0.42], [2.2, 0.3]], 0.016, 0.12)],
+    cabin: cap(C.vespero),
+    windows: glass(C.vespero, { y: [0.43, 0.7], front: [0.04, 0.22], posts: [], back: [-0.76, -0.4], rise: 0.05 }),
+    roof: [[[0.42, 1], [0.24, 0.74], [-0.5, 0.735], [-0.9, 0.5], [-1.1, 0.2], [-2, 0.2], [-2, 1]]],
+    cuts: [
+      mouth(0.42, -0.04, -0.165), corner(0.58, 0.81, -0.15, 0.025),
+      { view: 'side', points: [[-0.6, 0.27], [-0.72, 0.31], [-0.8, 0.02], [-0.66, 0.0]], fill: 'dark', depth: 0.08 },
+      { view: 'top', points: [[1.72, -0.2], [1.72, 0.3], [1.86, 0.26], [1.9, -0.2]], fill: 'dark', depth: 0.06 },
+      louvre(-1.3, -1.84, 0.4), { view: 'rear', points: [[-0.2, 0.2], [0.8, 0.2], [0.76, 0.03], [-0.2, 0.0]], fill: 'hex', depth: 0.04 },
+    ],
+    lamps: [
+      front([[0.5, 0.1], [0.78, 0.26], [0.88, 0.3], [0.86, 0.2], [0.62, 0.09]], [[[[0.56, 0.105], [0.78, 0.2], [0.86, 0.27]], 0.014]], [[0.7, 0.19, 0.022]]),
+      rear([[0.3, 0.36], [0.84, 0.36], [0.86, 0.29], [0.32, 0.29]], [[[[0.34, 0.34], [0.83, 0.34]], 0.014], [[[0.34, 0.31], [0.83, 0.31]], 0.014]]),
+    ],
+    trims: [], gaps: [door(0.86, -0.42, 0.38, -0.15)],
+    seams: [[[1.42, 0.62], [1.62, 0.6], [1.68, 0]], [[-0.95, 0.62], [-2.1, 0.6]]],
+    handles: [],
+    lower: [[-2.3, 0.0], [-1.9, -0.06], [-1.7, -0.15], [1.7, -0.15], [2.0, -0.14], [2.36, -0.17]],
+    exhaust: [[0.16, 0.1, 0.045]],
+    paint: { color: [0.36, 0.004, 0.006], metal: 0.45, sharp: 0.01, flake: 0.5 },
+    wheels: { rim: 0.27, width: 0.29, style: 'fork', count: 5 },
+    caliper: 0xe8c23a, seat: [0.2, -0.06], mirror: [0.86, 0.5], extras: ['splitter', 'skirts', 'diffuser', 'lip'], strip: 1.48,
+  },
+  /** Qirrali pona: baland son, ko'krakdek ochiq yon teshiklar, qora kabina. */
+  zarba: {
+    axles: [1.3895, -1.3895], arch: 0.416,
+    frame: {
+      x: [-2.34, 2.46], w: [0.95, 1.035, 0.96, 0.99, 0.87], under: [-0.05, -0.235, -0.215], round: [0.08, 0.1],
+      belt: [0.5, 0.56, 0.52, 0.37, 0.33, 0.42, 0.05], deck: [0.53, 0.55, 0.55, 0.43, 0.37, 0.34, 0.08],
+    },
+    nose: scale(ENDS.wedge, 1.15), tail: scale(ENDS.cut, 1.15), across: SQUARE,
+    side: { tuck: 0.075, crease: 0.03, fender: [0.095, 0.045], flare: [0.03, 0.036] },
+    dents: [scoop(0.2, -0.74, 0.44, 0.02, 0.06), ridge([[1.2, 0.5], [2.3, 0.4]], 0.022, 0.08), ridge([[1.4, 0.1], [2.3, 0.06]], 0.012, 0.07)],
+    cabin: cap(C.zarba),
+    windows: glass(C.zarba, { y: [0.42, 0.69], front: [0.04, 0.22], posts: [], back: [-0.8, -0.46], rise: 0.12 }),
+    roof: [],
+    cuts: [
+      { view: 'front', points: [[-0.2, -0.08], [0.3, -0.08], [0.42, -0.13], [0.36, -0.185], [-0.2, -0.185]], fill: 'hex' },
+      { view: 'front', points: [[0.52, -0.1], [0.84, 0.03], [0.88, -0.05], [0.78, -0.185], [0.5, -0.185]], fill: 'hex', depth: 0.08 },
+      { view: 'side', points: [[-0.52, 0.44], [-0.76, 0.48], [-0.86, 0.1], [-0.7, 0.02]], fill: 'dark', depth: 0.1 },
+      louvre(-1.3, -2.02, 0.46), { view: 'rear', points: [[-0.2, 0.25], [0.5, 0.25], [0.7, 0.16], [0.6, 0.02], [-0.2, 0.02]], fill: 'hex', depth: 0.05 },
+    ],
+    lamps: [
+      front([[0.5, 0.03], [0.8, 0.15], [0.92, 0.26], [0.88, 0.1], [0.66, 0.01]], [[[[0.56, 0.03], [0.74, 0.1], [0.74, 0.06]], 0.013], [[[0.79, 0.115], [0.88, 0.2]], 0.013]]),
+      rear([[0.3, 0.42], [0.88, 0.45], [0.94, 0.4], [0.78, 0.32], [0.36, 0.34]], [[[[0.36, 0.385], [0.6, 0.395], [0.68, 0.35]], 0.016], [[[0.66, 0.4], [0.88, 0.41], [0.8, 0.355]], 0.016]]),
+    ],
+    trims: [], gaps: [door(0.9, -0.46, 0.4, -0.17)],
+    seams: [[[1.5, 0.66], [1.78, 0.6], [1.86, 0]], [[-1.0, 0.66], [-2.2, 0.62]]],
+    handles: [],
+    lower: [[-2.34, 0.04], [-2.0, 0.0], [-1.8, -0.16], [1.78, -0.16], [2.46, -0.19]],
+    exhaust: [[0.12, 0.3, 0.05]],
+    paint: { color: [0.52, 0.33, 0.012], metal: 0.45, sharp: 0.01, flake: 0.6 },
+    wheels: { rim: 0.282, width: 0.31, style: 'star', count: 5, dark: true },
+    caliper: 0x1a1c1f, seat: [0.2, -0.06], mirror: [0.92, 0.5], extras: ['splitter', 'skirts', 'diffuser'], strip: 1.52,
   },
   /** Uzun dumli yaxlit giperkar: pichoqdek tumshuq, dumida ko'prikli qanot. */
   tovron: {
-    axles: [1.36, -1.35], arch: 0.424,
-    body: [
-      [-2.52, 0, 0.03, 0.4, 0.47, -1], [-2.52, 0.5, 0.01, 0.405, 0.475, -1], [-2.46, 0.86, -0.05, 0.43, 0.49, -0.9],
-      [-2.05, 1.03, -0.19, 0.5, 0.56, -0.35], [-1.37, 1.095, -0.23, 0.55, 0.62, 0], [-0.85, 1.07, -0.255, 0.485, 0.57, 0],
-      [-0.3, 1.035, -0.265, 0.405, 0.49, 0], [0.26, 1.02, -0.265, 0.375, 0.445, 0], [0.82, 1.025, -0.26, 0.45, 0.495, 0],
-      [1.36, 1.035, -0.24, 0.54, 0.565, 0], [1.78, 0.98, -0.235, 0.4, 0.475, 0.35], [2.13, 0.83, -0.23, 0.22, 0.38, 0.85],
-      [2.29, 0.5, -0.23, 0.1, 0.32, 1], [2.31, 0, -0.23, 0.09, 0.305, 1],
+    axles: [1.36, -1.35], arch: 0.426,
+    frame: {
+      x: [-2.5, 2.33], w: [0.92, 1.08, 1.0, 1.02, 0.88], under: [-0.06, -0.255, -0.23],
+      belt: [0.42, 0.54, 0.47, 0.36, 0.38, 0.47, 0.12], deck: [0.45, 0.56, 0.54, 0.43, 0.42, 0.43, 0.17],
+    },
+    nose: scale(ENDS.round, 1.1), tail: scale(ENDS.cut, 1.05),
+    side: { tuck: 0.075, crease: 0.018, fender: [0.06, 0.06], flare: [0.024, 0.032] },
+    dents: [ridge([[1.1, 0.4], [2.2, 0.2]], 0.018, 0.12), scoop(0.42, -0.72, 0.36, -0.06, 0.055)],
+    cabin: cap(C.tovron),
+    windows: glass(C.tovron, { y: [0.46, 0.75], front: [0.05, 0.17], posts: [], back: [-0.94, -0.54], rise: 0.07, rear: { y: [0.6, 0.75], inset: [0.26, 0.42] } }),
+    roof: [],
+    cuts: [
+      mouth(0.46, -0.02, -0.18, 'hex', { lean: 0.02 }), corner(0.6, 0.84, -0.18, 0.02, 'hex'),
+      { view: 'side', points: [[-0.6, 0.35], [-0.76, 0.39], [-0.84, -0.04], [-0.68, -0.07]], fill: 'dark', depth: 0.09 },
+      { view: 'rear', points: [[-0.2, 0.22], [0.8, 0.22], [0.74, 0.0], [-0.2, -0.02]], fill: 'hex', depth: 0.05 },
     ],
-    nose: scale(NOSE, 1.1), tail: scale(TAIL, 1.3),
-    cabin: cap(tovronCap),
-    windows: glass(tovronCap, { y: [0.525, 0.735], front: [0.09, 0.28], posts: [], back: [-0.72, -0.4], rear: { y: [0.64, 0.73], inset: [0.36, 0.5] } }),
-    intakes: [[1.25, 1.5, 0, 0.05], [2.7, 7.35, 7.8, 0.085]],
-    head: [[4.1, 1.45, 2.3, 0.045], [3.85, 1.42, 2.2, 0.045], [3.6, 1.39, 2.1, 0.045], [3.35, 1.36, 2.0, 0.045]],
-    rear: [[3.7, 0, 2.6, 0.045, true], [3.35, 0, 2.3, 0.045, true]],
-    gaps: [door(0.78, -0.5, 0.48, -0.18)],
-    paint: { color: [0.04, 0.1, 0.26], metal: 0.6, sharp: 0.008, flake: 0.7 },
-    wheels: { rim: 0.28, width: 0.31, track: 0.8, style: 'blade', count: 9, dark: true },
-    caliper: 0x35b4e8, seat: [0.06, -0.02], mirror: [0.68, 0.53], extras: ['bridge', 'splitter'], strip: 1.55,
+    lamps: [
+      front([[0.52, 0.17], [0.78, 0.36], [0.9, 0.38], [0.88, 0.22], [0.66, 0.1]], [[[[0.57, 0.175], [0.79, 0.33]], 0.012], [[[0.61, 0.155], [0.83, 0.305]], 0.012], [[[0.65, 0.135], [0.86, 0.28]], 0.012]]),
+      rear([[-0.2, 0.38], [0.86, 0.39], [0.94, 0.35], [0.84, 0.29], [-0.2, 0.29]], [[[[0, 0.36], [0.86, 0.365]], 0.012], [[[0, 0.315], [0.83, 0.32]], 0.012]]),
+    ],
+    trims: [], gaps: [door(0.86, -0.5, 0.4, -0.18)],
+    seams: [[[1.24, 0.66], [1.7, 0.66], [2.06, 0.42], [2.12, 0]], [[-1.0, 0.66], [-2.2, 0.62]]],
+    handles: [],
+    lower: [[-2.5, 0.0], [-1.96, -0.06], [-1.78, -0.18], [1.78, -0.18], [2.33, -0.19]],
+    exhaust: [[0.13, 0.1, 0.044], [0.25, 0.1, 0.044]],
+    paint: { color: [0.02, 0.06, 0.2], metal: 0.6, sharp: 0.008, flake: 0.7 },
+    wheels: { rim: 0.286, width: 0.31, style: 'blade', count: 9, dark: true },
+    caliper: 0x35b4e8, seat: [0.06, -0.02], mirror: [0.82, 0.54], extras: ['bridge', 'splitter', 'skirts', 'diffuser'], strip: 1.55,
+  },
+  /** Trek mashinasi: kapotda havo yo'li, tomda qovurg'a, oqqush bo'yinli qanot. */
+  trassa: {
+    axles: [1.335, -1.335], arch: 0.406,
+    frame: {
+      x: [-2.2, 2.4], w: [0.93, 1.02, 0.91, 0.985, 0.87], under: [-0.04, -0.235, -0.22], round: [0.09, 0.11],
+      belt: [0.42, 0.5, 0.43, 0.29, 0.3, 0.44, 0.06], deck: [0.45, 0.47, 0.5, 0.37, 0.35, 0.32, 0.09],
+    },
+    nose: scale(ENDS.wedge, 0.95), tail: scale(ENDS.cut, 1.1), across: FIRM,
+    side: { tuck: 0.095, crease: 0.018, fender: [0.11, 0.08], flare: [0.034, 0.04] },
+    dents: [scoop(0.5, -0.74, 0.3, -0.06, 0.06), ridge([[1.3, 0.5], [2.2, 0.42]], 0.02, 0.09)],
+    cabin: cap(C.trassa),
+    windows: glass(C.trassa, { y: [0.4, 0.72], front: [0.04, 0.22], posts: [], back: [-0.74, -0.36], rise: 0.09 }),
+    roof: [],
+    cuts: [
+      mouth(0.36, -0.07, -0.19, 'hex'), corner(0.52, 0.84, -0.19, 0.0, 'hex'),
+      { view: 'top', points: [[1.8, 0.06], [1.78, 0.36], [1.5, 0.42], [1.46, 0.06]], fill: 'dark', depth: 0.06 },
+      { view: 'top', points: [[1.42, 0.68], [1.4, 0.82], [1.24, 0.84], [1.24, 0.7]], fill: 'bar', depth: 0.03 },
+      { view: 'side', points: [[-0.5, 0.3], [-0.76, 0.35], [-0.84, -0.06], [-0.64, -0.1]], fill: 'dark', depth: 0.1 },
+      louvre(-1.25, -1.88, 0.44), { view: 'rear', points: [[-0.2, 0.24], [0.8, 0.24], [0.74, 0.0], [-0.2, 0.0]], fill: 'hex', depth: 0.05 },
+    ],
+    lamps: [
+      front([[0.6, 0.06], [0.7, 0.2], [0.86, 0.31], [0.9, 0.24], [0.84, 0.1], [0.7, 0.03]], [[[[0.64, 0.07], [0.74, 0.17], [0.86, 0.27]], 0.013]], [[0.79, 0.15, 0.024]]),
+      rear([[0.52, 0.38], [0.88, 0.38], [0.91, 0.32], [0.56, 0.32]], [[[[0.56, 0.35], [0.88, 0.35]], 0.018]]),
+    ],
+    trims: [trim('side', [[0.62, -0.05], [-0.4, -0.05]], 0.03, 'black')],
+    gaps: [door(0.88, -0.42, 0.34, -0.17)],
+    seams: [[[1.24, 0.6], [1.9, 0.6], [1.96, 0]], [[-0.94, 0.62], [-2.0, 0.6]]],
+    handles: [],
+    lower: [[-2.2, 0.06], [-1.86, 0.02], [-1.74, -0.12], [1.72, -0.13], [2.4, -0.16]],
+    exhaust: [[0, 0.13, 0.055]],
+    paint: { color: [0.62, 0.17, 0.008], metal: 0.4, sharp: 0.011, flake: 0.5 },
+    wheels: { rim: 0.268, width: 0.31, style: 'twin', count: 7, dark: true },
+    caliper: 0x18a0d0, seat: [0.16, -0.05], mirror: [0.88, 0.48], extras: ['swan', 'splitter', 'skirts', 'diffuser', 'fin', 'scoop'], strip: 1.5,
+  },
+  /** Silliq yopiq tumshuq, butun eni bo'ylab bitta yorug' yoy, parrak g'ildiraklar. */
+  impuls: {
+    axles: [1.375, -1.375], arch: 0.416,
+    frame: {
+      x: [-2.34, 2.4], w: [0.9, 1.0, 0.95, 0.975, 0.86], under: [-0.07, -0.215, -0.19], round: [0.14, 0.18],
+      belt: [0.45, 0.52, 0.48, 0.38, 0.37, 0.43, 0.14], deck: [0.48, 0.54, 0.53, 0.44, 0.41, 0.4, 0.18],
+    },
+    nose: scale(ENDS.round, 1.2), tail: scale(ENDS.cut, 0.75),
+    side: { tuck: 0.06, crease: 0.01, fender: [0.05, 0.055], flare: [0.018, 0.024] },
+    dents: [scoop(0.42, -0.72, 0.3, -0.04, 0.045)],
+    cabin: cap(C.impuls),
+    windows: glass(C.impuls, { y: [0.455, 0.7], front: [0.04, 0.22], posts: [], back: [-0.94, -0.56], rise: 0.06, rear: { y: [0.6, 0.71], inset: [0.26, 0.4] } }),
+    roof: [],
+    cuts: [
+      mouth(0.62, -0.07, -0.15, 'dark', { lean: 0.03 }),
+      { view: 'side', points: [[-0.62, 0.3], [-0.74, 0.33], [-0.8, 0.0], [-0.68, -0.02]], fill: 'dark', depth: 0.07 },
+      { view: 'rear', points: [[-0.2, 0.16], [0.72, 0.16], [0.66, 0.02], [-0.2, 0.02]], fill: 'dark', depth: 0.04 },
+    ],
+    lamps: [
+      front([[-0.2, 0.12], [0.6, 0.15], [0.8, 0.26], [0.89, 0.34], [0.88, 0.25], [0.68, 0.1], [-0.2, 0.075]], [[[[0, 0.098], [0.62, 0.125], [0.8, 0.22], [0.87, 0.3]], 0.016]], [[0.72, 0.165, 0.02]]),
+      rear([[-0.2, 0.38], [0.72, 0.38], [0.88, 0.4], [0.86, 0.33], [0.7, 0.32], [-0.2, 0.32]], [[[[0, 0.35], [0.72, 0.35], [0.85, 0.37]], 0.02]]),
+    ],
+    trims: [], gaps: [door(0.88, -0.5, 0.41, -0.15)],
+    seams: [[[1.42, 0.6], [1.7, 0.6], [2.0, 0.4], [2.06, 0]], [[-1.2, 0.6], [-2.2, 0.58]]],
+    handles: [[-0.36, 0.3]],
+    lower: [[-2.34, 0.0], [-1.95, -0.03], [-1.78, -0.15], [1.76, -0.15], [2.4, -0.15]],
+    exhaust: [],
+    paint: { color: [0.035, 0.13, 0.42], metal: 0.55, sharp: 0.009, flake: 0.6 },
+    wheels: { rim: 0.28, width: 0.28, style: 'turbine', count: 9, dark: true },
+    caliper: 0xd6dade, seat: [0.16, -0.05], mirror: [0.88, 0.52], extras: ['skirts', 'diffuser', 'lip'], strip: 1.44,
+  },
+  /** Tor shisha kabina o'rtada, qanotlar undan alohida ko'tarilgan, osti ochiq. */
+  libellula: {
+    axles: [1.4, -1.4], arch: 0.396,
+    frame: {
+      x: [-2.38, 2.5], w: [0.92, 1.0, 0.86, 0.97, 0.84], under: [0.0, -0.225, -0.2], round: [0.1, 0.12],
+      belt: [0.4, 0.47, 0.32, 0.17, 0.2, 0.42, 0.02], deck: [0.38, 0.36, 0.34, 0.24, 0.24, 0.2, 0.05],
+    },
+    nose: scale(ENDS.wedge, 1.1), tail: scale(ENDS.cut, 1.3),
+    side: { tuck: 0.12, crease: 0.01, fender: [0.14, 0.1], flare: [0.02, 0.026] },
+    dents: [scoop(0.5, -0.78, 0.18, -0.12, 0.05)],
+    cabin: cap(C.libellula),
+    windows: glass(C.libellula, { y: [0.3, 0.63], front: [0.04, 0.22], posts: [], back: [-0.7, -0.26], rise: 0.12 }),
+    roof: [[[-0.35, 1], [-0.45, 0.62], [-0.85, 0.4], [-1.0, 0], [-3, 0], [-3, 1]]],
+    cuts: [
+      mouth(0.3, -0.07, -0.17, 'dark', { lean: 0.12 }), corner(0.56, 0.8, -0.18, 0.02),
+      { view: 'side', points: [[-0.66, 0.18], [-0.8, 0.22], [-0.88, -0.06], [-0.74, -0.09]], fill: 'dark', depth: 0.09 },
+      { view: 'top', points: [[1.42, 0.7], [1.4, 0.84], [1.18, 0.86], [1.18, 0.72]], fill: 'bar', depth: 0.03 },
+      { view: 'rear', points: [[-0.2, 0.24], [0.78, 0.26], [0.72, 0.06], [-0.2, 0.06]], fill: 'hex', depth: 0.05 },
+    ],
+    lamps: [
+      front([[0.64, 0.12], [0.72, 0.32], [0.84, 0.42], [0.88, 0.34], [0.84, 0.18], [0.74, 0.09]], [[[[0.85, 0.37], [0.82, 0.21], [0.72, 0.12]], 0.013]], [[0.745, 0.21, 0.026], [0.795, 0.3, 0.026]]),
+      rear([[0.6, 0.4], [0.86, 0.4], [0.9, 0.36], [0.86, 0.32], [0.62, 0.33]], [[[[0.64, 0.365], [0.87, 0.36]], 0.018]]),
+    ],
+    trims: [], gaps: [door(0.84, -0.5, 0.2, -0.17)],
+    seams: [[[1.3, 0.56], [1.9, 0.52], [2.0, 0]], [[-1.0, 0.56], [-2.2, 0.6]]],
+    handles: [],
+    lower: [[-2.38, 0.1], [-2.0, 0.06], [-1.8, -0.06], [-0.8, -0.1], [0.9, -0.13], [1.75, -0.14], [2.5, -0.15]],
+    exhaust: [[0.1, 0.16, 0.042]],
+    paint: { color: [0.012, 0.12, 0.085], metal: 0.55, sharp: 0.009, flake: 0.65 },
+    wheels: { rim: 0.268, width: 0.3, style: 'fork', count: 8, dark: true },
+    caliper: 0xd8b04a, seat: [0.1, -0.13], mirror: [0.84, 0.42], extras: ['wing', 'splitter', 'skirts', 'diffuser', 'fin'], strip: 1.6,
+  },
+  /** Uzun dum: tomdan dumgacha bitta egri chiziq, oxirida ikki suzgich. */
+  parsek: {
+    axles: [1.35, -1.35], arch: 0.416,
+    frame: {
+      x: [-2.72, 2.36], w: [0.8, 0.99, 0.94, 0.97, 0.85], under: [-0.02, -0.225, -0.2], round: [0.12, 0.16],
+      belt: [0.3, 0.49, 0.46, 0.36, 0.36, 0.44, 0.1], deck: [0.33, 0.52, 0.53, 0.43, 0.4, 0.38, 0.14],
+    },
+    nose: scale(ENDS.round, 1.15), tail: scale(ENDS.cut, 0.7),
+    side: { tuck: 0.065, crease: 0.014, fender: [0.055, 0.05], flare: [0.014, 0.014] },
+    dents: [scoop(0.42, -0.74, 0.32, -0.02, 0.045), ridge([[1.2, 0.36], [2.2, 0.16]], 0.015, 0.12)],
+    cabin: cap(C.parsek),
+    windows: glass(C.parsek, { y: [0.44, 0.69], front: [0.05, 0.17], posts: [], back: [-0.84, -0.46], rise: 0.07 }),
+    roof: [[[0.28, 1], [0.14, 0.72], [-0.6, 0.715], [-1.0, 0.5], [-1.2, 0.2], [-3, 0.2], [-3, 1]]],
+    cuts: [
+      mouth(0.4, -0.04, -0.16, 'hex', { lean: 0.08 }), corner(0.58, 0.79, -0.16, 0.02),
+      { view: 'side', points: [[-0.62, 0.3], [-0.76, 0.34], [-0.82, 0.02], [-0.68, 0.0]], fill: 'dark', depth: 0.08 },
+      louvre(-1.3, -1.9, 0.34), { view: 'rear', points: [[-0.2, 0.18], [0.6, 0.18], [0.56, 0.04], [-0.2, 0.04]], fill: 'hex', depth: 0.05 },
+    ],
+    lamps: [
+      front([[0.54, 0.12], [0.72, 0.3], [0.86, 0.38], [0.87, 0.27], [0.68, 0.1]], [[[[0.59, 0.125], [0.74, 0.23], [0.85, 0.345]], 0.012], [[[0.67, 0.12], [0.8, 0.21], [0.85, 0.27]], 0.012]]),
+      rear([[0.42, 0.28], [0.72, 0.28], [0.8, 0.25], [0.72, 0.22], [0.42, 0.22]], [[[[0.45, 0.25], [0.76, 0.25]], 0.016]]),
+    ],
+    trims: [], gaps: [door(0.86, -0.46, 0.39, -0.16)],
+    seams: [[[1.36, 0.6], [1.7, 0.6], [2.02, 0.36], [2.08, 0]], [[-1.0, 0.6], [-2.5, 0.5]]],
+    handles: [],
+    lower: [[-2.72, 0.02], [-2.1, -0.02], [-1.78, -0.16], [1.76, -0.16], [2.36, -0.16]],
+    exhaust: [[0, 0.11, 0.055]],
+    paint: { color: [0.5, 0.51, 0.54], metal: 0.6, sharp: 0.009, flake: 0.6 },
+    wheels: { rim: 0.282, width: 0.29, style: 'turbine', count: 13, dark: true },
+    caliper: 0xb0141a, seat: [0.14, -0.06], mirror: [0.84, 0.51], extras: ['twinFin', 'splitter', 'skirts', 'diffuser'], strip: 1.58,
   },
 }

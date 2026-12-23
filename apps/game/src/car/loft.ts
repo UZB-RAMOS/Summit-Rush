@@ -14,19 +14,30 @@ const mirror = (a: V3): V3 => [a[0], a[1], -a[2]]
 const basis = (t: number) => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6]
 const slope = (t: number) => [-((1 - t) ** 2) / 2, (3 * t * t - 4 * t) / 2, (-3 * t * t + 2 * t + 1) / 2, (t * t) / 2]
 
+/** Yuzadagi nuqta va normal. */
+export interface Spot { p: V3; n: V3 }
+/** Yuzaga qo'shimcha bo'rtma: nuqta va normaldan siljish (metr, tashqariga musbat). */
+export type Relief = (p: V3, n: V3) => number
+
 /**
  * Yarim kuzov (z ≥ 0). Birinchi va oxirgi ustun hamda oxirgi qator z = 0 da yotadi: chetga
  * oynadagi aks nuqta qo'shiladi, shunda ikki yarim o'rtada choksiz tutashadi.
+ * relief berilsa, yuza normal bo'ylab siljiydi: g'ildirak hoshiyasi, ariqcha va qirralar shundan chiqadi.
  */
 export class Loft {
   readonly uMax: number
   readonly vMax: number
-  private readonly net: Net
+  private readonly net: Float64Array
+  private readonly stride: number
+  private readonly relief?: Relief
 
-  constructor(half: Net) {
+  constructor(half: Net, relief?: Relief) {
+    this.relief = relief
     const cols = half.map((row) => [mirror(row[1]), ...row, mirror(row[row.length - 2])])
     const below = cols[0].map((p, i) => add([p[0] * 2, p[1] * 2, p[2] * 2], cols[1][i], -1))
-    this.net = [below, ...cols, cols[cols.length - 2].map(mirror)]
+    const net = [below, ...cols, cols[cols.length - 2].map(mirror)]
+    this.stride = net[0].length
+    this.net = Float64Array.from(net.flat(2))
     this.uMax = half[0].length - 1
     this.vMax = half.length - 1
   }
@@ -36,44 +47,74 @@ export class Loft {
     const j = Math.min(Math.floor(v), this.vMax - 1)
     const a = bu(u - i)
     const b = bv(v - j)
-    let p: V3 = [0, 0, 0]
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) p = add(p, this.net[j + r][i + c], b[r] * a[c])
-    return p
+    let [x, y, z] = [0, 0, 0]
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++) {
+        const k = b[r] * a[c]
+        const at = ((j + r) * this.stride + i + c) * 3
+        x += this.net[at] * k
+        y += this.net[at + 1] * k
+        z += this.net[at + 2] * k
+      }
+    return [x, y, z]
   }
 
-  point(u: number, v: number): V3 {
-    return this.sum(u, v, basis, basis)
-  }
-
-  normal(u: number, v: number): V3 {
+  spot(u: number, v: number): Spot {
+    const p = this.sum(u, v, basis, basis)
     // Burchak nuqtada ikkala hosila nolga tushadi, shu sababli chetdan ozgina ichkarida olinadi.
     const e = 0.004
     const uu = Math.min(Math.max(u, e), this.uMax - e)
     const vv = Math.min(v, this.vMax - e)
-    const n = unit(cross(this.sum(uu, vv, slope, basis), this.sum(uu, vv, basis, slope)))
-    if (u <= 0 || u >= this.uMax || v >= this.vMax) n[2] = 0
-    return unit(n)
+    let n = unit(cross(this.sum(uu, vv, slope, basis), this.sum(uu, vv, basis, slope)))
+    const seam = u <= 0 || u >= this.uMax || v >= this.vMax
+    if (seam) { n[2] = 0; n = unit(n) }
+    const { relief } = this
+    if (!relief) return { p, n }
+    const f = relief(p, n)
+    const h = 0.002
+    const g: V3 = [
+      (relief([p[0] + h, p[1], p[2]], n) - relief([p[0] - h, p[1], p[2]], n)) / (2 * h),
+      (relief([p[0], p[1] + h, p[2]], n) - relief([p[0], p[1] - h, p[2]], n)) / (2 * h),
+      seam ? 0 : (relief([p[0], p[1], p[2] + h], n) - relief([p[0], p[1], p[2] - h], n)) / (2 * h),
+    ]
+    const along = g[0] * n[0] + g[1] * n[1] + g[2] * n[2]
+    return { p: add(p, n, f), n: unit(add(n, add(g, n, -along), -1)) }
+  }
+
+  point(u: number, v: number): V3 {
+    return this.relief ? this.spot(u, v).p : this.sum(u, v, basis, basis)
+  }
+
+  normal(u: number, v: number): V3 {
+    return this.spot(u, v).n
   }
 }
 
 export interface Patch { p: V3[]; n: V3[]; tri: number[] }
 
-export function tessellate(loft: Loft, nu: number, nv: number): Patch {
+/** us, vs — namuna olinadigan joylar: mayda detalli tumshuq va dumda zichroq. */
+export function tessellate(loft: Loft, us: number[], vs: number[]): Patch {
   const out: Patch = { p: [], n: [], tri: [] }
-  for (let j = 0; j <= nv; j++)
-    for (let i = 0; i <= nu; i++) {
-      const u = (loft.uMax * i) / nu
-      const v = (loft.vMax * j) / nv
-      out.p.push(loft.point(u, v))
-      out.n.push(loft.normal(u, v))
+  for (const v of vs)
+    for (const u of us) {
+      const s = loft.spot(u, v)
+      out.p.push(s.p)
+      out.n.push(s.n)
     }
-  const w = nu + 1
-  for (let j = 0; j < nv; j++)
-    for (let i = 0; i < nu; i++) {
+  const w = us.length
+  for (let j = 0; j < vs.length - 1; j++)
+    for (let i = 0; i < w - 1; i++) {
       const a = j * w + i
       out.tri.push(a, a + 1, a + w, a + 1, a + w + 1, a + w)
     }
   return out
+}
+
+/** Har birlik oralig'ini berilgan sonda bo'ladi. */
+export function samples(max: number, per: (unit: number) => number): number[] {
+  const out: number[] = []
+  for (let k = 0; k < max; k++) for (let i = 0, n = Math.max(2, Math.round(per(k))); i < n; i++) out.push(k + i / n)
+  return [...out, max]
 }
 
 export type Sdf = (p: V3) => number
@@ -184,38 +225,80 @@ function compact(p: V3[], n: V3[], tri: number[]): Patch {
   return out
 }
 
-/** Yon ko'rinishdagi (x, y) ko'pburchak, burchaklari yumaloqlangan. */
-export function polygon(points: [number, number][], round: number, minZ = -1): Sdf {
-  return ([x, y, z]) => {
-    if (z < minZ) return 1
-    let dist = Infinity
+export type P2 = [number, number]
+
+/** Nuqtadan siniq chiziqqacha masofa. */
+export function distance(path: P2[], a: number, b: number, closed = false): number {
+  let best = Infinity
+  for (let i = closed ? 0 : 1; i < path.length; i++) {
+    const [ax, ay] = path[(i + path.length - 1) % path.length]
+    const ex = path[i][0] - ax
+    const ey = path[i][1] - ay
+    const t = Math.min(1, Math.max(0, ((a - ax) * ex + (b - ay) * ey) / (ex * ex + ey * ey || 1)))
+    best = Math.min(best, Math.hypot(a - ax - ex * t, b - ay - ey * t))
+  }
+  return best
+}
+
+/** Burchaklari yumaloqlangan ko'pburchak: ichkarida manfiy. */
+export function region(points: P2[], round: number): (a: number, b: number) => number {
+  return (a, b) => {
     let inside = false
     for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
       const [ax, ay] = points[j]
       const [bx, by] = points[i]
-      const ex = bx - ax
-      const ey = by - ay
-      const t = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)))
-      dist = Math.min(dist, Math.hypot(x - ax - ex * t, y - ay - ey * t))
-      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside
+      if (ay > b !== by > b && a < ((bx - ax) * (b - ay)) / (by - ay) + ax) inside = !inside
     }
-    return (inside ? -dist : dist) - round
+    return (inside ? -1 : 1) * distance(points, a, b, true) - round
   }
 }
 
-export const circle = (cx: number, cy: number, r: number, minZ: number): Sdf => ([x, y, z]) => (z < minZ ? 1 : Math.hypot(x - cx, y - cy) - r)
+/** Qaysi tomondan qarab chizilgani. Har birida ikki o'q: old va orqa — (z, y), yon — (x, y), tepa — (x, z). */
+export type View = 'front' | 'rear' | 'side' | 'top'
+export const flat = (view: View, p: V3): P2 => (view === 'side' ? [p[0], p[1]] : view === 'top' ? [p[0], p[2]] : [p[2], p[1]])
 
-/** Yuzadagi chiziq atrofidagi kapsula shaklidagi teshik. */
-export function capsule(path: V3[], r: number): Sdf {
-  return (p) => {
-    let best = Infinity
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1]
-      const e = add(path[i], a, -1)
-      const q = add(p, a, -1)
-      const t = Math.min(1, Math.max(0, (q[0] * e[0] + q[1] * e[1] + q[2] * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2)))
-      best = Math.min(best, len(add(q, e, -t)))
+const BIN = 0.05
+
+/** Ko'rinishda chizilgan nuqtani yuzaga tushiradi. Uchburchaklar tor ustunlarga ajratilgan: qidiruv tez. */
+export class Projector {
+  private readonly bins = new Map<number, [number, number, number][]>()
+  private readonly m: Patch
+  private readonly view: View
+
+  constructor(m: Patch, view: View, keep: (p: V3, n: V3) => boolean) {
+    this.m = m
+    this.view = view
+    for (let i = 0; i < m.tri.length; i += 3) {
+      const t: [number, number, number] = [m.tri[i], m.tri[i + 1], m.tri[i + 2]]
+      if (!t.every((k) => keep(m.p[k], m.n[k]))) continue
+      const a = t.map((k) => flat(view, m.p[k])[0])
+      for (let b = Math.floor((Math.min(...a) - 1e-6) / BIN); b <= Math.floor((Math.max(...a) + 1e-6) / BIN); b++) {
+        const list = this.bins.get(b)
+        if (list) list.push(t)
+        else this.bins.set(b, [t])
+      }
     }
-    return best - r
+  }
+
+  private depth(p: V3): number {
+    return this.view === 'front' ? p[0] : this.view === 'rear' ? -p[0] : this.view === 'side' ? p[2] : p[1]
+  }
+
+  find(a: number, b: number): Spot | null {
+    let best: Spot | null = null
+    const { p, n } = this.m
+    for (const [i, j, k] of this.bins.get(Math.floor(a / BIN)) ?? []) {
+      const [A, B, C] = [flat(this.view, p[i]), flat(this.view, p[j]), flat(this.view, p[k])]
+      const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1])
+      if (Math.abs(d) < 1e-12) continue
+      const s = ((B[1] - C[1]) * (a - C[0]) + (C[0] - B[0]) * (b - C[1])) / d
+      const t = ((C[1] - A[1]) * (a - C[0]) + (A[0] - C[0]) * (b - C[1])) / d
+      const r = 1 - s - t
+      if (s < -1e-6 || t < -1e-6 || r < -1e-6) continue
+      const mixed = (q: V3[]): V3 => [0, 1, 2].map((c) => q[i][c] * s + q[j][c] * t + q[k][c] * r) as V3
+      const at = mixed(p)
+      if (!best || this.depth(at) > this.depth(best.p)) best = { p: at, n: unit(mixed(n)) }
+    }
+    return best
   }
 }
