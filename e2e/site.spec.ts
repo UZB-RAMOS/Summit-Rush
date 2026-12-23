@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { DOWNLOAD_MB } from '../apps/site/src/owner.ts'
 
 const LANGS = ['uz', 'ru', 'en']
-const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/lambada-buqa/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/bridges/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
+const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/lambada-buqa/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/bridges/', 'devlog/online-races/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
 const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1])
 
 test('hamma sahifa bor, havolalari ishlaydi va tillar bir-biriga ulangan', async ({ request }) => {
   const get = async (path: string) => { const r = await request.get(path); return { status: r.status(), html: await r.text() } }
   const urls = all((await get('/sitemap.xml')).html, /<loc>([^<]+)</g).map((u) => new URL(u).pathname)
-  expect(urls).toHaveLength(153)
+  expect(urls).toHaveLength(156)
   const seen = new Map<string, string>()
   const targets = new Set<string>()
   const pages = new Map(await Promise.all(urls.map(async (u) => [u, await get(u)] as const)))

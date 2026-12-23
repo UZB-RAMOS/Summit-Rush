@@ -1,6 +1,6 @@
 /**
  * Sayt rasmlari va videosi: hammasi o'yinning o'zidan olinadi.
- * Ishga tushirish: npm run shots [cars|maps|hero|ui|video …]  (apps/site/src/assets ga yozadi)
+ * Ishga tushirish: npm run shots [cars|maps|hero|ui|race|video …]  (apps/site/src/assets ga yozadi)
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
@@ -138,6 +138,20 @@ const jobs: Record<string, () => Promise<void>> = {
     await ride(phone, 380)
     await picture('ui/phone.webp', phone)
     await phone.context().close()
+  },
+  /** Onlayn poyga: server ishlab turishi kerak (npm run site). */
+  async race() {
+    const page = await open('?intro=0&q=high', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 }, { save: { coins: 26_450, car: 'cityCoupe', cars: { cityCoupe: [3, 2, 1, 2, 0] } } })
+    await page.getByRole('button', { name: 'Onlayn poyga' }).click()
+    await page.getByRole('button', { name: 'Xona ochish' }).click()
+    await page.locator('[name=map]').selectOption('vodiy')
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: 'Boshlash', exact: true }).click()
+    await page.waitForFunction(() => (window as any).__game.race?.time > -2 && !(window as any).__game.inMenu)
+    await page.evaluate(() => { (window as any).__game.auto = true })
+    await page.waitForFunction(() => (window as any).__game.race.time > 1)
+    await picture('ui/race.webp', page)
+    await page.context().close()
   },
   async video() {
     const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width: 1280, height: 720 } })

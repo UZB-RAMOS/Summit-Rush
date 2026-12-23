@@ -33,10 +33,10 @@ export function rapierWasm(options: { inline?: boolean } = {}): Plugin {
       const names = WebAssembly.Module.exports(await WebAssembly.compile(bytes)).map((e) => e.name)
       const glue = file.replace(/\\/g, '/').replace(/\.wasm$/, '.js')
       let source: string
-      if (opts?.ssr) {
-        source = `const { readFileSync } = await import('node:fs'); const bytes = readFileSync(${JSON.stringify(file)});`
-      } else if (options.inline && command === 'build') {
+      if (options.inline && command === 'build') {
         source = `const bytes = Uint8Array.from(atob(${JSON.stringify(bytes.toString('base64'))}), (c) => c.charCodeAt(0));`
+      } else if (opts?.ssr) {
+        source = `const { readFileSync } = await import('node:fs'); const bytes = readFileSync(${JSON.stringify(file)});`
       } else {
         let url: string
         if (command === 'build') {

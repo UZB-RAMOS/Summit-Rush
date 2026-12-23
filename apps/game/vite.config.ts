@@ -7,6 +7,7 @@ export default defineConfig({
   base: './',
   plugins: [rapierWasm()],
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
-  server: { port: 5190, fs: { allow: ['../..'] } },
+  // Onlayn server alohida turadi (npm run site): ishlab chiqishda so'rov unga uzatiladi.
+  server: { port: 5190, fs: { allow: ['../..'] }, proxy: { '/ws': { target: process.env.SR_SERVER ?? 'ws://localhost:4321', ws: true } } },
   preview: { port: 4190 },
 })

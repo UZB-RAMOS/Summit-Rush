@@ -1,5 +1,6 @@
 import { CHECKPOINT_M, type SimEvent, type SimState, type Tuning } from '@sr/sim'
 import { coin, money, SPEAKER } from './menu.ts'
+import { slotColor } from './online/lobby.ts'
 import { QUALITY, type Quality } from './view.ts'
 
 export interface HudEvents {
@@ -22,6 +23,17 @@ export interface HudEvents {
   ghost(on: boolean): void
   /** Do'stga yuboriladigan matn: havola yoki kod. */
   challenge(): string
+  /** Onlayn poyga oynasi. */
+  online(): void
+  /** Onlayn poygadan keyin: xonaga qaytish yoki darrov yangi poyga. */
+  again(): void
+}
+
+export interface RaceTable {
+  title: string
+  note: string
+  rows: { place: number; name: string; slot: number; value: string; me: boolean }[]
+  buttons: [string, string][]
 }
 
 export interface Result {
@@ -66,7 +78,7 @@ export class Hud {
       <div class="top">
         <div class="score"><b data-t="distance">0</b><span>m</span><i data-t="best"></i><i class="gap" data-t="gap"></i></div>
         <div class="gauges">
-          <div class="route" aria-hidden="true"><i></i></div>
+          <div class="route" aria-hidden="true"><i></i></div><div class="dots" aria-hidden="true"></div>
           <div class="fuel" role="meter" aria-label="Benzin" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3.5 20h12M7.5 7.5h4v3.5h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><s><i></i></s></div>
           <div class="cabin" role="meter" aria-label="Kabina mustahkamligi" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l4-8h9l5 8zM12 8v8"/></svg><s><i></i></s></div>
         </div>
@@ -80,6 +92,7 @@ export class Hud {
         </div>
       </div>
       <div class="air" aria-live="off"></div>
+      <div class="count" aria-live="off"></div>
       <div class="pedal brake" role="button" aria-label="Tormoz"><span>Tormoz</span></div>
       <div class="dash">
         <svg viewBox="0 0 120 66" aria-hidden="true"><path class="bg" d="M12 60a48 48 0 0 1 96 0"/><path class="rpm" pathLength="100" d="M12 60a48 48 0 0 1 96 0"/></svg>
@@ -166,6 +179,9 @@ export class Hud {
     else if (a === 'revive') this.events.revive()
     else if (a === 'film') this.events.film()
     else if (a === 'duel') this.events.duel()
+    else if (a === 'online') this.events.online()
+    else if (a === 'again') this.events.again()
+    else if (a === 'stay') this.hideModal()
     else if (a === 'challenge') void this.give(this.events.challenge(), this.$('[data-a="challenge"]'), this.$('.modal .manual'), true)
     else if (a === 'tuning' || a === 'tuning-close') {
       const panel = this.$('.tuning')
@@ -208,12 +224,11 @@ export class Hud {
     this.$(`[data-t="${key}"]`).textContent = value
   }
 
-  /** gap — arvohdan necha metr oldinda (manfiy — orqada); null — arvoh yo'q. */
-  update(s: SimState, best: number, redline: number, dt: number, gap: number | null): void {
-    const m = Math.round(gap ?? 0)
-    this.set('gap', gap === null ? '' : m === 0 ? 'arvoh bilan teng' : `arvohdan ${Math.abs(m)} m ${m > 0 ? 'oldinda' : 'orqada'}`)
+  /** `best` va `gap` — masofa ostidagi ikki qator: rekord va arvoh yoki o'rin va raqib. */
+  update(s: SimState, redline: number, dt: number, best: string, gap: string): void {
+    this.set('gap', gap)
     this.set('distance', String(Math.floor(s.distance)))
-    this.set('best', best > 0 ? `rekord ${Math.floor(best)} m` : '')
+    this.set('best', best)
     this.set('speed', String(Math.round(Math.abs(s.speed) * 3.6)))
     this.set('gear', s.gear === -1 ? 'R' : String(s.gear))
     this.$('.rpm').style.strokeDashoffset = String(100 - Math.min(100, (s.rpm / redline) * 100))
@@ -232,6 +247,26 @@ export class Hud {
     this.airTimer -= dt
     if (s.airborne > 0.8 && this.airTimer < 0.75) this.say(`Havoda ${uz(s.airborne, 1)} s`, 0.7)
     this.$('.air').classList.toggle('on', this.airTimer > 0)
+  }
+
+  /** Onlayn poyga: tuning va qayta start yo'q, raqiblar yo'l chizig'ida nuqta bo'lib turadi. */
+  race(slots: number[] | null): void {
+    this.root.classList.toggle('racing', slots !== null)
+    this.$('.dots').innerHTML = (slots ?? []).map((s) => `<i style="background:${slotColor(s)}"></i>`).join('')
+    this.count('')
+  }
+
+  dots(metres: number[]): void {
+    const list = this.$('.dots').children
+    metres.forEach((m, i) => { (list[i] as HTMLElement).style.left = `${Math.min(100, (m / this.length) * 100)}%` })
+  }
+
+  /** Start sanog'i: raqam yirik, so'z kichikroq. */
+  count(text: string): void {
+    const el = this.$('.count')
+    if (el.textContent === text) return
+    el.textContent = text
+    el.classList.toggle('words', !/^\d$/.test(text))
   }
 
   fps(value: number): void {
@@ -302,6 +337,38 @@ export class Hud {
     )
   }
 
+  /** Poyga jadvali: qolganlar yetib kelgani sari o'sha oynaning o'zida yangilanadi. */
+  showRace(t: RaceTable): void {
+    const row = this.$('.modal .row')
+    const buttons = JSON.stringify(t.buttons)
+    const fresh = this.$('.modal').hidden || row.dataset.for !== buttons
+    if (fresh) this.modal(t.title, t.note, [], t.buttons)
+    row.dataset.for = buttons
+    this.$('.modal h1').textContent = t.title
+    this.$('.modal p').textContent = t.note
+    this.$('.modal p').hidden = !t.note
+    const dl = this.$('.modal dl')
+    dl.className = 'finish'
+    const html = t.rows.map((r) => `<div${r.me ? ' class="me"' : ''}><dt><b>${r.place}</b><i style="background:${slotColor(r.slot)}"></i><span>${r.name}</span></dt><dd>${r.value}</dd></div>`).join('')
+    if (dl.innerHTML !== html) dl.innerHTML = html
+  }
+
+  showLeave(): void {
+    this.modal('Poygadan chiqasizmi?', 'Raqiblar kutmaydi: mashinangiz hozir ham yoʻlda. Chiqsangiz, bu poyga hisoblanmaydi.', [], [['stay', 'Davom etish'], ['garage', 'Chiqish']])
+  }
+
+  get asking(): boolean {
+    return !this.$('.modal').hidden
+  }
+
+  /** Ochiq natija oynasidagi izohga jumla qo'shadi. */
+  addNote(text: string): void {
+    const p = this.$('.modal p')
+    if (this.$('.modal').hidden || !text) return
+    p.textContent = `${p.textContent} ${text}`.trim()
+    p.hidden = false
+  }
+
   hideModal(): void {
     this.$('.modal').hidden = true
   }
@@ -310,6 +377,8 @@ export class Hud {
     this.$('.modal h1').textContent = title
     this.$('.modal p').textContent = text
     this.$('.modal p').hidden = !text
+    this.$('.modal dl').className = ''
+    delete this.$('.modal .row').dataset.for
     this.$('.modal dl').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.$('.modal .manual').hidden = true
     this.$('.modal .row').innerHTML = buttons.map(([a, t], i) => `<button data-a="${a}" class="${i ? '' : 'main'}">${t}</button>`).join('')

@@ -1,13 +1,13 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **5-bosqich**: o‘yin sayti uch tilda tayyor, hali internetga joylanmagan. O‘yinda 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda va onlayn server tayyor, hali internetga joylanmagan. O‘yinda onlayn poyga (6 kishigacha), kunlik trassa reytingi, 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
 npm run dev
 ```
 
-O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal ko‘rsatgan “Network” manzilini oching.
+O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal ko‘rsatgan “Network” manzilini oching. Boshqalar bilan o‘ynash uchun yana server kerak: [Onlayn](#onlayn).
 
 | Tugma | Vazifasi |
 |---|---|
@@ -25,11 +25,21 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 | Buyruq | Nima qiladi |
 |---|---|
 | `npm test` | Fizika, trassa va kuzov yuzasi testlari |
-| `npm run e2e` | Brauzer va telefon testlari (Chrome kerak) |
+| `npm run e2e` | Brauzer, telefon va onlayn testlari (Chrome kerak). Onlayn testlar 4330-portda o‘z serverini ochadi |
 | `npm run typecheck` | Turlar tekshiruvi |
 | `npm run build` | `apps/game/dist` ga yig‘adi |
 | `npm run hulls` | Kuzov shakli o‘zgarsa, fizika konturini qayta hisoblaydi |
 | `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak) |
+
+## Onlayn
+
+```powershell
+npm run site
+```
+
+Sayt, o‘yin va onlayn server bitta portda ochiladi: `http://localhost:4321/game/`. Shu Wi-Fi’dagi telefon uchun manzilni server o‘zi yozadi. `npm run dev` dagi o‘yin ham onlayn uchun shu serverga ulanadi. Sozlamalar, tekshiruv qanday ishlashi va internetga chiqarish: [docs/ONLINE.md](docs/ONLINE.md).
+
+`#xona=KODI` havolasi to‘g‘ri xonaga olib kiradi.
 
 ## Sayt
 
@@ -58,6 +68,8 @@ Kunlik trassalar ro‘yxati `packages/content/src/dailyList.ts` da, 90 kunlik, k
 
 - `packages/content` — mashinalar, narxlar, yaxshilashlar, yo‘llar, brend nomi
 - `packages/sim` — fizika, trassa, yurish yozuvi (ekrandan mustaqil)
+- `packages/net` — brauzer va server orasidagi xabarlar, tayyor ismlar va iboralar
+- `apps/server` — onlayn server: xonalar, kompyuter raqiblar, yurishni tekshirish, kunlik reyting
 - `apps/game` — Three.js ko‘rinish, boshqaruv, interfeys
 - `apps/site` — uch tilli sayt (Astro, tayyor HTML)
 - `cpp` — yuborilgan C++ namunaning tuzatilgan nusxasi (o‘yindan mustaqil)

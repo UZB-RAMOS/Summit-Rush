@@ -10,3 +10,6 @@ playwright-report/
 cpp/*.exe
 cpp/*.bmp
 cpp/*.obj
+
+# Onlayn server: kunlik reyting
+apps/server/data/

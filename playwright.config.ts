@@ -12,11 +12,14 @@ export default defineConfig({
   webServer: [
     { command: 'npm run dev', url: 'http://localhost:5190', reuseExistingServer: true },
     { command: 'npm run site:build && npm run site', url: 'http://localhost:4321/en/', reuseExistingServer: true, timeout: 120_000 },
+    // Onlayn sinovlar uchun alohida server: yo'l qisqa, reytingi o'zida.
+    { command: 'npm run server:build && node apps/server/dist/main.js', url: 'http://localhost:4330/health', reuseExistingServer: false, env: { PORT: '4330', RACE_M: '600', DATA_DIR: 'node_modules/.cache/online-test' } },
   ],
   projects: [
-    { name: 'chrome', use: chrome, testIgnore: /phone|site/ },
+    { name: 'chrome', use: chrome, testIgnore: /phone|site|online/ },
     { name: 'phone', use: { ...devices['Pixel 7 landscape'], ...chrome }, testMatch: /phone/ },
     { name: 'site', use: { ...chrome, baseURL: 'http://localhost:4321' }, testMatch: /site/ },
+    { name: 'online', use: { ...chrome, baseURL: 'http://localhost:4330' }, testMatch: /online/, timeout: 90_000 },
     { name: 'firefox', use: { browserName: 'firefox' }, testMatch: /determinism/ },
     { name: 'webkit', use: { browserName: 'webkit' }, testMatch: /determinism/ },
   ],

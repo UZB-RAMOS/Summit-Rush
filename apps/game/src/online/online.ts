@@ -1,0 +1,219 @@
+import { cleanCode, isName, makeName, nameText, type BoardRow, type Name, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
+import { store } from '../save.ts'
+import { Link, type LinkState } from './link.ts'
+import { NetRace } from './race.ts'
+
+const pick = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0] % n
+
+/** Nima uchun ulanib turibmiz. Hech biri kerak bo'lmasa, ulanish yopiladi: o'yin fonda tarmoqda turmaydi. */
+type Need = 'lobby' | 'board' | 'submit'
+export interface BoardView { day: number; total: number; rows: BoardRow[]; mine: BoardRow | null }
+
+export interface OnlineEvents {
+  /** Garajda tanlangan mashina: "har kim o'z mashinasida" poygasi uchun. */
+  ride(): Ride
+  /** Poyga boshlanyapti: yo'l qurilib, o'yinchi startga olib chiqiladi. */
+  enter(race: NetRace): void
+  /** Jadval yoki aloqa holati o'zgardi. */
+  race(): void
+}
+
+/** Server bilan butun muloqot: xona, poyga va kunlik reyting. Oynalar shu yerdagi holatni chizadi. */
+export class Online {
+  readonly link: Link
+  room: RoomView | null = null
+  /** Tez poyga yoki xona boshlanish vaqti (performance.now bo'yicha), ms. */
+  startsAt: number | null = null
+  race: NetRace | null = null
+  count = 0
+  /** Shu kompyuterning uy tarmog'idagi manzili. */
+  lan = ''
+  refusal: Refusal | null = null
+  readonly said = new Map<number, { n: number; until: number }>()
+  board: BoardView | null = null
+  name: Name
+  onchange: () => void = () => {}
+  private readonly needs = new Set<Need>()
+  private joining = ''
+  private day = 0
+  private submitting: { day: number; code: string; done(text: string): void; timer: number } | null = null
+  private ghostAsk: { place: number; done(g: { name: Name; code: string } | null): void } | null = null
+
+  constructor(private readonly events: OnlineEvents) {
+    let saved: unknown
+    try { saved = JSON.parse(store.get('name') ?? 'null') } catch { /* buzilgan yozuv: yangi ism */ }
+    this.name = isName(saved) ? saved : makeName(pick)
+    if (this.name !== saved) this.keep()
+    this.link = new Link(() => this.name, {
+      message: (m) => this.read(m),
+      frames: (list) => this.race?.frames(list),
+      state: (s) => this.changed(s),
+    })
+  }
+
+  private keep(): void {
+    store.set('name', JSON.stringify(this.name))
+  }
+
+  rename(): void {
+    this.name = makeName(pick)
+    this.keep()
+    this.link.send({ t: 'name', name: this.name })
+    this.onchange()
+  }
+
+  need(why: Need): void {
+    this.needs.add(why)
+    this.refusal = null
+    this.link.open()
+  }
+
+  drop(why: Need): void {
+    if (this.needs.delete(why) && !this.needs.size) this.link.close()
+  }
+
+  quick(): void { this.link.send({ t: 'quick' }) }
+  open(): void { this.link.send({ t: 'open' }) }
+  start(): void { this.link.send({ t: 'start' }) }
+  say(n: number): void { this.link.send({ t: 'say', n }) }
+  setup(map: RoomView['map'], same: boolean, bots: boolean): void { this.link.send({ t: 'setup', map, same, bots }) }
+
+  /** Xonaga kod bilan kirish; hali ulanmagan bo'lsa, ulangach kiradi. */
+  join(code: string): void {
+    this.joining = cleanCode(code)
+    this.refusal = null
+    if (this.joining && this.link.send({ t: 'join', code: this.joining })) this.joining = ''
+  }
+
+  /** Xonadan va poygadan chiqish. */
+  leave(): void {
+    if (this.room) this.link.send({ t: 'leave' })
+    this.room = this.race = this.startsAt = null
+    this.said.clear()
+  }
+
+  /** Men xona egasimi (tez poygada — yolg'iz kutyapmanmi): poygani men boshlay olaman. */
+  get mayStart(): boolean {
+    const { room } = this
+    if (!room || room.racing) return false
+    return room.open ? room.members.length === 1 : room.members[0]?.id === this.link.id && (room.members.length > 1 || room.bots)
+  }
+
+  /** O'z yurishimiz tugadi: yozuv yuboriladi. Aloqa uzilgan bo'lsa, tiklangach qayta yuboriladi. */
+  done(code: string): void {
+    if (!this.race) return
+    this.race.code = code
+    this.link.send({ t: 'done', code })
+  }
+
+  watch(day: number): void {
+    this.day = day
+    this.need('board')
+    this.askBoard()
+  }
+
+  private askBoard(): void {
+    const who = store.get('who')
+    if (this.needs.has('board')) this.link.send({ t: 'board', day: this.day, ...(who ? { who } : {}) })
+  }
+
+  ghost(place: number): Promise<{ name: Name; code: string } | null> {
+    return new Promise((done) => {
+      this.ghostAsk = { place, done }
+      if (!this.link.send({ t: 'ghost', day: this.day, place })) { this.ghostAsk = null; done(null) }
+    })
+  }
+
+  /** Kunlik natijani umumiy reytingga yuboradi; natija oynasi uchun bitta jumla qaytaradi. */
+  submit(day: number, code: string): Promise<string> {
+    return new Promise((done) => {
+      const end = (text: string) => {
+        if (this.submitting?.done !== end) return
+        clearTimeout(this.submitting.timer)
+        this.submitting = null
+        this.drop('submit')
+        done(text)
+      }
+      this.submitting?.done('')
+      this.submitting = { day, code, done: end, timer: window.setTimeout(() => end('Reytingga yuborilmadi: server javob bermadi.'), 20_000) }
+      this.need('submit')
+      if (this.link.state === 'open') this.sendRun()
+    })
+  }
+
+  private sendRun(): void {
+    const s = this.submitting
+    if (!s) return
+    let who = store.get('who')
+    if (!who) {
+      // Faqat shu qurilmaning natijasini yangilash uchun tasodifiy kalit; odam haqida hech narsa bildirmaydi.
+      who = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      store.set('who', who)
+    }
+    this.link.send({ t: 'submit', day: s.day, who, code: s.code })
+  }
+
+  private changed(s: LinkState): void {
+    if (s === 'off' || s === 'none' || s === 'idle') {
+      this.room = this.startsAt = null
+      if (this.race && !this.race.final) { this.race.dead = true; this.events.race() }
+      this.submitting?.done('Reytingga yuborilmadi: server javob bermadi.')
+      this.ghostAsk?.done(null)
+      this.ghostAsk = null
+    }
+    if (s === 'lost' && this.race) this.events.race()
+    this.onchange()
+  }
+
+  private read(m: ServerMessage): void {
+    switch (m.t) {
+      case 'welcome':
+        this.count = m.online
+        this.lan = m.lan ?? ''
+        this.link.send({ t: 'ride', ride: this.events.ride() })
+        // Server qayta yoqilgan bo'lsa, bizni tanimaydi: eski poyga endi yo'q.
+        if (this.race && !this.race.final && this.race.me.id !== m.id) { this.race.dead = true; this.room = null; this.events.race() }
+        if (this.joining) this.join(this.joining)
+        this.askBoard()
+        this.sendRun()
+        break
+      case 'pong': if (this.count === m.online) return; this.count = m.online; break
+      case 'room':
+        this.room = m.room
+        this.startsAt = m.room.startsIn === null ? null : performance.now() + m.room.startsIn
+        if (this.race) this.events.race()
+        break
+      case 'left':
+        this.room = this.startsAt = null
+        if (this.race && !this.race.final) { this.race.dead = true; this.events.race() }
+        break
+      case 'go':
+        if (!m.cars.some((c) => c.id === this.link.id)) return
+        this.race = new NetRace(m, this.link.id, () => this.link.now())
+        this.events.enter(this.race)
+        break
+      case 'table':
+        if (!this.race) return
+        this.race.table(m.rows, m.final)
+        // Yozuv uzilish paytida yo'qolgan bo'lsa, qayta yuboriladi.
+        if (this.race.code && this.race.mine?.result === 'racing' && !m.final) this.link.send({ t: 'done', code: this.race.code })
+        this.events.race()
+        break
+      case 'said': this.said.set(m.id, { n: m.n, until: performance.now() + 3500 }); setTimeout(() => this.onchange(), 3600); break
+      case 'board':
+        this.board = { day: m.day, total: m.total, rows: m.rows, mine: m.mine }
+        if (this.submitting?.day === m.day && m.mine) this.submitting.done(`Umumiy reytingda ${m.mine.place}-oʻrin, jami ${m.total} kishi.`)
+        break
+      case 'ghost': this.ghostAsk?.done({ name: m.name, code: m.code }); this.ghostAsk = null; break
+      case 'no':
+        if (m.why === 'no-ghost') { this.ghostAsk?.done(null); this.ghostAsk = null }
+        else if (['bad-run', 'late', 'busy'].includes(m.why)) this.submitting?.done(m.why === 'late' ? 'Reytingga yuborilmadi: bu trassaning kuni tugagan.' : m.why === 'busy' ? 'Reyting hozir band, natija yuborilmadi.' : 'Reyting bu yurishni qabul qilmadi.')
+        else this.refusal = m.why
+    }
+    this.onchange()
+  }
+
+  get title(): string {
+    return nameText(this.name)
+  }
+}

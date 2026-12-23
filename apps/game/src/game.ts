@@ -1,11 +1,16 @@
-import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat } from '@sr/content'
-import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Replay, type Tuning } from '@sr/sim'
-import { challengeText, Duel, type Challenge } from './duel.ts'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
+import { FRAME_HZ, PRIZES, type Frame, type Row } from '@sr/net'
+import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Replay, type SimState, type Tuning } from '@sr/sim'
+import { challengeText, Duel, sharing, type Challenge } from './duel.ts'
 import { Film } from './film.ts'
 import { GhostCar } from './ghostCar.ts'
 import { clock, Hud } from './hud.ts'
 import { Controls } from './input.ts'
 import { Menu, money } from './menu.ts'
+import { Lobby } from './online/lobby.ts'
+import { Online } from './online/online.ts'
+import type { NetRace } from './online/race.ts'
+import { RivalCar } from './online/rivalCar.ts'
 import { DAILY_ID, Save, store } from './save.ts'
 import { Sound } from './sound/sound.ts'
 import { Tape } from './tape.ts'
@@ -38,6 +43,12 @@ const daily = (): Course => {
 
 /** Yozuv shu yo'lnikimi: yo'l yangilangan bo'lsa, eski arvoh tepalik ichidan yurib qolardi. */
 const fits = (r: Replay, c: Course) => r.seed === c.seed && r.length === c.length && Math.abs(r.hard - c.hard) < 0.001 && (r.map ?? 'vodiy') === c.map
+/** Onlayn poygada bir kadrda ko'pi bilan shuncha qadam: sahifa orqada qolgan bo'lsa, vaqt bir necha kadrda quvib yetiladi. */
+const CATCH_UP = 600
+/** Poygada shuncha yurmagan o'yinchiga mukofot berilmaydi. */
+const PRIZE_M = 100
+/** Serverga yuboriladigan joy: kuzov va ikki g'ildirak. */
+const placeOf = ({ chassis: c, front: f, rear: r }: SimState): Frame['v'] => [c.x, c.y, c.angle, f.x, f.y, r.x, r.y]
 /** Arvoh yo'li tugagach shuncha soniyada so'nadi. */
 const FADE_S = 1.2
 
@@ -45,7 +56,7 @@ export async function startGame(): Promise<void> {
   document.title = BRAND.name
   const params = new URLSearchParams(location.search)
   const save = new Save()
-  const bot = params.has('bot')
+  let bot = params.has('bot')
   // Manzildagi urug' — sinov trassasi: rekordi alohida, yangi yo'l ochmaydi.
   const wanted = Number(params.get('seed'))
   const map = routeById(params.get('map') ?? '')
@@ -73,6 +84,11 @@ export async function startGame(): Promise<void> {
   let longestAir = 0
   let hold = 0
   let accumulator = 0
+  /** Onlayn poyga; null — yakka yurish. */
+  let race: NetRace | null = null
+  /** Poyga boshidan o'tgan fizika qadamlari: yurish tugagach ham sanaladi. */
+  let raceTicks = 0
+  let sentAt = 0
 
   const prev = createPose()
   const next = createPose()
@@ -137,11 +153,12 @@ export async function startGame(): Promise<void> {
   const restart = () => {
     bank()
     sim.free()
-    sim = new Simulation({ track, car, tuning })
+    sim = new Simulation({ track, car, tuning: race ? { ...DEFAULT_TUNING } : tuning })
     recorder = new Recorder(track, CARS[key], levels)
     tape = new Tape(track, sim)
     paused = reported = revived = false
-    tuned = isTuned(tuning)
+    tuned = !race && isTuned(tuning)
+    raceTicks = 0
     longestAir = hold = accumulator = banked = counted = 0
     tally = {}
     view.party.stop()
@@ -153,11 +170,11 @@ export async function startGame(): Promise<void> {
     hud.hideModal()
     hud.reset(course.length)
   }
-  const setCar = (k: CarKey, to: Levels) => {
+  const setCar = (k: CarKey, to: Levels, style: Style = save.style(k)) => {
     key = k
     levels = [...to]
     car = upgraded(CARS[k], levels)
-    view.setCar(k, car, save.style(k))
+    view.setCar(k, car, style)
   }
   const loadCar = (k: CarKey) => {
     setCar(k, save.levels(k))
@@ -193,40 +210,72 @@ export async function startGame(): Promise<void> {
     moving = false
     curtain.classList.remove('on')
   }
+  /** Yo'lga chiqish: trassa, mashina va kamera. Qora parda ortida chaqiriladi. */
+  const setOff = (to: Course, ride: { car: CarKey; levels: Levels; style?: Style }) => {
+    inMenu = false
+    if (to.map !== course.map || to.seed !== course.seed || to.length !== course.length || to.hard !== course.hard) track = build(to)
+    course = to
+    setCar(ride.car, ride.levels, ride.style)
+    restart()
+    view.setWorld(track, false)
+    for (const r of race?.rivals ?? []) {
+      const at = new Simulation({ track, car: upgraded(CARS[r.entry.car], r.entry.levels) })
+      r.place(placeOf(at.state))
+      at.free()
+    }
+    view.setRivals(race ? race.rivals.map((r) => new RivalCar(r, race!.same)) : [])
+    sound.setWeather(THEMES[track.map].weather)
+    intro = 1
+    garage = calm ? 0 : 0.45
+    hud.menu(false)
+    hud.race(race && [...race.rivals.map((r) => r.entry.slot), race.me.slot])
+  }
   const drive = (to: Course = chosen()) => {
     if (!inMenu || moving) return
     menu.hide()
     sound.play('starter', 0.5)
     const ride = to.ride ?? { car: key, levels: save.levels(key) }
     void sound.car(ride.car, upgraded(CARS[ride.car], ride.levels))
-    void travel(() => {
-      inMenu = false
-      if (to.map !== course.map || to.seed !== course.seed || to.length !== course.length || to.hard !== course.hard) track = build(to)
-      course = to
-      setCar(ride.car, ride.levels)
-      restart()
-      view.setWorld(track, false)
-      sound.setWeather(THEMES[track.map].weather)
-      intro = 1
-      garage = calm ? 0 : 0.45
-      hud.menu(false)
+    void travel(() => setOff(to, ride))
+  }
+  /** Onlayn poyga boshlanyapti: garajdan ham, oldingi poyganing natija oynasidan ham shu yerga kelinadi. */
+  const enter = async (to: NetRace) => {
+    while (moving) await new Promise((done) => setTimeout(done, 40))
+    if (online.race !== to) return
+    lobby.hide()
+    menu.hide()
+    sound.play('starter', 0.5)
+    const { car: k, levels: l } = to.ride
+    void sound.car(k, upgraded(CARS[k], l))
+    await travel(() => {
+      bank()
+      race = to
+      setOff({ id: '', ...to.course }, to.ride)
     })
   }
-  const toMenu = () => {
+  const toMenu = (stay = false) => {
+    if (moving) return
     bank() // parda yopilguncha sahifa yopilsa ham tanga hamyonda
+    if (!stay) { online.leave(); online.drop('lobby') }
     void travel(() => {
       inMenu = true
       bank()
+      race = null
+      online.race = null
+      view.setRivals([])
+      hud.race(null)
       if (!forced) setCar(save.data.car, save.levels(save.data.car))
       restart()
       view.setWorld(track, true)
       garage = intro = 1
       hud.menu(true)
       menu.show()
+      if (stay) lobby.show()
     })
   }
   const pause = () => {
     if (paused || reported || inMenu || moving) return
+    if (race) return hud.asking ? hud.hideModal() : hud.showLeave() // poyga to'xtamaydi, faqat so'raydi
     paused = true
     hud.showPause(earned())
   }
@@ -244,6 +293,44 @@ export async function startGame(): Promise<void> {
     const route = ROUTES.find((x) => fits(r, { ...x, map: x.id }) && !save.locked(x))
     return route ? { ...route, map: route.id, rival } : { id: '', map: r.map ?? 'vodiy', seed: r.seed, length: r.length, hard: r.hard, bonus: 1, rival }
   }
+  /** Jadvaldagi natija ustuni. */
+  const outcome = (r: Row) => {
+    const at = `${money(r.metres)} m`
+    return r.result === 'finished' ? clock(r.ms / 1000) : r.result === 'crashed' ? `${at}, agʻdarildi` : r.result === 'empty' ? `${at}, toʻxtadi` : r.result === 'left' ? 'chiqib ketdi' : r.result === 'out' ? 'hisoblanmadi' : `${at}, yoʻlda`
+  }
+  /** Poyga jadvali: o'z yurishimiz tugagach ochiladi va qolganlar kelgani sari yangilanadi. */
+  const showRace = () => {
+    if (!race || !reported) return
+    const s = sim.state
+    const won = s.status === 'finished'
+    const { rows, final, dead } = race
+    const place = rows.findIndex((r) => r.id === race!.me.id) + 1
+    const mine = rows[place - 1]
+    const notes: string[] = []
+    if (dead) notes.push('Server bilan aloqa uzildi, bu poyga hisoblanmadi. Yoʻlda yigʻgan tangangiz hamyonda.')
+    else if (online.link.state === 'lost') notes.push('Aloqa uzildi, qayta ulanmoqda…')
+    else if (final && mine) {
+      if (!race.paid && mine.metres >= PRIZE_M && mine.result !== 'out') {
+        race.paid = true
+        const prize = Math.round(PRIZES[place - 1] * (race.humans > 1 ? 1 : 0.5))
+        save.earn(prize)
+        save.count({ races: 1, wins: place === 1 ? 1 : 0 })
+        prized = prize
+        if (place === 1 && !calm) view.party.start(s.chassis.x, s.chassis.y, 4)
+      }
+      if (mine.result === 'out') notes.push('Yurish server tekshiruvidan oʻtmadi, shuning uchun hisoblanmadi.')
+      if (race.paid) notes.push(`Mukofot ${money(prized)} tanga${earned() ? `, yoʻldan ${money(earned())}` : ''}.`)
+    } else notes.push('Qolganlar hali yoʻlda.')
+    const left = online.startsAt === null ? 0 : Math.ceil((online.startsAt - performance.now()) / 1000)
+    if (final && left > 0) notes.push(`Keyingi poyga ${left} soniyadan keyin.`)
+    const title = final && mine && !dead ? `${place}-oʻrin` : won ? 'Marraga yetdingiz!' : s.status === 'empty' ? 'Benzin tugadi' : s.cabin <= 0 ? 'Kabina sindi' : 'Agʻdarildingiz'
+    hud.showRace({
+      title, note: notes.join(' '),
+      rows: rows.map((r, i) => ({ place: i + 1, name: race!.label(r.id), slot: r.slot, value: outcome(r), me: r.id === race!.me.id })),
+      buttons: [...(online.room && !dead ? [['again', online.mayStart ? 'Yana poyga' : 'Xonaga qaytish'] as [string, string]] : []), ['garage', 'Garaj']],
+    })
+  }
+  let prized = 0
   /** Yurish tugadi: rekord va arvoh yoziladi, oynadagi izoh tayyorlanadi. */
   const report = () => {
     reported = true
@@ -251,6 +338,7 @@ export async function startGame(): Promise<void> {
     if (sim.state.status === 'finished') plus('finishes')
     if (course.id.startsWith(DAILY_ID)) plus('daily')
     bank()
+    if (race) return showRace()
     const s = sim.state
     const won = s.status === 'finished'
     const clean = !tuned && !bot && !revived && course.id !== ''
@@ -267,9 +355,11 @@ export async function startGame(): Promise<void> {
       const { metres: theirs, replay: r } = course.rival
       const lead = metres - Math.min(theirs, course.length)
       const time = r.ticks * DT - s.time
-      if (lead) notes.push(lead > 0 ? `Doʻstingizdan ${money(lead)} m uzoqroq yurdingiz.` : `Doʻstingiz ${money(-lead)} m uzoqroq yurgan.`)
-      else if (won) notes.push(time > 0 ? `Doʻstingizdan ${clock(time)} tez yetdingiz.` : `Doʻstingiz ${clock(-time)} tezroq yetgan.`)
-      else notes.push('Doʻstingiz bilan teng masofa.')
+      const they = course.rival.name ?? 'Doʻstingiz'
+      const from = course.rival.name ? `${they} dan` : 'Doʻstingizdan'
+      if (lead) notes.push(lead > 0 ? `${from} ${money(lead)} m uzoqroq yurdingiz.` : `${they} sizdan ${money(-lead)} m uzoqroq yurgan.`)
+      else if (won) notes.push(time > 0 ? `${from} ${clock(time)} tez yetdingiz.` : `${they} sizdan ${clock(-time)} tezroq yetgan.`)
+      else notes.push(`${they} bilan teng masofa.`)
     } else if (record) notes.push('Yangi rekord.')
     else if (faster && won && mine) notes.push('Marraga eng tez yetishingiz.')
     // Bu yurish to'ldirgan vazifalar: mukofoti garajda olinadi.
@@ -279,6 +369,11 @@ export async function startGame(): Promise<void> {
       longestAir, note: notes.join(' '), coins: earned(), bonus: course.bonus, total: save.data.coins,
       from: won || revived ? 0 : sim.checkpointAt, share: !tuned && !bot && own(course) !== null,
     })
+    // Kunlik trassa: o'yinchi rozi bo'lgan bo'lsa, yaxshilangan natija umumiy reytingga ketadi.
+    if (faster && course.id.startsWith(DAILY_ID) && sharing()) {
+      const run = sim
+      void online.submit(Number(course.id.slice(DAILY_ID.length)), encodeReplay(replay, metres)).then((text) => { if (sim === run && reported) hud.addNote(text) })
+    }
   }
 
   // Grafika darajasi: avtomatik rejimda FPS tushsa pastga tushadi.
@@ -300,7 +395,12 @@ export async function startGame(): Promise<void> {
 
   const ui = document.getElementById('ui')!
   const hud = new Hud(ui, {
-    restart, pause, resume, garage: toMenu,
+    restart, pause, resume, garage: () => toMenu(),
+    online: () => lobby.show(),
+    again() {
+      if (online.mayStart) online.start()
+      else toMenu(true)
+    },
     tune(t) {
       tuning = t
       if (isTuned(t)) tuned = true
@@ -352,7 +452,13 @@ export async function startGame(): Promise<void> {
     },
     photo: () => view.photo(() => view.render(tape.prev, tape.next, tape.alpha, tape, 0, 1, 0)),
   })
-  const duel = new Duel(ui, save, {
+  const online = new Online({
+    ride: () => ({ car: save.data.car, levels: save.levels(save.data.car), style: save.style(save.data.car) }),
+    enter: (to) => void enter(to),
+    race: showRace,
+  })
+  const lobby = new Lobby(ui, online, (open) => { menu.covered = open })
+  const duel = new Duel(ui, save, online, {
     daily: () => drive(daily()),
     challenge: (c) => drive(against(c)),
     toggle(open) { menu.covered = open },
@@ -368,6 +474,7 @@ export async function startGame(): Promise<void> {
     pose: (slot) => view.pose(slot),
     bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
   })
+  online.onchange = () => { lobby.paint(); duel.ladder() }
   hud.setSound(sound.on)
   hud.setEngine(loudness)
   setTimeout(() => sound.prepare(), 800) // ochilish sahnasiga xalaqit bermay, birinchi bosishgacha tayyorlanadi
@@ -390,7 +497,7 @@ export async function startGame(): Promise<void> {
   const controls = new Controls((a) => {
     if (a === 'mute') return toggleSound()
     if (inMenu || moving || film.open) return
-    if (a === 'restart') restart()
+    if (a === 'restart') { if (!race) restart() }
     else if (paused) resume()
     else pause()
   })
@@ -399,17 +506,75 @@ export async function startGame(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return
     bank() // brauzer yopilsa ham yig'ilgan tanga qoladi
-    pause()
+    if (!race) pause()
   })
   window.addEventListener('pagehide', bank)
-  window.addEventListener('blur', () => { if (!bot) pause() })
+  window.addEventListener('blur', () => { if (!bot && !race) pause() })
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause() })
+
+  /** Bitta fizika qadami: yozuv, arvoh, vazifalar hisobi va hodisalar. */
+  const step = (command: { gas: boolean; brake: boolean }) => {
+    const running = sim.state.status === 'running'
+    if (running) { recorder.push(command); stepGhost() }
+    capture(prev, sim.state)
+    sim.step(command)
+    capture(next, sim.state)
+    longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
+    if (running) {
+      tally.air = Math.max(tally.air ?? 0, sim.state.airborne)
+      tally.speed = Math.max(tally.speed ?? 0, sim.state.speed * 3.6)
+      for (const e of sim.events) {
+        if (e.kind === 'trick') { plus('flips', e.flips); if (e.clean) plus('clean') }
+        else if (e.kind === 'fuel') plus('cans')
+        else if (e.kind === 'hit') plus('hits')
+      }
+      if (sim.state.status === 'finished' && !calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 5)
+    }
+    if (!reported) tape.record(sim, sim.events)
+    for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
+    sim.events.length = 0
+  }
+  /** Onlayn poyganing bir kadri: qadamlar server soatiga ergashadi, joyimiz yuboriladi, sanoq ko'rsatiladi. */
+  const raceFrame = (r: NetRace, input: { gas: boolean; brake: boolean }, dt: number) => {
+    const { time } = r
+    if (time < 0) {
+      const n = Math.ceil(-time)
+      hud.count(n <= 3 ? String(n) : `${routeById(track.map).name}, ${money(track.length)} m`)
+      if (n <= 3 && n !== counting) sound.play('tick', 0.7)
+      counting = n
+    } else {
+      if (counting) { counting = 0; sound.play('ratchet', 0.6) }
+      hud.count(time < 0.9 ? 'Ketdik!' : '')
+      const due = Math.floor(time / DT)
+      for (let n = 0; n < CATCH_UP && raceTicks < due; n++) {
+        const before = sim.state.status
+        step(bot ? botInput(sim) : input)
+        raceTicks++
+        if (before === 'running' && sim.state.status !== 'running') {
+          sendFrame()
+          online.done(encodeReplay(recorder.finish(), Math.floor(Math.min(sim.state.distance, course.length))))
+        }
+      }
+      accumulator = Math.min(DT, Math.max(0, time - raceTicks * DT))
+      if (sim.state.status === 'running' && performance.now() - sentAt >= 1000 / FRAME_HZ - 4) sendFrame()
+    }
+    for (const rival of r.rivals) rival.update(time, dt)
+    view.moveRivals(dt)
+  }
+  let counting = 0
+  const sendFrame = () => {
+    if (!raceTicks) return
+    sentAt = performance.now()
+    const { distance, status } = sim.state
+    online.link.frame({ tick: raceTicks, metres: Math.min(distance, course.length), state: status, v: placeOf(sim.state) })
+  }
 
   let last = performance.now()
   let frames = 0
   let fpsTime = 0
   let slow = 0
   let fps = 0
+  let tabled = 0
 
   const frame = (time: number) => {
     requestAnimationFrame(frame)
@@ -421,30 +586,14 @@ export async function startGame(): Promise<void> {
       intro = Math.min(1, intro + dt / INTRO_S)
       view.setFrame(menu.frame(), dt)
     } else if (garage > 0 && !paused && !moving) garage = Math.max(0, garage - (dt * 0.45) / LEAVE_S)
-    if (!paused && !inMenu && !moving && !film.open) {
+    if (race && !inMenu && !moving) {
+      raceFrame(race, input, dt)
+      if (input.gas || bot) hud.started()
+    } else if (!paused && !inMenu && !moving && !film.open) {
       accumulator += dt
       while (accumulator >= DT) {
         accumulator -= DT
-        const running = sim.state.status === 'running'
-        const command = bot ? botInput(sim) : input
-        if (running) { recorder.push(command); stepGhost() }
-        capture(prev, sim.state)
-        sim.step(command)
-        capture(next, sim.state)
-        longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
-        if (running) {
-          tally.air = Math.max(tally.air ?? 0, sim.state.airborne)
-          tally.speed = Math.max(tally.speed ?? 0, sim.state.speed * 3.6)
-          for (const e of sim.events) {
-            if (e.kind === 'trick') { plus('flips', e.flips); if (e.clean) plus('clean') }
-            else if (e.kind === 'fuel') plus('cans')
-            else if (e.kind === 'hit') plus('hits')
-          }
-          if (sim.state.status === 'finished' && !calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 5)
-        }
-        if (!reported) tape.record(sim, sim.events)
-        for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
-        sim.events.length = 0
+        step(bot ? botInput(sim) : input)
       }
       if (ghost && !ghost.live) ghost.power = Math.max(0, ghost.power - dt / FADE_S)
       if (input.gas || bot) hud.started()
@@ -468,7 +617,20 @@ export async function startGame(): Promise<void> {
       sound.update(sim, !inMenu && !moving && !paused && !reported, dt)
       if (ghost) view.moveGhost(ghost.prev, ghost.next, ghost.live ? accumulator / DT : 1, ghost.power)
       view.render(prev, next, accumulator / DT, sim, paused ? 0 : dt, intro, garage)
-      if (!inMenu) hud.update(sim.state, save.best(course.id), car.engine.redline, dt, ghost && ghost.power > 0 ? sim.state.chassis.x - ghost.next.v[0] : null)
+      if (race && !inMenu) {
+        const metres = Math.min(sim.state.distance, course.length)
+        const { place, total, next: near, gap } = race.standing(metres)
+        const m = Math.round(gap)
+        const live = race.time > 0 && !reported
+        hud.update(sim.state, car.engine.redline, dt, live ? `${place}-oʻrin / ${total}` : '', live && near ? (m === 0 ? `${near.short} bilan teng` : `${near.short} dan ${money(Math.abs(m))} m ${m > 0 ? 'oldinda' : 'orqada'}`) : '')
+        hud.dots([...race.rivals.map((r) => r.metres()), metres])
+        // Natija oynasidagi "keyingi poyga" sanog'i.
+        if (reported && time - tabled > 500) { tabled = time; showRace() }
+      } else if (!inMenu) {
+        const best = save.best(course.id)
+        const m = ghost && ghost.power > 0 ? Math.round(sim.state.chassis.x - ghost.next.v[0]) : null
+        hud.update(sim.state, car.engine.redline, dt, best > 0 ? `rekord ${Math.floor(best)} m` : '', m === null ? '' : m === 0 ? 'arvoh bilan teng' : `arvohdan ${Math.abs(m)} m ${m > 0 ? 'oldinda' : 'orqada'}`)
+      }
     }
 
     frames++
@@ -494,12 +656,13 @@ export async function startGame(): Promise<void> {
   hud.menu(inMenu)
   await view.ready().catch(console.error)
   if (inMenu) menu.show()
-  // Do'st yuborgan havola (#arvoh=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
+  // Do'st yuborgan havola (#arvoh=... yoki #xona=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
   const invited = () => {
-    if (!location.hash.startsWith('#arvoh=') || !inMenu) return
-    const code = location.hash
+    const { hash } = location
+    if (!/^#(arvoh|xona)=/.test(hash) || !inMenu) return
     history.replaceState(null, '', location.pathname + location.search)
-    duel.accept(code)
+    if (hash.startsWith('#xona=')) lobby.show(hash.slice(6))
+    else duel.accept(hash)
   }
   window.addEventListener('hashchange', invited)
   invited()
@@ -512,7 +675,9 @@ export async function startGame(): Promise<void> {
       get sim() { return sim },
       get intro() { return intro },
       set intro(v: number) { intro = v },
-      view, save, sound, film,
+      view, save, sound, film, online,
+      get race() { return race },
+      set auto(on: boolean) { bot = on },
       get tape() { return tape },
       get ghost() { return ghost },
       get course() { return course },

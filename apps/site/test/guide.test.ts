@@ -11,8 +11,10 @@ describe('saytdagi raqamlar (guide.json)', () => {
     expect(Object.keys(GUIDE.cars)).toEqual(CAR_KEYS)
     for (const k of CAR_KEYS) for (const r of ROUTES) expect(GUIDE.cars[k].maps[r.id].finished, `${k} / ${r.id}`).toBe(true)
   })
-  it('qayta oʻlchansa aynan oʻsha son chiqadi', () => {
+  it('mashina qayta oʻlchansa aynan oʻsha son chiqadi', () => {
     expect(measure('cityCoupe')).toEqual(GUIDE.cars.cityCoupe)
+  })
+  it('xarita qayta oʻlchansa aynan oʻsha son chiqadi', () => {
     expect(JSON.parse(JSON.stringify(survey('vodiy')))).toEqual(GUIDE.maps.vodiy)
   })
 })

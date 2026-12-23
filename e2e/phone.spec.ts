@@ -77,7 +77,11 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     }).map((e) => e.textContent || e.tagName), sel)
     await openMenu(page)
     await page.getByRole('button', { name: /Kunlik trassa/ }).click()
-    expect(await lost('.sheet button, .sheet input')).toEqual([])
+    expect(await lost('.sheet button, .sheet input:not([type=checkbox])')).toEqual([])
+    await page.getByRole('button', { name: 'Koʻrish' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Natijam reytingga yuborilsin' })).toBeVisible()
+    expect(await lost('.sheet button')).toEqual([])
+    await page.getByRole('button', { name: 'Orqaga' }).click()
     await page.getByRole('button', { name: 'Trassaga chiqish' }).click()
     await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 200)
     // Eng ko'p tugmali holat: rekord ham, davom etish ham bor.

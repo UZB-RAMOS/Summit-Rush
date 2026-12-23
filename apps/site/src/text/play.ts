@@ -22,9 +22,9 @@ export const PLAY = {
   },
   needTitle: { uz: 'Nima kerak', ru: 'Что понадобится', en: 'What you need' },
   need: {
-    uz: ['Chrome, Edge, Firefox yoki Safari brauzerining yangi versiyasi. O‘yin WebGL 2 va WebAssembly bilan ishlaydi.', 'Telefonda uni yotqizib ushlang: yo‘l ko‘proq ko‘rinadi.', 'Grafika qurilmaga o‘zi moslashadi. Sekin ishlasa, “Sozlash” oynasidan pastroq darajani tanlang.', 'Internet faqat ochilish uchun kerak. Yurish paytida hech narsa yuklanmaydi.'],
-    ru: ['Свежая версия Chrome, Edge, Firefox или Safari. Игра работает на WebGL 2 и WebAssembly.', 'Телефон держите горизонтально: так видно больше дороги.', 'Графика сама подстраивается под устройство. Если игра тормозит, выберите уровень ниже в окне «Sozlash» (настройка).', 'Интернет нужен только для запуска. Во время заезда ничего не загружается.'],
-    en: ['A recent version of Chrome, Edge, Firefox or Safari. The game uses WebGL 2 and WebAssembly.', 'Hold a phone sideways: you see more of the road.', 'Graphics adapt to your device. If it still runs slowly, pick a lower level in the “Sozlash” (settings) panel.', 'You need the internet only to open it. Nothing is downloaded while you drive.'],
+    uz: ['Chrome, Edge, Firefox yoki Safari brauzerining yangi versiyasi. O‘yin WebGL 2 va WebAssembly bilan ishlaydi.', 'Telefonda uni yotqizib ushlang: yo‘l ko‘proq ko‘rinadi.', 'Grafika qurilmaga o‘zi moslashadi. Sekin ishlasa, “Sozlash” oynasidan pastroq darajani tanlang.', 'Yolg‘iz yurganda internet faqat ochilish uchun kerak. Onlayn poyga va umumiy reytingga esa doimiy ulanish lozim.'],
+    ru: ['Свежая версия Chrome, Edge, Firefox или Safari. Игра работает на WebGL 2 и WebAssembly.', 'Телефон держите горизонтально: так видно больше дороги.', 'Графика сама подстраивается под устройство. Если игра тормозит, выберите уровень ниже в окне «Sozlash» (настройка).', 'В одиночных заездах интернет нужен только для запуска. Для онлайн-гонок и общей таблицы нужно постоянное соединение.'],
+    en: ['A recent version of Chrome, Edge, Firefox or Safari. The game uses WebGL 2 and WebAssembly.', 'Hold a phone sideways: you see more of the road.', 'Graphics adapt to your device. If it still runs slowly, pick a lower level in the “Sozlash” (settings) panel.', 'Driving alone, you need the internet only to open the game. Online races and the shared leaderboard need a steady connection.'],
   } as Text<string[]>,
   wordsTitle: { uz: '', ru: 'Меню игры пока на узбекском', en: 'The game menus are in Uzbek for now' },
   wordsText: {
@@ -34,13 +34,13 @@ export const PLAY = {
   },
   words: {
     uz: [],
-    ru: [['Haydash', 'Ехать'], ['Gaz / Tormoz', 'Газ / Тормоз'], ['Sotib olish', 'Купить'], ['Mashinalar', 'Машины'], ['Kuchaytirish', 'Улучшения'], ['Tuning', 'Тюнинг'], ['Xaritalar', 'Карты'], ['Vazifalar', 'Задания и подарок дня'], ['Oʻrnatish / Olish', 'Установить / Забрать'], ['Kunlik trassa', 'Трасса дня'], ['Davom etish', 'Продолжить'], ['Qayta start', 'Начать заново'], ['Garaj', 'Гараж'], ['Takror koʻrish', 'Повтор'], ['Doʻstni chaqirish', 'Вызвать друга'], ['Sozlash', 'Настройка'], ['Dvigatel, Shina, Osma, Bak', 'Двигатель, шины, подвеска, бак']],
-    en: [['Haydash', 'Drive'], ['Gaz / Tormoz', 'Gas / Brake'], ['Sotib olish', 'Buy'], ['Mashinalar', 'Cars'], ['Kuchaytirish', 'Upgrades'], ['Tuning', 'Tuning'], ['Xaritalar', 'Maps'], ['Vazifalar', 'Tasks and the daily gift'], ['Oʻrnatish / Olish', 'Fit / Collect'], ['Kunlik trassa', 'Daily track'], ['Davom etish', 'Continue'], ['Qayta start', 'Restart'], ['Garaj', 'Garage'], ['Takror koʻrish', 'Replay'], ['Doʻstni chaqirish', 'Challenge a friend'], ['Sozlash', 'Settings'], ['Dvigatel, Shina, Osma, Bak', 'Engine, tyres, suspension, tank']],
+    ru: [['Haydash', 'Ехать'], ['Gaz / Tormoz', 'Газ / Тормоз'], ['Sotib olish', 'Купить'], ['Mashinalar', 'Машины'], ['Kuchaytirish', 'Улучшения'], ['Tuning', 'Тюнинг'], ['Xaritalar', 'Карты'], ['Vazifalar', 'Задания и подарок дня'], ['Oʻrnatish / Olish', 'Установить / Забрать'], ['Onlayn', 'Гонка с другими людьми'], ['Tez poyga', 'Быстрая гонка'], ['Xona ochish / Kirish', 'Открыть комнату / Войти'], ['Boshlash', 'Начать'], ['Kunlik trassa', 'Трасса дня'], ['Davom etish', 'Продолжить'], ['Qayta start', 'Начать заново'], ['Garaj', 'Гараж'], ['Takror koʻrish', 'Повтор'], ['Doʻstni chaqirish', 'Вызвать друга'], ['Sozlash', 'Настройка'], ['Dvigatel, Shina, Osma, Bak', 'Двигатель, шины, подвеска, бак']],
+    en: [['Haydash', 'Drive'], ['Gaz / Tormoz', 'Gas / Brake'], ['Sotib olish', 'Buy'], ['Mashinalar', 'Cars'], ['Kuchaytirish', 'Upgrades'], ['Tuning', 'Tuning'], ['Xaritalar', 'Maps'], ['Vazifalar', 'Tasks and the daily gift'], ['Oʻrnatish / Olish', 'Fit / Collect'], ['Onlayn', 'Race other people'], ['Tez poyga', 'Quick race'], ['Xona ochish / Kirish', 'Open a room / Join'], ['Boshlash', 'Start'], ['Kunlik trassa', 'Daily track'], ['Davom etish', 'Continue'], ['Qayta start', 'Restart'], ['Garaj', 'Garage'], ['Takror koʻrish', 'Replay'], ['Doʻstni chaqirish', 'Challenge a friend'], ['Sozlash', 'Settings'], ['Dvigatel, Shina, Osma, Bak', 'Engine, tyres, suspension, tank']],
   } as Text<[string, string][]>,
   saveTitle: { uz: 'Yutuqlar qayerda saqlanadi', ru: 'Где хранятся достижения', en: 'Where your progress is kept' },
   saveText: {
-    uz: 'Tanga, mashina va rekordlar faqat shu brauzerda turadi. Brauzer ma’lumotini tozalasangiz yoki boshqa qurilmadan kirsangiz, o‘yin boshidan boshlanadi.',
-    ru: 'Монеты, машины и рекорды хранятся только в этом браузере. Если очистить его данные или зайти с другого устройства, игра начнётся сначала.',
-    en: 'Coins, cars and records live only in this browser. Clear its data or switch devices and you start over.',
+    uz: 'Tanga, mashina va rekordlar faqat shu brauzerda turadi, onlayn yutgan tangangiz ham. Brauzer ma’lumotini tozalasangiz yoki boshqa qurilmadan kirsangiz, o‘yin boshidan boshlanadi.',
+    ru: 'Монеты, машины и рекорды хранятся только в этом браузере, в том числе выигранное онлайн. Если очистить его данные или зайти с другого устройства, игра начнётся сначала.',
+    en: 'Coins, cars and records live only in this browser, including what you win online. Clear its data or switch devices and you start over.',
   },
 }

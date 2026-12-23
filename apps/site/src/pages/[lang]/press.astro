@@ -16,6 +16,7 @@ const trail: [string, string][] = [[UI.press[lang], 'press']]
 const shots = [
   { image: hero, alt: HOME.heroAlt[lang] },
   ...ROUTES.map((r) => ({ image: mapImage(r.id), alt: `${BRAND.name}: ${MAP_TEXT[r.id].name[lang]}` })),
+  { image: uiImage('race'), alt: PRESS.raceAlt[lang] },
   { image: uiImage('tuning'), alt: PRESS.tuningAlt[lang] },
   { image: uiImage('photo'), alt: HOME.photoAlt[lang] },
 ]

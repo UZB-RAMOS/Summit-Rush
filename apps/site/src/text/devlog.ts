@@ -1,9 +1,47 @@
 import type { Text } from '../lib/i18n.ts'
 
-export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' }
+export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' | 'race' }
 
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
+  {
+    slug: 'online-races', date: '2026-12-23', picture: 'race',
+    title: { uz: 'Onlayn poyga: server quruq gapga ishonmaydi', ru: 'Онлайн-гонки: сервер не верит на слово', en: 'Online races: the server does not take your word for it' },
+    lead: {
+      uz: 'Endi olti kishigacha bitta yo‘lda, bir vaqtda yurishi mumkin. Eng qiyini mashinalarni ko‘rsatish emas, natijaga ishonish edi.',
+      ru: 'Теперь до шести человек могут ехать одновременно по одной дороге. Труднее всего было не показать машины, а понять, каким результатам верить.',
+      en: 'Up to six people can now drive the same road at the same time. The hard part was not showing the cars but knowing which results to trust.',
+    },
+    body: {
+      uz: [
+        'Har kimning mashinasini o‘z qurilmasi hisoblaydi va joyini soniyasiga 20 marta serverga yuboradi. Bitta xabar 35 bayt. Shuning uchun gaz bosilganda internet kutilmaydi: aloqa sekin bo‘lsa ham, o‘z mashinangiz darhol javob beradi.',
+        '## Natijani kim tekshiradi',
+        'Brauzerda turgan har qanday sonni o‘zgartirish mumkin, shuning uchun tez poyga va kunlik reytingda server yuborilgan vaqtga ishonmaydi. O‘yinchi pedal bosishlar yozuvini yuboradi, server esa shu yozuv bilan yo‘lni o‘zida qayta haydaydi. Masofa ham, vaqt ham aniq bir xil chiqishi shart. Sinovda yurishni ataylab buzib yubordik: server uni qabul qilmadi. Kod bilan ochiladigan xonada bu tekshiruv yo‘q: u yerda o‘zaro tanishlar o‘ynaydi.',
+        '## Aloqa uzilsa',
+        'Telefon tarmoqni yo‘qotsa ham mashina yuraveradi, joyingiz 20 soniya saqlanadi. O‘yin o‘zi qayta ulanadi va yozuvni yana yuboradi. Raqib uchun esa mashinangiz shu paytda oxirgi yo‘nalishida biroz yurib, to‘xtab turadi.',
+        '## Nega to‘qnashuv yo‘q',
+        'To‘qnashuv bo‘lsa, ikki qurilma bir xil lahzani bir xil ko‘rishi kerak, bu esa sekin tarmoqda hamma uchun titrashni bildiradi. Bundan tashqari, kimdir sizni ataylab jarga itarishi mumkin edi. Mashinalar har biri o‘z qatorida yuradi va faqat tezlikda bellashadi.',
+      ],
+      ru: [
+        'Машину каждого игрока считает его собственное устройство и 20 раз в секунду отправляет её положение на сервер. Одно сообщение занимает 35 байт. Поэтому нажатие на газ не ждёт интернета: даже при медленной связи ваша машина отвечает сразу.',
+        '## Кто проверяет результат',
+        'Любое число в браузере можно подправить, поэтому в быстрой гонке и в таблице трассы дня сервер не верит присланному времени. Игрок отправляет запись нажатий педалей, и сервер сам проезжает по ней дорогу. Расстояние и время должны совпасть в точности. На проверке мы нарочно испортили заезд, и сервер его не принял. В комнате по коду такой проверки нет: там играют знакомые.',
+        '## Если связь пропала',
+        'Когда телефон теряет сеть, машина продолжает ехать, а место в гонке хранится 20 секунд. Игра сама подключается снова и повторно отправляет запись. У соперников ваша машина в это время немного проедет в прежнем направлении и замрёт.',
+        '## Почему машины не сталкиваются',
+        'Для столкновения два устройства должны одинаково видеть один и тот же миг, а на медленной сети это означает рывки у всех. К тому же кто-нибудь мог бы нарочно столкнуть вас в обрыв. Каждая машина едет в своём ряду, и соревнуются они только в скорости.',
+      ],
+      en: [
+        'Each player’s own device simulates their car and sends its position to the server 20 times a second. One message is 35 bytes. That way pressing the gas never waits for the internet: your car responds at once even on a slow connection.',
+        '## Who checks the result',
+        'Any number inside a browser can be edited, so in quick races and on the daily leaderboard the server does not believe the time it is sent. The player sends a recording of their pedal presses, and the server drives the road itself from that recording. Distance and time must match exactly. In testing we damaged a run on purpose, and the server refused it. Rooms opened with a code skip this check, because friends play there.',
+        '## When the connection drops',
+        'If your phone loses its network the car keeps going, and your place in the race is held for 20 seconds. The game reconnects on its own and sends the recording again. Meanwhile the others see your car coast a little in the direction it was heading and then stop.',
+        '## Why there are no collisions',
+        'For a collision, two devices have to agree on the same instant, and on a slow network that means stutter for everyone. Somebody could also push you off a cliff on purpose. Each car keeps to its own row, and the only contest is speed.',
+      ],
+    },
+  },
   {
     slug: 'seven-cars-and-tuning', date: '2026-12-23', picture: 'tuning',
     title: { uz: '7 yangi mashina, tuning va xodaga tiqilgan sedan', ru: '7 новых машин, тюнинг и седан, застрявший на бревне', en: '7 new cars, tuning, and a sedan stuck on a log' },

@@ -24,6 +24,7 @@
 .duel { height: 44px; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 7px; border-radius: 22px; font-size: 17px; white-space: nowrap; }
 .duel:hover { background: rgb(242 244 246 / 0.12); }
 .duel svg { width: 22px; flex: none; }
+.duel + .duel { margin-left: -10px; }
 .sound .cross, .sound[aria-pressed='false'] .wave { display: none; }
 .sound[aria-pressed='false'] .cross { display: inline; }
 

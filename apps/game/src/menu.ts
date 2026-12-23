@@ -84,6 +84,7 @@ export class Menu {
     this.root.setAttribute('aria-label', 'Garaj')
     this.root.innerHTML = `
       <header><h1>${onSite ? `<a href="../">${BRAND.name}</a>` : BRAND.name}</h1>
+        <button data-a="online" class="duel" aria-label="Onlayn poyga"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg><span>Onlayn</span></button>
         <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button>
         <p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
         <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>

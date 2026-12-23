@@ -21,7 +21,7 @@ const article = {
   '@type': 'BlogPosting', headline: post.title[lang], description: post.lead[lang], datePublished: post.date, inLanguage: lang, author: person,
   image: new URL('/og/home.jpg', Astro.site).href, mainEntityOfPage: new URL(href(lang, page), Astro.site).href, about: BRAND.name,
 }
-const picture = post.picture === 'map' ? mapImage('vodiy') : uiImage(post.picture === 'photo' || post.picture === 'tuning' ? post.picture : 'drive')
+const picture = post.picture === 'map' ? mapImage('vodiy') : uiImage(post.picture === 'photo' || post.picture === 'tuning' || post.picture === 'race' ? post.picture : 'drive')
 ---
 <Layout lang={lang} page={page} title={post.title[lang]} description={post.lead[lang]} trail={trail} type="article" data={[article]}>
   <article>
@@ -34,7 +34,7 @@ const picture = post.picture === 'map' ? mapImage('vodiy') : uiImage(post.pictur
       </div>
     </div>
     {post.picture === 'cars' ? <div class="cars"><CarRow lang={lang} keys={['cityCoupe', 'solenne', 'monolit', 'fiamma', 'zarba', 'libellula']} label={UI.cars[lang]} /></div>
-      : <div class="wrap shot"><Image src={picture} alt={post.picture === 'tuning' ? PRESS.tuningAlt[lang] : UI.start[lang]} widths={[640, 1280]} sizes="(max-width: 1180px) 100vw, 1180px" quality={74} loading="eager" /></div>}
+      : <div class="wrap shot"><Image src={picture} alt={post.picture === 'tuning' ? PRESS.tuningAlt[lang] : post.picture === 'race' ? PRESS.raceAlt[lang] : UI.start[lang]} widths={[640, 1280]} sizes="(max-width: 1180px) 100vw, 1180px" quality={74} loading="eager" /></div>}
     <div class="wrap band"><div class="text">
       {post.body[lang].map((p) => (p.startsWith('## ') ? <h2>{p.slice(3)}</h2> : <p>{p}</p>))}
     </div></div>

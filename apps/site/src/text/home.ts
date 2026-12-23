@@ -41,6 +41,12 @@ export const HOME = {
   },
   carsLink: { uz: 'Hamma mashinalarni solishtirish', ru: 'Сравнить все машины', en: 'Compare all the cars' },
   mapsTitle: { uz: 'Olti xarita, olti xil ob-havo', ru: 'Шесть карт, шесть погод', en: 'Six maps, six kinds of weather' },
+  raceTitle: { uz: 'Do‘stlaringiz bilan bitta yo‘lda', ru: 'С друзьями на одной дороге', en: 'You and your friends on one road' },
+  raceText: {
+    uz: ['Xona oching va havolani yuboring: olti kishigacha bitta yo‘lda, bir vaqtda yuradi. Do‘stingiz bo‘lmasa, “Tez poyga” ochiq xona topadi, bo‘sh joylarga kompyuter o‘tiradi.', 'Mashinalar bir-biriga urilmaydi, shuning uchun hech kim sizni yo‘ldan chiqarib yubora olmaydi. Tez poygada marraga yetganlarning yurishini server qayta haydab tekshiradi. Ism ham, iboralar ham tayyor: erkin yozishma yo‘q.'],
+    ru: ['Откройте комнату и отправьте ссылку: до шести человек едут одновременно по одной дороге. Если друзей рядом нет, быстрая гонка найдёт открытую комнату, а свободные места займёт компьютер.', 'Машины не сталкиваются, так что вытолкнуть вас с дороги никто не сможет. В быстрой гонке сервер проверяет финишировавших: заново проезжает их заезд. Имена и фразы готовые, свободной переписки нет.'],
+    en: ['Open a room and send the link: up to six people drive the same road at the same time. If no friends are around, a quick race finds an open room and the computer fills the empty seats.', 'Cars pass through each other, so nobody can shove you off the road. In quick races the server checks finishers by driving their run again. Names and phrases are ready-made, and there is no free chat.'],
+  } as Text<string[]>,
   extraTitle: { uz: 'Yurish tugagach ham ish bor', ru: 'Когда заезд закончился', en: 'After the run is over' },
   extra: {
     uz: [

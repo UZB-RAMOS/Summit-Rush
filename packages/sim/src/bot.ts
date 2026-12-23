@@ -1,8 +1,8 @@
 import type { Simulation } from './simulation.ts'
 import type { Input } from './vehicle.ts'
 
-/** Sodda haydovchi: trassa o'tsa bo'ladiganligini tekshirish uchun, o'yinchi uchun emas. */
-export function botInput(sim: Simulation): Input {
+/** Sodda haydovchi: trassadan o'tsa bo'lishini tekshiradi, onlaynda esa kompyuter raqib. `pace` — tezligi, 1 — odatdagi. */
+export function botInput(sim: Simulation, pace = 1): Input {
   const s = sim.state
   const vx = sim.vehicle.chassis.linvel().x
   const spin = sim.vehicle.chassis.angvel()
@@ -17,5 +17,5 @@ export function botInput(sim: Simulation): Input {
   }
   const pitch = s.chassis.angle - slopeAt(s.chassis.x)
   if (pitch > 0.5) return { gas: false, brake: s.speed > 2 }
-  return { gas: s.speed < 21, brake: s.speed > 25 }
+  return { gas: s.speed < 21 * pace, brake: s.speed > 25 * pace }
 }

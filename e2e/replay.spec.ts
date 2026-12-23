@@ -81,7 +81,7 @@ test('doʻst havolasi: taklif chiqadi, uning arvohi yuradi, natija solishtirilad
   await page.getByRole('button', { name: 'Bellashish', exact: true }).click()
   await page.waitForFunction(() => (window.__game.ghost?.next.v[0] ?? 0) > 3)
   await crash(page)
-  await expect(page.getByText(/Doʻstingiz \d+ m uzoqroq yurgan/)).toBeVisible()
+  await expect(page.getByText(/Doʻstingiz sizdan \d+ m uzoqroq yurgan/)).toBeVisible()
 })
 
 test('notoʻgʻri kod sababini aytadi, toʻgʻrisi havolasiz ham ochiladi', async ({ page }) => {

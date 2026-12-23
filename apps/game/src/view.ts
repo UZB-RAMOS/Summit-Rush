@@ -8,6 +8,7 @@ import type { GhostCar } from './ghostCar.ts'
 import { Items } from './items.ts'
 import { NeonPool } from './neon.ts'
 import { studioEnvironment } from './studio.ts'
+import type { RivalCar } from './online/rivalCar.ts'
 import { Party } from './party.ts'
 import type { Stage } from './tape.ts'
 import { Terrain } from './terrain.ts'
@@ -93,6 +94,7 @@ export class View {
   private clock = 0
   private mood: Mood = { hour: null, air: null }
   private ghost: GhostCar | null = null
+  private rivals: { car: RivalCar; blob: THREE.Mesh }[] = []
   /** Takror va foto rejimi: berilsa, kamera mashina atrofida shu joyda turadi. */
   orbit: Orbit | null = null
 
@@ -244,6 +246,40 @@ export class View {
   /** Arvohning joyi; ekrandan uzoqda chizilmaydi. */
   moveGhost(prev: Pose, next: Pose, alpha: number, power: number): void {
     this.ghost?.move(prev, next, alpha, Math.abs(next.v[0] - this.look.x) < 90 ? power : 0)
+  }
+
+  /** Onlayn poygadagi raqiblar; bo'sh ro'yxat hammasini olib tashlaydi. */
+  setRivals(cars: RivalCar[]): void {
+    for (const { car, blob } of this.rivals) {
+      this.scene.remove(car.root, blob)
+      car.dispose()
+      ;(blob.material as THREE.Material).dispose()
+    }
+    this.rivals = cars.map((car) => {
+      const blob = new THREE.Mesh(this.blob.geometry, (this.blob.material as THREE.MeshBasicMaterial).clone())
+      this.scene.add(car.root, blob)
+      return { car, blob }
+    })
+  }
+
+  moveRivals(dt: number): void {
+    // Yaqin turganlar alohida qatorlarga ajraladi; ajralgani ancha uzoqlashgandagina qaytadi, chegarada titramaydi.
+    const placed: { x: number; level: number }[] = []
+    for (const { car, blob } of this.rivals) {
+      const [x, y] = car.rival.at
+      let level = 0
+      while (placed.some((p) => p.level === level && Math.abs(p.x - x) < (car.level > level ? 7 : 5.2))) level++
+      placed.push({ x, level })
+      if (!car.root.visible) car.row = level
+      car.level = level
+      car.row += (level - car.row) * (1 - Math.exp(-5 * dt))
+      car.move(Math.abs(x - this.look.x) < 70, 1.25)
+      blob.visible = car.root.visible
+      const ground = this.track.heightAt(x)
+      blob.position.set(x, ground + 0.015, car.lane)
+      blob.rotation.z = Math.atan(this.track.slopeAt(x))
+      ;(blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - car.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.5 : 0.85)
+    }
   }
 
   /** Barmoq yoki sichqoncha bilan aylantirish: `turn`, `lift` — radian, `zoom` — ko'paytirgich. */

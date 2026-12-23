@@ -1,5 +1,5 @@
 /** Vazifalar: har narvonning pog'onalari ketma-ket ochiladi. Muddati yo'q, hech narsa yonib ketmaydi. */
-export const STATS = ['metres', 'finishes', 'flips', 'clean', 'air', 'speed', 'cans', 'hits', 'coins', 'daily', 'cars', 'maps', 'upgrades', 'styled'] as const
+export const STATS = ['metres', 'finishes', 'flips', 'clean', 'air', 'speed', 'cans', 'hits', 'coins', 'daily', 'cars', 'maps', 'upgrades', 'styled', 'races', 'wins'] as const
 export type Stat = (typeof STATS)[number]
 /** Yig'iladigan emas, eng kattasi saqlanadigan ko'rsatkichlar. */
 export const PEAKS: Stat[] = ['air', 'speed']
@@ -27,6 +27,8 @@ export const LADDERS: Ladder[] = [
   { stat: 'maps', goal: '{n} ta xaritani oxirigacha yuring', unit: '', steps: [[1, 1000], [3, 5000], [6, 20_000]] },
   { stat: 'upgrades', goal: '{n} ta yaxshilash oʻrnating', unit: '', steps: [[3, 300], [15, 2000], [50, 8000]] },
   { stat: 'styled', goal: 'Tuningdan {n} ta qism oling', unit: '', steps: [[1, 300], [6, 1500], [20, 6000]] },
+  { stat: 'races', goal: 'Onlayn {n} marta poyga qiling', unit: '', steps: [[1, 800], [10, 4000], [50, 15_000]] },
+  { stat: 'wins', goal: 'Onlayn {n} marta birinchi boʻling', unit: '', steps: [[1, 1000], [5, 4000], [25, 15_000]] },
 ]
 
 /**

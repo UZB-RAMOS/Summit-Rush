@@ -1,4 +1,4 @@
-# Ma’lum kamchiliklar: 5-bosqich (2026-12-23)
+# Ma’lum kamchiliklar: 6-bosqich (2026-12-23)
 
 | # | Kamchilik | Holati |
 |---|---|---|
@@ -9,7 +9,7 @@
 | 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
 | 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
 | 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
-| 8 | Kunlik trassada umumiy reyting yo‘q: natija faqat shu qurilmada turadi, sana ham qurilma soatidan olinadi | 6-bosqich (server) |
+| 8 | Onlayn server internetda emas: hozir faqat shu kompyuter va shu Wi-Fi’dagi qurilmalar birga o‘ynay oladi. Telefon ulanishi uchun Windows xavfsizlik devorida ruxsat kerak | Domen va server akkaunti foydalanuvchidan |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
 | 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi. Sayt buni ochiq aytadi | 6-bosqich (akkaunt, server bilan birga) |
 | 11 | Bir xillik testi Node, Chrome va WebKit’da o‘tdi, Firefox’da o‘tkazilmadi: Playwright’ning Firefox nusxasi bu Windows’da ishga tushmaydi | CI’da tekshiriladi |
@@ -25,4 +25,9 @@
 | 21 | Ruscha va inglizcha matnlarni shu tilda so‘zlashuvchi odam o‘qib chiqmagan | Foydalanuvchi qarori |
 | 22 | `npm audit` 5 ta ogohlantirish beradi (3 o‘rta, 2 yuqori): hammasi Astro’ning sayt yig‘ishda ishlaydigan svgo zanjirida, o‘yinga ham, saytga ham kirmaydi | Astro yangilanganda |
 | 23 | 7 ta yangi mashina yuborilgan rasmlardagi bichim va nisbatga qarab chizilgan, lekin nomi, panjarasi, chirog‘i va belgisi o‘ziniki. Shuning uchun ular rasmdagi mashinaning aynan nusxasi emas | Ataylab shunday: begona brend belgisi ishlatilmaydi |
-| 24 | Vazifa va kunlik sovg‘a hisobi shu brauzerda turadi, sana qurilma soatidan olinadi: soatni oldinga surgan odam sovg‘ani ertaroq oladi | 6-bosqich (server) |
+| 24 | Tanga, vazifa va kunlik sovg‘a hisobi shu brauzerda turadi: ularni qo‘lda o‘zgartirsa bo‘ladi, sana ham qurilma soatidan olinadi. Reyting va poyga natijasini esa server tekshiradi, u yerda sana ham serverniki | Akkaunt qo‘shilsa |
+| 25 | Onlayn poyga faqat bitta kompyuterdagi bir nechta brauzer bilan sinalgan. Haqiqiy telefon, mobil internet va sekin aloqada tekshirilmagan | Foydalanuvchi sinovi |
+| 26 | Yozuv qayta haydab tekshiriladi, lekin uni odam emas, dastur haydagan bo‘lsa, server bila olmaydi | Kerak bo‘lsa keyin |
+| 27 | Onlayn raqiblar bir-biriga urilmaydi va biroz yupqaroq chiziladi: aks holda olti mashina yo‘l eniga sig‘maydi | Ataylab shunday |
+| 28 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
+| 29 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
