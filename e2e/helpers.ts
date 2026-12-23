@@ -10,6 +10,8 @@ export interface GameHandle {
   garage: number
   inMenu: boolean
   car: string
+  /** Yoqilsa, o'yinchi o'rniga dastur haydaydi. */
+  auto: boolean
   course: { id: string }
   ghost: { live: boolean; next: { v: Float32Array } } | null
   tape: { length: number; state: Simulation['state']; prev: { v: Float32Array }; seek(at: number): void }

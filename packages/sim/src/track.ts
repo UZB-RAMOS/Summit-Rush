@@ -47,7 +47,7 @@ function ease(shape: Shape, t: number): number {
 /** Urug'dan trassa yaratadi. Hech bir ko'tarilish yer turi ruxsat bergan tiklikdan oshmaydi. */
 export function generateTrack(seed: number, length: number, hard = 0, map: MapId = 'vodiy'): Track {
   const { ground, kinds, stretch, drop, kick } = routeById(map).relief
-  const [main, other] = ground.map(surfaceId)
+  const [main, other] = ground.map((key) => surfaceId(key))
   const rng = createRng(seed)
   const between = (lo: number, hi: number) => lo + (hi - lo) * rng()
 

@@ -17,7 +17,8 @@ export interface Surface {
   natural: boolean
 }
 
-const surface = (key: string, grip: number, rolling: number, maxSlope: number, roughness: number, natural = false, span = 1): Surface =>
+/** Nomi aniq tur bo'lib qoladi: yangi yer qo'shilsa, uning ovozi, rangi yoki nomi yo'q joylarni tsc ko'rsatadi. */
+const surface = <K extends string>(key: K, grip: number, rolling: number, maxSlope: number, roughness: number, natural = false, span = 1): Surface & { key: K } =>
   ({ key, grip, rolling, maxSlope, roughness, natural, span })
 
 export const SURFACES = [
@@ -38,4 +39,4 @@ export const SURFACES = [
 export type SurfaceKey = (typeof SURFACES)[number]['key']
 /** SURFACES dagi tartib raqami. */
 export type SurfaceId = number
-export const surfaceId = (key: string): SurfaceId => SURFACES.findIndex((s) => s.key === key)
+export const surfaceId = (key: SurfaceKey): SurfaceId => SURFACES.findIndex((s) => s.key === key)

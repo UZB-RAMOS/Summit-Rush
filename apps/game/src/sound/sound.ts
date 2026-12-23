@@ -12,7 +12,7 @@ type Roll = 'smooth' | 'gravel' | 'powder' | 'splash'
 /** Shina ovozi: qaysi halqa, qanchalik baland. Muz va po'lat deyarli jim. */
 const ROLL: Record<SurfaceKey, [loop: Roll, gain: number]> = {
   asphalt: ['smooth', 0.42], soil: ['gravel', 0.75], sand: ['powder', 0.7], hardpan: ['gravel', 0.6], snow: ['powder', 0.7], ice: ['smooth', 0.16],
-  mud: ['powder', 0.95], boards: ['smooth', 0.2], wet: ['splash', 0.42], steel: ['smooth', 0.26], salt: ['gravel', 0.36], brine: ['splash', 0.95],
+  mud: ['powder', 0.95], boards: ['smooth', 0.2], wet: ['splash', 0.42], steel: ['smooth', 0.26], salt: ['gravel', 0.36], brine: ['splash', 0.95], bank: ['gravel', 0.7],
 }
 /** Chok oralig'i, metr: g'ildirak ustidan o'tganda «duk» etadi (rasmdagi choklar bilan mos). */
 const JOINTS: Partial<Record<SurfaceKey, [every: number, sound: 'plank' | 'plate']>> = { boards: [2.88, 'plank'], steel: [6, 'plate'] }

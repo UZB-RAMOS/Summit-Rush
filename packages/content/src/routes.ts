@@ -1,9 +1,10 @@
+import type { SurfaceKey } from './surfaces.ts'
 export type MapId = 'vodiy' | 'qum' | 'qor' | 'botqoq' | 'neft' | 'tuz'
 
 /** Relyef qoidalari. Bo'laklar: 0 tepalik, 1 to'lqinlar, 2 tramplin, 3 zinapoya, 4 uzun tushish. */
 export interface Relief {
   /** Navbat bilan almashadigan ikki yer turi. */
-  ground: [main: string, other: string]
+  ground: [main: SurfaceKey, other: SurfaceKey]
   kinds: number[]
   /** Hamma bo'lakni uzaytiradi. */
   stretch: number
