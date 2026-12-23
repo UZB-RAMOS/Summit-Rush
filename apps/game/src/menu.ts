@@ -1,7 +1,5 @@
 import { BRAND, CAR_KEYS, CARS, MAX_LEVEL, ROUTES, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec } from '@sr/content'
-import { lofts } from './car/body.ts'
-import type { V3 } from './car/loft.ts'
-import { SHAPES } from './car/shapes.ts'
+import portraits from './assets/cars/index.json'
 import type { Save } from './save.ts'
 import type { Frame } from './view.ts'
 
@@ -26,22 +24,12 @@ function stats(car: CarSpec): [string, number][] {
   ]
 }
 
-/** Yon siluet: 3D kuzovning o'zidan olinadi, hamma mashina bir xil masshtabda. */
-function silhouette(key: CarKey): string {
-  const shape = SHAPES[key]
-  const { body, cabin } = lofts(shape)
-  const r = CARS[key].wheel.radius
-  const S = 26 // 1 metr
-  const at = ([x, y]: V3) => `${(x * S).toFixed(1)} ${(-y * S).toFixed(1)}`
-  const run = (f: (t: number) => V3, n: number) => Array.from({ length: n + 1 }, (_, i) => at(f(i / n)))
-  const outline = (l: typeof body) => 'M' + [
-    ...run((t) => l.point(l.uMax * t, 0), 14), ...run((t) => l.point(l.uMax, l.vMax * t), 8),
-    ...run((t) => l.point(l.uMax * (1 - t), l.vMax), 40), ...run((t) => l.point(0, l.vMax * (1 - t)), 8),
-  ].join('L') + 'Z'
-  const wheels = shape.axles.map((x) => `<circle class="well" cx="${x * S}" cy="0" r="${shape.arch * S}"/><circle class="tyre" cx="${x * S}" cy="0" r="${r * S - 1}"/>`).join('')
-  const half = Math.max(...shape.body.map((b) => Math.abs(b[0]))) * S + 4
-  const top = 1.62 * S
-  return `<svg viewBox="${-half} ${-top} ${half * 2} ${top + r * S}" style="width:${half * 2}px" aria-hidden="true"><path d="${outline(cabin)}"/><path d="${outline(body)}"/>${wheels}</svg>`
+const PICTURES = import.meta.glob<string>('./assets/cars/*.webp', { eager: true, query: '?url', import: 'default' })
+
+/** Kichik mashina: o'yin modelidan olingan rasm (npm run portraits), hammasi bir xil masshtabda. */
+function miniature(key: CarKey): string {
+  const { width, height } = portraits[key]
+  return `<img src="${PICTURES[`./assets/cars/${key}.webp`]}" width="${width}" height="${height}" style="--w:${width}" alt="" draggable="false" />`
 }
 
 export class Menu {
@@ -61,7 +49,7 @@ export class Menu {
         <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>
       <div class="spec"><h2></h2><p class="about"></p><p class="facts"></p><dl class="stats"></dl><div class="parts"></div></div>
       <div class="go"><div class="routes" role="radiogroup" aria-label="Yoʻl"></div><button class="drive"></button><p class="short"></p></div>
-      <div class="cars" role="radiogroup" aria-label="Mashinalar">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${silhouette(k)}<span></span></button>`).join('')}</div>`
+      <div class="cars" role="radiogroup" aria-label="Mashinalar">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${miniature(k)}<span></span></button>`).join('')}</div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')

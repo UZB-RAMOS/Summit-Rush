@@ -5,6 +5,7 @@ import { StripLights } from './car/strips.ts'
 import { createCar, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
 import { Items } from './items.ts'
+import { studioEnvironment } from './studio.ts'
 import { Terrain } from './terrain.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -76,7 +77,7 @@ export class View {
 
     this.scene.background = new THREE.Color(0x030304)
     this.scene.fog = new THREE.Fog(0x030304, 26, 88)
-    this.scene.environment = this.mirrorScene.environment = this.environment()
+    this.scene.environment = this.mirrorScene.environment = studioEnvironment(this.renderer)
     this.scene.environmentIntensity = this.mirrorScene.environmentIntensity = 0.6
     this.scene.add(new THREE.HemisphereLight(0xb4b6ba, 0x0c0b0a, 0.42), this.key, this.key.target, this.dust.points)
     this.mirrorScene.add(new THREE.HemisphereLight(0x0c0a09, 0x9fb0c4, 0.5))
@@ -397,25 +398,6 @@ export class View {
     this.terrain.uniforms.resolution.value.copy(size)
     if (q.reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * q.reflection)), Math.max(4, Math.round(size.y * q.reflection)))
     this.dust.setScale(size.y, w / h < 1 ? 44 : 32)
-  }
-
-  /** Qorong'i studiya: faqat bir nechta xira katta panel. */
-  private environment(): THREE.Texture {
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    const s = new THREE.Scene()
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: 'varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec3 p;
-        float blob(vec3 c, float w){ return smoothstep(w, 1., dot(p, normalize(c))); }
-        void main(){ vec3 c = mix(vec3(.012,.012,.014), vec3(.055,.056,.06), smoothstep(-.1,.9,p.y));
-          c += vec3(.95,.97,1.) * blob(vec3(.1,1.,.35), .8) * .9 + vec3(.7,.75,.82) * blob(vec3(-1.,.35,-.5), .86) * .5 + vec3(.9,.8,.7) * blob(vec3(1.,.3,.6), .9) * .35;
-          gl_FragColor = vec4(c * step(-.02, p.y) + vec3(.01) , 1.); }`,
-    }))
-    s.add(dome)
-    const map = pmrem.fromScene(s, 0.03).texture
-    pmrem.dispose()
-    return map
   }
 
   private blobTexture(): THREE.Texture {

@@ -155,12 +155,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .cars button { flex: none; position: relative; padding: 0 10px 26px; display: flex; align-items: flex-end; }
 .cars button::after { content: ''; position: absolute; left: 0; right: 0; bottom: 24px; height: 2px; background: rgb(244 241 234 / 0.3); }
 .cars button[aria-checked='true']::after { height: 4px; bottom: 23px; background: var(--flame); }
-.cars svg:not(.coin) { display: block; overflow: visible; stroke: rgb(244 241 234 / 0.6); stroke-width: 1.3; fill: #060607; }
-.cars .well { stroke: none; fill: #060607; }
-.cars .tyre { fill: none; stroke-width: 2.4; }
-.cars .mine svg:not(.coin) > path { fill: var(--cream); stroke: var(--cream); }
-.cars .mine svg:not(.coin) { stroke: var(--cream); }
-.cars button[aria-checked='true'] svg:not(.coin), .cars button:hover svg:not(.coin) { stroke: #fff; }
+.cars img { display: block; width: calc(var(--w) * var(--mini, 0.4) * 1px); height: auto; margin-bottom: -2px; transform-origin: 50% 100%; transition: transform 0.18s ease-out; }
+.cars button[aria-checked='true'] img { transform: scale(1.1); }
 .cars button > span { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .cars .near > span { font-weight: 700; }
 .cars button:not(.near) .coin { opacity: 0.6; }
@@ -186,7 +182,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   .drive:disabled { font-size: 15px; padding: 0 8px; gap: 5px; white-space: nowrap; }
   .short { min-height: 0; margin-top: 3px; font-size: 13px; }
   .cars { height: calc(var(--b) + 76px); }
-  .cars svg:not(.coin) { zoom: 0.72; }
+  .cars { --mini: 0.3; }
   .cars button { min-width: 88px; justify-content: center; padding-bottom: 22px; }
   .cars button::after { bottom: 20px; }
   .cars button[aria-checked='true']::after { bottom: 19px; }

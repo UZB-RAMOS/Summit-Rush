@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "hulls": "node tools/hulls.ts"
+    "hulls": "node tools/hulls.ts",
+    "portraits": "node tools/portraits.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

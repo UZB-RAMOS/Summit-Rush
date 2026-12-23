@@ -1,0 +1,42 @@
+{
+  "cityCoupe": {
+    "stamp": "0221e02e6a6e",
+    "width": 340,
+    "height": 120
+  },
+  "sedan": {
+    "stamp": "38e841beb4a3",
+    "width": 382,
+    "height": 137
+  },
+  "offroad": {
+    "stamp": "eef4ed95dc96",
+    "width": 425,
+    "height": 185
+  },
+  "drift": {
+    "stamp": "a51f20838d54",
+    "width": 406,
+    "height": 133
+  },
+  "solenne": {
+    "stamp": "29f169c9b819",
+    "width": 409,
+    "height": 141
+  },
+  "monolit": {
+    "stamp": "93d9863d9376",
+    "width": 408,
+    "height": 199
+  },
+  "piuma": {
+    "stamp": "0a7a59e972a6",
+    "width": 389,
+    "height": 125
+  },
+  "tovron": {
+    "stamp": "c1e2dc80e0f5",
+    "width": 413,
+    "height": 123
+  }
+}
