@@ -29,7 +29,7 @@
 | 25 | Onlayn poyga faqat bitta kompyuterdagi bir nechta brauzer bilan sinalgan. Haqiqiy telefon, mobil internet va sekin aloqada tekshirilmagan | Foydalanuvchi sinovi |
 | 26 | Yozuv qayta haydab tekshiriladi, lekin uni odam emas, dastur haydagan bo‘lsa, server bila olmaydi | Kerak bo‘lsa keyin |
 | 27 | Onlayn raqiblar bir-biriga urilmaydi va biroz yupqaroq chiziladi: aks holda olti mashina yo‘l eniga sig‘maydi | Ataylab shunday |
-| 28 | “O‘yin haqida” oynasidagi yozuv (“mashinalar real hayotdan olingan, litsenziya yo‘qligi sababli nom va dizayn o‘zgartirilgan”) foydalanuvchi so‘zi bilan qo‘yilgan. Nizo chiqsa, u o‘xshatish ataylab qilinganini tan olish deb o‘qilishi mumkin. Saytda yumshoqroq “ilhomlangan” deb yozilgan | Pul ishlashdan oldin yurist bilan kelishish tavsiya qilinadi |
+| 28 | Mashinalar hayotdagilardan ilhomlangan: “O‘yin haqida” oynasi va sayt buni ochiq aytadi. O‘xshashlik huquqiy tomondan tekshirilmagan | Pul ishlashdan oldin yurist bilan kelishish tavsiya qilinadi |
 | 29 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
 | 30 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
 | 31 | Do‘stlar ro‘yxati bitta brauzerga bog‘langan: telefon va kompyuterda ikki xil kod bo‘ladi, brauzer tozalansa ro‘yxat qaytmaydi. Telefon qulflangan yoki o‘yin yopiq bo‘lsa, chaqiruv yetib bormaydi (bildirishnoma yo‘q) | Akkaunt va Android ilovasi bilan |

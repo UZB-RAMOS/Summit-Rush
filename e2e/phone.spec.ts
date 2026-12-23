@@ -77,7 +77,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     }).map((e) => e.textContent || e.tagName), sel)
     await openMenu(page)
     await page.getByRole('button', { name: 'Oʻyin haqida' }).click()
-    await expect(page.getByText('Bu mashinalar real hayotdan olingan.')).toBeVisible()
+    await expect(page.getByText('Mashinalar hayotdagilardan ilhomlangan')).toBeVisible()
     await page.getByRole('button', { name: 'Yopish' }).click()
     await page.getByRole('button', { name: 'Doʻstlar' }).click()
     expect(await lost('.sheet button')).toEqual([])

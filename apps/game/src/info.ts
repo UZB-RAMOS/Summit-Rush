@@ -12,7 +12,7 @@ export class Info {
     this.root.setAttribute('aria-modal', 'true')
     this.root.setAttribute('aria-label', 'Oʻyin haqida')
     this.root.innerHTML = `<div><h1>Oʻyin haqida</h1>
-      <p class="cars-note">Bu mashinalar real hayotdan olingan. Shunchaki litsenziya yoʻqligi sababli dizayn va nomlariga oʻzgartirish kiritilgan.</p>
+      <p class="cars-note">Mashinalar hayotdagilardan ilhomlangan, nomi va shakli oʻzimizniki.</p>
       <h2>Boshqarish</h2>
       <dl>
         <div><dt>Gaz</dt><dd>→ yoki oʻng pedal</dd></div>
