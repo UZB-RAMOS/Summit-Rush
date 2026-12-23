@@ -3,6 +3,7 @@ import { TRACK_AFTER, TRACK_BEFORE, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { StripLights } from './car/strips.ts'
 import { Backdrop } from './world/backdrop.ts'
+import { createBridge } from './world/bridge.ts'
 import { EDGE, groundMaterial, ROAD, type GroundUniforms } from './world/ground.ts'
 import { hash } from './world/noise.ts'
 import { PROPS, type PropShape } from './world/props.ts'
@@ -16,6 +17,9 @@ const POST = 26
 
 const C = { floor: new THREE.Color(0x0b0b0c), cut: new THREE.Color(0x070707) }
 const STUDIO: SurfaceLook = { color: 0x15171a, gloss: 1, pattern: 'plain', edge: [1.9, 1.86, 1.78], dust: 0x5b6066 }
+
+/** Ko'prikka olib chiqadigan taxta tramplin: har xaritada bor. */
+const PLANKS: SurfaceLook = { color: 0x7d5730, gloss: 0.05, pattern: 'boards', edge: [0.9, 0.62, 0.08], dust: 0x8a765c }
 
 const TUBE = new THREE.Color(1.6, 1.57, 1.5)
 const SOFT = new THREE.Color(0.62, 0.61, 0.58)
@@ -110,11 +114,12 @@ export class Terrain {
   constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null) {
     this.ground = groundMaterial(lights, this.uniforms, theme)
     this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
-    this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? STUDIO)
+    this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (theme && k.key === 'boards' ? PLANKS : STUDIO))
     if (theme) {
       this.backdrop = new Backdrop(theme, track.seed)
       this.group.add(this.backdrop.mesh)
       this.uniforms.glow.value = theme.spill
+      for (const d of track.decks) this.group.add(createBridge(d, (x, z) => groundHeight(track, x, z, true)))
     }
 
     this.gate(0, 'START', '#f4f1ea', this.start)

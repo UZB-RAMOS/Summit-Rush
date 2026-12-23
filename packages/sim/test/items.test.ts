@@ -1,6 +1,6 @@
 import { ROUTES } from '@sr/content'
 import { describe, expect, test } from 'vitest'
-import { FIXED, generateTrack, LOOSE } from '../src/index.ts'
+import { deckLine, FIXED, generateTrack, LOOSE } from '../src/index.ts'
 
 const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (i % 3) / 2, ROUTES[i % ROUTES.length].id))
 
@@ -35,7 +35,8 @@ describe('yoʻldagi buyumlar', () => {
     for (const r of ROUTES) {
       const t = generateTrack(r.seed, r.length, r.hard, r.id)
       for (const c of t.items.filter((i) => i.kind === 'coin')) {
-        const up = c.y - t.heightAt(c.x)
+        const deck = t.decks.find((d) => c.x > d.x0 && c.x < d.x1 && c.y > deckLine(d, c.x))
+        const up = c.y - (deck ? deckLine(deck, c.x) : t.heightAt(c.x))
         expect(up).toBeGreaterThan(0.5)
         expect(up).toBeLessThan(3.5)
         expect([5, 25, 100]).toContain(c.value)

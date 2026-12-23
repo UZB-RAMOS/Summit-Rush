@@ -1,5 +1,5 @@
 import { SURFACES, type CarKey, type CarSpec } from '@sr/content'
-import type { SimEvent, SimState, Simulation, Track } from '@sr/sim'
+import { deckLine, type SimEvent, type SimState, type Simulation, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { StripLights } from './car/strips.ts'
 import { createCar, INSIDE, type CarModel } from './carModel.ts'
@@ -286,8 +286,9 @@ export class View {
     this.camera.position.copy(this.eye)
     this.camera.lookAt(this.aim)
 
-    const ground = this.track.heightAt(x)
-    const tilt = this.track.slopeAt(x)
+    const deck = sim.deckBelow(x, y)
+    const ground = deck ? deckLine(deck, x) : this.track.heightAt(x)
+    const tilt = deck ? (deck.y1 - deck.y0) / (deck.x1 - deck.x0) : this.track.slopeAt(x)
     this.key.target.position.set(x, y, 0)
     const [kx, ky, kz] = this.theme?.key.from ?? [-4, 26, 7]
     this.key.position.set(x + kx, y + ky, kz)
@@ -302,7 +303,7 @@ export class View {
 
     this.terrain.dim(1 - 0.82 * smoothstep(garage, 0.2, 0.9))
     this.moveLamps(x, ground, intro)
-    this.renderReflection(x, ground, tilt)
+    this.renderReflection(x, ground, tilt, !deck)
     this.lights.upload()
     this.renderer.render(this.scene, this.camera)
   }
@@ -399,11 +400,11 @@ export class View {
   private sweep = 0
 
   /** Pol tekisligiga ko'zgu qilingan mashina alohida kichik rasmga chiziladi. */
-  private renderReflection(x: number, ground: number, slope: number): void {
+  private renderReflection(x: number, ground: number, slope: number, onRoad: boolean): void {
     const u = this.terrain.uniforms
     const { renderer, car } = this
     // Aks faqat jilolangan yoki ho'l yerda kerak: quruq xaritada ikkinchi chizish bo'lmaydi.
-    const shiny = [x - 3, x, x + 3].some((at) => this.terrain.looks[this.track.surfaceAt(at)].gloss > 0.3)
+    const shiny = onRoad && [x - 3, x, x + 3].some((at) => this.terrain.looks[this.track.surfaceAt(at)].gloss > 0.3)
     u.mirrorOn.value = QUALITY[this.quality].reflection > 0 && shiny ? 1 : 0
     if (!u.mirrorOn.value) return
     const l = Math.hypot(slope, 1)

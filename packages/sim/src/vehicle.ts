@@ -59,6 +59,8 @@ export class Vehicle {
   fuel = 1
   /** Yaqindagi qimirlamaydigan to'siqlar: g'ildirak ularda ham tayanadi. */
   solids: RAPIER.Collider[] = []
+  /** Mashina ko'prik ustida bo'lsa — uning yer turi, aks holda −1. */
+  plank: SurfaceId = -1
   private shift = 0
   private hold = 0
   readonly cabin: RAPIER.Collider
@@ -237,7 +239,7 @@ export class Vehicle {
       st.y = pos.y
       st.angle = w.body.rotation()
       st.travel = -(hub.x - p.x) * s + (hub.y - p.y) * c
-      st.surface = this.track.surfaceAt(pos.x)
+      st.surface = this.plank < 0 ? this.track.surfaceAt(pos.x) : this.plank
       st.contact = this.touches(w.collider)
       const v = w.body.linvel()
       st.slip = st.contact ? v.x * c + v.y * s + w.body.angvel() * car.wheel.radius : 0

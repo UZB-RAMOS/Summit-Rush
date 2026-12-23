@@ -1,4 +1,5 @@
 import { SURFACES } from '@sr/content'
+import { deckLine, type Deck } from './decks.ts'
 import { clamp } from './dmath.ts'
 import { createRng } from './rng.ts'
 
@@ -16,7 +17,7 @@ export interface Item {
   tilt: number
 }
 
-interface Ground { length: number; heightAt(x: number): number; slopeAt(x: number): number; surfaceAt(x: number): number }
+interface Ground { length: number; decks: Deck[]; heightAt(x: number): number; slopeAt(x: number): number; surfaceAt(x: number): number }
 
 export const FIXED: ReadonlySet<ItemKind> = new Set(['ramp', 'rock', 'log'])
 export const LOOSE: ReadonlySet<ItemKind> = new Set(['crate', 'barrel'])
@@ -28,7 +29,9 @@ export const LOOSE: ReadonlySet<ItemKind> = new Set(['crate', 'barrel'])
 export function placeItems(track: Ground, seed: number, hard: number): Item[] {
   const rng = createRng((seed ^ 0x5bd1e995) >>> 0)
   const between = (lo: number, hi: number) => lo + (hi - lo) * rng()
-  const { length } = track
+  const { length, decks } = track
+  /** Tramplindan ko'prikdan keyingi qo'nish joyigacha. */
+  const forkAt = (x: number) => decks.find((d) => x > d.foot - 6 && x < d.x1 + 52)
   const items: Item[] = []
   const put = (kind: ItemKind, x: number, up: number, value = 0) => {
     const s = track.slopeAt(x)
@@ -38,6 +41,9 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
   // Benzin: oralig'i asta uzayadi. Bittasini o'tkazib yuborgan tejab haydasa yetib oladi, ikkitasini — yo'q.
   const cans: number[] = []
   for (let x = between(330, 380); x < length - 60; x += between(380, 440) + (90 + 60 * hard) * (x / length)) {
+    // Ko'prikka chiqqan ham, tagidan o'tgan ham oladi: kanistr ikki yo'l qo'shilgan joyda turadi.
+    const fork = forkAt(x)
+    if (fork) x = fork.x1 + 34
     cans.push(x)
     put('fuel', x, 0.85)
   }
@@ -54,7 +60,7 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
     for (let d = 3; d < 42; d += 1.5) if (track.slopeAt(x - d) - track.slopeAt(x - d + 4.5) > 0.1) return true
     return false
   }
-  const fits = (x: number) => flat(x, 0.16) && clearOfCans(x, 14) && !blind(x)
+  const fits = (x: number) => !forkAt(x) && flat(x, 0.16) && clearOfCans(x, 14) && !blind(x)
   for (let x = 150; x < length - 40;) {
     let at = -1
     for (let i = 0; i < 24 && at < 0; i++) if (fits(x + i * 2.5)) at = x + i * 2.5
@@ -84,10 +90,21 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
       const px = x + i * 2.1
       const t = i / (n - 1)
       const over = blocks.some((b) => Math.abs(b - px) < 1.6) ? 0.55 : 0
-      if (clearOfCans(px, 1.6)) put('coin', px, 0.75 + Math.max(over, arc * 4 * t * (1 - t)), value)
+      if (clearOfCans(px, 1.6) && !decks.some((d) => px > d.top && px < d.x1 + 3)) put('coin', px, 0.75 + Math.max(over, arc * 4 * t * (1 - t)), value)
     }
     if (far > 0.3 && arc > 1.2 && rng() < 0.5) put('coin', x + ((n - 1) * 2.1) / 2, 3.1, 100)
     x += n * 2.1 + between(16, 46)
+  }
+
+  // Ko'prik: bir qator qimmat tanga va oxirida eng qimmati. Pastda — oddiy tangalar.
+  for (const d of decks) {
+    const n = Math.floor((d.x1 - d.x0 - 8) / 2.1)
+    const tilt = (d.y1 - d.y0) / (d.x1 - d.x0)
+    for (let i = 0; i <= n; i++) {
+      const x = d.x0 + 5 + i * 2.1
+      items.push({ kind: 'coin', x, y: deckLine(d, x) + 0.75, value: i === n ? 100 : 25, tilt })
+      if (i % 2 === 0 && i < 12) put('coin', d.x0 + 8 + i * 2.1, 0.75, 5)
+    }
   }
   return items.sort((a, b) => a.x - b.x)
 }

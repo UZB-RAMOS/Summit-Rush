@@ -1,8 +1,9 @@
 import * as RAPIER from '@dimforge/rapier2d-deterministic'
 import type { CarSpec } from '@sr/content'
+import { deckLine, DECK_THICKNESS, NOSE, type Deck } from './decks.ts'
 import { dcos, dsin } from './dmath.ts'
 import { BARREL, CRATE, FIXED, LOG, LOOSE, RAMP, ROCK, type Item } from './items.ts'
-import type { Track } from './track.ts'
+import { BOARDS, type Track } from './track.ts'
 import { DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
 
 export const DT = 1 / 120
@@ -79,6 +80,7 @@ export class Simulation {
   /** Ekran uchun hodisalar; o'qigan tomon tozalaydi. */
   events: SimEvent[] = []
   private readonly fixed: { x: number; collider: RAPIER.Collider }[] = []
+  private readonly bridges: { deck: Deck; collider: RAPIER.Collider }[] = []
   private readonly reach: { x0: number; x1: number; y0: number; y1: number }
   private cursor = 0
   private checkpoint = 1
@@ -114,6 +116,13 @@ export class Simulation {
     this.vehicle = new Vehicle(this.world, ground, track, car, { ...DEFAULT_TUNING, ...options.tuning }, startX)
     this.taken = new Uint8Array(track.items.length)
     track.items.forEach((item, i) => this.place(item, i))
+    for (const deck of track.decks) {
+      const { x0, y0, x1, y1 } = deck
+      const points = [x0 - NOSE.length, y0 - NOSE.drop, x0, y0, x1, y1, x1, y1 - DECK_THICKNESS, x0, y0 - NOSE.drop - 0.05]
+      const collider = this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(points))!
+        .setFriction(1).setRestitution(0).setCollisionGroups(GROUND_GROUPS).setEnabled(false))
+      this.bridges.push({ deck, collider })
+    }
     const shape = [...car.hull, ...car.cabin]
     this.reach = {
       x0: Math.min(...shape.map((p) => p[0])) - 0.3, x1: Math.max(...shape.map((p) => p[0])) + 0.3,
@@ -155,6 +164,7 @@ export class Simulation {
     const active = s.status === 'running' ? input : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
     const near = s.chassis.x
     v.solids = this.fixed.filter((f) => f.x > near - 5 && f.x < near + 5).map((f) => f.collider)
+    this.crossBridges()
     const before = { x: v.chassis.linvel().x, y: v.chassis.linvel().y }
     for (let i = 0; i < SUBSTEPS; i++) {
       v.control(active, DT / SUBSTEPS)
@@ -201,6 +211,32 @@ export class Simulation {
       else if (this.still > 1.2 || this.dry > 12) s.status = 'empty'
     }
     for (const value of [p.x, p.y, angle, s.front.y, s.rear.y, s.front.angle, s.rear.angle, v.rpm, s.fuel, s.coins, s.cabin]) this.mix(value)
+  }
+
+  /**
+   * Ko'prik faqat ustidan qattiq: tezligi yetmagan mashina qirraga urilmaydi, tagidan o'tadi.
+   * Ikkala g'ildirak ustida bo'lsa yoqiladi, pastga tushib ketsa o'chadi.
+   */
+  private crossBridges(): void {
+    const { vehicle: v } = this
+    const { front, rear } = v.wheels
+    v.plank = -1
+    for (const { deck, collider } of this.bridges) {
+      let on = false
+      if (front.state.x > deck.x0 - 5 && rear.state.x < deck.x1 + 5) {
+        const slack = collider.isEnabled() ? 0.5 : 0
+        on = [front.state, rear.state].every((w) => w.x > deck.x1 || w.y - v.car.wheel.radius > deckLine(deck, w.x) - slack)
+      }
+      if (on !== collider.isEnabled()) collider.setEnabled(on)
+      if (!on) continue
+      v.solids.push(collider)
+      v.plank = BOARDS
+    }
+  }
+
+  /** Shu nuqtadan pastdagi ko'prik; yo'q bo'lsa — null. */
+  deckBelow(x: number, y: number): Deck | null {
+    return this.track.decks.find((d) => x > d.x0 - NOSE.length && x < d.x1 && y > deckLine(d, x)) ?? null
   }
 
   private damage(amount: number): void {

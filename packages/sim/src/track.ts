@@ -1,4 +1,5 @@
 import { routeById, SURFACES, surfaceId, type MapId, type SurfaceId } from '@sr/content'
+import { KICK, makeDeck, type Deck } from './decks.ts'
 import { clamp } from './dmath.ts'
 import { placeItems, type Item } from './items.ts'
 import { createRng } from './rng.ts'
@@ -15,6 +16,8 @@ export interface Track {
   map: MapId
   /** x bo'yicha tartiblangan tanga, benzin va to'siqlar. */
   items: Item[]
+  /** Yuqori yo'llar, x bo'yicha tartibda. */
+  decks: Deck[]
   startX: number
   xs: Float32Array
   ys: Float32Array
@@ -24,6 +27,8 @@ export interface Track {
   slopeAt(x: number): number
   surfaceAt(x: number): SurfaceId
 }
+
+export const BOARDS = surfaceId('boards')
 
 type Shape = 'smooth' | 'kicker'
 interface Node { x: number; y: number; shape: Shape }
@@ -61,6 +66,7 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
   }
 
   // 2. Relyef: tayyor bo'laklar ketma-ketligi.
+  const decks: Deck[] = []
   const nodes: Node[] = [{ x: -TRACK_BEFORE, y: 0, shape: 'smooth' }, { x: 30, y: 0, shape: 'smooth' }]
   let x = 30
   let y = 0
@@ -73,8 +79,23 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     x += width
     nodes.push({ x, y, shape })
   }
+  /** Ayri yo'l: tezlik olish joyi, taxta tramplin, jarlik va ustidagi ko'prik. O'lchamlari xaritaga qarab cho'zilmaydi. */
+  const fork = () => {
+    const go = (width: number, dy: number, shape: Shape = 'smooth') => { x += width; y += dy; nodes.push({ x, y, shape }) }
+    go(46, -2.4)
+    const foot = x
+    go(KICK.width, (KICK.width * KICK.slope) / 2, 'kicker')
+    const deck = makeDeck(foot, x, y, 1.2 + 0.2 * hard, between(30, 44))
+    decks.push(deck)
+    go(18, -4.2)
+    go(deck.x1 - x - 4, 0)
+    go(26, -2)
+    go(30, 0)
+  }
+  const forks = Math.max(3, Math.round(length / 1000))
   let last = -1
   while (x < length) {
+    if (decks.length < forks && x > (length * (decks.length + 0.6)) / forks) { fork(); continue }
     const far = clamp(x / length, 0, 1)
     const power = (0.45 + 0.55 * far) * (1 + 0.18 * hard)
     let kind = kinds[Math.floor(rng() * 5)]
@@ -145,22 +166,24 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     const a = nodes[n]
     const b = nodes[n + 1]
     const t = clamp((px - a.x) / (b.x - a.x), 0, 1)
-    const id = zoneAt(px)
+    const plank = decks.some((d) => px >= d.foot && px < d.top)
+    const id = plank ? BOARDS : zoneAt(px)
     // Notekislik zona chetida nolga tushadi, aks holda zina paydo bo'ladi.
     const zone = zones.findIndex((z) => px < z.end)
     const from = zone > 0 ? zones[zone - 1].end : -TRACK_BEFORE
     const edge = clamp(Math.min(px - from, zones[Math.max(zone, 0)].end - px) / 6, 0, 1)
+    const near = decks.reduce((m, d) => Math.min(m, px < d.foot ? d.foot - px : px > d.top ? px - d.top : 0), 6) / 6
     const cell = (px + TRACK_BEFORE) / 4
     const k = Math.floor(cell)
     const noise = bumps[k] + (bumps[k + 1] - bumps[k]) * ease('smooth', cell - k)
     xs[i] = px
-    ys[i] = a.y + (b.y - a.y) * ease(b.shape, t) + noise * SURFACES[id].roughness * edge
+    ys[i] = a.y + (b.y - a.y) * ease(b.shape, t) + noise * SURFACES[id].roughness * edge * near
     surface[i] = id
   }
 
   const index = (px: number) => clamp(Math.floor((px + TRACK_BEFORE) / TRACK_STEP), 0, count - 2)
   const track: Track = {
-    seed, length, hard, map, items: [], startX: 0, xs, ys, surface,
+    seed, length, hard, map, items: [], decks, startX: 0, xs, ys, surface,
     heightAt(px) {
       const i = index(px)
       const t = clamp((px - xs[i]) / TRACK_STEP, 0, 1)
@@ -181,7 +204,7 @@ export function flatTrack(length: number): Track {
   const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
   const xs = Float32Array.from({ length: count }, (_, i) => -TRACK_BEFORE + i * TRACK_STEP)
   return {
-    seed: 0, length, hard: 0, map: 'vodiy', items: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
+    seed: 0, length, hard: 0, map: 'vodiy', items: [], decks: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
     heightAt: () => 0, slopeAt: () => 0, surfaceAt: () => 0,
   }
 }
