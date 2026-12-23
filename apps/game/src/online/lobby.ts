@@ -1,5 +1,6 @@
 import { CARS, ROUTES, type MapId } from '@sr/content'
 import { MAX_PLAYERS, nameText, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
+import { noServer } from '../place.ts'
 import type { Online } from './online.ts'
 
 export const slotColor = (slot: number) => `#${SLOT_COLORS[slot].toString(16).padStart(6, '0')}`
@@ -141,7 +142,7 @@ export class Lobby {
     const box = (title: string, body: string) => `<div><h1>${title}</h1>${body}</div>`
     const only = (text: string, button = '') => box('Onlayn poyga', `<p>${text}</p><div class="row">${button}<button data-net="close"${button ? '' : ' class="main"'}>Yopish</button></div>`)
     if (online.refusal === 'old') return only('Oʻyin yangilangan, bu sahifa esa eski. Yangilasangiz, tanga va mashinalaringiz joyida qoladi.', '<button class="main" data-net="reload">Yangilash</button>')
-    if (link.state === 'none') return only('Bu yerda onlayn poyga ishlamaydi: oʻyin boshqa sahifa ichida ochilgan va serverga ulana olmaydi. Oʻyinni oʻz manzilida oching.')
+    if (link.state === 'none') return only(noServer('Onlayn poyga', 'Bu yerda'))
     if (link.state === 'off') return only('Serverga ulanib boʻlmadi. Internetni tekshiring. Yakka yurish, kunlik trassa va doʻst arvohi serversiz ham ishlaydi.', '<button class="main" data-net="retry">Qayta urinish</button>')
     if (link.state === 'idle' || link.state === 'connecting') return only('Ulanmoqda…')
     if (!room) {

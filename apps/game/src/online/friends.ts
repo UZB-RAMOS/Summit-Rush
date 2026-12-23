@@ -1,6 +1,7 @@
 import { BRAND, CARS, ROUTES } from '@sr/content'
 import { FRIEND_GIFT, MAX_FRIENDS, nameText, type Friend } from '@sr/net'
 import { coin, miniature, money } from '../menu.ts'
+import { noServer, serverPlace } from '../place.ts'
 import type { Online } from './online.ts'
 
 /** Kod o'qilishi oson bo'lsin: K7M PQ4. */
@@ -161,7 +162,7 @@ export class FriendsSheet {
     const { pals, link } = online
     const box = (body: string) => `<div><h1>Doʻstlar</h1>${body}</div>`
     const shut = '<button data-pal="close">Yopish</button>'
-    if (link.state === 'none') return box(`<p>Bu yerda doʻstlar boʻlimi ishlamaydi: oʻyin boshqa sahifa ichida ochilgan va serverga ulana olmaydi. Oʻyinni oʻz manzilida oching.</p><div class="row">${shut}</div>`)
+    if (link.state === 'none' || !serverPlace()) return box(`<p>${noServer('Doʻstlar boʻlimi', 'Bu yerda')}</p><div class="row">${shut}</div>`)
     if (!online.friendly) return box(`<p>Doʻstingizni kod bilan qoʻshing: u qachon oʻynayotganini koʻrasiz, bitta bosishda poygaga chaqirasiz, har kuni sovgʻa yuborasiz.</p>
       ${this.offered ? `<p><b>${spaced(this.offered)}</b> kodli oʻyinchi sizni doʻstlikka chaqirgan.</p>` : ''}
       <p class="fine">Buning uchun serverda oʻyindagi nomingiz, tasodifiy kodingiz, mashinangiz, rekordlaringiz, oxirgi kirgan kuningiz va doʻstlar roʻyxati saqlanadi. Haqiqiy ism, telefon yoki pochta soʻralmaydi. Istagan payt oʻchirasiz.</p>

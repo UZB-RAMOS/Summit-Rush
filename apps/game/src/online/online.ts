@@ -1,4 +1,5 @@
 import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, nameText, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
+import { IN_APP, publicPlace } from '../place.ts'
 import { store } from '../save.ts'
 import { Link, type LinkState } from './link.ts'
 import { NetRace } from './race.ts'
@@ -136,7 +137,7 @@ export class Online {
 
   /** O'yin turgan manzil. Shu kompyuterdan ochilgan bo'lsa, "localhost" boshqalarga ishlamaydi: uy tarmog'idagisi beriladi. */
   get base(): string {
-    return /^(localhost|127\.|\[::1\])/.test(location.host) && this.lan ? this.lan : location.origin + location.pathname
+    return /^(localhost|127\.|\[::1\])/.test(location.host) && !IN_APP && this.lan ? this.lan : publicPlace() ?? ''
   }
 
   /** Do'stlar bo'limini yoqadi: shu qurilma uchun tasodifiy kalit yaratiladi. */

@@ -4,6 +4,7 @@ import { decodeReplay, type Replay } from '@sr/sim'
 import { clock } from './hud.ts'
 import { miniature, money, PICTURES } from './menu.ts'
 import type { Online } from './online/online.ts'
+import { noServer, publicPlace } from './place.ts'
 import { DAILY_ID, store, type Save } from './save.ts'
 
 export interface Challenge { replay: Replay; metres: number; /** Reytingdagi nom; bo'lmasa — do'st yuborgan. */ name?: string }
@@ -19,7 +20,8 @@ export function readChallenge(text: string): Challenge | null {
 
 /** Haydash havolasi. O'yin boshqa sahifa ichida ochilgan bo'lsa, manzil unikidir: faqat kod beriladi. */
 export function challengeText(code: string): string {
-  return window.top === window && location.protocol.startsWith('http') ? `${location.origin}${location.pathname}#arvoh=${code}` : code
+  const place = publicPlace()
+  return place ? `${place}#arvoh=${code}` : code
 }
 
 const left = (ms: number) => {
@@ -120,7 +122,7 @@ export class Duel {
     const b = this.online.board?.day === dailyCourse(Date.now()).day ? this.online.board : null
     const line = (r: NonNullable<typeof b>['rows'][number]) => `<li${r.place === b!.mine?.place ? ' class="mine"' : ''}><span>${r.place}</span><span>${nameText(r.name)}</span><span>${r.metres >= dailyCourse(Date.now()).length ? clock(r.ms / 1000) : `${money(r.metres)} m`}</span></li>`
     const list = b ? (b.rows.length ? `<ol>${b.rows.map(line).join('')}${b.mine && b.mine.place > b.rows.length ? line(b.mine) : ''}</ol>` : '<p>Bugun hali hech kim natija yubormagan.</p>')
-      : state === 'none' ? '<p>Reyting oʻyinning oʻz manzilida ishlaydi: bu yerda u boshqa sahifa ichida ochilgan.</p>'
+      : state === 'none' ? `<p>${noServer('Kunlik reyting', 'Bu yerda')}</p>`
         : state === 'off' ? '<p>Reyting ochilmadi: server javob bermadi.</p><div class="row"><button data-duel="retry">Qayta urinish</button></div>' : '<p>Reyting ochilmoqda…</p>'
     const held = at.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
     const focus = held && (held.dataset.duel ? `[data-duel="${held.dataset.duel}"]` : '[name=share]')

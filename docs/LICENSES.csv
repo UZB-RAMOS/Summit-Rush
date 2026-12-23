@@ -12,3 +12,5 @@ apps/site/public/favicon.svg,"qoʻlda yozilgan belgi",Summit Rush,loyihaniki
 npm:@fontsource-variable/sofia-sans@5.3.1,https://github.com/lettersoup/Sofia-Sans,Lettersoup,OFL-1.1
 npm:@fontsource-variable/sofia-sans-extra-condensed@5.3.1,https://github.com/lettersoup/Sofia-Sans,Lettersoup,OFL-1.1
 npm:astro@7.5.3,https://github.com/withastro/astro,Astro contributors,MIT
+npm:@capacitor/*@9,https://github.com/ionic-team/capacitor,Ionic,MIT
+apps/mobile/android/app/src/main/res/drawable/*,"node tools/icon.ts: ilova belgisi kod bilan chizilgan",Summit Rush,loyihaniki

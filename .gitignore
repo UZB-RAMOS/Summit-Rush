@@ -16,3 +16,7 @@ apps/server/data/
 
 # Serverga yuboriladigan toʻplam
 deploy/out/
+
+# Android ilovasi: yigʻilgan oʻyin va APK
+apps/mobile/www/
+apps/mobile/out/

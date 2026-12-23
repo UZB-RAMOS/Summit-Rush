@@ -1,0 +1,15 @@
+{
+  "appId": "uz.tepalik.poyga",
+  "appName": "Summit Rush",
+  "webDir": "www",
+  "backgroundColor": "#060607",
+  "android": {
+    "minWebViewVersion": 111
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

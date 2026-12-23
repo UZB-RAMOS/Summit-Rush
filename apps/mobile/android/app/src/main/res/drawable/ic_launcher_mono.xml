@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- node tools/icon.ts chizadi -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="65.5" android:rotation="-29">
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M-22-3.500c0-3 1.500-4.500 4.500-5l6-1.200 6-6.300c1.200-1.200 2.500-1.800 4.300-1.800H6c1.800 0 3.200.700 4.400 2l5.400 6 4 .900c2.300.600 3.200 1.900 3.200 4.200V.500c0 1.300-.700 2-2 2h-41c-1.300 0-2-.700-2-2zM-8.500-9.800-3.800-14.700c.500-.500 1-.700 1.800-.700h1.500v5.600zM2-15.400h3.600c1 0 1.700.300 2.400 1l4 4.600H2z" />
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M-19.1 2.5a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0zM-15.5 2.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" />
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M5.9 2.5a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0zM9.5 2.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z" />
+    </group>
+</vector>

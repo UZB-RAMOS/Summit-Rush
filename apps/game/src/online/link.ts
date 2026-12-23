@@ -1,5 +1,6 @@
 import { packFrame, PROTOCOL, readFrames, type ClientMessage, type Frame, type Name, type ServerMessage } from '@sr/net'
 import { PHYSICS_VERSION } from '@sr/sim'
+import { serverPlace } from '../place.ts'
 
 /** 'none' — bu sahifada onlayn ishlamaydi; 'off' — server javob bermadi; 'lost' — uzildi, qayta ulanyapti. */
 export type LinkState = 'idle' | 'none' | 'connecting' | 'open' | 'lost' | 'off'
@@ -16,17 +17,6 @@ const GIVE_UP_MS = 25_000
 /** Shuncha vaqt hech narsa kelmasa, ulanish o'lik hisoblanadi: telefon Wi-Fi dan chiqib ketganda brauzer buni darrov bilmaydi. */
 const SILENCE_MS = 9000
 const PING_MS = 2500
-
-/**
- * Server manzili. Odatda o'yin turgan sahifaning o'zi; boshqa joyda bo'lsa, yig'ishda VITE_ONLINE beriladi.
- * O'yin begona sahifa ichida ochilgan bo'lsa, u yerda server yo'q.
- */
-function address(): string | null {
-  const set = import.meta.env.VITE_ONLINE as string | undefined
-  if (set) return set
-  if (window.top !== window || !location.protocol.startsWith('http')) return null
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
-}
 
 /** Server bilan bitta ulanish: uzilsa o'zi tiklanadi va server soatini ushlab turadi. */
 export class Link {
@@ -97,7 +87,7 @@ export class Link {
 
   private dial(): void {
     clearTimeout(this.timer)
-    const to = address()
+    const to = serverPlace()
     if (!to) { this.wanted = false; return this.set('none') }
     let ws: WebSocket
     try { ws = new WebSocket(to) } catch { this.wanted = false; return this.set('none') }

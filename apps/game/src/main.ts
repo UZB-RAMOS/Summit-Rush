@@ -1,6 +1,7 @@
 import './style.css'
 import './menu.css'
 import './online/online.css'
+import { IN_APP } from './place.ts'
 
 const boot = document.getElementById('boot')!
 
@@ -20,10 +21,11 @@ function hasWebGL2(): boolean {
 }
 
 if (typeof WebAssembly === 'undefined' || !hasWebGL2()) {
-  fail('Bu brauzer 3D grafikani (WebGL2) ochmadi. Chrome, Edge, Firefox yoki Safari’ning yangi versiyasida oching.', 'WebGL2 yoki WASM yoʻq')
+  fail(IN_APP ? 'Telefon 3D grafikani ochmadi. Google Play’dan “Android System WebView” va Chrome’ni yangilab, qayta oching.'
+    : 'Bu brauzer 3D grafikani (WebGL2) ochmadi. Chrome, Edge, Firefox yoki Safari’ning yangi versiyasida oching.', 'WebGL2 yoki WASM yoʻq')
 } else {
   import('./game.ts')
     .then(({ startGame }) => startGame())
     .then(() => { boot.hidden = true })
-    .catch((e) => fail('Oʻyin yuklanmadi. Internetni tekshirib, sahifani yangilang.', e))
+    .catch((e) => fail(IN_APP ? 'Oʻyin ochilmadi. Ilovani yopib, qayta oching.' : 'Oʻyin yuklanmadi. Internetni tekshirib, sahifani yangilang.', e))
 }

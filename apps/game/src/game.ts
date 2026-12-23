@@ -709,6 +709,17 @@ export async function startGame(): Promise<void> {
   last = fpsMark = performance.now()
   requestAnimationFrame(frame)
 
+  // Telefonning «orqaga» tugmasi (Android ilovasi): Escape bilan bir xil, garajda yopadigan narsa qolmasa ilova yigʻiladi.
+  if (import.meta.env.VITE_APP) {
+    const { wire } = await import('@sr/mobile')
+    wire(() => {
+      if (inMenu && !moving && !ui.querySelector('.sheet:not([hidden])')) return false
+      if (reported && !film.open) toMenu()
+      else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
+      return true
+    })
+  }
+
   // Sinovlar va nosozlik qidirish uchun.
   Object.assign(window, {
     __game: {

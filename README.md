@@ -40,6 +40,8 @@ npm run site
 
 Sayt, o‘yin va onlayn server bitta portda ochiladi: `http://localhost:4321/game/`. Shu Wi-Fi’dagi telefon uchun manzilni server o‘zi yozadi. `npm run dev` dagi o‘yin ham onlayn uchun shu serverga ulanadi. Sozlamalar, tekshiruv qanday ishlashi: [docs/ONLINE.md](docs/ONLINE.md). Internetga chiqarish (`npm run deploy`): [docs/SERVER.md](docs/SERVER.md).
 
+Android ilovasi: `npm run android`, tafsiloti [docs/ANDROID.md](docs/ANDROID.md).
+
 `#xona=KODI` havolasi to‘g‘ri xonaga olib kiradi.
 
 ## Sayt

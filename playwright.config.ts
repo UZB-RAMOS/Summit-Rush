@@ -16,8 +16,9 @@ export default defineConfig({
     { command: 'npm run server:build && node apps/server/dist/main.js', url: 'http://localhost:4330/health', reuseExistingServer: false, env: { PORT: '4330', RACE_M: '600', PLACE: 'Sinov shahri', DATA_DIR: 'node_modules/.cache/online-test' } },
   ],
   projects: [
-    { name: 'chrome', use: chrome, testIgnore: /phone|site|online/ },
+    { name: 'chrome', use: chrome, testIgnore: /phone|site|online|app\.spec/ },
     { name: 'phone', use: { ...devices['Pixel 7 landscape'], ...chrome }, testMatch: /phone/ },
+    { name: 'app', use: { ...devices['Pixel 7 landscape'], ...chrome }, testMatch: /app\.spec/ },
     { name: 'site', use: { ...chrome, baseURL: 'http://localhost:4321' }, testMatch: /site/ },
     { name: 'online', use: { ...chrome, baseURL: 'http://localhost:4330' }, testMatch: /online/, timeout: 90_000 },
     { name: 'firefox', use: { browserName: 'firefox' }, testMatch: /determinism/ },

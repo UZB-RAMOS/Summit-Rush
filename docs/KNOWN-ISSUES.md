@@ -36,3 +36,4 @@
 | 32 | Sovg‘a tangasi brauzerda qo‘shiladi, uni ham qo‘lda o‘zgartirsa bo‘ladi. Reytingga ta’sir qilmaydi | Akkaunt qo‘shilsa |
 | 33 | Orqa fon endi rasm: 12 fayl, 1,9 MB, har xaritada ikkitasi yuklanadi. Rasm kelguncha bir zum sodda tog‘lar ko‘rinadi | Ataylab shunday |
 | 34 | Serverga o‘rnatish skripti haqiqiy Linux’da sinalmagan, faqat soxta tizim buyruqlari bilan. HTTPS sertifikat olish, systemd cheklovlari va mobil operator orqali javob vaqti noma’lum | Birinchi haqiqiy o‘rnatishda |
+| 35 | Android ilovasi yozilgan, lekin APK hali yig‘ilmagan va telefonda ochilmagan: Java va Android SDK o‘rnatilmagan. Qobiq brauzerda, telefon javoblari taqlidi bilan sinalgan | APK yig‘ilgach haqiqiy telefonda tekshiriladi ([ANDROID.md](ANDROID.md)) |

@@ -1,6 +1,7 @@
 import type { Air, Hour, Mood } from './world/theme.ts'
 import { RATE, type Tape } from './tape.ts'
 import { clock } from './hud.ts'
+import { IN_APP } from './place.ts'
 
 const SPEEDS = [1, 0.5, 0.25, 2, 4]
 const HOURS: [Hour | '', string][] = [['', 'Oʻzi'], ['day', 'Kunduz'], ['gold', 'Shom'], ['night', 'Tun']]
@@ -196,9 +197,10 @@ export class Film {
     const save = this.$<HTMLAnchorElement>('.print a')
     save.href = this.url
     save.download = name
+    save.hidden = IN_APP // ilovada fayl yuklab olinmaydi: rasm «Ulashish» orqali galereyaga yoki doʻstga ketadi
     this.$('[data-film="share"]').hidden = !navigator.canShare?.({ files: [this.file] })
     this.$('.print').hidden = false
-    save.focus({ preventScroll: true })
+    ;(IN_APP ? this.$('[data-film="share"]') : save).focus({ preventScroll: true })
   }
 
   private async share(): Promise<void> {

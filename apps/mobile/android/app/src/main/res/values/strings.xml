@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- npm run android yozadi: nom packages/content/src/brand.ts da -->
+<resources>
+    <string name="app_name">Summit Rush</string>
+    <string name="title_activity_main">Summit Rush</string>
+    <string name="package_name">uz.tepalik.poyga</string>
+    <string name="custom_url_scheme">uz.tepalik.poyga</string>
+</resources>
