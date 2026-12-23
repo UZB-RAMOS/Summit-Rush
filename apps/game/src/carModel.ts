@@ -349,7 +349,9 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const low = Math.min(...shape.body.map((b) => b[2])) + 0.02
   const deck = belt - 0.12
   box(axles[0] - axles[1] - shape.arch * 2 - 0.06, deck - low, inner * 1.58, (axles[0] + axles[1]) / 2, (deck + low) / 2, 0, matte)
-  box(half * 1.72, 0.3, 0.72, 0.02, 0.06, 0, matte)
+  // Rama: tumshug'i past mashinada kapotdan chiqib qolmasin.
+  const frame = Math.min(0.21, shape.body[11][4] - 0.14)
+  box(half * 1.72, frame + 0.09, 0.72, 0.02, (frame - 0.09) / 2, 0, matte)
   for (const x of axles)
     for (const z of [-1, 1]) {
       // Yuqori yarim silindr: pastki qismi yo'q, aks holda polga tegib turadi.

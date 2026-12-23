@@ -130,6 +130,9 @@ const sedanCap: CapSpec = { base: [-1.92, 1.22], roof: [-0.95, 0.12], y: [0.38, 
 const pickupCap: CapSpec = { base: [-0.98, 1.2], roof: [-0.72, 0.42], y: [0.56, 1.42], w: 0.86, fall: 0.01, box: true }
 const driftCap: CapSpec = { base: [-1.98, 1.24], roof: [-0.88, 0.06], y: [0.36, 0.975], w: 0.82, fall: 0.03 }
 const solenneCap: CapSpec = { base: [-2.28, 1.3], roof: [-0.9, 0.2], y: [0.38, 1.075], w: 0.83, fall: 0.05 }
+const regentCap: CapSpec = { base: [-2.02, 1.3], roof: [-1.3, 0.3], y: [0.42, 1.17], w: 0.84, fall: 0.03 }
+const hyperCap: CapSpec = { base: [-1.95, 1.5], roof: [-0.55, 0.12], y: [0.26, 0.8], w: 0.78, fall: 0.03 }
+const fiammaCap: CapSpec = { base: [-1.7, 1.22], roof: [-0.55, 0.1], y: [0.26, 0.85], w: 0.75, fall: 0.03 }
 const monolitCap: CapSpec = { base: [-2.3, 1.12], roof: [-2.02, 0.42], y: [0.6, 1.53], w: 0.93, fall: 0.01, box: true }
 const piumaCap: CapSpec = { base: [-1.72, 1.3], roof: [-0.5, 0.22], y: [0.22, 0.81], w: 0.74, fall: 0.03 }
 const tovronCap: CapSpec = { base: [-2.05, 1.32], roof: [-0.75, 0.16], y: [0.24, 0.845], w: 0.8, fall: 0.035 }
@@ -256,6 +259,27 @@ export const SHAPES: Record<CarKey, Shape> = {
     wheels: { rim: 0.272, width: 0.27, track: 0.75, style: 'blade', count: 14 },
     caliper: 0xc9ced2, seat: [0.08, 0.18], mirror: [0.8, 0.64], extras: [], strip: 1.3,
   },
+  /** Uch hajmli uzun limuzin: tik tumshuq, uzun kapot, orqa o'rindiq ustida qalin ustun. */
+  regent: {
+    axles: [1.62, -1.6], arch: 0.445,
+    body: [
+      [-2.7, 0, 0.0, 0.53, 0.6, -1], [-2.7, 0.5, -0.02, 0.535, 0.605, -1], [-2.65, 0.82, -0.06, 0.555, 0.615, -0.9],
+      [-2.3, 0.93, -0.13, 0.58, 0.64, -0.3], [-1.6, 0.965, -0.17, 0.6, 0.655, 0], [-0.98, 0.962, -0.195, 0.6, 0.645, 0],
+      [-0.33, 0.96, -0.2, 0.6, 0.64, 0], [0.33, 0.96, -0.2, 0.6, 0.645, 0], [1.0, 0.96, -0.195, 0.6, 0.655, 0],
+      [1.62, 0.96, -0.17, 0.595, 0.67, 0], [2.1, 0.935, -0.16, 0.565, 0.655, 0.2], [2.45, 0.86, -0.15, 0.5, 0.625, 0.7],
+      [2.56, 0.6, -0.15, 0.455, 0.6, 1], [2.58, 0, -0.15, 0.445, 0.59, 1],
+    ],
+    nose: scale(NOSE, 0.45), tail: scale(TAIL, 0.5), across: [0.86, 0.98, 1, 0.995, 0.975, 0.85, 0.46, 0],
+    cabin: cap(regentCap),
+    windows: glass(regentCap, { y: [0.705, 1.0], front: [0.09, 0.28], posts: [[0.1, 0.08]], back: [-1.12, -1.0], rear: { y: [0.78, 0.98], inset: [0.16, 0.22] } }),
+    intakes: [[1.35, 1.0, 0, 0.045], [2.55, 0.62, 0, 0.032], [3.05, 0.62, 0, 0.032]],
+    head: [[3.6, 1.35, 2.1, 0.13], [3.15, 1.35, 1.9, 0.05]],
+    rear: [[3.1, 1.2, 1.6, 0.42]],
+    gaps: [door(1.02, 0.09, 0.62, -0.14), [[0.09, 0.62], [0.09, -0.14], [-0.98, -0.14], [-1.2, 0.14], [-1.14, 0.62]]],
+    paint: { color: [0.012, 0.085, 0.06], metal: 0.55, sharp: 0.01, flake: 0.5 },
+    wheels: { rim: 0.285, width: 0.26, track: 0.755, style: 'disc', count: 12 },
+    caliper: 0x8d9196, seat: [0.24, 0.24], mirror: [0.92, 0.73], extras: [], strip: 0.95,
+  },
   /** Bitta toshdan kesilgandek yo'ltanlamas: tik oynalar, tekis tom, qalin qora belbog'. */
   monolit: {
     axles: [1.45, -1.44], arch: 0.475,
@@ -277,6 +301,48 @@ export const SHAPES: Record<CarKey, Shape> = {
     paint: { color: [0.07, 0.084, 0.098], metal: 0.5, sharp: 0.018, flake: 0.4 },
     wheels: { rim: 0.29, width: 0.29, track: 0.8, style: 'twin', count: 5, dark: true },
     flare: 0.028, caliper: 0xb01218, seat: [0.18, 0.55], mirror: [0.86, 0.92], extras: ['rack', 'spare'], strip: 1.15,
+  },
+  /** Pona: tumshuqdan tomga bitta to'g'ri chiziq, kesik dum, qirrali yelka. */
+  hyper: {
+    axles: [1.36, -1.34], arch: 0.414,
+    body: [
+      [-2.14, 0, 0.02, 0.55, 0.62, -1], [-2.14, 0.62, 0.0, 0.555, 0.622, -1], [-2.1, 0.92, -0.05, 0.565, 0.628, -0.85],
+      [-1.82, 1.01, -0.17, 0.575, 0.632, -0.25], [-1.34, 1.035, -0.21, 0.565, 0.625, 0], [-0.84, 1.01, -0.235, 0.5, 0.575, 0],
+      [-0.3, 0.98, -0.245, 0.435, 0.51, 0], [0.25, 0.968, -0.245, 0.405, 0.465, 0], [0.8, 0.972, -0.24, 0.425, 0.455, 0],
+      [1.36, 0.985, -0.22, 0.475, 0.475, 0], [1.78, 0.955, -0.215, 0.345, 0.385, 0.3], [2.14, 0.85, -0.21, 0.17, 0.275, 0.8],
+      [2.32, 0.6, -0.21, 0.06, 0.2, 1], [2.34, 0, -0.21, 0.05, 0.185, 1],
+    ],
+    nose: scale(NOSE, 1.25), tail: scale(TAIL, 0.35), across: [0.86, 0.975, 1, 0.995, 0.97, 0.84, 0.46, 0],
+    cabin: cap(hyperCap),
+    windows: glass(hyperCap, { y: [0.5, 0.69], front: [0.08, 0.26], posts: [], back: [-0.72, -0.36], rear: { y: [0.66, 0.7], inset: [0.3, 0.36] } }),
+    intakes: [[1.3, 1.4, 0, 0.05], [2.75, 7.4, 7.95, 0.07], [2.0, 7.5, 7.95, 0.05]],
+    head: [[4.2, 1.35, 2.45, 0.05], [3.5, 1.3, 1.8, 0.05]],
+    rear: [[3.6, 0, 2.2, 0.06, true], [2.9, 1.1, 1.9, 0.06]],
+    gaps: [door(0.76, -0.46, 0.45, -0.17)],
+    paint: { color: [0.008, 0.2, 0.21], metal: 0.55, sharp: 0.009, flake: 0.6 },
+    wheels: { rim: 0.275, width: 0.3, track: 0.775, style: 'twin', count: 5, dark: true },
+    caliper: 0xf0a020, seat: [0.1, -0.03], mirror: [0.68, 0.5], extras: ['lip', 'splitter'], strip: 1.5,
+  },
+  /** Oquvchan yengil kupe: baland old qanotlar, qisqa dum, orqa yelkada bitta uzun to'lqin. */
+  fiamma: {
+    axles: [1.3, -1.29], arch: 0.404,
+    body: [
+      [-1.98, 0, 0.0, 0.43, 0.52, -1], [-1.98, 0.42, -0.02, 0.435, 0.525, -1], [-1.93, 0.8, -0.07, 0.465, 0.54, -0.9],
+      [-1.7, 0.955, -0.16, 0.52, 0.585, -0.35], [-1.29, 1.0, -0.19, 0.55, 0.615, 0], [-0.82, 0.965, -0.215, 0.475, 0.55, 0],
+      [-0.3, 0.925, -0.225, 0.395, 0.465, 0], [0.22, 0.912, -0.225, 0.37, 0.425, 0], [0.75, 0.925, -0.22, 0.44, 0.475, 0],
+      [1.3, 0.95, -0.2, 0.515, 0.53, 0], [1.66, 0.905, -0.19, 0.41, 0.46, 0.35], [1.95, 0.76, -0.185, 0.25, 0.375, 0.85],
+      [2.1, 0.42, -0.185, 0.13, 0.32, 1], [2.12, 0, -0.185, 0.12, 0.305, 1],
+    ],
+    nose: scale(NOSE, 1.1), tail: scale(TAIL, 1.1),
+    cabin: cap(fiammaCap),
+    windows: glass(fiammaCap, { y: [0.505, 0.735], front: [0.08, 0.25], posts: [], back: [-0.7, -0.4], rear: { y: [0.63, 0.73], inset: [0.26, 0.36] } }),
+    intakes: [[1.3, 1.6, 0.7, 0.05], [2.7, 7.4, 7.8, 0.06]],
+    head: [[4.3, 1.5, 2.6, 0.085]],
+    rear: [[3.6, 1.3, 1.62, 0.2], [3.6, 1.95, 2.2, 0.17]],
+    gaps: [door(0.72, -0.42, 0.44, -0.14)],
+    paint: { color: [0.72, 0.075, 0.006], metal: 0.4, sharp: 0.011, flake: 0.5 },
+    wheels: { rim: 0.262, width: 0.27, track: 0.745, style: 'fork', count: 6 },
+    caliper: 0xe8d23a, seat: [0.06, -0.02], mirror: [0.58, 0.51], extras: ['lip'], strip: 1.6,
   },
   /** Tomchi shaklidagi shisha kabina, keng orqa yelkalar, ochiq karbon pastki qism. */
   piuma: {

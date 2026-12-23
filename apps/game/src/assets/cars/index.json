@@ -24,10 +24,25 @@
     "width": 409,
     "height": 141
   },
+  "regent": {
+    "stamp": "00c4008078be",
+    "width": 443,
+    "height": 153
+  },
   "monolit": {
     "stamp": "93d9863d9376",
     "width": 408,
     "height": 199
+  },
+  "hyper": {
+    "stamp": "7b102873699d",
+    "width": 391,
+    "height": 123
+  },
+  "fiamma": {
+    "stamp": "03c2aac3a9f6",
+    "width": 353,
+    "height": 120
   },
   "piuma": {
     "stamp": "0a7a59e972a6",
