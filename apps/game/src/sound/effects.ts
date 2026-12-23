@@ -1,0 +1,161 @@
+import { add, burst, filter, modal, noise, normalize, random, RATE, type Random } from './dsp.ts'
+
+const sec = (s: number) => new Float32Array(Math.round(s * RATE))
+const pick = (r: Random, a: number, b: number) => a + (b - a) * r()
+
+/** Mayda donalar yog'ini: shag'al, tomchi. Halqa: chetdan oshgan dona boshidan davom etadi. */
+function grains(seconds: number, perSecond: number, seed: number, dona: (r: Random) => { hz: number; q: number; decay: number; gain: number }): Float32Array {
+  const r = random(seed)
+  const x = sec(seconds)
+  for (let k = 0; k < seconds * perSecond; k++) {
+    const { hz, q, decay, gain } = dona(r)
+    const g = filter(burst(decay * 6, decay, r), 'band', hz, q)
+    const at = Math.floor(r() * x.length)
+    for (let i = 0; i < g.length; i++) x[(at + i) % x.length] += g[i] * gain
+  }
+  return x
+}
+/** Shovqin halqasi, balandligi sekin to'lqinlanadi. */
+function breeze(seconds: number, low: number, high: number, swell: number, seed: number): Float32Array {
+  const r = random(seed)
+  const x = filter(filter(noise(Math.round(seconds * RATE), r), 'low', high, 0.6, 0, 2), 'high', low, 0.6, 0, 2)
+  const [p, q] = [r() * 6.283, r() * 6.283]
+  for (let i = 0; i < x.length; i++) {
+    const t = (i / x.length) * 6.283
+    x[i] *= 1 - swell + swell * (0.5 + 0.32 * Math.sin(t + p) + 0.18 * Math.sin(3 * t + q))
+  }
+  return x
+}
+const heavy = (r: Random) => 0.15 + r() ** 5 * 1.6
+
+/** Tanga: ikki tanga bir-biriga tegishi. Uchta varianti bor, ketma-ket olinganda bir xil takrorlanmaydi. */
+function coin(variant: number): Float32Array {
+  const r = random(40 + variant)
+  const k = [1, 1.09, 0.94][variant]
+  const x = modal(0.34, [[3150 * k, 0.5, 0.05], [4870 * k, 0.42, 0.07], [6420 * k, 0.3, 0.045], [8130 * k, 0.2, 0.03], [10350 * k, 0.12, 0.02]], r)
+  add(x, modal(0.26, [[3390 * k, 0.4, 0.06], [5310 * k, 0.3, 0.05], [7240 * k, 0.2, 0.035]], r), 0.8, Math.round(0.028 * RATE))
+  add(x, filter(burst(0.02, 0.0015, r), 'high', 3000), 0.8)
+  return normalize(x, 0.6, 'peak')
+}
+
+export const EFFECTS = {
+  coin0: () => coin(0),
+  coin1: () => coin(1),
+  coin2: () => coin(2),
+  /** Bir hovuch tanga: nazorat nuqtasi, sotib olish, marra. */
+  coins: () => {
+    const r = random(50)
+    const x = sec(0.95)
+    for (let i = 0; i < 9; i++) add(x, coin(i % 3), pick(r, 0.35, 1) * (1 - i * 0.06), Math.round((0.02 + (i / 9) ** 1.25 * 0.6 + r() * 0.02) * RATE))
+    return normalize(x, 0.7, 'peak')
+  },
+  /** Kanistr: yupqa temir idishning do'q etishi. */
+  can: () => {
+    const r = random(60)
+    const x = modal(0.42, [[212, 0.9, 0.05], [388, 0.7, 0.06], [571, 0.45, 0.05], [934, 0.35, 0.04], [1430, 0.2, 0.03], [2210, 0.12, 0.02]], r)
+    add(x, filter(burst(0.05, 0.006, r), 'band', 1600, 0.7), 0.9)
+    add(x, modal(0.25, [[240, 0.5, 0.035], [430, 0.4, 0.04], [1010, 0.2, 0.025]], r), 0.6, Math.round(0.11 * RATE))
+    return normalize(x, 0.7, 'peak')
+  },
+  /** Yashik: taxta qarsillashi va mayda parchalar. */
+  crate: () => {
+    const r = random(70)
+    const x = modal(0.5, [[164, 1, 0.045], [287, 0.8, 0.04], [451, 0.6, 0.03], [690, 0.5, 0.025], [1120, 0.35, 0.018], [1790, 0.2, 0.012]], r)
+    add(x, filter(burst(0.12, 0.012, r), 'band', 1300, 0.6), 1.3)
+    for (let i = 0; i < 9; i++) add(x, modal(0.09, [[pick(r, 500, 1500), 0.6, 0.012], [pick(r, 1500, 3200), 0.4, 0.007]], r), pick(r, 0.15, 0.55), Math.round((0.03 + r() * 0.32) * RATE))
+    return normalize(x, 0.8, 'peak')
+  },
+  /** Bochka: bo'sh temir. */
+  barrel: () => {
+    const r = random(80)
+    const x = modal(0.8, [[121, 0.9, 0.12], [203, 0.8, 0.14], [337, 0.6, 0.12], [512, 0.42, 0.1], [811, 0.3, 0.07], [1270, 0.2, 0.05], [2140, 0.1, 0.03]], r)
+    add(x, filter(burst(0.06, 0.008, r), 'band', 1900, 0.6), 1)
+    return normalize(x, 0.75, 'peak')
+  },
+  /** Mashina yerga tushishi: osma va shinaning bo'g'iq zarbasi. */
+  land: () => {
+    const r = random(90)
+    const x = sec(0.4)
+    for (let i = 0; i < x.length; i++) {
+      const t = i / RATE
+      x[i] = Math.sin(6.283 * (46 * t + 1.5 * (1 - Math.exp(-t * 26)))) * Math.exp(-t * 15) * Math.min(1, t * 400)
+    }
+    add(x, filter(burst(0.16, 0.022, r), 'low', 420), 1.4)
+    add(x, filter(burst(0.2, 0.03, r), 'band', 900, 0.6), 0.35, 200)
+    add(x, modal(0.2, [[318, 0.3, 0.025], [547, 0.2, 0.018], [1290, 0.1, 0.012]], r), 0.6, Math.round(0.02 * RATE))
+    return normalize(x, 0.85, 'peak')
+  },
+  /** Kuzov tosh yoki yerga urilishi. */
+  crunch: () => {
+    const r = random(100)
+    const x = modal(0.6, [[143, 1, 0.05], [264, 0.7, 0.06], [473, 0.5, 0.05], [887, 0.35, 0.05], [1530, 0.25, 0.035], [2610, 0.14, 0.025]], r)
+    add(x, filter(burst(0.3, 0.05, r), 'band', 1500, 0.5), 1.1)
+    for (let i = 0; i < 14; i++) add(x, filter(burst(0.05, pick(r, 0.003, 0.012), r), 'band', pick(r, 700, 3600), 1.6), pick(r, 0.3, 1.1), Math.round(r() * 0.32 * RATE))
+    return normalize(x, 0.85, 'peak')
+  },
+  /** Halokat: katta zarba, temir ezilishi va oyna sochilishi. */
+  crash: () => {
+    const r = random(110)
+    const x = sec(1.5)
+    add(x, EFFECTS.land(), 1.1)
+    add(x, EFFECTS.crunch(), 1)
+    add(x, EFFECTS.crunch(), 0.55, Math.round(0.17 * RATE))
+    for (let i = 0; i < 46; i++) add(x, modal(0.16, [[pick(r, 3200, 9000), 0.5, pick(r, 0.008, 0.03)], [pick(r, 5000, 12000), 0.3, 0.012]], r), pick(r, 0.05, 0.26) * (1 - i / 60), Math.round((0.05 + (i / 46) ** 1.6 * 1.1 + r() * 0.05) * RATE))
+    return normalize(x, 0.9, 'peak')
+  },
+  /** Taxta yo'l yoki po'lat plita choki ustidan o'tish. */
+  plank: () => {
+    const r = random(120)
+    const x = modal(0.16, [[131, 1, 0.022], [226, 0.6, 0.02], [405, 0.35, 0.014], [820, 0.15, 0.008]], r)
+    add(x, filter(burst(0.02, 0.003, r), 'low', 1400), 0.5)
+    return normalize(x, 0.6, 'peak')
+  },
+  plate: () => {
+    const r = random(130)
+    const x = modal(0.24, [[172, 0.9, 0.03], [311, 0.6, 0.04], [742, 0.3, 0.035], [1380, 0.16, 0.025], [2350, 0.08, 0.02]], r)
+    add(x, filter(burst(0.02, 0.003, r), 'band', 1500, 0.7), 0.5)
+    return normalize(x, 0.6, 'peak')
+  },
+  /** Qism o'rnatish: kalitning tishli shiqirlashi. */
+  ratchet: () => {
+    const r = random(140)
+    const x = sec(0.5)
+    for (let i = 0; i < 6; i++) {
+      const at = Math.round((0.01 + i * 0.062 + r() * 0.006) * RATE)
+      add(x, modal(0.05, [[1870, 0.5, 0.006], [3140, 0.5, 0.005], [5260, 0.3, 0.004]], r), pick(r, 0.6, 1), at)
+      add(x, filter(burst(0.02, 0.002, r), 'high', 1800), 0.6, at)
+    }
+    return normalize(x, 0.5, 'peak')
+  },
+  /** Tugma: yengil mexanik chertish. */
+  tick: () => {
+    const r = random(150)
+    const x = modal(0.05, [[1240, 0.5, 0.004], [2480, 0.35, 0.003]], r)
+    add(x, filter(burst(0.012, 0.0012, r), 'band', 2600, 0.8), 0.9)
+    return normalize(x, 0.35, 'peak')
+  },
+  /** Starter: uch-to'rt marta aylantirish, keyin o't olish. */
+  starter: () => {
+    const r = random(160)
+    const x = sec(0.62)
+    for (let i = 0; i < 5; i++) {
+      const at = Math.round((0.01 + i * 0.096 + r() * 0.008) * RATE)
+      add(x, filter(burst(0.085, 0.026, r), 'band', 520 + i * 26, 0.8), 0.9, at)
+      add(x, modal(0.07, [[94, 0.7, 0.02], [410, 0.25, 0.012], [1150, 0.1, 0.008]], r), 0.8, at)
+    }
+    return normalize(x, 0.5, 'peak')
+  },
+
+  // Halqalar: tezlikka qarab balandligi o'zgaradi.
+  smooth: () => normalize(add(filter(noise(RATE * 2, random(200)), 'band', 720, 0.5, 0, 2), grains(2, 160, 201, (r) => ({ hz: pick(r, 900, 2600), q: 1, decay: 0.0012, gain: heavy(r) * 0.5 }))), 0.1, 'rms'),
+  gravel: () => normalize(add(filter(noise(RATE * 2, random(210)), 'band', 380, 0.6, 0, 2), grains(2, 420, 211, (r) => ({ hz: pick(r, 500, 3400), q: 1.4, decay: pick(r, 0.0008, 0.004), gain: heavy(r) * 2.2 })), 1), 0.1, 'rms'),
+  powder: () => normalize(add(filter(noise(RATE * 2, random(220)), 'band', 560, 0.5, 0, 2), grains(2, 300, 221, (r) => ({ hz: pick(r, 300, 1500), q: 0.9, decay: pick(r, 0.003, 0.009), gain: heavy(r) * 0.9 }))), 0.1, 'rms'),
+  splash: () => normalize(add(filter(noise(RATE * 2, random(230)), 'band', 2300, 0.4, 0, 2), grains(2, 260, 231, (r) => ({ hz: pick(r, 700, 4200), q: 1.2, decay: pick(r, 0.002, 0.008), gain: heavy(r) * 1.4 }))), 0.1, 'rms'),
+  scrub: () => normalize(grains(1.5, 900, 240, (r) => ({ hz: pick(r, 620, 1500), q: 2.2, decay: pick(r, 0.003, 0.008), gain: heavy(r) })), 0.12, 'rms'),
+  wind: () => normalize(breeze(7, 90, 520, 0.75, 250), 0.09, 'rms'),
+  gusts: () => normalize(breeze(9, 160, 1100, 0.95, 260), 0.09, 'rms'),
+  rain: () => normalize(add(breeze(4, 1800, 7000, 0.15, 270), grains(4, 520, 271, (r) => ({ hz: pick(r, 1500, 7000), q: 1.6, decay: pick(r, 0.0008, 0.003), gain: heavy(r) * 2.4 }))), 0.08, 'rms'),
+} satisfies Record<string, () => Float32Array>
+export type EffectName = keyof typeof EFFECTS
+export const LOOPS = ['smooth', 'gravel', 'powder', 'splash', 'scrub', 'wind', 'gusts', 'rain'] as const satisfies readonly EffectName[]
+export type LoopName = (typeof LOOPS)[number]

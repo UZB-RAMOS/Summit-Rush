@@ -10,6 +10,7 @@ export interface GameHandle {
   garage: number
   inMenu: boolean
   car: string
+  sound: { debug: { state: string; threaded: boolean; master?: GainNode; engines: number; engine: number; loops: Record<string, number> } }
 }
 declare global { interface Window { __game: GameHandle } }
 

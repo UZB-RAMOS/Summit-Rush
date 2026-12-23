@@ -4,6 +4,8 @@ import { Hud } from './hud.ts'
 import { Controls } from './input.ts'
 import { Menu } from './menu.ts'
 import { Save, store } from './save.ts'
+import { Sound } from './sound/sound.ts'
+import { THEMES } from './world/theme.ts'
 import { capture, createPose, INTRO_S, View, type Quality } from './view.ts'
 
 /** Xaritaga chiqqanda kameraning orqaga chekinishi: garage 0,45 dan 0 gacha, soniya. */
@@ -72,6 +74,7 @@ export async function startGame(): Promise<void> {
     capture(prev, sim.state)
     capture(next, sim.state)
     view.snap(next)
+    sound.reset()
     hud.hideModal()
     hud.reset(course.length)
   }
@@ -97,6 +100,8 @@ export async function startGame(): Promise<void> {
   const drive = () => {
     if (!inMenu) return
     menu.hide()
+    sound.play('starter', 0.5)
+    void sound.car(key, car)
     void travel(() => {
       inMenu = false
       const to = chosen()
@@ -106,6 +111,7 @@ export async function startGame(): Promise<void> {
       }
       restart()
       view.setWorld(track, false)
+      sound.setWeather(THEMES[track.map].weather)
       intro = 1
       garage = calm ? 0 : 0.45
       hud.menu(false)
@@ -140,6 +146,17 @@ export async function startGame(): Promise<void> {
   if (choice !== 'auto' && !levels.includes(choice)) choice = 'auto'
   let level: Quality = choice === 'auto' ? (coarse ? 'medium' : 'high') : choice
 
+  const part = Number(store.get('engine') ?? '')
+  const loudness = store.get('engine') !== null && part >= 0 && part <= 1 ? part : 0.55
+  const sound = new Sound(store.get('sound') === 'off', loudness)
+  sound.setWeather(THEMES[track.map].weather)
+  const toggleSound = () => {
+    sound.mute(sound.on)
+    store.set('sound', sound.on ? 'on' : 'off')
+    hud.setSound(sound.on)
+    sound.play('tick', 0.5)
+  }
+
   const ui = document.getElementById('ui')!
   const hud = new Hud(ui, {
     restart, pause, resume, garage: toMenu,
@@ -155,12 +172,28 @@ export async function startGame(): Promise<void> {
       level = q === 'auto' ? (coarse ? 'medium' : 'high') : q
       view.setQuality(level)
     },
+    mute: toggleSound,
+    engine(part) {
+      store.set('engine', String(part))
+      sound.setEngine(part)
+    },
   }, tuning)
   hud.setQualityChoice(choice)
   view.setQuality(level)
-  const menu = new Menu(ui, save, { drive, show: loadCar })
+  const menu = new Menu(ui, save, {
+    drive, show: loadCar,
+    sound(kind) {
+      if (kind === 'pick') sound.play('tick', 0.5)
+      else if (kind === 'buy') sound.play('coins', 0.6)
+      else sound.play('ratchet', 0.5)
+    },
+  })
+  hud.setSound(sound.on)
+  hud.setEngine(loudness)
+  setTimeout(() => sound.prepare(), 800) // ochilish sahnasiga xalaqit bermay, birinchi bosishgacha tayyorlanadi
 
   const controls = new Controls((a) => {
+    if (a === 'mute') return toggleSound()
     if (inMenu || moving) return
     if (a === 'restart') restart()
     else if (paused) resume()
@@ -204,7 +237,7 @@ export async function startGame(): Promise<void> {
         sim.step(command)
         capture(next, sim.state)
         longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
-        for (const e of sim.events) { view.event(e); hud.event(e) }
+        for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
         sim.events.length = 0
       }
       if (input.gas || bot) hud.started()
@@ -219,6 +252,8 @@ export async function startGame(): Promise<void> {
       }
     }
 
+    if (!inMenu && sound.silent) void sound.car(key, car) // garajsiz ochilganda birinchi bosishdan keyin
+    sound.update(sim, !inMenu && !moving && !paused && !reported, dt)
     view.render(prev, next, accumulator / DT, sim, paused ? 0 : dt, intro, garage)
     if (!inMenu) hud.update(sim.state, save.best(course.id), car.engine.redline, dt)
 
@@ -254,7 +289,7 @@ export async function startGame(): Promise<void> {
       get sim() { return sim },
       get intro() { return intro },
       set intro(v: number) { intro = v },
-      view, save,
+      view, save, sound,
       get garage() { return garage },
       get inMenu() { return inMenu },
       get car() { return key },

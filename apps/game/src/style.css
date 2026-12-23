@@ -114,11 +114,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .menu { position: absolute; inset: 0; animation: appear 0.7s 0.15s both; }
 @keyframes appear { from { opacity: 0; } }
 .menu header { position: absolute; top: var(--t); left: var(--l); right: var(--r); height: 44px; display: flex; align-items: center; gap: 18px; }
-.menu h1 { flex: 1; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.menu h1 { flex: 1; white-space: nowrap; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
 .purse { display: flex; align-items: center; gap: 8px; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gear { width: 44px; height: 44px; display: grid; place-items: center; }
 .gear svg { width: 24px; }
 .gear:hover { color: #fff; }
+.gear + .gear { margin-left: -10px; }
+.sound .cross, .sound[aria-pressed='false'] .wave { display: none; }
+.sound[aria-pressed='false'] .cross { display: inline; }
 
 .spec { position: absolute; left: var(--l); top: calc(var(--t) + 74px); width: clamp(236px, 25vw, 330px); }
 .spec h2 { font-size: clamp(28px, 3.6vw, 46px); line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
@@ -204,6 +207,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   .cars button[aria-checked='true']::after { bottom: 19px; }
 }
 @media (orientation: portrait) {
+  .menu header { gap: 10px; }
+  .menu h1 { font-size: 21px; }
+  .purse { font-size: 24px; }
+  .gear + .gear { margin-left: -6px; }
   .spec { top: auto; bottom: calc(var(--b) + 366px); right: var(--r); width: auto; }
   .short:empty { display: none; }
   .menu:not(.mine) .spec { margin-bottom: 26px; }

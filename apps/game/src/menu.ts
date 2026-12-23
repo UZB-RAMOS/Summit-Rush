@@ -3,7 +3,12 @@ import portraits from './assets/cars/index.json'
 import type { Save } from './save.ts'
 import type { Frame } from './view.ts'
 
+/** Hud bilan bir xil karnay belgisi (hud.ts bu fayldan import qiladi, teskarisi aylana bo'lardi). */
+export const SPEAKER = '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="wave" d="M15.5 9a4.3 4.3 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/>'
+
 export interface MenuEvents {
+  /** Tugma ovozi: tanlash, sotib olish, qism o'rnatish. */
+  sound(kind: 'pick' | 'buy' | 'upgrade'): void
   drive(): void
   /** Ko'rsatilayotgan mashina yoki uning darajasi o'zgardi. */
   show(key: CarKey): void
@@ -48,6 +53,7 @@ export class Menu {
     this.root.setAttribute('aria-label', 'Garaj')
     this.root.innerHTML = `
       <header><h1>${BRAND.name}</h1><p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
+        <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
         <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>
       <div class="spec"><h2></h2><p class="about"></p><p class="facts"></p><dl class="stats"></dl><div class="parts"></div></div>
       <div class="go"><div class="routes" role="radiogroup" aria-label="Xarita"></div><p class="trip"></p><button class="drive"></button><p class="short"></p></div>
@@ -58,7 +64,7 @@ export class Menu {
       if (!b) return
       if (b.dataset.car) this.select(b.dataset.car as CarKey)
       else if (b.dataset.part) this.upgrade(Number(b.dataset.part))
-      else if (b.dataset.route) { this.save.chooseRoute(b.dataset.route); this.paint() }
+      else if (b.dataset.route) { this.save.chooseRoute(b.dataset.route); this.events.sound('pick'); this.paint() }
       else if (b.classList.contains('drive')) this.act()
     })
     window.addEventListener('keydown', (e) => {
@@ -98,6 +104,7 @@ export class Menu {
   private select(key: CarKey): void {
     if (key === this.shown) return
     this.shown = key
+    this.events.sound('pick')
     this.save.select(key)
     this.paint()
     this.reveal()
@@ -106,11 +113,12 @@ export class Menu {
 
   private act(): void {
     if (this.save.owns(this.shown)) this.events.drive()
-    else if (this.save.buy(this.shown)) this.paint()
+    else if (this.save.buy(this.shown)) { this.events.sound('buy'); this.paint() }
   }
 
   private upgrade(part: number): void {
     if (!this.save.upgrade(this.shown, part)) return
+    this.events.sound('upgrade')
     this.paint()
     this.events.show(this.shown)
     this.root.querySelector<HTMLButtonElement>(`[data-part="${part}"]`)?.focus({ preventScroll: true })

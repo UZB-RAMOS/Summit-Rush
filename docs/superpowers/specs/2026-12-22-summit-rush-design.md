@@ -220,11 +220,13 @@ Har xaritaning boshi qo‘lda sozlanadi, davomi urug‘li generatordan cheksiz c
 - **Aks:** har piksel uchun aks nuri 7 ta uzun panel bilan kesishtiriladi (`strips.ts`). Lak ostida metall zarralar alohida qatlam.
 - **Pol:** ikkinchi kamera mashinani yo‘l tekisligiga ko‘zgu qilib chizadi, shader uni yumshatadi. Past sifatda o‘chiq.
 - **Kirish sahnasi:** kamera tumshuq tepasidan past yon ko‘rinishga tushadi; birinchi chiziq kapotdan o‘tganda faralar yonadi. Faqat ochilishda, gaz bosilsa o‘tib ketadi.
-- **Ochiq savol:** 7-bo‘limdagi 6 xarita shu studiya uslubiga qanday moslashishi 4-bosqichdan oldin kelishiladi.
+- **Hal qilindi (2026-12-23, “Aralash”):** garaj qorong‘i studiya bo‘lib qoladi. Yashil vodiy, Qizil qum va Tuz ko‘li kunduzgi, Oq dovon, Botqoq o‘rmon va Neft shahri tungi.
 
 **Jonli detallar:** aylanadigan tormoz disklari, ishlaydigan osma, fara va stop-chiroq, g‘ildirakdan chang/qor/loy, asta to‘planadigan kir (yomg‘irda yuviladi).
 
 **Ovoz:** dvigatel ovozi bir necha qatlamdan (past/o‘rta/yuqori aylanish, yuklama, shina, shamol). Manba — tijoratga ruxsati bor haqiqiy yozuvlar, sof sintez emas: uzluksiz g‘uvillash va sun’iy tonlar tez charchatadi. Ovozni alohida o‘chirish mumkin.
+
+> **Hozirgi holat (2026-12-23):** hamma ovoz kod bilan, jismoniy modeldan hisoblanadi (`apps/game/src/sound`), yuklab olinadigan fayl yo‘q. Har mashinaning dvigateli o‘ziga xos (silindrlar soni, quvur uzunligi). Haqiqiy yozuv topilsa, faqat `engineLoop` almashtiriladi.
 
 **Grafika darajalari** (qurilma o‘zi aniqlaydi, FPS tushsa pasaytiradi, qo‘lda ham tanlanadi)
 

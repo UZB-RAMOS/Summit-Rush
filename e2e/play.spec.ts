@@ -83,7 +83,9 @@ test('harakatni kamaytirish yoqilgan boʻlsa ochilish sahnasi yoʻq', async ({ p
   await page.waitForFunction(() => window.__game?.inMenu)
   expect(await page.evaluate(() => window.__game.intro)).toBe(1)
   await page.getByRole('button', { name: 'Haydash', exact: true }).click()
-  expect(await page.evaluate(() => window.__game.garage)).toBe(0)
+  // Parda ochilganda kamera allaqachon joyida: chekinish harakati yo'q.
+  const first = await page.waitForFunction(() => (window.__game.inMenu ? null : { garage: window.__game.garage }))
+  expect((await first.jsonValue())!.garage).toBe(0)
 })
 
 test('notoʻgʻri manzil oʻyinni buzmaydi', async ({ page }) => {

@@ -3,7 +3,7 @@ import type { Input } from '@sr/sim'
 const GAS_KEYS = ['ArrowRight', 'KeyD', 'ArrowUp', 'KeyW']
 const BRAKE_KEYS = ['ArrowLeft', 'KeyA', 'ArrowDown', 'KeyS']
 
-export type Action = 'restart' | 'pause'
+export type Action = 'restart' | 'pause' | 'mute'
 
 /** Klaviatura, sensor pedallar va gamepad bitta holatga yig'iladi. */
 export class Controls {
@@ -22,6 +22,7 @@ export class Controls {
         this.keys.add(e.code)
         e.preventDefault()
       } else if (!e.repeat && e.code === 'KeyR') onAction('restart')
+      else if (!e.repeat && e.code === 'KeyM') onAction('mute')
       else if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) onAction('pause')
     })
     window.addEventListener('keyup', (e) => this.keys.delete(e.code))

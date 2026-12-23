@@ -1,5 +1,5 @@
 import { CHECKPOINT_M, type SimEvent, type SimState, type Tuning } from '@sr/sim'
-import { coin, money } from './menu.ts'
+import { coin, money, SPEAKER } from './menu.ts'
 import { QUALITY, type Quality } from './view.ts'
 
 export interface HudEvents {
@@ -9,6 +9,9 @@ export interface HudEvents {
   resume(): void
   tune(tuning: Tuning): void
   quality(q: Quality | 'auto'): void
+  mute(): void
+  /** Dvigatel ovozining ulushi, 0…1. */
+  engine(part: number): void
 }
 
 const SLIDERS: { key: keyof Tuning; label: string; hint: string; min: number; max: number }[] = [
@@ -48,6 +51,7 @@ export class Hud {
         <div class="tools">
           <span class="fps" title="Kadr soni"><b data-t="fps">–</b> FPS</span>
           <button data-a="tuning" aria-label="Sozlash" aria-expanded="false">${icon('M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6')}</button>
+          <button data-a="mute" class="sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
           <button data-a="restart" aria-label="Qayta start">${icon('M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5')}</button>
           <button data-a="pause" aria-label="Pauza">${icon('M8 5v14M16 5v14')}</button>
         </div>
@@ -65,6 +69,8 @@ export class Hud {
         <p>Suring va darhol haydab koʻring. Yoqqan holatni nusxalab, menga yuboring.</p>
         ${SLIDERS.map((s) => `<label><span>${s.label}</span><output data-o="${s.key}"></output>
           <input type="range" min="${s.min}" max="${s.max}" step="0.05" data-k="${s.key}" value="${tuning[s.key]}"><small>${s.hint}</small></label>`).join('')}
+        <label><span>Dvigatel ovozi</span><output data-o="engine"></output>
+          <input type="range" min="0" max="100" step="5" data-engine></label>
         <label class="q"><span>Grafika</span><select data-q><option value="auto">Avtomatik</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></label>
         <textarea class="manual" rows="6" readonly hidden aria-label="Nusxalash uchun matn"></textarea>
         <footer><button data-a="copy">Nusxa olish</button><button data-a="reset">Asl holat</button></footer>
@@ -93,6 +99,11 @@ export class Hud {
     this.readTuning = read
     root.addEventListener('input', (e) => {
       if ((e.target as HTMLElement).matches('[data-k]')) events.tune(read())
+      if ((e.target as HTMLElement).matches('[data-engine]')) {
+        const part = Number((e.target as HTMLInputElement).value) / 100
+        this.setEngine(part)
+        events.engine(part)
+      }
       if ((e.target as HTMLElement).matches('[data-q]')) events.quality((e.target as HTMLSelectElement).value as Quality)
     })
     // Slayder strelka tugmalarini o'ziga olib qo'ymasin.
@@ -107,8 +118,19 @@ export class Hud {
     this.$<HTMLSelectElement>('[data-q]').value = q
   }
 
+  /** Ovoz yoqilganmi: o'yindagi va garajdagi tugma birga o'zgaradi. */
+  setSound(on: boolean): void {
+    for (const b of this.root.querySelectorAll('[data-a="mute"]')) b.setAttribute('aria-pressed', String(on))
+  }
+
+  setEngine(part: number): void {
+    this.$<HTMLInputElement>('[data-engine]').value = String(Math.round(part * 100))
+    this.$('[data-o="engine"]').textContent = `${Math.round(part * 100)}%`
+  }
+
   private action(a: string): void {
     if (a === 'restart') this.events.restart()
+    else if (a === 'mute') this.events.mute()
     else if (a === 'garage') this.events.garage()
     else if (a === 'pause') this.events.pause()
     else if (a === 'resume') this.events.resume()

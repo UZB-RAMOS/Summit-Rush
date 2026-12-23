@@ -1,0 +1,9 @@
+fayl,manba,muallif,litsenziya
+apps/game/src/assets/cars/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
+apps/game/src/assets/maps/*,"npm run portraits: oʻyinning oʻz xaritalaridan olingan rasm",Summit Rush,loyihaniki
+apps/game/src/car/*,"kod bilan chizilgan kuzovlar, rasm va 3D skansiz",Summit Rush,loyihaniki
+apps/game/src/world/*,"kod bilan chizilgan osmon, togʻ, daraxt va buyumlar",Summit Rush,loyihaniki
+apps/game/src/sound/*,"kod bilan hisoblangan ovozlar, yozuv ishlatilmagan",Summit Rush,loyihaniki
+shrift,"qurilmaning oʻz shrifti, oʻyinga fayl qoʻshilmagan",-,-
+npm:three@0.188.0,https://github.com/mrdoob/three.js,three.js authors,MIT
+npm:@dimforge/rapier2d-deterministic@0.21.0,https://github.com/dimforge/rapier.js,Dimforge,Apache-2.0
