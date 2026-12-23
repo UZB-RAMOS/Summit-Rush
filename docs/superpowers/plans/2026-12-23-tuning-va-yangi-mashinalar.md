@@ -16,5 +16,5 @@ Qoida: bichim, nisbat va xarakter rasmdagidek; nom, belgi, panjara va chiroqlar 
 - [x] Tuning: rang, tonirovka darajasi, disk, spoyler, neon, chiroq va kaliper rangi. Faqat ko'rinish, o'yin tangasiga, har mashina uchun `save.ts` da saqlanadi. Hozirgi «Sozlash» tugmasi bilan nomi chalkashmasin.
 - [x] Menyuni yangidan chizish (garaj qorong'i studiya, kichik 3D rasmlar qoladi).
 - [x] Vazifalar, kunlik sovg'a, marra effektlari: majburlovsiz, 60 FPS.
-- [ ] Sayt 28 mashinaga: `npm run guide`, `npm run shots`, uch tildagi matnlar, sitemap 150.
-- [ ] To'liq sinov (vitest, keyin alohida e2e), artifact yangilash.
+- [x] Sayt 28 mashinaga: `npm run guide`, `npm run shots`, uch tildagi matnlar, sitemap 150.
+- [x] To'liq sinov (vitest, keyin alohida e2e), artifact yangilash.

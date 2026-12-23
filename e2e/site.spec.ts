@@ -53,7 +53,7 @@ test('yoʻq sahifa 404 beradi', async ({ page }) => {
 for (const [locale, home] of [['ru-RU', '/ru/'], ['uz-UZ', '/uz/']]) {
   test(`bosh manzil brauzer tiliga qaraydi: ${locale}`, async ({ browser }) => {
     const page = await browser.newPage({ locale, baseURL: 'http://localhost:4321' })
-    await page.goto('/')
+    await page.goto('/', { waitUntil: 'commit' }) // sahifa yuklanib ulgurmay boshqasiga o'tadi
     await expect(page).toHaveURL(new RegExp(`${home}$`))
     await page.close()
   })

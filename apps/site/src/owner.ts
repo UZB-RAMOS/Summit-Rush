@@ -12,4 +12,4 @@ export const TELEGRAM = `https://t.me/${OWNER.telegram}`
 export const IS_LIVE = Boolean(process.env.SITE_URL)
 
 /** O'yinni birinchi ochishda yuklanadigan hajm, MB (siqilgan). Sinov haqiqiy yig'ilgan nusxa bilan solishtiradi. */
-export const DOWNLOAD_MB = 1.5
+export const DOWNLOAD_MB = 1.6
