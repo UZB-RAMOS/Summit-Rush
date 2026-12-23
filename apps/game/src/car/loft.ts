@@ -227,18 +227,24 @@ function compact(p: V3[], n: V3[], tri: number[]): Patch {
 
 export type P2 = [number, number]
 
-/** Nuqtadan siniq chiziqqacha masofa. */
-export function distance(path: P2[], a: number, b: number, closed = false): number {
-  let best = Infinity
+/** Nuqtadan siniq chiziqqacha masofa va eng yaqin joy chiziqning qaysi qismida ekani (0–1). */
+export function trace(path: P2[], a: number, b: number, closed = false): { far: number; at: number } {
+  let far = Infinity
+  let at = 0
+  let long = 0
   for (let i = closed ? 0 : 1; i < path.length; i++) {
     const [ax, ay] = path[(i + path.length - 1) % path.length]
     const ex = path[i][0] - ax
     const ey = path[i][1] - ay
-    const t = Math.min(1, Math.max(0, ((a - ax) * ex + (b - ay) * ey) / (ex * ex + ey * ey || 1)))
-    best = Math.min(best, Math.hypot(a - ax - ex * t, b - ay - ey * t))
+    const size = Math.hypot(ex, ey)
+    const t = Math.min(1, Math.max(0, ((a - ax) * ex + (b - ay) * ey) / (size * size || 1)))
+    const d = Math.hypot(a - ax - ex * t, b - ay - ey * t)
+    if (d < far) { far = d; at = long + size * t }
+    long += size
   }
-  return best
+  return { far, at: at / (long || 1) }
 }
+export const distance = (path: P2[], a: number, b: number, closed = false): number => trace(path, a, b, closed).far
 
 /** Burchaklari yumaloqlangan ko'pburchak: ichkarida manfiy. */
 export function region(points: P2[], round: number): (a: number, b: number) => number {

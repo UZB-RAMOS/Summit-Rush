@@ -82,36 +82,42 @@ export interface Shape {
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /** Kesimlar soni: dum 5, orqa o'q, bel 4, old o'q, tumshuq 5. */
-export type Station = [x: number, w: number, sill: number, shoulder: number, centre: number, end: number]
-export function stations(f: Frame, axles: P2): Station[] {
+export type Station = [x: number, w: number, sill: number, shoulder: number, centre: number]
+/** Tumshuq balandligi avval sekin, keyin tez pasayadi: kapot hech qayerda botiq bo'lmaydi. */
+const fall = (s: number) => s * Math.sqrt(s)
+
+/** lip — kapot o'rtasi tumshuqda tugaydigan balandlik (bodyNet hisoblaydi). */
+export function stations(f: Frame, axles: P2, lip = f.deck[6]): Station[] {
   const [tail, nose] = f.x
   const [front, rear] = axles
   const [tw, rw, bw, fw, nw] = f.w
   const [ut, um, un] = f.under
   const [rt, rn] = f.round ?? [0.12, 0.16]
   const b = f.belt
-  const d = f.deck
+  const d = [...f.deck.slice(0, 6), lip]
   const span = front - rear
   const back = rear - tail
   const ahead = nose - front
   const h = (i: number, j: number, t: number): P2 => [mix(b[i], b[j], t), mix(d[i], d[j], t)]
+  const down = (x: number) => h(5, 6, fall((x - front) / ahead))
+  const near = [front + ahead * 0.34, front + ahead * 0.64, nose - rn * 0.7, nose - 0.012]
   return [
-    [tail, 0, ut, ...h(0, 1, 0), -1],
-    [tail + 0.012, tw * 0.62, ut, ...h(0, 1, 0), -1],
-    [tail + rt * 0.7, tw * 0.93, ut, ...h(0, 1, 0.04), -0.88],
-    [tail + Math.max(rt * 1.5, back * 0.38), mix(tw, rw, 0.5), mix(ut, um, 0.1), ...h(0, 1, 0.42), -0.32],
-    [tail + back * 0.68, mix(tw, rw, 0.88), mix(ut, um, 0.5), ...h(0, 1, 0.82), 0],
-    [rear, rw, um, ...h(1, 2, 0), 0],
-    [rear + span * 0.2, mix(rw, bw, 0.62), um, ...h(1, 2, 0.85), 0],
-    [rear + span * 0.4, bw, um, ...h(2, 3, 0.55), 0],
-    [rear + span * 0.61, bw, um, ...h(3, 4, 0.3), 0],
-    [rear + span * 0.81, mix(bw, fw, 0.55), um, ...h(4, 5, 0.15), 0],
-    [front, fw, um, ...h(5, 6, 0), 0],
-    [front + ahead * 0.34, mix(fw, nw, 0.12), mix(um, un, 0.5), ...h(5, 6, 0.2), 0],
-    [front + ahead * 0.64, mix(fw, nw, 0.52), un, ...h(5, 6, 0.58), 0.3],
-    [nose - rn * 0.7, nw * 0.93, un, ...h(5, 6, 0.94), 0.86],
-    [nose - 0.012, nw * 0.6, un, ...h(5, 6, 1), 1],
-    [nose, 0, un, ...h(5, 6, 1), 1],
+    [tail, 0, ut, ...h(0, 1, 0)],
+    [tail + 0.012, tw * 0.62, ut, ...h(0, 1, 0)],
+    [tail + rt * 0.7, tw * 0.93, ut, ...h(0, 1, 0.04)],
+    [tail + Math.max(rt * 1.5, back * 0.38), mix(tw, rw, 0.5), mix(ut, um, 0.1), ...h(0, 1, 0.42)],
+    [tail + back * 0.68, mix(tw, rw, 0.88), mix(ut, um, 0.5), ...h(0, 1, 0.82)],
+    [rear, rw, um, ...h(1, 2, 0)],
+    [rear + span * 0.2, mix(rw, bw, 0.62), um, ...h(1, 2, 0.85)],
+    [rear + span * 0.4, bw, um, ...h(2, 3, 0.55)],
+    [rear + span * 0.61, bw, um, ...h(3, 4, 0.3)],
+    [rear + span * 0.81, mix(bw, fw, 0.55), um, ...h(4, 5, 0.15)],
+    [front, fw, um, ...h(5, 6, 0)],
+    [near[0], mix(fw, nw, 0.12), mix(um, un, 0.5), ...down(near[0])],
+    [near[1], mix(fw, nw, 0.52), un, ...down(near[1])],
+    [near[2], nw * 0.93, un, ...down(near[2])],
+    [near[3], nw * 0.6, un, ...down(near[3])],
+    [nose, 0, un, ...h(5, 6, 1)],
   ]
 }
 

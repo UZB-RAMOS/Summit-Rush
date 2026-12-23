@@ -1,9 +1,10 @@
 import { CAR_KEYS, CARS } from '@sr/content'
 import { describe, expect, it } from 'vitest'
 import { buildBody, lofts } from '../src/car/body.ts'
-import type { V3 } from '../src/car/loft.ts'
+import { distance, type P2, type V3 } from '../src/car/loft.ts'
 import { SHAPES } from '../src/car/shapes.ts'
 import { hullOf } from '../../../tools/hulls.ts'
+import { doorWaves, hoodDip, roofDip } from './fair.ts'
 
 const { body: bodyLoft, cabin: cabinLoft } = lofts(SHAPES.cityCoupe)
 
@@ -91,6 +92,16 @@ describe('kuzov yuzasi', () => {
     for (const m of [s.body, s.cabin]) for (const p of m.p) for (const c of p) expect(Number.isFinite(c)).toBe(true)
   })
 
+  it.each(CAR_KEYS)('%s: kapot, eshik va tomda pachoq yoʻq', (key) => {
+    const shape = SHAPES[key]
+    const s = buildBody(shape, lofts(shape), 1)
+    expect(hoodDip(shape, s.whole).depth, 'kapot, metr').toBeLessThan(0.003)
+    expect(doorWaves(shape, s.whole), 'eshik toʻlqini, metr').toBeLessThan(0.0005)
+    expect(roofDip(shape, s.shell), 'tom, metr').toBeLessThan(0.0015)
+    // Salon etagi g'ildirak uyasida ko'rinmasin.
+    for (const p of s.cabin.p) for (const x of shape.axles) expect(Math.hypot(p[0] - x, p[1])).toBeGreaterThan(shape.arch)
+  })
+
   it.each(CAR_KEYS)('%s: oʻqlar fizikaga mos, profil koʻrinadigan kuzovdan 6 sm dan ortiq chiqmaydi', (key) => {
     const car = CARS[key]
     const shape = SHAPES[key]
@@ -107,8 +118,11 @@ describe('kuzov yuzasi', () => {
     }
   })
 
-  it.each(CAR_KEYS.filter((k) => k !== 'cityCoupe'))('%s: hulls.ts hozirgi kuzovdan hisoblangan', (key) => {
+  // Kontur atayin aynan tenglashtirilmaydi: u o'zgarsa fizika ham o'zgarib, saqlangan rekord va arvohlar eskiradi.
+  it.each(CAR_KEYS.filter((k) => k !== 'cityCoupe'))('%s: toʻqnashuv konturi kuzovdan 6 sm dan ortiq farq qilmaydi', (key) => {
     const { hull, cabin } = hullOf(key)
-    expect(CARS[key]).toMatchObject({ hull, cabin })
+    const car = CARS[key]
+    for (const [a, b] of [[car.hull, hull], [hull, car.hull], [car.cabin, cabin], [cabin, car.cabin]] as unknown as P2[][][])
+      for (const [x, y] of a) expect(distance(b, x, y, true)).toBeLessThan(0.06)
   })
 })

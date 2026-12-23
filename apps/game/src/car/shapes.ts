@@ -15,10 +15,11 @@ const corner = (from: number, to: number, bottom: number, top: number, fill: Cut
 /** Raqam o'rni. */
 const plate = (y: number, w = 0.26): Cut => ({ view: 'rear', points: [[-0.2, y + 0.065], [w, y + 0.065], [w - 0.03, y - 0.065], [-0.2, y - 0.065]], fill: 'dark', depth: 0.018 })
 const louvre = (from: number, to: number, w: number): Cut => ({ view: 'top', points: [[from, -0.2], [from, w * 0.8], [from - 0.06, w], [to, w * 0.86], [to, -0.2]], fill: 'bar', depth: 0.03 })
-/** Eshik oldidan boshlanib orqa g'ildirak oldidagi teshikkacha chuqurlashadigan yon botiq. */
-const scoop = (front: number, back: number, top: number, bottom: number, depth: number): Shape['dents'][number] =>
-  ({ view: 'side', path: [[back, top], [back, bottom], [front, (top + bottom) / 2 - 0.02], [front, (top + bottom) / 2 + 0.03]], r: 0.13, depth: -depth, closed: true, ramp: [front + 0.1, back + 0.25] })
-const ridge = (path: P2[], depth = 0.013, r = 0.1): Shape['dents'][number] => ({ view: 'top', path, r, depth })
+/** Eshik oldidan boshlanib orqa g'ildirak oldidagi teshikkacha chuqurlashadigan yon botiq. Pastda ostonagacha tekis tushadi. */
+const scoop = (front: number, back: number, top: number, depth: number): Shape['dents'][number] =>
+  ({ view: 'side', path: [[back, top - 0.06], [back, -0.6], [front, -0.6], [front, top - 0.12]], r: 0.2, depth: -depth * 0.6, closed: true, ramp: [front + 0.15, back + 0.1] })
+/** Kapot qirrasi: yumaloq va keng, aks chizig'i unda tishli chiqmaydi. */
+const ridge = (path: P2[], depth = 0.013, r = 0.1): Shape['dents'][number] => ({ view: 'top', path, r: r * 1.8, depth: depth * 0.4 })
 const front = (points: P2[], lines: Lamp['lines'], eyes?: Lamp['eyes']): Lamp => ({ view: 'front', points, lines, eyes })
 const rear = (points: P2[], lines: Lamp['lines'], eyes?: Lamp['eyes']): Lamp => ({ view: 'rear', points, lines, eyes })
 const trim = (view: Trim['view'], path: P2[], width: number, look: Trim['look']): Trim => ({ view, path, width, look })
@@ -113,7 +114,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.upright, 0.7), tail: scale(ENDS.tail, 0.12), across: SQUARE,
     side: { tuck: 0.018, crease: 0.022, fender: [0.01, 0.01], flare: [0.02, 0.02] },
-    dents: [ridge([[1.05, 0.42], [2.2, 0.42]], 0.02, 0.08), { view: 'side', path: [[-0.75, 0.2], [0.95, 0.2]], r: 0.09, depth: -0.014 }],
+    dents: [ridge([[1.05, 0.42], [2.2, 0.42]], 0.02, 0.08)],
     cabin: cap(C.offroad),
     windows: glass(C.offroad, { y: [0.78, 1.27], front: [0.06, 0.18], posts: [[-0.02, -0.03]], back: [-0.8, -0.72], rear: { y: [0.84, 1.24], inset: [0.08, 0.1] } }),
     cuts: [
@@ -266,7 +267,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.15), tail: scale(ENDS.cut, 0.85),
     side: { tuck: 0.05, crease: 0.018, fender: [0.05, 0.05], flare: [0.024, 0.032] },
-    dents: [ridge([[0.6, 0.34], [2.1, 0.2]], 0.018, 0.12), scoop(0.1, -0.72, 0.34, 0.02, 0.03)],
+    dents: [ridge([[0.6, 0.34], [2.1, 0.2]], 0.018, 0.12), scoop(0.1, -0.72, 0.34, 0.03)],
     cabin: cap(C.sado),
     windows: glass(C.sado, { y: [0.5, 0.765], front: [0.05, 0.17], posts: [], back: [-1.12, -0.78], rise: 0.05, rear: { y: [0.62, 0.78], inset: [0.2, 0.28] } }),
     roof: [],
@@ -298,7 +299,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.wedge, 1.05), tail: scale(ENDS.cut, 0.9), across: FIRM,
     side: { tuck: 0.06, crease: 0.022, fender: [0.09, 0.05], flare: [0.026, 0.034] },
-    dents: [ridge([[1.1, 0.46], [2.2, 0.36]], 0.018, 0.09), scoop(0.4, -0.74, 0.36, -0.02, 0.05)],
+    dents: [ridge([[1.1, 0.46], [2.2, 0.36]], 0.018, 0.09), scoop(0.4, -0.74, 0.36, 0.05)],
     cabin: cap(C.hyper),
     windows: glass(C.hyper, { y: [0.455, 0.7], front: [0.04, 0.22], posts: [], back: [-0.86, -0.5], rise: 0.07 }),
     roof: [],
@@ -360,7 +361,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.05), tail: scale(ENDS.cut, 0.8),
     side: { tuck: 0.06, crease: 0.012, fender: [0.075, 0.055], flare: [0.024, 0.032] },
-    dents: [ridge([[1.0, 0.44], [2.0, 0.28]], 0.014, 0.12), scoop(0.3, -0.7, 0.32, 0.04, 0.045)],
+    dents: [ridge([[1.0, 0.44], [2.0, 0.28]], 0.014, 0.12), scoop(0.3, -0.7, 0.32, 0.045)],
     cabin: cap(C.fiamma),
     windows: glass(C.fiamma, { y: [0.455, 0.75], front: [0.05, 0.16], posts: [], back: [-0.84, -0.5], rise: 0.06, rear: { y: [0.6, 0.74], inset: [0.2, 0.3] } }),
     cuts: [
@@ -390,7 +391,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 0.95), tail: scale(ENDS.cut, 0.9),
     side: { tuck: 0.05, crease: 0.014, fender: [0.07, 0.05], flare: [0.034, 0.042] },
-    dents: [ridge([[0.9, 0.3], [1.95, 0.2]], 0.014, 0.1), scoop(0.1, -0.66, 0.36, 0.1, 0.03)],
+    dents: [ridge([[0.9, 0.3], [1.95, 0.2]], 0.014, 0.1), scoop(0.1, -0.66, 0.36, 0.03)],
     cabin: cap(C.vetta),
     windows: glass(C.vetta, { y: [0.505, 0.815], front: [0.05, 0.16], posts: [[-0.4, -0.34]], back: [-1.08, -0.66], rise: 0.04, rear: { y: [0.62, 0.82], inset: [0.22, 0.34] } }),
     cuts: [
@@ -453,7 +454,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.1), tail: scale(ENDS.cut, 1),
     side: { tuck: 0.08, crease: 0.012, fender: [0.07, 0.07], flare: [0.024, 0.032] },
-    dents: [ridge([[1.2, 0.3], [2.15, 0.12]], 0.018, 0.12), scoop(0.4, -0.74, 0.3, -0.02, 0.06)],
+    dents: [ridge([[1.2, 0.3], [2.15, 0.12]], 0.018, 0.12), scoop(0.4, -0.74, 0.3, 0.06)],
     cabin: cap(C.piuma),
     windows: glass(C.piuma, { y: [0.42, 0.715], front: [0.05, 0.16], posts: [], back: [-0.8, -0.36], rise: 0.1, rear: { y: [0.56, 0.72], inset: [0.22, 0.36] } }),
     roof: [],
@@ -484,7 +485,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.wedge, 0.9), tail: ENDS.cut,
     side: { tuck: 0.07, crease: 0.016, fender: [0.06, 0.07], flare: [0.026, 0.034] },
-    dents: [scoop(0.35, -0.72, 0.31, 0.0, 0.04), ridge([[1.2, 0.42], [2.2, 0.3]], 0.016, 0.12)],
+    dents: [scoop(0.35, -0.72, 0.31, 0.04), ridge([[1.2, 0.42], [2.2, 0.3]], 0.016, 0.12)],
     cabin: cap(C.vespero),
     windows: glass(C.vespero, { y: [0.43, 0.7], front: [0.04, 0.22], posts: [], back: [-0.76, -0.4], rise: 0.05 }),
     roof: [[[0.42, 1], [0.24, 0.74], [-0.5, 0.735], [-0.9, 0.5], [-1.1, 0.2], [-2, 0.2], [-2, 1]]],
@@ -516,7 +517,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.wedge, 1.15), tail: scale(ENDS.cut, 1.15), across: SQUARE,
     side: { tuck: 0.075, crease: 0.03, fender: [0.095, 0.045], flare: [0.03, 0.036] },
-    dents: [scoop(0.2, -0.74, 0.44, 0.02, 0.06), ridge([[1.2, 0.5], [2.3, 0.4]], 0.022, 0.08), ridge([[1.4, 0.1], [2.3, 0.06]], 0.012, 0.07)],
+    dents: [scoop(0.2, -0.74, 0.44, 0.06), ridge([[1.2, 0.46], [2.3, 0.36]], 0.018, 0.1)],
     cabin: cap(C.zarba),
     windows: glass(C.zarba, { y: [0.42, 0.69], front: [0.04, 0.22], posts: [], back: [-0.8, -0.46], rise: 0.12 }),
     roof: [],
@@ -548,7 +549,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.1), tail: scale(ENDS.cut, 1.05),
     side: { tuck: 0.075, crease: 0.018, fender: [0.06, 0.06], flare: [0.024, 0.032] },
-    dents: [ridge([[1.1, 0.4], [2.2, 0.2]], 0.018, 0.12), scoop(0.42, -0.72, 0.36, -0.06, 0.055)],
+    dents: [ridge([[1.1, 0.4], [2.2, 0.2]], 0.018, 0.12), scoop(0.42, -0.72, 0.36, 0.055)],
     cabin: cap(C.tovron),
     windows: glass(C.tovron, { y: [0.46, 0.75], front: [0.05, 0.17], posts: [], back: [-0.94, -0.54], rise: 0.07, rear: { y: [0.6, 0.75], inset: [0.26, 0.42] } }),
     roof: [],
@@ -579,7 +580,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.wedge, 0.95), tail: scale(ENDS.cut, 1.1), across: FIRM,
     side: { tuck: 0.095, crease: 0.018, fender: [0.11, 0.08], flare: [0.034, 0.04] },
-    dents: [scoop(0.5, -0.74, 0.3, -0.06, 0.06), ridge([[1.3, 0.5], [2.2, 0.42]], 0.02, 0.09)],
+    dents: [scoop(0.5, -0.74, 0.3, 0.06), ridge([[1.3, 0.5], [2.2, 0.42]], 0.02, 0.09)],
     cabin: cap(C.trassa),
     windows: glass(C.trassa, { y: [0.4, 0.72], front: [0.04, 0.22], posts: [], back: [-0.74, -0.36], rise: 0.09 }),
     roof: [],
@@ -613,7 +614,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.2), tail: scale(ENDS.cut, 0.75),
     side: { tuck: 0.06, crease: 0.01, fender: [0.05, 0.055], flare: [0.018, 0.024] },
-    dents: [scoop(0.42, -0.72, 0.3, -0.04, 0.045)],
+    dents: [scoop(0.42, -0.72, 0.3, 0.045)],
     cabin: cap(C.impuls),
     windows: glass(C.impuls, { y: [0.455, 0.7], front: [0.04, 0.22], posts: [], back: [-0.94, -0.56], rise: 0.06, rear: { y: [0.6, 0.71], inset: [0.26, 0.4] } }),
     roof: [],
@@ -644,7 +645,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.wedge, 1.1), tail: scale(ENDS.cut, 1.3),
     side: { tuck: 0.12, crease: 0.01, fender: [0.14, 0.1], flare: [0.02, 0.026] },
-    dents: [scoop(0.5, -0.78, 0.18, -0.12, 0.05)],
+    dents: [scoop(0.5, -0.78, 0.18, 0.05)],
     cabin: cap(C.libellula),
     windows: glass(C.libellula, { y: [0.3, 0.63], front: [0.04, 0.22], posts: [], back: [-0.7, -0.26], rise: 0.12 }),
     roof: [[[-0.35, 1], [-0.45, 0.62], [-0.85, 0.4], [-1.0, 0], [-3, 0], [-3, 1]]],
@@ -676,7 +677,7 @@ export const SHAPES: Record<CarKey, Shape> = {
     },
     nose: scale(ENDS.round, 1.15), tail: scale(ENDS.cut, 0.7),
     side: { tuck: 0.065, crease: 0.014, fender: [0.055, 0.05], flare: [0.014, 0.014] },
-    dents: [scoop(0.42, -0.74, 0.32, -0.02, 0.045), ridge([[1.2, 0.36], [2.2, 0.16]], 0.015, 0.12)],
+    dents: [scoop(0.42, -0.74, 0.32, 0.045), ridge([[1.2, 0.36], [2.2, 0.16]], 0.015, 0.12)],
     cabin: cap(C.parsek),
     windows: glass(C.parsek, { y: [0.44, 0.69], front: [0.05, 0.17], posts: [], back: [-0.84, -0.46], rise: 0.07 }),
     roof: [[[0.28, 1], [0.14, 0.72], [-0.6, 0.715], [-1.0, 0.5], [-1.2, 0.2], [-3, 0.2], [-3, 1]]],
