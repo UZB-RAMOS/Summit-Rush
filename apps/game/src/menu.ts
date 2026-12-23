@@ -31,10 +31,10 @@ const RANGE = NAMES.map((_, i) => [Math.min(...MEASURES.map((m) => m[i])), Math.
 const stats = (car: CarSpec): [string, number][] =>
   measure(car).map((v, i) => [NAMES[i], 0.25 + (0.75 * (v - RANGE[i][0])) / (RANGE[i][1] - RANGE[i][0])])
 
-const PICTURES = import.meta.glob<string>('./assets/{cars,maps}/*.webp', { eager: true, query: '?url', import: 'default' })
+export const PICTURES = import.meta.glob<string>('./assets/{cars,maps}/*.webp', { eager: true, query: '?url', import: 'default' })
 
 /** Kichik mashina: o'yin modelidan olingan rasm (npm run portraits), hammasi bir xil masshtabda. */
-function miniature(key: CarKey): string {
+export function miniature(key: CarKey): string {
   const { width, height } = portraits[key]
   return `<img src="${PICTURES[`./assets/cars/${key}.webp`]}" width="${width}" height="${height}" style="--w:${width}" alt="" draggable="false" />`
 }
@@ -43,6 +43,8 @@ export class Menu {
   readonly root: HTMLElement
   private shown: CarKey
   private open = false
+  /** Ustida boshqa oyna ochiq: klaviatura menyuga tegmaydi. */
+  covered = false
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
 
   constructor(parent: HTMLElement, private readonly save: Save, private readonly events: MenuEvents) {
@@ -53,6 +55,7 @@ export class Menu {
     this.root.setAttribute('aria-label', 'Garaj')
     this.root.innerHTML = `
       <header><h1>${BRAND.name}</h1><p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
+        <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button>
         <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
         <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>
       <div class="spec"><h2></h2><p class="about"></p><p class="facts"></p><dl class="stats"></dl><div class="parts"></div></div>
@@ -68,7 +71,7 @@ export class Menu {
       else if (b.classList.contains('drive')) this.act()
     })
     window.addEventListener('keydown', (e) => {
-      if (!this.open || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return
+      if (!this.open || this.covered || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return
       if (e.code === 'Enter' && document.activeElement === document.body && this.save.owns(this.shown)) return this.events.drive()
       const step = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0
       if (step) this.select(CAR_KEYS[Math.min(CAR_KEYS.length - 1, Math.max(0, CAR_KEYS.indexOf(this.shown) + step))])

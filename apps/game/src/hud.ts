@@ -12,6 +12,29 @@ export interface HudEvents {
   mute(): void
   /** Dvigatel ovozining ulushi, 0…1. */
   engine(part: number): void
+  /** Oxirgi nazorat nuqtasidan davom etish. */
+  revive(): void
+  /** Takror va foto oynasi. */
+  film(): void
+  /** Kunlik trassa va do'st oynasi. */
+  duel(): void
+  /** Arvoh mashina ko'rinsinmi. */
+  ghost(on: boolean): void
+  /** Do'stga yuboriladigan matn: havola yoki kod. */
+  challenge(): string
+}
+
+export interface Result {
+  longestAir: number
+  /** Sarlavha ostidagi izoh; bo'lmasa — maslahat. */
+  note: string
+  coins: number
+  bonus: number
+  total: number
+  /** Davom etish mumkin bo'lgan nazorat nuqtasi, metr; 0 — mumkin emas. */
+  from: number
+  /** Do'stga yuborish uchun yozuv bor. */
+  share: boolean
 }
 
 const SLIDERS: { key: keyof Tuning; label: string; hint: string; min: number; max: number }[] = [
@@ -41,7 +64,7 @@ export class Hud {
     this.root = root
     root.innerHTML = `
       <div class="top">
-        <div class="score"><b data-t="distance">0</b><span>m</span><i data-t="best"></i></div>
+        <div class="score"><b data-t="distance">0</b><span>m</span><i data-t="best"></i><i class="gap" data-t="gap"></i></div>
         <div class="gauges">
           <div class="route" aria-hidden="true"><i></i></div>
           <div class="fuel" role="meter" aria-label="Benzin" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3.5 20h12M7.5 7.5h4v3.5h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><s><i></i></s></div>
@@ -71,12 +94,13 @@ export class Hud {
           <input type="range" min="${s.min}" max="${s.max}" step="0.05" data-k="${s.key}" value="${tuning[s.key]}"><small>${s.hint}</small></label>`).join('')}
         <label><span>Dvigatel ovozi</span><output data-o="engine"></output>
           <input type="range" min="0" max="100" step="5" data-engine></label>
+        <label class="q"><span>Arvoh mashina</span><input type="checkbox" data-ghost></label>
         <label class="q"><span>Grafika</span><select data-q><option value="auto">Avtomatik</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></label>
         <textarea class="manual" rows="6" readonly hidden aria-label="Nusxalash uchun matn"></textarea>
         <footer><button data-a="copy">Nusxa olish</button><button data-a="reset">Asl holat</button></footer>
       </aside>
       <div class="modal" hidden role="dialog" aria-modal="true"><div>
-        <h1></h1><p></p><dl></dl><div class="row"></div></div></div>
+        <h1></h1><p></p><dl></dl><div class="row"></div><textarea class="manual" rows="3" readonly hidden aria-label="Nusxalash uchun matn"></textarea></div></div>
       <div class="rotate">Telefonni yotqizing: yoʻl koʻproq koʻrinadi</div>`
     this.gas = this.$('.gas')
     this.brake = this.$('.brake')
@@ -104,6 +128,7 @@ export class Hud {
         this.setEngine(part)
         events.engine(part)
       }
+      if ((e.target as HTMLElement).matches('[data-ghost]')) events.ghost((e.target as HTMLInputElement).checked)
       if ((e.target as HTMLElement).matches('[data-q]')) events.quality((e.target as HTMLSelectElement).value as Quality)
     })
     // Slayder strelka tugmalarini o'ziga olib qo'ymasin.
@@ -116,6 +141,10 @@ export class Hud {
 
   setQualityChoice(q: string): void {
     this.$<HTMLSelectElement>('[data-q]').value = q
+  }
+
+  setGhost(on: boolean): void {
+    this.$<HTMLInputElement>('[data-ghost]').checked = on
   }
 
   /** Ovoz yoqilganmi: o'yindagi va garajdagi tugma birga o'zgaradi. */
@@ -134,6 +163,10 @@ export class Hud {
     else if (a === 'garage') this.events.garage()
     else if (a === 'pause') this.events.pause()
     else if (a === 'resume') this.events.resume()
+    else if (a === 'revive') this.events.revive()
+    else if (a === 'film') this.events.film()
+    else if (a === 'duel') this.events.duel()
+    else if (a === 'challenge') void this.give(this.events.challenge(), this.$('[data-a="challenge"]'), this.$('.modal .manual'), true)
     else if (a === 'tuning' || a === 'tuning-close') {
       const panel = this.$('.tuning')
       panel.hidden = a === 'tuning-close' || !panel.hidden
@@ -147,19 +180,26 @@ export class Hud {
   private async copy(): Promise<void> {
     const t = this.readTuning()
     const text = SLIDERS.map((s) => `${s.label}: ×${uz(t[s.key], 2)}`).join('\n')
-    const button = this.$('[data-a="copy"]')
+    await this.give(text, this.$('[data-a="copy"]'), this.$('.tuning .manual'), false)
+  }
+
+  /** Matnni uzatadi: telefonda «Ulashish» oynasi, aks holda bufer, u ham yopiq bo'lsa — qo'lda nusxalash. */
+  private async give(text: string, button: HTMLElement, field: HTMLTextAreaElement, share: boolean): Promise<void> {
+    const name = button.textContent
+    if (share && navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { return await navigator.share({ text }) } catch (e) { if ((e as Error).name === 'AbortError') return }
+    }
     try {
       await navigator.clipboard.writeText(text)
       button.textContent = 'Nusxalandi'
+      setTimeout(() => (button.textContent = name), 1600)
     } catch {
       // Wi-Fi orqali ochilgan http manzilda bufer yopiq boʻladi: matn qoʻlda nusxalanadi.
-      const field = this.$<HTMLTextAreaElement>('.manual')
       field.hidden = false
       field.value = text
       field.focus()
       field.select()
     }
-    setTimeout(() => (button.textContent = 'Nusxa olish'), 1600)
   }
 
   private set(key: string, value: string): void {
@@ -168,7 +208,10 @@ export class Hud {
     this.$(`[data-t="${key}"]`).textContent = value
   }
 
-  update(s: SimState, best: number, redline: number, dt: number): void {
+  /** gap — arvohdan necha metr oldinda (manfiy — orqada); null — arvoh yo'q. */
+  update(s: SimState, best: number, redline: number, dt: number, gap: number | null): void {
+    const m = Math.round(gap ?? 0)
+    this.set('gap', gap === null ? '' : m === 0 ? 'arvoh bilan teng' : `arvohdan ${Math.abs(m)} m ${m > 0 ? 'oldinda' : 'orqada'}`)
     this.set('distance', String(Math.floor(s.distance)))
     this.set('best', best > 0 ? `rekord ${Math.floor(best)} m` : '')
     this.set('speed', String(Math.round(Math.abs(s.speed) * 3.6)))
@@ -232,18 +275,30 @@ export class Hud {
   }
 
   showPause(coins: number): void {
-    this.modal('Pauza', '', coins ? [['Tanga', money(coins)]] : [], [['resume', 'Davom etish'], ['restart', 'Qayta start'], ['garage', 'Garaj']])
+    this.modal('Pauza', '', coins ? [['Tanga', money(coins)]] : [], [['resume', 'Davom etish'], ['restart', 'Qayta start'], ['film', 'Foto va takror'], ['garage', 'Garaj']])
   }
 
-  showResult(s: SimState, info: { longestAir: number; record: boolean; tuned: boolean; coins: number; bonus: number; total: number }): void {
+  /** Takror va foto paytida yurish ko'rsatkichlari yo'qoladi, oyna esa keyin o'z joyiga qaytadi. */
+  filming(on: boolean): void {
+    this.root.classList.toggle('filming', on)
+    this.$('.modal').hidden = on
+    if (!on) this.$<HTMLButtonElement>('.modal .main').focus({ preventScroll: true })
+  }
+
+  showResult(s: SimState, info: Result): void {
     const won = s.status === 'finished'
     const title = won ? 'Marraga yetdingiz!' : s.status === 'empty' ? 'Benzin tugadi' : s.cabin <= 0 ? 'Kabina sindi' : 'Agʻdarildingiz'
     const tip = won ? '' : s.status === 'empty' ? 'Tushishda gazni qoʻyib yuboring va qizil kanistrlarni oʻtkazib yubormang.' : 'Choʻqqida gazni qoʻyib yuboring, havoda mashinani yerga parallel tuting.'
     this.modal(
       title,
-      info.tuned ? 'Sozlama oʻzgartirilgan: tanga va rekord yozilmadi.' : info.record ? 'Yangi rekord.' : tip,
+      info.note || tip,
       [['Masofa', `${Math.floor(s.distance)} m`], [info.bonus > 1 ? `Tanga (×${uz(info.bonus, 1)})` : 'Tanga', `+${money(info.coins)}`], ['Hamyonda', money(info.total)], ['Vaqt', clock(s.time)], ['Eng uzun parvoz', `${uz(info.longestAir, 1)} s`]],
-      [['restart', 'Qayta start'], ['garage', 'Garaj']],
+      [
+        ...(info.from ? [['revive', `${money(info.from)} m dan davom etish`]] : []),
+        ['restart', 'Qayta start'], ['film', 'Takror koʻrish'],
+        ...(info.share ? [['challenge', 'Doʻstni chaqirish']] : []),
+        ['garage', 'Garaj'],
+      ],
     )
   }
 
@@ -256,6 +311,7 @@ export class Hud {
     this.$('.modal p').textContent = text
     this.$('.modal p').hidden = !text
     this.$('.modal dl').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
+    this.$('.modal .manual').hidden = true
     this.$('.modal .row').innerHTML = buttons.map(([a, t], i) => `<button data-a="${a}" class="${i ? '' : 'main'}">${t}</button>`).join('')
     this.$('.modal').hidden = false
     this.$<HTMLButtonElement>('.modal .main').focus({ preventScroll: true })

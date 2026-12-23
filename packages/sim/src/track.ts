@@ -95,7 +95,7 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
   const forks = Math.max(3, Math.round(length / 1000))
   let last = -1
   while (x < length) {
-    if (decks.length < forks && x > (length * (decks.length + 0.6)) / forks) { fork(); continue }
+    if (decks.length < forks && x > (length * (decks.length + 0.45)) / forks) { fork(); continue }
     const far = clamp(x / length, 0, 1)
     const power = (0.45 + 0.55 * far) * (1 + 0.18 * hard)
     let kind = kinds[Math.floor(rng() * 5)]

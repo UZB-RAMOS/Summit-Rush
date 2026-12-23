@@ -1,19 +1,45 @@
-import { BRAND, CARS, CAR_KEYS, routeById, upgraded, type CarKey, type CarSpec, type MapId } from '@sr/content'
-import { botInput, DEFAULT_TUNING, DT, generateTrack, Recorder, Simulation, type Replay, type Tuning } from '@sr/sim'
-import { Hud } from './hud.ts'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId } from '@sr/content'
+import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Replay, type Tuning } from '@sr/sim'
+import { challengeText, Duel, type Challenge } from './duel.ts'
+import { Film } from './film.ts'
+import { GhostCar } from './ghostCar.ts'
+import { clock, Hud } from './hud.ts'
 import { Controls } from './input.ts'
-import { Menu } from './menu.ts'
-import { Save, store } from './save.ts'
+import { Menu, money } from './menu.ts'
+import { DAILY_ID, Save, store } from './save.ts'
 import { Sound } from './sound/sound.ts'
+import { Tape } from './tape.ts'
 import { THEMES } from './world/theme.ts'
-import { capture, createPose, INTRO_S, View, type Quality } from './view.ts'
+import { capture, createPose, INTRO_S, View, type Pose, type Quality } from './view.ts'
 
 /** Xaritaga chiqqanda kameraning orqaga chekinishi: garage 0,45 dan 0 gacha, soniya. */
 const LEAVE_S = 1.8
 /** Qora pardaning yopilishi, ms (style.css dagi bilan bir xil). */
 const CURTAIN_MS = 220
 
-interface Course { id: string; map: MapId; seed: number; length: number; hard: number; bonus: number }
+interface Course {
+  /** Rekord shu nom bilan yoziladi; bo'sh — yozilmaydi. */
+  id: string
+  map: MapId
+  seed: number
+  length: number
+  hard: number
+  bonus: number
+  /** Kunlik trassada mashina hammaga bir xil. */
+  ride?: { car: CarKey; levels: Levels }
+  /** Do'stning yozuvi: o'z arvohimiz o'rnida u yuradi. */
+  rival?: Challenge
+}
+
+const daily = (): Course => {
+  const d = dailyCourse(Date.now())
+  return { ...d, id: DAILY_ID + d.day, ride: { car: d.car, levels: d.levels } }
+}
+
+/** Yozuv shu yo'lnikimi: yo'l yangilangan bo'lsa, eski arvoh tepalik ichidan yurib qolardi. */
+const fits = (r: Replay, c: Course) => r.seed === c.seed && r.length === c.length && Math.abs(r.hard - c.hard) < 0.001 && (r.map ?? 'vodiy') === c.map
+/** Arvoh yo'li tugagach shuncha soniyada so'nadi. */
+const FADE_S = 1.2
 
 export async function startGame(): Promise<void> {
   document.title = BRAND.name
@@ -32,13 +58,17 @@ export async function startGame(): Promise<void> {
   let course = chosen()
   let track = build(course)
   let key: CarKey = forced ?? save.data.car
-  let car: CarSpec = upgraded(CARS[key], save.levels(key))
+  let levels = save.levels(key)
+  let car: CarSpec = upgraded(CARS[key], levels)
   let tuning: Tuning = { ...DEFAULT_TUNING }
   let sim = new Simulation({ track, car, tuning })
-  let recorder = new Recorder(track, CARS[key], save.levels(key))
+  let recorder = new Recorder(track, CARS[key], levels)
+  let tape = new Tape(track, sim)
   let paused = false
   let reported = false
   let tuned = false
+  /** Bu yurishda nazorat nuqtasidan davom etilgan. */
+  let revived = false
   let banked = 0
   let longestAir = 0
   let hold = 0
@@ -55,6 +85,35 @@ export async function startGame(): Promise<void> {
   let garage = inMenu ? 1 : 0
   let intro = calm || !inMenu || params.get('intro') === '0' ? 1 : 0
 
+  // Arvoh: rekord yoki do'st yozuvi ikkinchi dunyoda biz bilan bir qadamda qayta haydaladi.
+  let ghostOn = store.get('ghost') !== 'off'
+  let ghost: { run: ReplayRun; prev: Pose; next: Pose; power: number; live: boolean } | null = null
+  let ghostModel = ''
+  const own = (c: Course): Challenge | null => {
+    const saved = c.id ? decodeReplay(save.ghost(c.id) ?? '') : null
+    return saved && fits(saved.replay, c) ? saved : null
+  }
+  const setGhost = () => {
+    ghost?.run.sim.free()
+    ghost = null
+    const from = course.rival ?? (bot ? null : own(course))
+    if (!ghostOn || inMenu || !from) { view.setGhost(null); ghostModel = ''; return }
+    const run = new ReplayRun(from.replay, track)
+    ghost = { run, prev: createPose(), next: createPose(), power: 1, live: true }
+    capture(ghost.prev, run.sim.state)
+    capture(ghost.next, run.sim.state)
+    if (ghostModel === from.replay.car) return
+    ghostModel = from.replay.car
+    view.setGhost(new GhostCar(CAR_KEYS.find((k) => CARS[k].id === ghostModel)!, run.sim.vehicle.car))
+  }
+  const stepGhost = () => {
+    if (!ghost?.live) return
+    capture(ghost.prev, ghost.run.sim.state)
+    ghost.live = ghost.run.step()
+    ghost.run.sim.events.length = 0
+    capture(ghost.next, ghost.run.sim.state)
+  }
+
   const isTuned = (t: Tuning) => Object.values(t).some((v) => Math.abs(v - 1) > 0.001)
   /** Yig'ilgan tangani hamyonga o'tkazadi. Sozlangan mashina va bot tanga yig'maydi. */
   const earned = () => (tuned || bot ? 0 : Math.floor(sim.state.coins * course.bonus))
@@ -67,22 +126,45 @@ export async function startGame(): Promise<void> {
     bank()
     sim.free()
     sim = new Simulation({ track, car, tuning })
-    recorder = new Recorder(track, CARS[key], save.levels(key))
-    paused = reported = false
+    recorder = new Recorder(track, CARS[key], levels)
+    tape = new Tape(track, sim)
+    paused = reported = revived = false
     tuned = isTuned(tuning)
     longestAir = hold = accumulator = banked = 0
     capture(prev, sim.state)
     capture(next, sim.state)
     view.snap(next)
+    setGhost()
     sound.reset()
     hud.hideModal()
     hud.reset(course.length)
   }
-  const loadCar = (k: CarKey) => {
+  const setCar = (k: CarKey, to: Levels) => {
     key = k
-    car = upgraded(CARS[k], save.levels(k))
+    levels = [...to]
+    car = upgraded(CARS[k], levels)
     view.setCar(k, car)
+  }
+  const loadCar = (k: CarKey) => {
+    setCar(k, save.levels(k))
     restart()
+  }
+  /** Oxirgi nazorat nuqtasidan davom etish: yurishda bir marta. Rekord birinchi halokatgacha hisoblanadi. */
+  const revive = () => {
+    if (revived || !reported || sim.checkpointAt === 0) return
+    const old = sim
+    sim = old.resume()
+    old.free()
+    recorder.resume()
+    tape.cut(sim)
+    revived = true
+    paused = reported = false
+    hold = accumulator = 0
+    capture(prev, sim.state)
+    capture(next, sim.state)
+    view.snap(next)
+    sound.reset()
+    hud.hideModal()
   }
   // Garaj va xarita — ikki xil dunyo: almashish qora parda ortida bo'ladi.
   const curtain = document.getElementById('curtain')!
@@ -97,18 +179,17 @@ export async function startGame(): Promise<void> {
     moving = false
     curtain.classList.remove('on')
   }
-  const drive = () => {
-    if (!inMenu) return
+  const drive = (to: Course = chosen()) => {
+    if (!inMenu || moving) return
     menu.hide()
     sound.play('starter', 0.5)
-    void sound.car(key, car)
+    const ride = to.ride ?? { car: key, levels: save.levels(key) }
+    void sound.car(ride.car, upgraded(CARS[ride.car], ride.levels))
     void travel(() => {
       inMenu = false
-      const to = chosen()
-      if (to.id !== course.id) {
-        course = to
-        track = build(course)
-      }
+      if (to.map !== course.map || to.seed !== course.seed || to.length !== course.length || to.hard !== course.hard) track = build(to)
+      course = to
+      setCar(ride.car, ride.levels)
       restart()
       view.setWorld(track, false)
       sound.setWeather(THEMES[track.map].weather)
@@ -120,12 +201,13 @@ export async function startGame(): Promise<void> {
   const toMenu = () => {
     bank() // parda yopilguncha sahifa yopilsa ham tanga hamyonda
     void travel(() => {
+      inMenu = true
+      bank()
+      if (!forced) setCar(save.data.car, save.levels(save.data.car))
       restart()
       view.setWorld(track, true)
-      inMenu = true
       garage = intro = 1
       hud.menu(true)
-      if (!forced && key !== save.data.car) loadCar(save.data.car)
       menu.show()
     })
   }
@@ -140,10 +222,49 @@ export async function startGame(): Promise<void> {
     hud.hideModal()
   }
 
+  /** Do'stning yurishi: yo'l bizda ochiq bo'lsa, rekord ham yoziladi; bugungi trassa bo'lsa, mashina ham o'shaniki. */
+  const against = (rival: Challenge): Course => {
+    const { replay: r } = rival
+    const today = daily()
+    if (fits(r, today) && r.car === CARS[today.ride!.car].id && String(r.levels) === String(today.ride!.levels)) return { ...today, rival }
+    const route = ROUTES.find((x) => fits(r, { ...x, map: x.id }) && !save.locked(x))
+    return route ? { ...route, map: route.id, rival } : { id: '', map: r.map ?? 'vodiy', seed: r.seed, length: r.length, hard: r.hard, bonus: 1, rival }
+  }
+  /** Yurish tugadi: rekord va arvoh yoziladi, oynadagi izoh tayyorlanadi. */
+  const report = () => {
+    reported = true
+    bank()
+    const s = sim.state
+    const won = s.status === 'finished'
+    const clean = !tuned && !bot && !revived && course.id !== ''
+    const record = clean && save.record(course.id, s.distance)
+    const replay = recorder.finish()
+    const metres = Math.floor(Math.min(s.distance, course.length))
+    const mine = own(course)
+    const faster = clean && (!mine || metres > mine.metres || (metres === mine.metres && replay.ticks < mine.replay.ticks))
+    if (faster) save.keepGhost(course.id, encodeReplay(replay, metres))
+    const notes: string[] = []
+    if (tuned) notes.push('Sozlama oʻzgartirilgan: tanga va rekord yozilmadi.')
+    else if (revived) notes.push('Davom etilgan yurish: tanga qoʻshildi, rekord birinchi toʻxtashgacha hisoblandi.')
+    else if (course.rival) {
+      const { metres: theirs, replay: r } = course.rival
+      const lead = metres - Math.min(theirs, course.length)
+      const time = r.ticks * DT - s.time
+      if (lead) notes.push(lead > 0 ? `Doʻstingizdan ${money(lead)} m uzoqroq yurdingiz.` : `Doʻstingiz ${money(-lead)} m uzoqroq yurgan.`)
+      else if (won) notes.push(time > 0 ? `Doʻstingizdan ${clock(time)} tez yetdingiz.` : `Doʻstingiz ${clock(-time)} tezroq yetgan.`)
+      else notes.push('Doʻstingiz bilan teng masofa.')
+    } else if (record) notes.push('Yangi rekord.')
+    else if (faster && won && mine) notes.push('Marraga eng tez yetishingiz.')
+    hud.showResult(s, {
+      longestAir, note: notes.join(' '), coins: earned(), bonus: course.bonus, total: save.data.coins,
+      from: won || revived ? 0 : sim.checkpointAt, share: !tuned && !bot && own(course) !== null,
+    })
+  }
+
   // Grafika darajasi: avtomatik rejimda FPS tushsa pastga tushadi.
-  const levels: Quality[] = ['low', 'medium', 'high']
+  const grades: Quality[] = ['low', 'medium', 'high']
   let choice = (params.get('q') ?? store.get('quality') ?? 'auto') as Quality | 'auto'
-  if (choice !== 'auto' && !levels.includes(choice)) choice = 'auto'
+  if (choice !== 'auto' && !grades.includes(choice)) choice = 'auto'
   let level: Quality = choice === 'auto' ? (coarse ? 'medium' : 'high') : choice
 
   const part = Number(store.get('engine') ?? '')
@@ -177,11 +298,47 @@ export async function startGame(): Promise<void> {
       store.set('engine', String(part))
       sound.setEngine(part)
     },
+    revive,
+    film() {
+      if (!paused && !reported) return
+      hud.filming(true)
+      film.show(tape, !reported)
+      if (reported) { tape.seek(0); view.snap(tape.next) }
+      sound.reset()
+    },
+    duel: () => duel.show(),
+    ghost(on) {
+      ghostOn = on
+      store.set('ghost', on ? 'on' : 'off')
+      if (!on) setGhost() // yoqilganda keyingi startdan chiqadi: yarim yo'lda birdan paydo bo'lmaydi
+    },
+    challenge: () => challengeText(save.ghost(course.id) ?? ''),
   }, tuning)
+  hud.setGhost(ghostOn)
   hud.setQualityChoice(choice)
   view.setQuality(level)
+  const film = new Film(ui, canvas, BRAND.name, {
+    close() {
+      view.orbit = null
+      view.snap(next)
+      sound.reset()
+      hud.filming(false)
+    },
+    mood: (m) => view.setMood(m),
+    spin: (turn, lift, zoom) => view.spin(turn, lift, zoom),
+    follow() {
+      view.orbit = null
+      view.snap(tape.next)
+    },
+    photo: () => view.photo(() => view.render(tape.prev, tape.next, tape.alpha, tape, 0, 1, 0)),
+  })
+  const duel = new Duel(ui, save, {
+    daily: () => drive(daily()),
+    challenge: (c) => drive(against(c)),
+    toggle(open) { menu.covered = open },
+  })
   const menu = new Menu(ui, save, {
-    drive, show: loadCar,
+    drive: () => drive(), show: loadCar,
     sound(kind) {
       if (kind === 'pick') sound.play('tick', 0.5)
       else if (kind === 'buy') sound.play('coins', 0.6)
@@ -194,7 +351,7 @@ export async function startGame(): Promise<void> {
 
   const controls = new Controls((a) => {
     if (a === 'mute') return toggleSound()
-    if (inMenu || moving) return
+    if (inMenu || moving || film.open) return
     if (a === 'restart') restart()
     else if (paused) resume()
     else pause()
@@ -226,36 +383,45 @@ export async function startGame(): Promise<void> {
       intro = Math.min(1, intro + dt / INTRO_S)
       view.setFrame(menu.frame())
     } else if (garage > 0 && !paused && !moving) garage = Math.max(0, garage - (dt * 0.45) / LEAVE_S)
-    if (!paused && !inMenu && !moving) {
+    if (!paused && !inMenu && !moving && !film.open) {
       accumulator += dt
       while (accumulator >= DT) {
         accumulator -= DT
         const running = sim.state.status === 'running'
         const command = bot ? botInput(sim) : input
-        if (running) recorder.push(command)
+        if (running) { recorder.push(command); stepGhost() }
         capture(prev, sim.state)
         sim.step(command)
         capture(next, sim.state)
         longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
+        if (!reported) tape.record(sim, sim.events)
         for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
         sim.events.length = 0
       }
+      if (ghost && !ghost.live) ghost.power = Math.max(0, ghost.power - dt / FADE_S)
       if (input.gas || bot) hud.started()
     }
     if (sim.state.status !== 'running' && !reported) {
       hold += dt
-      if (hold > (sim.state.status === 'finished' ? 1.1 : 0.45)) {
-        reported = true
-        bank()
-        const record = !tuned && !bot && save.record(course.id, sim.state.distance)
-        hud.showResult(sim.state, { longestAir, record, tuned, coins: earned(), bonus: course.bonus, total: save.data.coins })
-      }
+      if (hold > (sim.state.status === 'finished' ? 1.1 : 0.45)) report()
     }
 
     if (!inMenu && sound.silent) void sound.car(key, car) // garajsiz ochilganda birinchi bosishdan keyin
-    sound.update(sim, !inMenu && !moving && !paused && !reported, dt)
-    view.render(prev, next, accumulator / DT, sim, paused ? 0 : dt, intro, garage)
-    if (!inMenu) hud.update(sim.state, save.best(course.id), car.engine.redline, dt)
+    if (film.open) {
+      const play = film.advance(dt)
+      tape.seek(film.at)
+      if (play.jump) view.snap(tape.next)
+      for (const e of tape.between(play.from, Math.floor(film.at))) { view.event(e); if (play.live) sound.event(e, tape) }
+      sound.update(tape, play.live, dt)
+      view.moveGhost(tape.prev, tape.next, 0, 0)
+      view.render(tape.prev, tape.next, tape.alpha, tape, play.dt, 1, 0)
+      film.paint()
+    } else {
+      sound.update(sim, !inMenu && !moving && !paused && !reported, dt)
+      if (ghost) view.moveGhost(ghost.prev, ghost.next, ghost.live ? accumulator / DT : 1, ghost.power)
+      view.render(prev, next, accumulator / DT, sim, paused ? 0 : dt, intro, garage)
+      if (!inMenu) hud.update(sim.state, save.best(course.id), car.engine.redline, dt, ghost && ghost.power > 0 ? sim.state.chassis.x - ghost.next.v[0] : null)
+    }
 
     frames++
     fpsTime += (time - fpsMark) / 1000
@@ -266,7 +432,7 @@ export async function startGame(): Promise<void> {
       // Uch soniya davomida 54 dan past bo'lsa, grafika bir pog'ona tushadi.
       slow = !paused && !document.hidden && fps < 54 ? slow + fpsTime : 0
       if (slow > 3 && choice === 'auto' && level !== 'low') {
-        level = levels[levels.indexOf(level) - 1]
+        level = grades[grades.indexOf(level) - 1]
         view.setQuality(level)
         slow = 0
       }
@@ -280,6 +446,15 @@ export async function startGame(): Promise<void> {
   hud.menu(inMenu)
   await view.ready().catch(console.error)
   if (inMenu) menu.show()
+  // Do'st yuborgan havola (#arvoh=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
+  const invited = () => {
+    if (!location.hash.startsWith('#arvoh=') || !inMenu) return
+    const code = location.hash
+    history.replaceState(null, '', location.pathname + location.search)
+    duel.accept(code)
+  }
+  window.addEventListener('hashchange', invited)
+  invited()
   last = fpsMark = performance.now()
   requestAnimationFrame(frame)
 
@@ -289,7 +464,10 @@ export async function startGame(): Promise<void> {
       get sim() { return sim },
       get intro() { return intro },
       set intro(v: number) { intro = v },
-      view, save, sound,
+      view, save, sound, film,
+      get tape() { return tape },
+      get ghost() { return ghost },
+      get course() { return course },
       get garage() { return garage },
       get inMenu() { return inMenu },
       get car() { return key },

@@ -189,3 +189,40 @@ export const THEMES: Record<MapId, Theme> = {
     gate: 0x2b2433,
   },
 }
+
+/** Foto rejimida tanlanadigan soat va ob-havo; null — xaritaning o'ziniki. */
+export type Hour = 'day' | 'gold' | 'night'
+export type Air = 'clear' | 'rain' | 'snow' | 'sand'
+export interface Mood { hour: Hour | null; air: Air | null }
+
+const HOURS: Record<Hour, Pick<Theme, 'day' | 'sky' | 'key' | 'hemi' | 'env' | 'lamps' | 'spill' | 'beam'>> = {
+  day: (({ day, sky, key, hemi, env, lamps, spill, beam }) => ({ day, sky, key, hemi, env, lamps, spill, beam }))(THEMES.vodiy),
+  gold: {
+    day: true,
+    sky: { top: 0x3a4a78, horizon: 0xf4a860, sun: [1.0, 0.62, 0.3], sunDir: [0.42, 0.09, -0.9], disc: 0.03, clouds: 0.6, stars: 0, aurora: 0, flares: 0 },
+    key: { color: 0xffc794, power: 2.5, from: [13, 9, 9] },
+    hemi: { sky: 0xa9a6c0, ground: 0x5b5148, power: 0.95 },
+    env: 0.95, lamps: 0.15, spill: 0, beam: 0,
+  },
+  night: (({ day, sky, key, hemi, env, lamps, spill, beam }) => ({ day, sky: { ...sky, aurora: 0 }, key, hemi, env, lamps, spill, beam }))(THEMES.qor),
+}
+
+/** Uzoqdagi tog' va daraxtlar o'z rangida chiziladi, yorug'likni sezmaydi: soatga qarab bo'yaladi. */
+function tint(color: number, to: number, part: number, light: number): number {
+  const mix = (shift: number) => Math.round(Math.min(255, (((color >> shift) & 255) * (1 - part) + ((to >> shift) & 255) * part) * light)) << shift
+  return mix(16) | mix(8) | mix(0)
+}
+
+export function moodTheme(base: Theme, { hour, air }: Mood): Theme {
+  const theme = { ...base }
+  if (hour) {
+    const h = HOURS[hour]
+    Object.assign(theme, h)
+    const [to, part, light]: [number, number, number] = hour === 'night' ? [0x1c2a48, base.day ? 0.45 : 0.1, base.day ? 0.42 : 1]
+      : hour === 'gold' ? [0xd08a5a, 0.3, base.day ? 0.85 : 1.6] : [0x9fb4c4, base.day ? 0 : 0.35, base.day ? 1 : 1.9]
+    theme.layers = base.layers.map((l) => ({ ...l, color: tint(l.color, to, part, light), ...(l.cap ? { cap: [tint(l.cap[0], to, part, light), l.cap[1]] as [number, number] } : {}) }))
+    theme.fog = h.day ? [Math.max(base.fog[0], 40), Math.max(base.fog[1], 200)] : base.fog
+  }
+  if (air) theme.weather = air === 'clear' ? [] : [{ kind: air, count: { rain: 520, snow: 900, sand: 420 }[air] }]
+  return theme
+}

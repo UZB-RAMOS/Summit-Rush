@@ -1,6 +1,6 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **4-bosqich**: 11 mashina, garaj va yaxshilashlar, ob-havosi har xil 6 xarita, tanga, benzin, to‘siqlar va ovoz.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **4-bosqich**: 21 mashina, garaj va yaxshilashlar, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
@@ -16,8 +16,9 @@ O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal
 | R / Esc | Qayta start / pauza |
 | M | Ovozni o‘chirish va yoqish |
 | Garajda ← → va Enter | Mashina tanlash, haydash |
+| Takrorda bo‘shliq, ← → | Yurgizish yoki to‘xtatish, yarim soniya surish (Shift bilan bitta kadr) |
 
-Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa boshqa xaritada (`vodiy`, `qum`, `qor`, `botqoq`, `neft`, `tuz`), `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?drive` menyusiz, `?intro=0` ochilish sahnasisiz. `npm run dev` da `?car=tovron` mashinani majburlaydi. `?seed` bilan yurilgan masofa yangi yo‘l ochmaydi.
+Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa boshqa xaritada (`vodiy`, `qum`, `qor`, `botqoq`, `neft`, `tuz`), `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?drive` menyusiz, `?intro=0` ochilish sahnasisiz. `npm run dev` da `?car=tovron` mashinani majburlaydi. `?seed` bilan yurilgan masofa yangi yo‘l ochmaydi. `#arvoh=…` — do‘st yurishi: uning yozuvi havolaning o‘zida, server kerak emas.
 
 ## Tekshirish
 
@@ -29,6 +30,12 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 | `npm run build` | `apps/game/dist` ga yig‘adi |
 | `npm run hulls` | Kuzov shakli o‘zgarsa, fizika konturini qayta hisoblaydi |
 | `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak) |
+
+## Yozuv, arvoh va kunlik trassa
+
+Yurish tugma bosishlar ro‘yxati sifatida yoziladi (`packages/sim/src/replay.ts`), qisqa matnga aylantiriladi (`code.ts`) va arvoh sifatida ikkinchi dunyoda qayta haydaladi. Takror ko‘rish alohida: `apps/game/src/tape.ts` ekrandagi holatni soniyasiga 60 marta yozib boradi, shuning uchun lentani orqaga surish darhol ishlaydi.
+
+Kunlik trassalar ro‘yxati `packages/content/src/dailyList.ts` da, 90 kunlik, keyin boshidan. Fizika yoki yo‘l quruvchi o‘zgarsa, `$env:DAILY=1; npx vitest run daily` hammasini haydab tekshiradi.
 
 ## Tuzilishi
 

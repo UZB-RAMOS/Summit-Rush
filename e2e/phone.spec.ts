@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { game, open, openMenu } from './helpers.ts'
+import { crash, game, open, openMenu } from './helpers.ts'
 
 test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async ({ page }) => {
   await open(page)
@@ -58,4 +58,32 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
           expect(Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1, `${a.name} / ${c.name}`).toBe(false)
       }
     }
+  })
+
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }]] as const)
+  test(`yangi oynalar ${name} ekranga sigʻadi`, async ({ page }) => {
+    await page.setViewportSize(size)
+    /** Ko'rinib turgan tugmalardan qaysi biri ekrandan yoki oynasidan chiqib ketgan. */
+    const lost = (sel: string) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).filter((e) => {
+      const b = e.getBoundingClientRect()
+      const box = e.closest('.modal > div, .sheet > div')?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+      return b.left < box.left - 0.5 || b.top < box.top - 0.5 || b.right > box.right + 0.5 || b.bottom > box.bottom + 0.5 || b.height < 34
+    }).map((e) => e.textContent || e.tagName), sel)
+    await openMenu(page)
+    await page.getByRole('button', { name: /Kunlik trassa/ }).click()
+    expect(await lost('.sheet button, .sheet input')).toEqual([])
+    await page.getByRole('button', { name: 'Trassaga chiqish' }).click()
+    await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 200)
+    // Eng ko'p tugmali holat: rekord ham, davom etish ham bor.
+    await page.evaluate(() => { Object.assign(window.__game.sim, { checkpoint: 3 }); window.__game.state.distance = 1020 })
+    await crash(page)
+    await expect(page.getByRole('button', { name: /1 000 m dan davom etish/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Doʻstni chaqirish' })).toBeVisible()
+    expect(await lost('.modal button')).toEqual([])
+    await page.getByRole('button', { name: 'Takror koʻrish' }).click()
+    await page.getByRole('button', { name: 'Soat va ob-havo' }).click()
+    expect(await lost('.film button, .film input')).toEqual([])
+    await page.getByRole('button', { name: 'Rasmga olish' }).click()
+    await expect(page.getByRole('img', { name: 'Olingan rasm' })).toBeVisible()
+    expect(await lost('.print a, .print button')).toEqual([])
   })

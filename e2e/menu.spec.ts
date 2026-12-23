@@ -6,7 +6,7 @@ const drive = { name: 'Haydash', exact: true } as const
 test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', async ({ page }) => {
   const problems = await openMenu(page)
   await expect(page.getByRole('heading', { name: 'Velkor City Coupe' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Velkor|Aurex|Tovron|Aerenza|Rosso Vento/ })).toHaveCount(11)
+  await expect(page.getByRole('radio', { name: /Velkor|Aurex|Tovron|Aerenza|Rosso Vento|Nurion/ })).toHaveCount(21)
   expect(await page.evaluate(() => window.__game.state.tick)).toBe(0)
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 10)

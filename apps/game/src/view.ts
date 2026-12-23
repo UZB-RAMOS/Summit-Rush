@@ -1,14 +1,16 @@
 import { SURFACES, type CarKey, type CarSpec } from '@sr/content'
-import { deckLine, type SimEvent, type SimState, type Simulation, type Track } from '@sr/sim'
+import { deckLine, type SimEvent, type SimState, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { StripLights } from './car/strips.ts'
 import { createCar, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
+import type { GhostCar } from './ghostCar.ts'
 import { Items } from './items.ts'
 import { studioEnvironment } from './studio.ts'
+import type { Stage } from './tape.ts'
 import { Terrain } from './terrain.ts'
 import { skyEnvironment } from './world/backdrop.ts'
-import { THEMES, type Theme } from './world/theme.ts'
+import { moodTheme, THEMES, type Mood, type Theme } from './world/theme.ts'
 import { WeatherField } from './world/weather.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -35,6 +37,10 @@ const SPLINTER = new THREE.Color(0xb98a52)
 /** Xotirada turadigan tayyor mashinalar soni. */
 const KEEP = 4
 
+/** Erkin kamera: mashina atrofida burchaklar (rad) va masofa. */
+export interface Orbit { yaw: number; pitch: number; dist: number }
+const ORBIT = { yaw: 1.25, low: -0.02, high: 1.05, near: 3.6, far: 24 }
+
 /** Garajda mashina uchun bo'sh joy, ekran ulushida. */
 export interface Frame { x: number; y: number; w: number; h: number }
 
@@ -48,7 +54,8 @@ export class View {
   private readonly key = new THREE.DirectionalLight()
   private readonly hemi = new THREE.HemisphereLight()
   private readonly fog = new THREE.Fog(0)
-  private readonly skies = new Map<Theme | null, THREE.Texture>()
+  /** Osmon aksi: xarita va soat bo'yicha bir marta hisoblanadi. */
+  private readonly skies = new Map<string, THREE.Texture>()
   private theme: Theme | null = null
   private weather: WeatherField[] = []
   private dusts: THREE.Color[] = []
@@ -72,6 +79,10 @@ export class View {
   private readonly ro: ResizeObserver
   private track: Track
   private clock = 0
+  private mood: Mood = { hour: null, air: null }
+  private ghost: GhostCar | null = null
+  /** Takror va foto rejimi: berilsa, kamera mashina atrofida shu joyda turadi. */
+  orbit: Orbit | null = null
 
   /** touch: ekranda pedallar bor, shuning uchun mashina ulardan yuqoriroqda turadi. */
   constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean, studio: boolean) {
@@ -112,11 +123,12 @@ export class View {
 
   /** Trassa va uning ko'rinishi: studiya (garaj) yoki xaritaning o'z osmoni, yorug'ligi va ob-havosi. */
   private build(track: Track, studio: boolean): Terrain {
-    const theme = studio ? null : THEMES[track.map]
+    const theme = studio ? null : moodTheme(THEMES[track.map], this.mood)
     this.theme = theme
     const { scene, mirrorScene, key, hemi, fog } = this
-    let sky = this.skies.get(theme)
-    if (!sky) this.skies.set(theme, (sky = theme ? skyEnvironment(this.renderer, theme) : studioEnvironment(this.renderer)))
+    const name = theme ? (this.mood.hour ?? track.map) : 'studio'
+    let sky = this.skies.get(name)
+    if (!sky) this.skies.set(name, (sky = theme ? skyEnvironment(this.renderer, theme) : studioEnvironment(this.renderer)))
     scene.environment = mirrorScene.environment = sky
     scene.environmentIntensity = mirrorScene.environmentIntensity = theme?.env ?? 0.6
     fog.color.set(theme?.sky.horizon ?? 0x030304)
@@ -140,6 +152,13 @@ export class View {
     for (const w of this.weather) { this.scene.remove(w.object); w.dispose() }
     this.weather = (this.theme?.weather ?? []).map((w) => new WeatherField(w.kind, Math.round(w.count * QUALITY[this.quality].weather)))
     for (const w of this.weather) this.scene.add(w.object)
+  }
+
+  /** Foto rejimi: boshqa soat yoki ob-havo. */
+  setMood(mood: Mood): void {
+    if (mood.hour === this.mood.hour && mood.air === this.mood.air) return
+    this.mood = mood
+    this.setWorld(this.track, false)
   }
 
   setWorld(track: Track, studio: boolean): void {
@@ -188,6 +207,41 @@ export class View {
       if (this.models.size > KEEP && m !== next) { m.dispose(); this.models.delete(k) }
   }
 
+  setGhost(ghost: GhostCar | null): void {
+    if (this.ghost) { this.scene.remove(this.ghost.root); this.ghost.dispose() }
+    this.ghost = ghost
+    if (ghost) this.scene.add(ghost.root)
+  }
+
+  /** Arvohning joyi; ekrandan uzoqda chizilmaydi. */
+  moveGhost(prev: Pose, next: Pose, alpha: number, power: number): void {
+    this.ghost?.move(prev, next, alpha, Math.abs(next.v[0] - this.look.x) < 90 ? power : 0)
+  }
+
+  /** Barmoq yoki sichqoncha bilan aylantirish: `turn`, `lift` — radian, `zoom` — ko'paytirgich. */
+  spin(turn: number, lift: number, zoom: number): void {
+    const o = (this.orbit ??= { yaw: 0.05, pitch: 0.12, dist: clamp(this.look.dist, 8, 14) })
+    o.yaw = clamp(o.yaw + turn, -ORBIT.yaw, ORBIT.yaw)
+    o.pitch = clamp(o.pitch + lift, ORBIT.low, ORBIT.high)
+    o.dist = clamp(o.dist * zoom, ORBIT.near, ORBIT.far)
+  }
+
+  /** Oxirgi kadrni katta o'lchamda qayta chizib, rasm qilib beradi. */
+  async photo(draw: () => void, width = 1920): Promise<Blob> {
+    const { renderer, canvas } = this
+    const ratio = renderer.getPixelRatio()
+    const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1]
+    renderer.setPixelRatio(Math.max(ratio, Math.min(3, width / Math.max(w, h))))
+    renderer.setSize(w, h, false)
+    this.sizeTargets()
+    draw()
+    // Chizilgan kadr shu vazifa ichida nusxalanadi: keyin brauzer uni tozalab yuboradi.
+    const done = new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('Rasm olinmadi'))), 'image/jpeg', 0.92))
+    this.resize()
+    draw()
+    return done
+  }
+
   /** Menyu mashinaga qoldirgan joy. */
   setFrame(frame: Frame): void {
     this.frame = frame
@@ -225,8 +279,8 @@ export class View {
   }
 
   /** intro: 0…1 — garajdagi ochilish sahnasi; garage: 1 — menyu, 0 — o'yin, oralig'i — kamera ko'chishi. */
-  render(prev: Pose, next: Pose, alpha: number, sim: Simulation, dt: number, intro: number, garage: number): void {
-    const { state } = sim
+  render(prev: Pose, next: Pose, alpha: number, stage: Stage, dt: number, intro: number, garage: number): void {
+    const { state } = stage
     this.garage = garage
     const n = this.now
     for (let i = 0; i < 9; i++) {
@@ -252,9 +306,9 @@ export class View {
     const lean = clamp((state.front.travel - state.rear.travel) * 2.2, -0.25, 0.25)
     car.head.rotation.z += (lean - car.head.rotation.z) * Math.min(1, dt * 10)
 
-    this.emitDust(state)
+    this.emitDust(state, Math.min(1, dt * 60))
     this.dust.update(dt)
-    this.items.update(sim, x, alpha, dt)
+    this.items.update(stage, x, alpha, dt)
 
     const speed = Math.max(0, state.speed)
     const portrait = this.camera.aspect < 1
@@ -276,6 +330,15 @@ export class View {
       this.garageCamera(intro, x, y, 1 - (1 - garage) ** 2 * (1 + 2 * garage))
       fov = lerp(fov, 32, garage)
     } else if (this.camera.view) this.camera.clearViewOffset()
+    if (this.orbit && garage === 0) {
+      const { yaw, pitch, dist } = this.orbit
+      const cos = Math.cos(pitch)
+      this.aim.set(x, y + 0.35, 0)
+      this.eye.set(x + Math.sin(yaw) * cos * dist, y + 0.35 + Math.sin(pitch) * dist, Math.cos(yaw) * cos * dist)
+      // Kamera yo'l ostiga tushib ketmaydi.
+      this.eye.y = Math.max(this.eye.y, this.track.heightAt(this.eye.x) + (this.eye.z > 3 ? -0.1 : 0.3))
+      fov = 36
+    }
     if (this.debugCamera) {
       const { from, to } = this.debugCamera
       this.eye.set(x + from[0], y + from[1], from[2])
@@ -286,7 +349,7 @@ export class View {
     this.camera.position.copy(this.eye)
     this.camera.lookAt(this.aim)
 
-    const deck = sim.deckBelow(x, y)
+    const deck = stage.deckBelow(x, y)
     const ground = deck ? deckLine(deck, x) : this.track.heightAt(x)
     const tilt = deck ? (deck.y1 - deck.y0) / (deck.x1 - deck.x0) : this.track.slopeAt(x)
     this.key.target.position.set(x, y, 0)
@@ -434,7 +497,8 @@ export class View {
     car.root.updateMatrixWorld(true)
   }
 
-  private emitDust(s: SimState): void {
+  /** share — 1/60 soniyaga nisbatan kadr ulushi: pauzada chang chiqmaydi, sekin takrorda kam chiqadi. */
+  private emitDust(s: SimState, share: number): void {
     for (const w of [s.front, s.rear]) {
       if (!w.contact) continue
       // Yumshoq yer yurganda ham changiydi, ho'l yer sachraydi.
@@ -442,7 +506,7 @@ export class View {
       const wet = !!this.theme && this.terrain.looks[w.surface].gloss > 0.9
       const slip = Math.abs(w.slip)
       const rate = Math.min(0.9, (slip > 1.2 ? slip * 0.12 : 0) + (natural ? Math.abs(s.speed) * 0.022 : wet ? Math.abs(s.speed) * 0.03 : 0))
-      if (Math.random() < rate) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, wet ? 1.3 : 0.5, this.dusts[w.surface])
+      if (Math.random() < rate * share) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, wet ? 1.3 : 0.5, this.dusts[w.surface])
     }
   }
 
@@ -454,10 +518,16 @@ export class View {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.sizeTargets()
+  }
+
+  /** Aks va chang o'lchami rasm o'lchamiga bog'liq. */
+  private sizeTargets(): void {
+    const { reflection } = QUALITY[this.quality]
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2())
     this.terrain.uniforms.resolution.value.copy(size)
-    if (q.reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * q.reflection)), Math.max(4, Math.round(size.y * q.reflection)))
-    this.dust.setScale(size.y, w / h < 1 ? 44 : 32)
+    if (reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * reflection)), Math.max(4, Math.round(size.y * reflection)))
+    this.dust.setScale(size.y, this.camera.aspect < 1 ? 44 : 32)
   }
 
   private blobTexture(): THREE.Texture {

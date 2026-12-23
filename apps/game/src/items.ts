@@ -1,5 +1,6 @@
-import { BARREL, CRATE, LOG, RAMP, ROCK, type Item, type ItemKind, type Simulation, type Track } from '@sr/sim'
+import { BARREL, CRATE, LOG, RAMP, ROCK, type Item, type ItemKind, type Track } from '@sr/sim'
 import * as THREE from 'three'
+import type { Stage } from './tape.ts'
 
 const MAX_COINS = 90
 const AHEAD = 60
@@ -157,10 +158,9 @@ export class Items {
   }
   private readonly ringGeometry = new THREE.TorusGeometry(0.2, 0.018, 6, 28)
 
-  update(sim: Simulation, x: number, alpha: number, dt: number): void {
+  update(stage: Stage, x: number, alpha: number, dt: number): void {
     this.clock += dt
     const { items } = this.track
-    const { taken } = sim
     let from = 0
     let to = items.length
     while (from < to) {
@@ -182,21 +182,21 @@ export class Items {
     for (let i = from; i < items.length && items[i].x < x + AHEAD; i++) {
       const item = items[i]
       if (item.kind === 'coin') {
-        if (taken[i] || coins >= MAX_COINS) continue
+        if (stage.took(i) || coins >= MAX_COINS) continue
         // Tangalar to'lqin bo'lib aylanadi.
         this.q.setFromAxisAngle(this.up, this.clock * 2.6 - item.x * 0.28)
         this.m.compose(this.v.set(item.x, item.y, 0), this.q, this.one)
         this.coins.setMatrixAt(coins, this.m)
         this.coins.setColorAt(coins++, COIN[item.value])
       } else if (item.kind === 'fuel') {
-        if (taken[i] || cans >= this.cans.length) continue
+        if (stage.took(i) || cans >= this.cans.length) continue
         const g = this.cans[cans++]
         g.position.set(item.x, item.y + Math.sin(this.clock * 2.2 + item.x) * 0.05, 0)
         g.rotation.y = Math.sin(this.clock * 1.1 + item.x) * 0.5
         g.visible = true
       } else if (item.kind === 'ramp' || item.kind === 'rock' || item.kind === 'log') place(item, item.x, item.y, item.tilt)
     }
-    for (const o of sim.loose) {
+    for (const o of stage.loose) {
       if (o.x < x - BEHIND || o.x > x + AHEAD) continue
       const lerp = (a: number, b: number) => a + (b - a) * alpha
       place(items[o.item], lerp(o.last.x, o.x), lerp(o.last.y, o.y), lerp(o.last.angle, o.angle))

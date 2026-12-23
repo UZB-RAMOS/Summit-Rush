@@ -1,6 +1,6 @@
 import * as RAPIER from '@dimforge/rapier2d-deterministic'
 import type { CarSpec } from '@sr/content'
-import { deckLine, DECK_THICKNESS, NOSE, type Deck } from './decks.ts'
+import { deckBelow, deckLine, DECK_THICKNESS, NOSE, type Deck } from './decks.ts'
 import { dcos, dsin } from './dmath.ts'
 import { BARREL, CRATE, FIXED, LOG, LOOSE, RAMP, ROCK, type Item } from './items.ts'
 import { BOARDS, type Track } from './track.ts'
@@ -74,8 +74,8 @@ export class Simulation {
   readonly state: SimState
   readonly vehicle: Vehicle
   readonly world: RAPIER.World
-  /** Olingan tanga va kanistrlar: track.items bilan bir xil tartibda. */
-  readonly taken: Uint8Array
+  /** Tanga va kanistr olingan qadam, 0 — hali yo'lda. track.items bilan bir xil tartibda. */
+  readonly taken: Uint32Array
   readonly loose: Loose[] = []
   /** Ekran uchun hodisalar; o'qigan tomon tozalaydi. */
   events: SimEvent[] = []
@@ -83,6 +83,7 @@ export class Simulation {
   private readonly bridges: { deck: Deck; collider: RAPIER.Collider }[] = []
   private readonly reach: { x0: number; x1: number; y0: number; y1: number }
   private cursor = 0
+  /** Keyingi nazorat nuqtasining tartib raqami. */
   private checkpoint = 1
   private dry = 0
   private still = 0
@@ -114,7 +115,7 @@ export class Simulation {
 
     const startX = options.startX ?? track.startX
     this.vehicle = new Vehicle(this.world, ground, track, car, { ...DEFAULT_TUNING, ...options.tuning }, startX)
-    this.taken = new Uint8Array(track.items.length)
+    this.taken = new Uint32Array(track.items.length)
     track.items.forEach((item, i) => this.place(item, i))
     for (const deck of track.decks) {
       const { x0, y0, x1, y1 } = deck
@@ -135,6 +136,29 @@ export class Simulation {
       front: v.wheels.front.state, rear: v.wheels.rear.state,
       speed: 0, rpm: v.rpm, gear: 1, throttle: 0, braking: false, airborne: 0, stuck: 0,
     }
+  }
+
+  /** Oxirgi o'tilgan nazorat nuqtasi, metr; 0 — hali yo'q. */
+  get checkpointAt(): number {
+    return (this.checkpoint - 1) * CHECKPOINT_M
+  }
+
+  /**
+   * Oxirgi nazorat nuqtasidan davom etish: yangi dunyo, to'la bak, butun kabina; tanga, masofa va vaqt saqlanadi.
+   * Hammasi eski hisobdangina kelib chiqadi, shuning uchun yozuv qayta o'ynatilganda ham bir xil takrorlanadi.
+   */
+  resume(): Simulation {
+    const { state: s, track, vehicle } = this
+    const next = new Simulation({ track, car: vehicle.car, tuning: vehicle.tuning, startX: restartSpot(track, this.checkpointAt) })
+    next.taken.set(this.taken)
+    Object.assign(next.state, { tick: Math.round(s.time / DT), time: s.time, distance: s.distance, coins: s.coins, flips: s.flips })
+    next.checkpoint = this.checkpoint
+    next.digest = this.digest
+    return next
+  }
+
+  took(i: number): boolean {
+    return this.taken[i] > 0
   }
 
   private place(item: Item, i: number): void {
@@ -161,7 +185,8 @@ export class Simulation {
   step(input: Input): void {
     const { state: s, vehicle: v } = this
     // Tugaganidan keyin mashina o'zi to'xtaydi, tugmalar ishlamaydi.
-    const active = s.status === 'running' ? input : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
+    const running = s.status === 'running'
+    const active = running ? input : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
     const near = s.chassis.x
     v.solids = this.fixed.filter((f) => f.x > near - 5 && f.x < near + 5).map((f) => f.collider)
     this.crossBridges()
@@ -210,7 +235,8 @@ export class Simulation {
       } else if (s.stuck >= ROOF_LIMIT_S || s.cabin <= 0) s.status = 'crashed'
       else if (this.still > 1.2 || this.dry > 12) s.status = 'empty'
     }
-    for (const value of [p.x, p.y, angle, s.front.y, s.rear.y, s.front.angle, s.rear.angle, v.rpm, s.fuel, s.coins, s.cabin]) this.mix(value)
+    // Tugagandan keyingi g'ildirab to'xtash natijaga kirmaydi.
+    if (running) for (const value of [p.x, p.y, angle, s.front.y, s.rear.y, s.front.angle, s.rear.angle, v.rpm, s.fuel, s.coins, s.cabin]) this.mix(value)
   }
 
   /**
@@ -236,7 +262,7 @@ export class Simulation {
 
   /** Shu nuqtadan pastdagi ko'prik; yo'q bo'lsa — null. */
   deckBelow(x: number, y: number): Deck | null {
-    return this.track.decks.find((d) => x > d.x0 - NOSE.length && x < d.x1 && y > deckLine(d, x)) ?? null
+    return deckBelow(this.track.decks, x, y)
   }
 
   private damage(amount: number): void {
@@ -257,7 +283,7 @@ export class Simulation {
       const lx = dx * c + dy * s
       const ly = -dx * s + dy * c
       if (lx < reach.x0 || lx > reach.x1 || ly < reach.y0 || ly > reach.y1) continue
-      this.taken[i] = 1
+      this.taken[i] = this.state.tick
       if (item.kind === 'coin') this.state.coins += item.value
       else this.state.fuel = this.vehicle.fuel = 1
       this.events.push({ kind: item.kind, x: item.x, y: item.y, value: item.value })
@@ -346,4 +372,18 @@ export class Simulation {
     this.digest = Math.imul(this.digest ^ this.view.getInt32(0), 0x01000193)
     this.digest = Math.imul(this.digest ^ this.view.getInt32(4), 0x01000193)
   }
+}
+
+/** Nazorat nuqtasi oldidagi eng tekis va to'siqsiz joy. */
+function restartSpot(track: Track, metres: number): number {
+  let best = metres
+  let least = Infinity
+  for (let x = metres - 2; x > metres - 70 && x > 0; x -= 2) {
+    let cost = (metres - x) * 0.001
+    for (let d = -4; d <= 10; d += 1) cost = Math.max(cost, Math.abs(track.slopeAt(x + d)) + (metres - x) * 0.001)
+    if (track.items.some((i) => (FIXED.has(i.kind) || LOOSE.has(i.kind)) && i.x > x - 5 && i.x < x + 14)) cost += 1
+    if (track.decks.some((d) => x > d.foot - 40 && x < d.x1 + 6)) cost += 1
+    if (cost < least) { least = cost; best = x }
+  }
+  return best
 }

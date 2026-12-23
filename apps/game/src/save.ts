@@ -46,6 +46,10 @@ function read(text: string | null): Data {
   return { coins: whole(raw.coins, 1e9), cars, car, route, best }
 }
 
+export const DAILY_ID = 'kun:'
+/** Kunlik trassaning arvohi bitta joyda turadi: ertasi kuni ustidan yoziladi. */
+const ghostKey = (route: string) => `ghost:${route.startsWith(DAILY_ID) ? 'kun' : route}`
+
 /** O'yinchining tangasi, mashinalari va rekordlari. */
 export class Save {
   readonly data: Data
@@ -53,7 +57,7 @@ export class Save {
   constructor() {
     this.data = read(store.get('save'))
     // Prototipdagi rekord yo'qolmasin.
-    const old = Number(store.get(`best:${ROUTES[0].seed}`))
+    const old = Number(store.get('best:4'))
     if (old > (this.data.best[ROUTES[0].id] ?? 0)) this.data.best[ROUTES[0].id] = Math.floor(old)
   }
 
@@ -108,8 +112,19 @@ export class Save {
     const whole = Math.floor(metres) // kasr metr rekord emas: joyida turib ham "yangi rekord" chiqardi
     if (whole <= this.best(route)) return false
     this.data.best[route] = whole
+    // Kecha va undan oldingi kunlik trassalar endi kerak emas.
+    if (route.startsWith(DAILY_ID)) for (const k of Object.keys(this.data.best)) if (k.startsWith(DAILY_ID) && k !== route) delete this.data.best[k]
     this.write()
     return true
+  }
+
+  /** Rekord yurishning kodi (arvoh). */
+  ghost(route: string): string | null {
+    return store.get(ghostKey(route))
+  }
+
+  keepGhost(route: string, code: string): void {
+    store.set(ghostKey(route), code)
   }
 
   /** Yo'l ochilishi uchun oldingisida yurilishi kerak bo'lgan masofa; 0 — ochiq. */

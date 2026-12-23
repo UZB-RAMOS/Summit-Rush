@@ -17,7 +17,8 @@ body { font-family: var(--font); color: var(--cream); touch-action: none; user-s
 #boot { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 20px; color: var(--cream); background: #060607; }
 #boot.failed { font-size: 18px; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
-#ui button, #ui .pedal, #ui aside, #ui .modal, #ui .cars, #ui .spec { pointer-events: auto; }
+#ui button, #ui .pedal, #ui aside, #ui .modal, #ui .cars, #ui .spec, #ui .sheet, #ui .desk, #ui .print { pointer-events: auto; }
+input, textarea { user-select: text; -webkit-user-select: text; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
@@ -30,6 +31,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .score span { font-size: 22px; margin-left: 4px; }
 .score i { display: block; font-style: normal; font-size: 14px; margin-top: 3px; opacity: 0.85; }
 .score i:empty { display: none; }
+/* Arvoh bilan bir xil rang */
+.score .gap { color: #9fe0ff; opacity: 1; }
 .gauges { flex: 1; min-width: 0; margin-top: 4px; }
 /* Garaj bilan xarita almashganda (CURTAIN_MS bilan bir xil) */
 #curtain { position: fixed; inset: 0; z-index: 9; background: #050506; opacity: 0; pointer-events: none; transition: opacity 0.38s ease-out; }
@@ -75,7 +78,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .hint { position: absolute; bottom: calc(var(--b) + 108px); left: 50%; translate: -50% 0; padding: 8px 16px; border-radius: 10px; background: var(--glass); font-size: 16px; white-space: nowrap; transition: opacity 0.5s; }
 .driving .hint { opacity: 0; }
 .top, .dash, .pedal, .hint { transition: opacity 0.5s; }
-.garage .top, .garage .dash, .garage .hint, .garage .pedal, .garage .air { opacity: 0; visibility: hidden; }
+:is(.garage, .filming) :is(.top, .dash, .hint, .pedal, .air) { opacity: 0; visibility: hidden; }
 @media (pointer: coarse) { .pedal { display: grid; } .hint { display: none; } }
 
 .tuning { position: absolute; top: calc(var(--t) + 56px); right: var(--r); width: min(300px, calc(100vw - 32px)); max-height: calc(100% - var(--t) - var(--b) - 60px); overflow-y: auto; touch-action: pan-y; padding: 14px 16px; border-radius: 16px; background: rgb(18 20 22 / 0.95); }
@@ -93,20 +96,61 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .tuning footer { display: flex; gap: 8px; }
 .tuning footer button { flex: 1; min-height: 40px; border-radius: 10px; background: rgb(244 241 234 / 0.14); font-size: 15px; }
 
-.modal { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(6 6 7 / 0.55); }
-.modal > div { width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: clamp(16px, 4vh, 28px); border-radius: 20px; background: var(--cream); color: var(--ink); }
-.modal h1 { font-size: clamp(26px, 6vh, 36px); letter-spacing: -0.01em; }
-.modal p { margin-top: 6px; font-size: 16px; line-height: 1.4; }
-.modal dl { display: grid; gap: 6px; margin: 14px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+.modal, .sheet { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(6 6 7 / 0.55); }
+.modal > div, .sheet > div { width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: clamp(16px, 4vh, 28px); border-radius: 20px; background: var(--cream); color: var(--ink); }
+.modal h1, .sheet h1 { font-size: clamp(26px, 6vh, 36px); letter-spacing: -0.01em; }
+.modal p, .sheet p { margin-top: 6px; font-size: 16px; line-height: 1.4; }
+.modal dl, .sheet dl { display: grid; gap: 6px; margin: 14px 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 .modal dl:empty { margin: 8px 0; }
-.modal dl div { display: flex; justify-content: space-between; border-bottom: 1px solid rgb(12 13 15 / 0.16); padding-bottom: 6px; }
-.modal dd { font-weight: 700; }
-.row { display: flex; gap: 10px; }
-.row button { flex: 1; min-height: 50px; border-radius: 12px; font-size: 18px; font-weight: 700; background: rgb(12 13 15 / 0.1); }
+.modal dl div, .sheet dl div { display: flex; justify-content: space-between; border-bottom: 1px solid rgb(12 13 15 / 0.16); padding-bottom: 6px; }
+.modal dd, .sheet dd { font-weight: 700; }
+.modal .manual { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid rgb(12 13 15 / 0.3); border-radius: 8px; background: #fff; color: var(--ink); font: 16px/1.3 var(--font); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.modal .row .main { flex-basis: 100%; }
+.row button, .row .main { flex: 1 1 calc(50% - 5px); min-height: 50px; padding: 0 10px; border-radius: 12px; font-size: 18px; font-weight: 700; background: rgb(12 13 15 / 0.1); }
 .row .main { background: var(--flame); color: #fff; }
 
+/* Kunlik trassa va do'st arvohi */
+.sheet { z-index: 2; }
+.sheet > div { touch-action: pan-y; }
+.sheet .card { position: relative; height: clamp(92px, 24vh, 150px); margin-top: 12px; display: grid; place-items: end center; border-radius: 10px; background: center 60% / cover; overflow: hidden; }
+.sheet .card img { width: 52%; height: auto; margin-bottom: 8px; }
+.sheet form { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgb(12 13 15 / 0.16); font-size: 16px; }
+.sheet form .row { margin-top: 8px; flex-wrap: nowrap; }
+.sheet input { flex: 1; min-width: 0; height: 50px; padding: 0 12px; border: 1px solid rgb(12 13 15 / 0.35); border-radius: 12px; background: #fff; color: var(--ink); font: 16px var(--font); }
+.sheet form button { flex: none; padding: 0 20px; }
+.sheet .wrong { color: #a50d14; font-size: 15px; }
+.sheet .wrong:empty { display: none; }
+
+/* Takror va foto: ekran ochiq qoladi, boshqaruv pastda bitta qatorda. */
+.film { position: absolute; inset: 0; }
+.film .back { position: absolute; top: var(--t); left: var(--l); height: 44px; padding: 0 16px 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 12px; background: var(--glass); font-size: 17px; }
+.film svg { width: 22px; }
+.film .tip { position: absolute; top: calc(var(--t) + 5px); left: 50%; translate: -50% 0; font-size: 16px; padding: 6px 14px; border-radius: 10px; background: var(--glass); transition: opacity 0.4s; }
+.film .tip.gone { opacity: 0; }
+.desk { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); max-width: 860px; margin: 0 auto; padding: 8px; border-radius: 16px; background: var(--glass); }
+.reel { display: flex; align-items: center; gap: 6px; }
+.reel button { flex: none; min-width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; font-variant-numeric: tabular-nums; }
+.reel button:hover, .scenes button:not([aria-checked='true']):hover { background: rgb(244 241 234 / 0.14); }
+.reel [aria-expanded='true'] { background: rgb(244 241 234 / 0.2); }
+.reel input { flex: 1; min-width: 60px; height: 44px; accent-color: var(--flame); touch-action: none; pointer-events: auto; }
+.reel output { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reel .shot { padding: 0 16px; background: var(--flame); font-weight: 700; white-space: nowrap; }
+.reel .shot:hover { background: #e8232c; }
+.scenes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 0 4px 6px; }
+.scenes div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 15px; }
+.scenes b { margin-right: 6px; font-weight: 400; opacity: 0.8; }
+.scenes button { min-height: 40px; padding: 0 11px; border-radius: 10px; }
+.scenes [aria-checked='true'] { background: var(--cream); color: var(--ink); font-weight: 700; }
+.print { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: var(--t) var(--r) var(--b) var(--l); background: rgb(6 6 7 / 0.93); }
+.print img { min-height: 0; max-width: min(100%, 1100px); max-height: calc(100% - 70px); border: 6px solid var(--cream); -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; pointer-events: auto; }
+.print .row { width: min(420px, 100%); flex-wrap: nowrap; }
+.print .row > * { flex: 1; min-height: 50px; display: grid; place-items: center; border-radius: 12px; font-size: 18px; font-weight: 700; text-decoration: none; pointer-events: auto; }
+.print .row button { background: rgb(244 241 234 / 0.18); }
+
 .rotate { display: none; position: absolute; top: 34%; left: 50%; translate: -50% 0; width: max-content; max-width: 88vw; padding: 10px 16px; border-radius: 12px; background: var(--glass); font-size: 16px; text-align: center; }
-@media (orientation: portrait) and (pointer: coarse) { .rotate { display: block; } .driving .rotate, .garage .rotate { display: none; } }
+@media (orientation: portrait) and (pointer: coarse) { .rotate { display: block; } .driving .rotate, .garage .rotate, .filming .rotate { display: none; } }
+@media (max-width: 700px) { .reel { flex-wrap: wrap; justify-content: space-between; gap: 0 4px; } .reel input { flex: 1 0 60%; order: -2; height: 36px; } .reel output { order: -1; } .reel .shot { padding: 0 12px; } .scenes button { padding: 0 6px; font-size: 14px; } .scenes b { min-width: 58px; margin: 0; font-size: 14px; } .film .tip { top: calc(var(--t) + 54px); width: max-content; max-width: 90vw; text-align: center; } }
 @media (max-width: 700px) { .top { gap: 10px; flex-wrap: wrap; } .gauges { order: 3; flex-basis: 100%; } .tools { margin-left: auto; } .fps { display: none; } .dash { scale: 0.86; transform-origin: bottom; } }
 @media (max-height: 420px) { .dash { scale: 0.84; transform-origin: bottom; } }
 
@@ -120,6 +164,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .gear svg { width: 24px; }
 .gear:hover { color: #fff; }
 .gear + .gear { margin-left: -10px; }
+.duel { height: 44px; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 8px; border-radius: 10px; background: rgb(244 241 234 / 0.13); font-size: 17px; white-space: nowrap; }
+.duel:hover { background: rgb(244 241 234 / 0.24); }
+.duel svg { width: 22px; flex: none; }
 .sound .cross, .sound[aria-pressed='false'] .wave { display: none; }
 .sound[aria-pressed='false'] .cross { display: inline; }
 
@@ -177,6 +224,20 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .cars .near > span { font-weight: 700; }
 .cars button:not(.near) .coin { opacity: 0.6; }
 
+/* Yotqizilgan telefon: oyna ikki ustunli, hamma tugma surmasdan ko'rinadi. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal > div, .sheet > div { width: min(720px, 100%); padding: 14px 20px 18px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
+  .modal h1, .modal p, .modal .manual, .modal dl:empty + .row, .sheet h1 { grid-column: 1 / -1; }
+  .modal h1, .sheet h1 { font-size: 25px; }
+  .modal dl { margin: 10px 0 0; font-size: 16px; }
+  .modal .row { margin-top: 10px; }
+  .row button, .row .main, .sheet input { min-height: 46px; height: 46px; font-size: 17px; }
+  .sheet .card { margin-top: 8px; }
+  .sheet p { font-size: 15px; }
+  .sheet dl { margin: 6px 0 10px; font-size: 15px; }
+  .sheet form { margin-top: 10px; padding-top: 8px; }
+  .sheet form .row { margin-top: 4px; }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .menu header { height: 40px; }
   .menu h1 { font-size: 19px; }
@@ -208,6 +269,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 @media (orientation: portrait) {
   .menu header { gap: 10px; }
+  .duel { padding: 0; width: 44px; justify-content: center; }
+  .duel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .menu h1 { font-size: 21px; }
   .purse { font-size: 24px; }
   .gear + .gear { margin-left: -6px; }

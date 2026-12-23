@@ -92,7 +92,8 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
       const over = blocks.some((b) => Math.abs(b - px) < 1.6) ? 0.55 : 0
       if (clearOfCans(px, 1.6) && !decks.some((d) => px > d.top && px < d.x1 + 3)) put('coin', px, 0.75 + Math.max(over, arc * 4 * t * (1 - t)), value)
     }
-    if (far > 0.3 && arc > 1.2 && rng() < 0.5) put('coin', x + ((n - 1) * 2.1) / 2, 3.1, 100)
+    const mid = x + ((n - 1) * 2.1) / 2
+    if (far > 0.3 && arc > 1.2 && rng() < 0.5 && !forkAt(mid)) put('coin', mid, 3.1, 100)
     x += n * 2.1 + between(16, 46)
   }
 

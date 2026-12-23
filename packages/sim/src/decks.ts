@@ -29,3 +29,7 @@ export function makeDeck(foot: number, top: number, y: number, up: number, long:
   const x0 = top + (2 * up) / KICK.slope
   return { x0, y0: y + up, x1: x0 + long, y1: y + up - long * 0.07, foot, top, speed: Math.sqrt(2 * 9.81 * up) / KICK.slope }
 }
+
+/** Shu nuqtadan pastdagi ko'prik; yo'q bo'lsa — null. */
+export const deckBelow = (decks: Deck[], x: number, y: number): Deck | null =>
+  decks.find((d) => x > d.x0 - NOSE.length && x < d.x1 && y > deckLine(d, x)) ?? null

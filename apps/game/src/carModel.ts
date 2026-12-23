@@ -60,7 +60,7 @@ function twins(root: THREE.Object3D): { reflect(on: boolean): void; dispose(): v
 }
 
 /** Yarim yuzani ko'zgu nusxasi bilan bitta geometriyaga birlashtiradi. */
-function toGeometry(patches: Patch[], offset = 0): THREE.BufferGeometry {
+export function toGeometry(patches: Patch[], offset = 0): THREE.BufferGeometry {
   const pos: number[] = []
   const nor: number[] = []
   const index: number[] = []
@@ -136,7 +136,7 @@ function lips(openings: Opening[], radius: number, depth: number): THREE.BufferG
   return out
 }
 
-function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+export function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const sum = (f: (g: THREE.BufferGeometry) => number) => list.reduce((n, g) => n + f(g), 0)
   const count = sum((g) => g.attributes.position.count)
   const pos = new Float32Array(count * 3)

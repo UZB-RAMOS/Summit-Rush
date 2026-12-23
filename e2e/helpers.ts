@@ -10,6 +10,10 @@ export interface GameHandle {
   garage: number
   inMenu: boolean
   car: string
+  course: { id: string }
+  ghost: { live: boolean; next: { v: Float32Array } } | null
+  tape: { length: number; state: Simulation['state']; prev: { v: Float32Array }; seek(at: number): void }
+  film: { at: number; playing: boolean; open: boolean }
   sound: { debug: { state: string; threaded: boolean; master?: GainNode; engines: number; engine: number; loops: Record<string, number> } }
 }
 declare global { interface Window { __game: GameHandle } }
@@ -41,3 +45,9 @@ export async function openMenu(page: Page, save: Record<string, unknown> | strin
 }
 export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake }))
 export const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('sr:save') ?? '{}'))
+
+/** Kabina sinadi: natija oynasi chiqadi. */
+export async function crash(page: Page): Promise<void> {
+  await page.evaluate(() => { window.__game.sim.state.cabin = 0 })
+  await page.getByRole('heading', { name: 'Kabina sindi' }).waitFor()
+}

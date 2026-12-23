@@ -74,7 +74,8 @@ export class Vehicle {
     readonly tuning: Tuning,
     x: number,
   ) {
-    const y = track.heightAt(x) + car.wheel.radius + 0.01
+    // Qiyalikda qo'yilganda hech bir g'ildirak yerga botmaydi.
+    const y = Math.max(track.heightAt(x), track.heightAt(x + car.axle.front), track.heightAt(x + car.axle.rear)) + car.wheel.radius + 0.01
     this.rpm = car.engine.idle
     const sprung = car.mass - 2 * (HUB_MASS + car.wheel.mass)
     this.chassis = world.createRigidBody(

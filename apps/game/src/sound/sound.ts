@@ -1,6 +1,7 @@
 import type { CarKey, CarSpec, SurfaceKey } from '@sr/content'
 import { SURFACES } from '@sr/content'
-import type { SimEvent, SimState, Simulation } from '@sr/sim'
+import type { SimEvent, SimState } from '@sr/sim'
+import type { Stage } from '../tape.ts'
 import type { Weather } from '../world/theme.ts'
 import { RATE } from './dsp.ts'
 import { EFFECTS, LOOPS, type EffectName, type LoopName } from './effects.ts'
@@ -181,7 +182,7 @@ export class Sound {
     if (this.ctx) this.engineBus.gain.setTargetAtTime(part, this.ctx.currentTime, 0.05)
   }
 
-  event(e: SimEvent, sim: Simulation): void {
+  event(e: SimEvent, sim: Stage): void {
     if (e.kind === 'coin') {
       // Zich tangalar bir-birining ustiga chiqib shovqinga aylanmaydi.
       const now = this.ctx?.currentTime ?? 0
@@ -205,7 +206,7 @@ export class Sound {
   }
 
   /** active: yo'ldamiz va pauza emas; aks holda hamma halqa jim. */
-  update(sim: Simulation, active: boolean, dt: number): void {
+  update(sim: Stage, active: boolean, dt: number): void {
     const { ctx } = this
     if (!ctx || ctx.state !== 'running') return
     const s = sim.state
