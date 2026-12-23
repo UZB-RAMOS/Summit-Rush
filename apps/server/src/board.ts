@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { CARS, dailyCourse } from '@sr/content'
+import { CARS, dailyCourse, dayOf, dayStart } from '@sr/content'
 import { isName, type BoardRow, type Name, type Refusal } from '@sr/net'
 import { decodeReplay, DT } from '@sr/sim'
 import { belongs } from './course.ts'
 import type { Judge } from './judge.ts'
 
-const DAY_MS = 86_400_000
 /** Natijalar shuncha kun saqlanadi. */
 export const KEEP_DAYS = 7
 /** Kechagi trassada boshlangan yurish yarim tundan keyin ham shuncha vaqt qabul qilinadi. */
@@ -31,7 +30,7 @@ export class Board {
   }
 
   private get today(): number {
-    return Math.floor(this.now() / DAY_MS)
+    return dayOf(this.now())
   }
 
   private file(day: number): string {
@@ -71,9 +70,9 @@ export class Board {
   /** Yozuv shu kunning yo'li va mashinasiniki bo'lsa, qayta haydab tekshiriladi va reytingga qo'yiladi. */
   async submit(day: number, who: string, name: Name, code: string): Promise<Refusal | null> {
     const now = this.now()
-    if (day !== this.today && !(day === this.today - 1 && now % DAY_MS < LATE_MS)) return 'late'
+    if (day !== this.today && !(day === this.today - 1 && now - dayStart(this.today) < LATE_MS)) return 'late'
     const read = decodeReplay(code)
-    const c = dailyCourse(day * DAY_MS)
+    const c = dailyCourse(dayStart(day))
     if (!read || !belongs(read.replay, c, { car: c.car, levels: c.levels }) || CARS[c.car].id !== read.replay.car) return 'bad-run'
     const { metres } = read
     const { ticks } = read.replay

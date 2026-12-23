@@ -99,7 +99,12 @@ export class Lobby {
 
   private tick(): void {
     const el = this.root.querySelector('[data-left]')
-    const { startsAt } = this.online
+    const { startsAt, place, link } = this.online
+    const server = this.root.querySelector('[data-server]')
+    if (server) {
+      const text = [place, link.rtt === null ? '' : `javob ${Math.max(1, Math.round(link.rtt))} ms`].filter(Boolean).join(', ')
+      server.textContent = text && `Server: ${text}`
+    }
     if (el && startsAt !== null) el.textContent = `Poyga ${Math.max(1, Math.ceil((startsAt - performance.now()) / 1000))} soniyadan keyin`
     if (this.shared && performance.now() > this.shared) { this.shared = 0; this.paint() }
   }
@@ -138,7 +143,7 @@ export class Lobby {
     if (link.state === 'idle' || link.state === 'connecting') return only('Ulanmoqda…')
     if (!room) {
       const n = online.count
-      return box('Onlayn poyga', `<p class="here"><i></i>${n > 1 ? `Hozir ${n} kishi onlayn` : 'Hozir onlaynda faqat siz'}</p>
+      return box('Onlayn poyga', `<p class="here"><i></i>${n > 1 ? `Hozir ${n} kishi onlayn` : 'Hozir onlaynda faqat siz'}<span data-server></span></p>
         <div class="row two"><button class="main" data-net="quick">Tez poyga</button><button data-net="open">Xona ochish</button></div>
         <p>Tez poygada raqib oʻzi topiladi, yoʻl va mashina hammaga bir xil. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz.</p>
         <form><label for="room-code">Doʻstingiz bergan xona kodi</label>

@@ -13,3 +13,6 @@ cpp/*.obj
 
 # Onlayn server: kunlik reyting
 apps/server/data/
+
+# Serverga yuboriladigan toʻplam
+deploy/out/

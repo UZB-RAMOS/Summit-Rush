@@ -1,4 +1,4 @@
-import { BRAND, CAR_KEYS, CARS, GIFTS, MAX_LEVEL, partPrice, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, dayOf, GIFTS, MAX_LEVEL, partPrice, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { sample } from './icons.ts'
@@ -57,8 +57,7 @@ export type Tab = (typeof TABS)[number][0]
 
 /** Vazifadagi son: 1000 km, 2,5 s. */
 const amount = (v: number) => (v < 100 && v % 1 ? (Math.floor(v * 10) / 10).toFixed(1).replace('.', ',') : money(v))
-/** UTC kun raqami: kunlik sovg'a va kunlik trassa birga almashadi. */
-const today = () => Math.floor(Date.now() / 86_400_000)
+const today = () => dayOf(Date.now())
 
 /**
  * Garaj. Mashina butun ekranda turadi, pastda bitta stol: besh bo'lim shu yerda almashadi.

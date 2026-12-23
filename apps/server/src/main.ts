@@ -17,6 +17,8 @@ const port = number('PORT', 4321)
 const judge = new WorkerJudge(join(here, 'judge-worker.js'))
 const server = await startServer({
   port, judge,
+  host: process.env.HOST || undefined,
+  place: process.env.PLACE?.slice(0, 40) || undefined,
   site: resolve(process.env.SITE_DIR ?? join(here, '../../site/dist')),
   data: resolve(process.env.DATA_DIR ?? join(here, '../data')),
   maxBots: number('MAX_BOTS', 12),
@@ -25,7 +27,7 @@ const server = await startServer({
 })
 console.log(`sayt va oʻyin: http://localhost:${port}`)
 const lan = lanAddress()
-if (lan) console.log(`shu Wi-Fi dagi telefonlar uchun: http://${lan}:${port}/game/`)
+if (lan && !process.env.HOST) console.log(`shu Wi-Fi dagi telefonlar uchun: http://${lan}:${port}/game/`)
 
 let closing = false
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {

@@ -9,7 +9,7 @@
 | 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
 | 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
 | 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
-| 8 | Onlayn server internetda emas: hozir faqat shu kompyuter va shu Wi-Fi’dagi qurilmalar birga o‘ynay oladi. Telefon ulanishi uchun Windows xavfsizlik devorida ruxsat kerak | Domen va server akkaunti foydalanuvchidan |
+| 8 | Onlayn server hali internetda emas: hozir faqat shu kompyuter va shu Wi-Fi’dagi qurilmalar birga o‘ynay oladi (telefon uchun Windows xavfsizlik devorida ruxsat kerak). O‘zbekistondagi serverga o‘rnatish to‘plami tayyor: [SERVER.md](SERVER.md) | Server va domenni egasi oladi, keyin `npm run deploy` |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
 | 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi. Sayt buni ochiq aytadi | 6-bosqich (akkaunt, server bilan birga) |
 | 11 | Bir xillik testi Node, Chrome va WebKit’da o‘tdi, Firefox’da o‘tkazilmadi: Playwright’ning Firefox nusxasi bu Windows’da ishga tushmaydi | CI’da tekshiriladi |
@@ -31,3 +31,4 @@
 | 27 | Onlayn raqiblar bir-biriga urilmaydi va biroz yupqaroq chiziladi: aks holda olti mashina yo‘l eniga sig‘maydi | Ataylab shunday |
 | 28 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
 | 29 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
+| 30 | Serverga o‘rnatish skripti haqiqiy Linux’da sinalmagan, faqat soxta tizim buyruqlari bilan. HTTPS sertifikat olish, systemd cheklovlari va mobil operator orqali javob vaqti noma’lum | Birinchi haqiqiy o‘rnatishda |

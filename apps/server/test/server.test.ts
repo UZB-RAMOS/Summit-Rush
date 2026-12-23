@@ -19,14 +19,14 @@ beforeAll(async () => {
   writeFileSync(join(site, 'uz', 'index.html'), 'uz')
   writeFileSync(join(site, '404.html'), 'yoq')
   writeFileSync(join(site, '_headers'), "/*\n  X-Sinov: ha\n")
-  server = await startServer({ port: 0, site, data: mkdtempSync(join(tmpdir(), 'sr-data-')), judge, maxBots: 0, proxied: false })
+  server = await startServer({ port: 0, site, data: mkdtempSync(join(tmpdir(), 'sr-data-')), judge, maxBots: 0, proxied: false, host: '127.0.0.1', place: 'Toshkent' })
   port = (server.http.address() as AddressInfo).port
 })
 afterAll(() => server.close())
 
 /** Haqiqiy brauzer WebSocket'i bilan bir xil interfeys (Node ichida bor). */
 async function enter(): Promise<{ ws: WebSocket; next(t: ServerMessage['t']): Promise<ServerMessage> }> {
-  const ws = new WebSocket(`ws://localhost:${port}/ws`)
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`)
   const got: ServerMessage[] = []
   let wake = () => {}
   ws.onmessage = (e) => { got.push(JSON.parse(String(e.data)) as ServerMessage); wake() }
@@ -46,7 +46,7 @@ async function enter(): Promise<{ ws: WebSocket; next(t: ServerMessage['t']): Pr
 
 test('haqiqiy ulanish: tanishish, soat, xona va chiqish', async () => {
   const [a, b] = [await enter(), await enter()]
-  await a.next('welcome')
+  expect(await a.next('welcome')).toMatchObject({ place: 'Toshkent' })
   await b.next('welcome')
   a.ws.send(JSON.stringify({ t: 'ping', at: 5 }))
   expect(await a.next('pong')).toMatchObject({ at: 5, online: 2 })
@@ -55,7 +55,7 @@ test('haqiqiy ulanish: tanishish, soat, xona va chiqish', async () => {
   if (room.t !== 'room') throw new Error()
   b.ws.send(JSON.stringify({ t: 'join', code: room.room.code }))
   expect(await b.next('room')).toMatchObject({ room: { members: [{ host: true }, { host: false }] } })
-  const health = await (await fetch(`http://localhost:${port}/health`)).json()
+  const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json()
   expect(health).toEqual({ ok: true, online: 2, rooms: 1, checking: 0 })
   a.ws.close()
   await waitAway(b)

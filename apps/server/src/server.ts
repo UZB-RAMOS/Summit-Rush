@@ -9,14 +9,17 @@ import { Hub } from './hub.ts'
 import type { Judge } from './judge.ts'
 import { serveSite } from './static.ts'
 
-/** Bitta manzildan ulanishlar chegarasi: maktab yoki kafe bitta manzil ortida bo'lishi mumkin. */
-const PER_ADDRESS = 30
+/** Bitta manzildan ulanishlar chegarasi. Mobil operatorda yuzlab telefon bitta umumiy manzil ortida turadi, shuning uchun keng. */
+const PER_ADDRESS = 200
 const MAX_CLIENTS = 2000
 /** Shuncha yuborilmagan ma'lumot to'plansa, eski joylar tashlab yuboriladi: sekin tarmoq orqada qolib ketmaydi. */
 const BACKLOG = 64 * 1024
 
 export interface ServerOptions {
   port: number
+  /** Faqat shu manzilda tinglanadi. Oldida proksi tursa 127.0.0.1: chetlab o'tib bo'lmaydi. */
+  host?: string
+  place?: string
   site: string
   data: string
   judge: Judge
@@ -38,7 +41,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const board = new Board(o.data, o.judge, now)
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
-  const hub = new Hub({ now, judge: o.judge, board, maxBots: o.maxBots, length: o.length, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
+  const hub = new Hub({ now, judge: o.judge, board, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
@@ -99,7 +102,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   ]
   await new Promise<void>((ok, no) => {
     http.once('error', no)
-    http.listen(o.port, ok)
+    http.listen(o.port, o.host, ok)
   })
   return {
     http, hub,

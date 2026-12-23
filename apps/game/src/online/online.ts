@@ -28,6 +28,8 @@ export class Online {
   count = 0
   /** Shu kompyuterning uy tarmog'idagi manzili. */
   lan = ''
+  /** Server turgan shahar va davlat. O'z kompyuterida ishlaganda bo'sh. */
+  place = ''
   refusal: Refusal | null = null
   readonly said = new Map<number, { n: number; until: number }>()
   board: BoardView | null = null
@@ -170,6 +172,7 @@ export class Online {
       case 'welcome':
         this.count = m.online
         this.lan = m.lan ?? ''
+        this.place = m.place ?? ''
         this.link.send({ t: 'ride', ride: this.events.ride() })
         // Server qayta yoqilgan bo'lsa, bizni tanimaydi: eski poyga endi yo'q.
         if (this.race && !this.race.final && this.race.me.id !== m.id) { this.race.dead = true; this.room = null; this.events.race() }

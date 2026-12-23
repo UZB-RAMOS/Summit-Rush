@@ -49,6 +49,12 @@ export class Link {
     window.addEventListener('online', () => { if (this.wanted && !this.ws) this.dial() })
   }
 
+  /** Serverga borib kelish vaqti, ms: oxirgi o'lchovlarning o'rtasi. Hali o'lchanmagan bo'lsa — null. */
+  get rtt(): number | null {
+    const list = this.samples.map((s) => s.rtt).sort((a, b) => a - b)
+    return list.length ? list[list.length >> 1] : null
+  }
+
   /** Server soati, ms. */
   now(): number {
     return performance.now() + this.offset

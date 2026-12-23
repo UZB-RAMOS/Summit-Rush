@@ -1,6 +1,6 @@
 # Onlayn poyga serveri
 
-Bitta Node dasturi (`apps/server`) uch ishni qiladi: saytni va o‘yinni beradi, onlayn poygalarni yurgizadi, kunlik trassa reytingini saqlaydi. Alohida ma’lumotlar bazasi kerak emas.
+Bitta Node dasturi (`apps/server`) uch ishni qiladi: saytni va o‘yinni beradi, onlayn poygalarni yurgizadi, kunlik trassa reytingini saqlaydi. Alohida ma’lumotlar bazasi kerak emas. Kunlik trassa va kunlik sovg‘a Toshkent vaqti bilan yarim tunda almashadi.
 
 ## Ishga tushirish
 
@@ -21,6 +21,8 @@ npm run site
 | O‘zgaruvchi | Odatiy | Nima qiladi |
 |---|---|---|
 | `PORT` | `4321` | Port |
+| `HOST` | hamma manzil | Faqat shu manzilda tinglaydi. Oldida proksi tursa `127.0.0.1` |
+| `PLACE` | bo‘sh | Server turgan joy, masalan `Toshkent, Oʻzbekiston`: “Onlayn” oynasida javob vaqti yonida ko‘rinadi |
 | `SITE_DIR` | `apps/site/dist` | Beriladigan sayt papkasi |
 | `DATA_DIR` | `apps/server/data` | Kunlik reyting fayllari (`board-<kun>.json`). 7 kundan eski fayl o‘zi o‘chadi |
 | `MAX_BOTS` | `12` | Butun serverdagi kompyuter raqiblar chegarasi: ular protsessorni eng ko‘p ishlatadi |
@@ -52,13 +54,6 @@ O‘yinchilar shu kompyuterning o‘zidagi dastur edi, ya’ni internet kechikis
 
 ## Internetga chiqarish
 
-Hali qilinmagan: buning uchun domen va server akkaunti egasidan kerak. Kerakli narsa: Node (26-versiyada sinalgan) doim ishlab turadigan kichik server (VPS yoki doimiy ishlaydigan konteyner), oldida HTTPS beradigan proksi (masalan, Caddy yoki nginx). Faqat fayl beradigan hosting (GitHub Pages, oddiy Cloudflare Pages) o‘yinni ochadi, lekin onlayn poyga ishlamaydi: o‘yin “Serverga ulanib bo‘lmadi” deydi, yolg‘iz o‘ynash esa davom etadi.
+To‘plam tayyor, hali joylanmagan: server va domenni egasi ijaraga oladi. O‘zbekistondagi provayderlar, bitta buyruqli o‘rnatish va yangilash: [SERVER.md](SERVER.md).
 
-Tartibi:
-
-1. `$env:SITE_URL='https://domen'; npm run site:build` va `npm run server:build`.
-2. Serverga ko‘chiriladi: `apps/server/dist`, `apps/site/dist`. Kutubxonalar yig‘ishda ichiga qo‘shilgan, u yerda `npm install` kerak emas.
-3. `PORT=4321 TRUST_PROXY=1 SITE_DIR=… DATA_DIR=… node main.js`, qulasa o‘zi qayta yoqiladigan xizmat sifatida.
-4. Proksi hamma so‘rovni shu portga beradi va `/ws` da WebSocket’ni o‘tkazadi.
-
-Ikki nusxa server yoqilmaydi: xonalar bitta dastur xotirasida turadi.
+Faqat fayl beradigan hosting (GitHub Pages, oddiy Cloudflare Pages) o‘yinni ochadi, lekin onlayn poyga ishlamaydi: o‘yin “Serverga ulanib bo‘lmadi” deydi, yolg‘iz o‘ynash esa davom etadi. Ikki nusxa server yoqilmaydi: xonalar bitta dastur xotirasida turadi.

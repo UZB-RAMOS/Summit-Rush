@@ -71,7 +71,7 @@ export type ClientMessage =
 /** Nega bajarilmadi: matni o'yinda yoziladi. */
 export type Refusal = 'old' | 'no-room' | 'full' | 'busy' | 'bad-run' | 'late' | 'no-ghost'
 export type ServerMessage =
-  | { t: 'welcome'; id: number; key: string; now: number; online: number; lan?: string }
+  | { t: 'welcome'; id: number; key: string; now: number; online: number; lan?: string; place?: string }
   | { t: 'pong'; at: number; now: number; online: number }
   | { t: 'room'; room: RoomView }
   | { t: 'left' }

@@ -1,12 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { dailyCourse } from '@sr/content'
+import { dailyCourse, dayOf, dayStart } from '@sr/content'
 import { expect, test } from 'vitest'
 import { Board, KEEP_DAYS } from '../src/board.ts'
 import { Fake, judge, run, START, world } from './fake.ts'
 
-const DAY = 86_400_000
-const day = Math.floor(START / DAY)
+const day = dayOf(START)
 const course = dailyCourse(START)
 const ride = { car: course.car, levels: course.levels }
 const fast = run(course, ride)
@@ -36,7 +35,7 @@ test('kunlik reyting: begona yoʻl, buzilgan kod va oʻtgan kun qabul qilinmaydi
   expect(await board.submit(day, ali, [0, 0, 10], run({ ...course, length: 700 }, ride).code)).toBe('bad-run')
   expect(await board.submit(day, ali, [0, 0, 10], fast.code.slice(0, -6) + 'AAAAAA')).toBe('bad-run')
   expect(await board.submit(day - 1, ali, [0, 0, 10], fast.code)).toBe('late')
-  clock.now = (day + 1) * DAY + 5 * 60_000 // yarim tundan 5 daqiqa o'tdi: kecha boshlangan yurish
+  clock.now = dayStart(day + 1) + 5 * 60_000 // yarim tundan 5 daqiqa o'tdi: kecha boshlangan yurish
   expect(await board.submit(day, ali, [0, 0, 10], fast.code)).toBeNull()
   clock.now += 20 * 60_000
   expect(await board.submit(day, vali, [0, 0, 10], fast.code)).toBe('late')

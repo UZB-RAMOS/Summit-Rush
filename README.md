@@ -1,6 +1,6 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda va onlayn server tayyor, hali internetga joylanmagan. O‘yinda onlayn poyga (6 kishigacha), kunlik trassa reytingi, 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda, onlayn server va O‘zbekistondagi serverga o‘rnatish to‘plami tayyor, hali internetga joylanmagan. O‘yinda onlayn poyga (6 kishigacha), kunlik trassa reytingi, 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
@@ -37,7 +37,7 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 npm run site
 ```
 
-Sayt, o‘yin va onlayn server bitta portda ochiladi: `http://localhost:4321/game/`. Shu Wi-Fi’dagi telefon uchun manzilni server o‘zi yozadi. `npm run dev` dagi o‘yin ham onlayn uchun shu serverga ulanadi. Sozlamalar, tekshiruv qanday ishlashi va internetga chiqarish: [docs/ONLINE.md](docs/ONLINE.md).
+Sayt, o‘yin va onlayn server bitta portda ochiladi: `http://localhost:4321/game/`. Shu Wi-Fi’dagi telefon uchun manzilni server o‘zi yozadi. `npm run dev` dagi o‘yin ham onlayn uchun shu serverga ulanadi. Sozlamalar, tekshiruv qanday ishlashi: [docs/ONLINE.md](docs/ONLINE.md). Internetga chiqarish (`npm run deploy`): [docs/SERVER.md](docs/SERVER.md).
 
 `#xona=KODI` havolasi to‘g‘ri xonaga olib kiradi.
 

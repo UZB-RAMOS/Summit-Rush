@@ -1,12 +1,13 @@
 import { BRAND } from '@sr/content'
 import type { Text } from '../lib/i18n.ts'
-import { OWNER, TELEGRAM } from '../owner.ts'
+import { IS_LIVE, OWNER, SERVER_PLACE, TELEGRAM } from '../owner.ts'
 
 export interface Section { h?: string; p?: string[]; list?: string[] }
 export interface Doc { title: string; description: string; h1: string; lead: string; sections: Section[] }
 
 const B = BRAND.name
 const tg = `<a href="${TELEGRAM}" rel="me noopener">@${OWNER.telegram}</a>`
+const place = (h: string, p: string): Section[] => (IS_LIVE ? [{ h, p: [p] }] : [])
 export const UPDATED = '2026-12-23'
 export const UPDATED_LABEL: Text = { uz: 'Oxirgi o‘zgarish:', ru: 'Последнее изменение:', en: 'Last updated:' }
 
@@ -84,6 +85,7 @@ export const PRIVACY: Text<Doc> = {
       { h: 'Onlayn poyga', p: ['O‘yin serverga faqat “Onlayn” yoki “Kunlik trassa” oynasini ochganingizda va reytingga natija yuborganda ulanadi. Poyga paytida serverga quyidagilar boradi, xonadagilar ularning ko‘rinadigan qismini ko‘radi:'], list: ['o‘yin tayyor so‘zlardan tuzgan ism (masalan, “Quvnoq Lochin 456”): haqiqiy ism yozib bo‘lmaydi;', 'mashinangiz, uning darajalari va tuningi;', 'mashinaning yo‘ldagi joyi, soniyasiga 20 marta;', 'marrada pedal bosishlar yozuvi: tez poygada server natijani shu bilan tekshiradi;', 'olti tayyor iboradan qaysi birini bosganingiz.'] },
       { p: ['Bular server xotirasida faqat xona ochiq turganda bo‘ladi va diskka yozilmaydi. IP manzilingiz ulanish davomida bitta joydan juda ko‘p ulanishni to‘xtatish uchun ishlatiladi, u ham saqlanmaydi.'] },
       { h: 'Kunlik trassaning umumiy reytingi', p: ['Natijangiz reytingga faqat “Natijam reytingga yuborilsin” belgisini o‘zingiz qo‘ysangiz yuboriladi. Unda onlayn ismingiz, masofa, vaqt va yurish yozuvi turadi; boshqalar shu yozuv bilan bellasha oladi. Tasodifiy kalitingizning o‘zi emas, undan hisoblangan iz saqlanadi. Hammasi 7 kundan keyin o‘chadi.', `Belgini olib tashlasangiz, keyingi natijalar yuborilmaydi. Yuborilganini muddatidan oldin o‘chirish uchun reytingdagi ismingizni yozib yuboring: ${tg}.`] },
+      ...place('Server qayerda', `Sayt, o‘yin va onlayn server bitta joyda turadi: ${SERVER_PLACE.uz}.`),
       { h: 'Server jurnali', p: ['Saytni tarqatadigan xosting xizmati, boshqa har qanday saytdagi kabi, texnik jurnal yuritishi mumkin: IP manzil, vaqt, ochilgan sahifa va brauzer turi. Bu hujumlardan himoya uchun kerak. Biz undan odamlarni kuzatish uchun foydalanmaymiz.'] },
       { h: 'Uchinchi tomonlar', p: ['Sahifalar boshqa serverlardan hech narsa yuklamaydi: shrift, rasm va kod shu saytning o‘zida. Telegram havolasini bossangiz, u yerda Telegram qoidalari ishlaydi.'] },
       { h: 'Bolalar', p: ['O‘yinni bolalar ham o‘ynashi mumkin. Shuning uchun ism, yosh yoki manzil so‘ralmaydi, xarid yo‘q, onlayn poygada esa erkin matn yozib bo‘lmaydi: faqat tayyor ism va tayyor iboralar.'] },
@@ -101,6 +103,7 @@ export const PRIVACY: Text<Doc> = {
       { h: 'Онлайн-гонка', p: ['Игра подключается к серверу, только когда вы открываете окно «Onlayn» (онлайн) или «Kunlik trassa» (трасса дня) и когда отправляет результат в таблицу. Во время гонки на сервер уходит следующее, а видимую часть видят участники комнаты:'], list: ['имя, которое игра составила из готовых слов (например, «Quvnoq Lochin 456»): вписать настоящее нельзя;', 'ваша машина, уровни её деталей и тюнинг;', 'положение машины на дороге, 20 раз в секунду;', 'на финише — запись нажатий педалей: в быстрой гонке сервер проверяет по ней результат;', 'какую из шести готовых фраз вы нажали.'] },
       { p: ['Всё это находится в памяти сервера, только пока открыта комната, и на диск не записывается. Ваш IP-адрес используется во время соединения, чтобы остановить слишком большое число подключений из одного места, и тоже не сохраняется.'] },
       { h: 'Общая таблица трассы дня', p: ['Результат отправляется в таблицу, только если вы сами поставите галочку «Natijam reytingga yuborilsin» (отправлять мой результат). В таблице хранятся ваше имя для онлайна, расстояние, время и запись заезда; другие игроки могут соревноваться с этой записью. Вместо самого случайного ключа хранится вычисленный из него отпечаток. Через 7 дней всё удаляется.', `Снимите галочку, и новые результаты отправляться не будут. Чтобы удалить отправленный результат раньше срока, напишите нам своё имя из таблицы: ${tg}.`] },
+      ...place('Где находится сервер', `Сайт, игра и онлайн-сервер работают в одном месте: ${SERVER_PLACE.ru}.`),
       { h: 'Журнал сервера', p: ['Хостинг, который раздаёт сайт, может вести технический журнал, как и у любого другого сайта: IP-адрес, время, открытая страница и тип браузера. Это нужно для защиты от атак. Для слежки за людьми мы его не используем.'] },
       { h: 'Третьи стороны', p: ['Страницы ничего не загружают с чужих серверов: шрифты, изображения и код лежат на этом же сайте. Если вы перейдёте по ссылке в Telegram, там действуют правила Telegram.'] },
       { h: 'Дети', p: ['В игру могут играть и дети. Поэтому мы не спрашиваем имя, возраст или адрес, покупок в игре нет, а в онлайн-гонке нельзя писать свободный текст: только готовые имена и готовые фразы.'] },
@@ -118,6 +121,7 @@ export const PRIVACY: Text<Doc> = {
       { h: 'Online races', p: ['The game connects to the server only when you open the “Onlayn” (online) or “Kunlik trassa” (daily track) window, and when it sends a result to the leaderboard. During a race the server receives the following, and the others in the room see the visible part of it:'], list: ['a name the game puts together from ready-made words (for example “Quvnoq Lochin 456”): you cannot type a real one;', 'your car, its part levels and its tuning;', 'where the car is on the road, 20 times a second;', 'at the finish, a recording of your pedal presses, which the server uses to check the result in quick races;', 'which of the six ready-made phrases you tapped.'] },
       { p: ['The server holds this in memory only while the room is open and never writes it to disk. Your IP address is used during the connection to stop too many connections from one place. It is not stored either.'] },
       { h: 'The shared daily leaderboard', p: ['Your result is sent only if you tick “Natijam reytingga yuborilsin” (send my result) yourself. The leaderboard keeps your online name, distance, time and the recording of the run, and other players can race against that recording. We store a fingerprint computed from your random key, not the key itself. Everything is deleted after 7 days.', `Untick the box and no further results are sent. To have a result removed sooner, tell us the name it appears under: ${tg}.`] },
+      ...place('Where the server is', `The site, the game and the online server all run in one place: ${SERVER_PLACE.en}.`),
       { h: 'Server logs', p: ['The hosting service that delivers this site may keep a technical log, as with any website: IP address, time, page opened and browser type. It is there to protect against attacks. We do not use it to follow people.'] },
       { h: 'Third parties', p: ['Pages load nothing from other servers: fonts, pictures and code are all on this site. If you follow the Telegram link, Telegram’s own rules apply there.'] },
       { h: 'Children', p: ['Children may play this game. That is why we never ask for a name, age or address, why there are no purchases, and why nobody can type free text in an online race: only ready-made names and phrases.'] },

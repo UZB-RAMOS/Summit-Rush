@@ -52,19 +52,19 @@ export const HOME = {
     uz: [
       ['Mashinani o‘zingizniki qiling', 'Bo‘yoq, oyna pardasi, disk, spoyler, neon va chiroq rangi. Tuning faqat ko‘rinishni o‘zgartiradi, tezlikka ta’sir qilmaydi.'],
       ['O‘z arvohingiz bilan poyga', 'Eng yaxshi yurishingiz yoningizda shaffof mashina bo‘lib yuradi. Uni do‘stingizga havola qilib yuborsangiz, u siz bilan bellashadi.'],
-      ['Har kuni yangi trassa', 'Kunlik trassada hamma bir xil mashinada, bir xil yo‘lda yuradi. Farqni faqat haydash qiladi.'],
+      ['Har kuni yangi trassa', 'Kunlik trassada hamma bir xil mashinada, bir xil yo‘lda yuradi. Farqni faqat haydash qiladi. Yangisi Toshkent vaqti bilan yarim tunda chiqadi.'],
       ['Takror va foto', 'Yurishni istalgan burchakdan qayta ko‘ring, soat va ob-havoni almashtirib rasmga oling.'],
     ],
     ru: [
       ['Сделайте машину своей', 'Краска, тонировка, диски, спойлер, неон и цвет фар. Тюнинг меняет только внешний вид и не влияет на скорость.'],
       ['Гонка с собственным призраком', 'Ваш лучший заезд едет рядом прозрачной машиной. Отправьте его другу ссылкой, и он поедет против вас.'],
-      ['Новая трасса каждый день', 'На трассе дня у всех одна машина и одна дорога. Разница только в том, кто как водит.'],
+      ['Новая трасса каждый день', 'На трассе дня у всех одна машина и одна дорога. Разница только в том, кто как водит. Новая появляется в полночь по ташкентскому времени.'],
       ['Повтор и фото', 'Пересмотрите заезд с любой стороны, смените время суток и погоду и сделайте снимок.'],
     ],
     en: [
       ['Make the car yours', 'Paint, window tint, wheels, spoiler, neon and lamp colour. Tuning changes how the car looks, never how fast it is.'],
       ['Race your own ghost', 'Your best run drives beside you as a transparent car. Send it to a friend as a link and they can race you.'],
-      ['A new track every day', 'On the daily track everyone gets the same car and the same road. Driving is the only difference.'],
+      ['A new track every day', 'On the daily track everyone gets the same car and the same road. Driving is the only difference. A new one comes at midnight, Tashkent time.'],
       ['Replay and photos', 'Watch the run back from any angle, change the hour and the weather, and take a picture.'],
     ],
   } as Text<[string, string][]>,

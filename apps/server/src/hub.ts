@@ -21,6 +21,8 @@ export interface HubOptions {
   length?: number
   /** Kompyuterning uy tarmog'idagi manzili: faqat shu kompyuterning o'zidan ochgan odamga aytiladi. */
   lan?: string
+  /** Server turgan joy, masalan "Toshkent, O‘zbekiston": o'yinda ko'rsatiladi. */
+  place?: string
   random?(n: number): number
 }
 
@@ -130,7 +132,7 @@ export class Hub {
     c.wire = wire
     c.lostAt = null
     c.name = m.name
-    c.send({ t: 'welcome', id: c.id, key: c.key, now: this.o.now(), online: this.online, ...(local && this.o.lan ? { lan: this.o.lan } : {}) })
+    c.send({ t: 'welcome', id: c.id, key: c.key, now: this.o.now(), online: this.online, ...(local && this.o.lan ? { lan: this.o.lan } : {}), ...(this.o.place ? { place: this.o.place } : {}) })
     if (back && c.room) c.room.back(c)
     else if (back) c.send({ t: 'left' })
     return c

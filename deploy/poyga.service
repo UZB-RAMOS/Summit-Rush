@@ -1,0 +1,34 @@
+[Unit]
+Description=Poyga: sayt, oyin va onlayn server
+Wants=network-online.target
+After=network-online.target
+# Qulasa, har safar qayta yoqiladi: urinishlar soni cheklanmaydi.
+StartLimitIntervalSec=0
+
+[Service]
+User=poyga
+EnvironmentFile=/etc/poyga.env
+ExecStart=/opt/poyga/node/bin/node /opt/poyga/current/server/main.js
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+LimitNOFILE=16384
+MemoryMax=1200M
+
+# Yozish faqat /var/lib/poyga ga mumkin (kunlik reyting).
+StateDirectory=poyga
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

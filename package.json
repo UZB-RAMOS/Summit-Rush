@@ -20,7 +20,8 @@
     "site:dev": "astro dev --root apps/site",
     "site:build": "npm run build && astro build --root apps/site && node tools/pack.ts",
     "server:build": "vite build --config apps/server/vite.config.ts",
-    "site": "npm run server:build && node apps/server/dist/main.js"
+    "site": "npm run server:build && node apps/server/dist/main.js",
+    "deploy": "node tools/deploy.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
