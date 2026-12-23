@@ -34,8 +34,8 @@ export const PLAY = {
   },
   words: {
     uz: [],
-    ru: [['Haydash', 'Ехать'], ['Gaz / Tormoz', 'Газ / Тормоз'], ['Sotib olish', 'Купить'], ['Kunlik trassa', 'Трасса дня'], ['Davom etish', 'Продолжить'], ['Qayta start', 'Начать заново'], ['Garaj', 'Гараж'], ['Takror koʻrish', 'Повтор'], ['Doʻstni chaqirish', 'Вызвать друга'], ['Sozlash', 'Настройка'], ['Dvigatel, Shina, Osma, Bak', 'Двигатель, шины, подвеска, бак']],
-    en: [['Haydash', 'Drive'], ['Gaz / Tormoz', 'Gas / Brake'], ['Sotib olish', 'Buy'], ['Kunlik trassa', 'Daily track'], ['Davom etish', 'Continue'], ['Qayta start', 'Restart'], ['Garaj', 'Garage'], ['Takror koʻrish', 'Replay'], ['Doʻstni chaqirish', 'Challenge a friend'], ['Sozlash', 'Settings'], ['Dvigatel, Shina, Osma, Bak', 'Engine, tyres, suspension, tank']],
+    ru: [['Haydash', 'Ехать'], ['Gaz / Tormoz', 'Газ / Тормоз'], ['Sotib olish', 'Купить'], ['Mashinalar', 'Машины'], ['Kuchaytirish', 'Улучшения'], ['Tuning', 'Тюнинг'], ['Xaritalar', 'Карты'], ['Vazifalar', 'Задания и подарок дня'], ['Oʻrnatish / Olish', 'Установить / Забрать'], ['Kunlik trassa', 'Трасса дня'], ['Davom etish', 'Продолжить'], ['Qayta start', 'Начать заново'], ['Garaj', 'Гараж'], ['Takror koʻrish', 'Повтор'], ['Doʻstni chaqirish', 'Вызвать друга'], ['Sozlash', 'Настройка'], ['Dvigatel, Shina, Osma, Bak', 'Двигатель, шины, подвеска, бак']],
+    en: [['Haydash', 'Drive'], ['Gaz / Tormoz', 'Gas / Brake'], ['Sotib olish', 'Buy'], ['Mashinalar', 'Cars'], ['Kuchaytirish', 'Upgrades'], ['Tuning', 'Tuning'], ['Xaritalar', 'Maps'], ['Vazifalar', 'Tasks and the daily gift'], ['Oʻrnatish / Olish', 'Fit / Collect'], ['Kunlik trassa', 'Daily track'], ['Davom etish', 'Continue'], ['Qayta start', 'Restart'], ['Garaj', 'Garage'], ['Takror koʻrish', 'Replay'], ['Doʻstni chaqirish', 'Challenge a friend'], ['Sozlash', 'Settings'], ['Dvigatel, Shina, Osma, Bak', 'Engine, tyres, suspension, tank']],
   } as Text<[string, string][]>,
   saveTitle: { uz: 'Yutuqlar qayerda saqlanadi', ru: 'Где хранятся достижения', en: 'Where your progress is kept' },
   saveText: {

@@ -2,7 +2,8 @@
  * Sayt rasmlari va videosi: hammasi o'yinning o'zidan olinadi.
  * Ishga tushirish: npm run shots [cars|maps|hero|ui|video …]  (apps/site/src/assets ga yozadi)
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, devices, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import sharp from 'sharp'
@@ -19,6 +20,10 @@ const save = (name: string, bytes: Buffer) => {
   writeFileSync(file, bytes)
   console.log(name, `${Math.round(bytes.length / 1024)} KB`)
 }
+
+const FPS = 30
+/** Video uchun: FFMPEG o'zgaruvchisi yoki Python'ning imageio-ffmpeg to'plamidagi dastur. */
+const ffmpeg = () => process.env.FFMPEG ?? execFileSync('python', ['-c', 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())'], { encoding: 'utf8' }).trim()
 
 const picture = async (name: string, page: Page) => save(name, await sharp(await page.screenshot()).webp({ quality: 92 }).toBuffer())
 
@@ -111,6 +116,14 @@ const jobs: Record<string, () => Promise<void>> = {
     await picture('ui/daily.webp', garage)
     await garage.context().close()
 
+    const on = { paint: 'tovus', tint: 'oltin', wheels: 'parrak', rim: 'oltin', spoiler: 'qanot', neon: 'feruza', lamps: 'muz', caliper: 'sariq' }
+    const tuned = { ...owned, car: 'chaqmoq', cars: { ...owned.cars, chaqmoq: [2, 2, 2, 2, 2] }, styles: { chaqmoq: { on, got: Object.entries(on).map(([slot, id]) => `${slot}:${id}`) } } }
+    const looks = await open('?intro=0&q=high', { ...wide, deviceScaleFactor: 1.5 }, { save: tuned })
+    await looks.click('[data-tab="looks"]')
+    await looks.waitForTimeout(1500)
+    await picture('ui/tuning.webp', looks)
+    await looks.context().close()
+
     const play = await open(`?drive&intro=0&q=high`, wide, { save: owned })
     await ride(play, 640)
     await picture('ui/drive.webp', play)
@@ -130,22 +143,24 @@ const jobs: Record<string, () => Promise<void>> = {
     const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width: 1280, height: 720 } })
     await bare(page)
     await ride(page, 480)
-    const data = await page.evaluate(async () => {
-      const stream = document.querySelector('canvas')!.captureStream(30)
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=avc1.4d0028', videoBitsPerSecond: 3_000_000 })
-      const parts: Blob[] = []
-      recorder.ondataavailable = (e) => parts.push(e.data)
-      const stopped = new Promise((done) => (recorder.onstop = done))
-      recorder.start()
-      await new Promise((done) => setTimeout(done, 9_000))
-      recorder.stop()
-      await stopped
-      const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
-      let text = ''
-      for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
-      return btoa(text)
-    })
-    save('ride.mp4', Buffer.from(data, 'base64'))
+    // Jonli yozilsa, kadrlar soni kompyuter bandligiga bog'liq bo'lib qoladi. Shuning uchun vaqtni o'zimiz yuritamiz.
+    await page.evaluate(() => { window.requestAnimationFrame = (step) => { (window as any).__step = step; return 0 } })
+    await page.waitForFunction('window.__step')
+    const frames: Buffer[] = []
+    for (let i = 0; i < 9 * FPS; i++) {
+      const jpeg = await page.evaluate(async ([i, fps]) => {
+        const w = window as any
+        w.__t0 ??= performance.now()
+        w.__step(w.__t0 + (i * 1000) / fps)
+        const blob: Blob = await new Promise((done) => document.querySelector('canvas')!.toBlob((b) => done(b!), 'image/jpeg', 0.95))
+        const url: string = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(blob) })
+        return url.split(',')[1]
+      }, [i, FPS])
+      frames.push(Buffer.from(jpeg, 'base64'))
+    }
+    const out = fileURLToPath(new URL('ride.mp4', assets))
+    execFileSync(ffmpeg(), ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', `${FPS}`, '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { input: Buffer.concat(frames) })
+    console.log('ride.mp4', `${Math.round(statSync(out).size / 1024)} KB, ${frames.length} kadr`)
     await page.context().close()
   },
 }

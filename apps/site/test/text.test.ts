@@ -18,7 +18,7 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
     expect(best((k) => GUIDE.cars[k].climb.asphalt)).toBe('zarba')
     expect(best((k) => CARS[k].air.maxSpin)).toBe('fiamma')
     expect(best((k) => CARS[k].price)).toBe('parsek')
-    expect(ROUTES.filter((r) => best((k) => GUIDE.cars[k].maps[r.id].fuel) === 'serenat')).toHaveLength(4)
+    expect(ROUTES.filter((r) => best((k) => GUIDE.cars[k].maps[r.id].fuel) === 'serenat')).toHaveLength(3)
   })
   it('mashina matnlaridagi sonlar', () => {
     for (const lang of LANGS) {

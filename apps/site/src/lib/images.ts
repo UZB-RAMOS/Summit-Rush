@@ -9,4 +9,4 @@ const pick = (path: string): ImageMetadata => {
 }
 export const carImage = (key: CarKey) => pick(`cars/${key}`)
 export const mapImage = (id: MapId) => pick(`maps/${id}`)
-export const uiImage = (name: 'garage' | 'daily' | 'drive' | 'photo' | 'phone') => pick(`ui/${name}`)
+export const uiImage = (name: 'garage' | 'tuning' | 'daily' | 'drive' | 'photo' | 'phone') => pick(`ui/${name}`)

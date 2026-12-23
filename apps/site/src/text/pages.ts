@@ -16,7 +16,7 @@ export const ABOUT: Text<Doc> = {
     h1: 'O‘yinni kim yasagan', lead: `${B} ustida bir kishi ishlaydi: ${OWNER.name}. G‘oya, talablar, sinov va qarorlar undan.`,
     sections: [
       { h: 'Sun’iy intellektning ulushi', p: ['Kod, kuzov shakllari, ovozlar va shu saytdagi matnlar Claude dasturlash agenti yordamida yozilgan. Buni yashirmaymiz: o‘yin qanday yasalganini bilish sizning haqingiz.', 'Har bir bosqichda natijani odam ko‘rib chiqadi va keyingisiga ruxsat beradi.'] },
-      { h: 'Ishlash tartibi', list: ['Avval dizayn hujjati, keyin bitta mashina va bitta xaritali prototip.', 'Mashina, xarita va qoidalar shundan keyin, bittalab qo‘shiladi.', 'Fizika 21 mashinaning hammasi olti xaritaning hammasida marragacha yetishi bilan tekshiriladi. Bu sinovni dasturiy haydovchi o‘tkazadi.', 'Bir xil yurish har xil brauzerda bir xil natija berishi alohida sinovdan o‘tadi.'] },
+      { h: 'Ishlash tartibi', list: ['Avval dizayn hujjati, keyin bitta mashina va bitta xaritali prototip.', 'Mashina, xarita va qoidalar shundan keyin, bittalab qo‘shiladi.', 'Fizika 28 mashinaning hammasi olti xaritaning hammasida marragacha yetishi bilan tekshiriladi. Bu sinovni dasturiy haydovchi o‘tkazadi.', 'Bir xil yurish har xil brauzerda bir xil natija berishi alohida sinovdan o‘tadi.'] },
       { h: 'Qo‘llanmadagi raqamlar qayerdan', p: ['Tezlanish, tormoz yo‘li, qiyalik foizi va xaritadagi vaqtlar o‘yinning o‘z fizikasida o‘lchangan. Mashinani odam emas, dastur haydagan: u ehtiyotkor, 76 km/soatdan keyin gazni qo‘yib yuboradi. Siz undan ancha tez yurishingiz mumkin.'] },
       { h: 'Hali tekshirilmagan narsalar', list: ['O‘yin haqiqiy telefonlarda hali keng sinalmagan, faqat ularning kompyuterdagi taqlidida.', 'Gamepad kodi yozilgan, lekin haqiqiy pultda sinalmagan.', 'Menyular faqat o‘zbek tilida.', 'Umumiy reyting jadvali yo‘q.'] },
     ],
@@ -26,7 +26,7 @@ export const ABOUT: Text<Doc> = {
     h1: 'Кто делает игру', lead: `Над ${B} работает один человек, ${OWNER.name}. Идея, требования, проверка и решения — его.`,
     sections: [
       { h: 'Что сделал искусственный интеллект', p: ['Код, формы кузовов, звуки и тексты этого сайта написаны с помощью Claude, агента для программирования. Мы этого не скрываем: вы вправе знать, как сделана игра.', 'После каждого этапа результат смотрит человек и решает, идти ли дальше.'] },
-      { h: 'Как идёт работа', list: ['Сначала документ с замыслом, потом прототип с одной машиной и одной картой.', 'Машины, карты и правила добавлялись уже после него, по очереди.', 'Физика проверяется так: каждая из 21 машины должна доехать до финиша на каждой из шести карт. Ведёт их тестовая программа.', 'Отдельная проверка следит, чтобы один и тот же заезд в разных браузерах давал одинаковый результат.'] },
+      { h: 'Как идёт работа', list: ['Сначала документ с замыслом, потом прототип с одной машиной и одной картой.', 'Машины, карты и правила добавлялись уже после него, по очереди.', 'Физика проверяется так: каждая из 28 машин должна доехать до финиша на каждой из шести карт. Ведёт их тестовая программа.', 'Отдельная проверка следит, чтобы один и тот же заезд в разных браузерах давал одинаковый результат.'] },
       { h: 'Откуда цифры в руководстве', p: ['Разгон, тормозной путь, процент подъёма и время на картах измерены в физике самой игры. За рулём был не человек, а программа: она осторожна и отпускает газ после 76 км/ч. Вы можете ехать намного быстрее.'] },
       { h: 'Что ещё не проверено', list: ['На настоящих телефонах игру ещё мало испытывали, в основном на их имитации в компьютере.', 'Геймпад поддерживается в коде, но с настоящим устройством не проверен.', 'Меню только на узбекском языке.', 'Общей таблицы рекордов пока нет.'] },
     ],
@@ -36,7 +36,7 @@ export const ABOUT: Text<Doc> = {
     h1: 'Who makes the game', lead: `${B} is one person’s project: ${OWNER.name}. The idea, the requirements, the testing and the decisions are theirs.`,
     sections: [
       { h: 'What AI did', p: ['The code, body shapes, sounds and the text on this site were written with Claude, an AI coding agent. We say so openly, because you have a right to know how the game was made.', 'A person reviews the result after every stage and decides whether to go on.'] },
-      { h: 'How the work goes', list: ['First a design document, then a prototype with one car and one map.', 'Cars, maps and rules came after that, one at a time.', 'The physics is checked by driving each of the 21 cars to the finish on each of the six maps. A test driver program does that.', 'A separate check makes sure the same run gives the same result in different browsers.'] },
+      { h: 'How the work goes', list: ['First a design document, then a prototype with one car and one map.', 'Cars, maps and rules came after that, one at a time.', 'The physics is checked by driving each of the 28 cars to the finish on each of the six maps. A test driver program does that.', 'A separate check makes sure the same run gives the same result in different browsers.'] },
       { h: 'Where the guide numbers come from', p: ['Acceleration, braking distance, climbable grade and map times were measured in the game’s own physics. The driver was a program, not a person. It is cautious and lifts off the gas above 76 km/h, so you can go a good deal faster.'] },
       { h: 'What is not tested yet', list: ['The game has had little testing on real phones so far, mostly on simulated ones.', 'Gamepad support is written but not tried with a physical controller.', 'The menus are in Uzbek only.', 'There is no global leaderboard yet.'] },
     ],
@@ -78,7 +78,7 @@ export const PRIVACY: Text<Doc> = {
     title: 'Maxfiylik siyosati', description: 'Qanday ma’lumot saqlanadi, qayerda turadi va uni qanday o‘chirish mumkin.', h1: 'Maxfiylik siyosati',
     lead: 'Qisqasi: biz sizdan ma’lumot yig‘maymiz. Akkaunt, reklama, statistika va kuzatuv cookie’lari yo‘q.',
     sections: [
-      { h: 'Brauzeringizda nima saqlanadi', p: ['O‘yin quyidagilarni brauzeringizning mahalliy xotirasiga (localStorage) yozadi. Ular qurilmangizdan chiqmaydi:'], list: ['tangalar, mashinalar, yaxshilash darajalari va tanlangan xarita;', 'har xaritadagi rekord masofa va o‘sha yurishning tugma bosishlar yozuvi (arvoh);', 'ovoz, grafika va arvoh sozlamalari.'] },
+      { h: 'Brauzeringizda nima saqlanadi', p: ['O‘yin quyidagilarni brauzeringizning mahalliy xotirasiga (localStorage) yozadi. Ular qurilmangizdan chiqmaydi:'], list: ['tangalar, mashinalar, yaxshilash darajalari, tuning va tanlangan xarita;', 'vazifalar uchun hisob (jami masofa, sakrashlar, eng katta tezlik kabi) va oxirgi kunlik sovg‘a olingan kun;', 'har xaritadagi rekord masofa va o‘sha yurishning tugma bosishlar yozuvi (arvoh);', 'ovoz, grafika va arvoh sozlamalari.'] },
       { p: ['Bu ma’lumot o‘yin ishlashi uchun zarur, shuning uchun alohida rozilik so‘ralmaydi.'] },
       { h: 'Do‘stni chaqirish havolasi', p: ['Havola ichida faqat yurish yozuvi bo‘ladi: xarita, mashina, qism darajalari, masofa va pedal bosilgan vaqtlar. Ismingiz yoki qurilmangiz haqida hech narsa yo‘q. Uni kimga yuborishni o‘zingiz tanlaysiz.'] },
       { h: 'Server jurnali', p: ['Saytni tarqatadigan xosting xizmati, boshqa har qanday saytdagi kabi, texnik jurnal yuritishi mumkin: IP manzil, vaqt, ochilgan sahifa va brauzer turi. Bu hujumlardan himoya uchun kerak. Biz undan odamlarni kuzatish uchun foydalanmaymiz.'] },
@@ -92,7 +92,7 @@ export const PRIVACY: Text<Doc> = {
     title: 'Политика конфиденциальности', description: 'Какие данные сохраняются, где они лежат и как их удалить.', h1: 'Политика конфиденциаль\u00adности',
     lead: 'Коротко: мы не собираем о вас данные. Нет аккаунтов, рекламы, статистики и отслеживающих cookie.',
     sections: [
-      { h: 'Что хранится в вашем браузере', p: ['Игра записывает в локальное хранилище браузера (localStorage) следующее. Эти данные не покидают ваше устройство:'], list: ['монеты, машины, уровни улучшений и выбранную карту;', 'рекорд на каждой карте и запись нажатий педалей того заезда (призрак);', 'настройки звука, графики и призрака.'] },
+      { h: 'Что хранится в вашем браузере', p: ['Игра записывает в локальное хранилище браузера (localStorage) следующее. Эти данные не покидают ваше устройство:'], list: ['монеты, машины, уровни улучшений, тюнинг и выбранную карту;', 'счётчики для заданий (общий путь, прыжки, наибольшая скорость и подобное) и день последнего подарка;', 'рекорд на каждой карте и запись нажатий педалей того заезда (призрак);', 'настройки звука, графики и призрака.'] },
       { p: ['Без этого игра не работает, поэтому отдельное согласие не запрашивается.'] },
       { h: 'Ссылка-вызов другу', p: ['В ссылке только запись заезда: карта, машина, уровни деталей, расстояние и моменты нажатия педалей. Ни имени, ни сведений об устройстве там нет. Кому её отправить, решаете вы.'] },
       { h: 'Журнал сервера', p: ['Хостинг, который раздаёт сайт, может вести технический журнал, как и у любого другого сайта: IP-адрес, время, открытая страница и тип браузера. Это нужно для защиты от атак. Для слежки за людьми мы его не используем.'] },
@@ -106,7 +106,7 @@ export const PRIVACY: Text<Doc> = {
     title: 'Privacy policy', description: 'What is stored, where it lives and how to delete it.', h1: 'Privacy policy',
     lead: 'In short: we do not collect data about you. There are no accounts, ads, analytics or tracking cookies.',
     sections: [
-      { h: 'What is kept in your browser', p: ['The game writes the following to your browser’s local storage. It never leaves your device:'], list: ['coins, cars, upgrade levels and the chosen map;', 'your record on each map, with a recording of the pedal presses from that run (the ghost);', 'sound, graphics and ghost settings.'] },
+      { h: 'What is kept in your browser', p: ['The game writes the following to your browser’s local storage. It never leaves your device:'], list: ['coins, cars, upgrade levels, tuning and the chosen map;', 'counters for tasks (total distance, jumps, top speed and the like) and the day of your last daily gift;', 'your record on each map, with a recording of the pedal presses from that run (the ghost);', 'sound, graphics and ghost settings.'] },
       { p: ['The game cannot work without this, so we do not ask for separate consent.'] },
       { h: 'Challenge links', p: ['A link holds only the recording of a run: map, car, part levels, distance and when the pedals were pressed. It says nothing about your name or device. You choose who gets it.'] },
       { h: 'Server logs', p: ['The hosting service that delivers this site may keep a technical log, as with any website: IP address, time, page opened and browser type. It is there to protect against attacks. We do not use it to follow people.'] },
@@ -155,21 +155,21 @@ export const CREDITS: Text<Doc> = {
   uz: {
     title: 'Kreditlar va litsenziyalar', description: 'O‘yin va saytda ishlatilgan kutubxonalar, shriftlar va o‘z ishlarimiz.', h1: 'Kreditlar', lead: 'Mashina, xarita, ovoz va rasmlar shu o‘yin uchun yasalgan. Haqiqiy avtomobil chizmasi, 3D skan yoki yozib olingan ovoz ishlatilmagan.',
     sections: [
-      { h: 'O‘zimizniki', list: ['21 mashina kuzovi: kod bilan chizilgan silliq yuzalar.', 'Osmon, tog‘, daraxt, yo‘l va buyumlar: kod bilan yasalgan.', 'Dvigatel, shina va ob-havo ovozlari: kod bilan hisoblangan.', 'Saytdagi hamma rasm va video: o‘yinning o‘zidan olingan.'] },
+      { h: 'O‘zimizniki', list: ['28 mashina kuzovi: kod bilan chizilgan silliq yuzalar.', 'Osmon, tog‘, daraxt, yo‘l va buyumlar: kod bilan yasalgan.', 'Dvigatel, shina va ob-havo ovozlari: kod bilan hisoblangan.', 'Saytdagi hamma rasm va video: o‘yinning o‘zidan olingan.'] },
       { h: 'Boshqalarning ishi', p: ['Bu loyihalarsiz o‘yin bo‘lmasdi. Mualliflariga rahmat.'] },
     ],
   },
   ru: {
     title: 'Благодарности и лицензии', description: 'Библиотеки, шрифты и собственные материалы игры и сайта.', h1: 'Благодарности', lead: 'Машины, карты, звуки и изображения сделаны для этой игры. Чертежи настоящих автомобилей, 3D-сканы и записанные звуки не использовались.',
     sections: [
-      { h: 'Наше', list: ['Кузова 21 машины: гладкие поверхности, построенные кодом.', 'Небо, горы, деревья, дорога и предметы: построены кодом.', 'Звуки двигателя, шин и погоды: рассчитаны кодом.', 'Все изображения и видео на сайте сняты в самой игре.'] },
+      { h: 'Наше', list: ['Кузова 28 машин: гладкие поверхности, построенные кодом.', 'Небо, горы, деревья, дорога и предметы: построены кодом.', 'Звуки двигателя, шин и погоды: рассчитаны кодом.', 'Все изображения и видео на сайте сняты в самой игре.'] },
       { h: 'Работа других людей', p: ['Без этих проектов игры бы не было. Спасибо их авторам.'] },
     ],
   },
   en: {
     title: 'Credits and licences', description: 'Libraries, fonts and our own work behind the game and this site.', h1: 'Credits', lead: 'The cars, maps, sounds and pictures were made for this game. No real car blueprints, 3D scans or recorded sounds were used.',
     sections: [
-      { h: 'Our own work', list: ['Bodies of all 21 cars: smooth surfaces built by code.', 'Sky, mountains, trees, road and objects: built by code.', 'Engine, tyre and weather sounds: computed by code.', 'Every picture and video on this site was taken in the game itself.'] },
+      { h: 'Our own work', list: ['Bodies of all 28 cars: smooth surfaces built by code.', 'Sky, mountains, trees, road and objects: built by code.', 'Engine, tyre and weather sounds: computed by code.', 'Every picture and video on this site was taken in the game itself.'] },
       { h: 'Other people’s work', p: ['The game would not exist without these projects. Thank you to their authors.'] },
     ],
   },
@@ -178,7 +178,7 @@ export const LIBRARIES = [
   { name: 'three.js', url: 'https://github.com/mrdoob/three.js', licence: 'MIT', use: { uz: '3D grafika', ru: '3D-графика', en: '3D graphics' } },
   { name: 'Rapier', url: 'https://github.com/dimforge/rapier.js', licence: 'Apache-2.0', use: { uz: 'fizika', ru: 'физика', en: 'physics' } },
   { name: 'Astro', url: 'https://github.com/withastro/astro', licence: 'MIT', use: { uz: 'sayt sahifalari', ru: 'страницы сайта', en: 'site pages' } },
-  { name: 'Sofia Sans', url: 'https://github.com/lettersoup/Sofia-Sans', licence: 'OFL-1.1', use: { uz: 'saytdagi shrift', ru: 'шрифт сайта', en: 'typeface on this site' } },
+  { name: 'Sofia Sans', url: 'https://github.com/lettersoup/Sofia-Sans', licence: 'OFL-1.1', use: { uz: 'sayt va o‘yindagi shrift', ru: 'шрифт сайта и игры', en: 'typeface of the site and the game' } },
 ]
 
 export const PRESS = {
@@ -187,18 +187,19 @@ export const PRESS = {
   lead: { uz: 'Rasm va matnlarni maqola, sharh va videoda ruxsat so‘ramasdan ishlatishingiz mumkin.', ru: 'Изображения и тексты можно использовать в статьях, обзорах и видео без запроса.', en: 'You can use these pictures and texts in articles, reviews and videos without asking.' },
   factsTitle: { uz: 'Asosiy ma’lumot', ru: 'Основные сведения', en: 'Quick facts' },
   facts: {
-    uz: [['Nomi', B], ['Janri', 'tepalik poygasi, 2.5D fizika'], ['Qurilma', 'telefon va kompyuter brauzeri'], ['Narxi', 'bepul, reklama va xaridsiz'], ['O‘yin tili', 'o‘zbek'], ['Tarkibi', '21 mashina, 6 xarita, kunlik trassa'], ['Holati', 'ishlab chiqilmoqda'], ['Muallif', OWNER.name]],
-    ru: [['Название', B], ['Жанр', 'гонка по холмам, физика 2.5D'], ['Устройства', 'браузер телефона и компьютера'], ['Цена', 'бесплатно, без рекламы и покупок'], ['Язык игры', 'узбекский'], ['Состав', '21 машина, 6 карт, трасса дня'], ['Статус', 'в разработке'], ['Автор', OWNER.name]],
-    en: [['Name', B], ['Genre', 'hill climb racing with 2.5D physics'], ['Platform', 'phone and desktop browsers'], ['Price', 'free, no ads or purchases'], ['Game language', 'Uzbek'], ['Content', '21 cars, 6 maps, a daily track'], ['Status', 'in development'], ['Developer', OWNER.name]],
+    uz: [['Nomi', B], ['Janri', 'tepalik poygasi, 2.5D fizika'], ['Qurilma', 'telefon va kompyuter brauzeri'], ['Narxi', 'bepul, reklama va xaridsiz'], ['O‘yin tili', 'o‘zbek'], ['Tarkibi', '28 mashina, 6 xarita, tuning, kunlik trassa'], ['Holati', 'ishlab chiqilmoqda'], ['Muallif', OWNER.name]],
+    ru: [['Название', B], ['Жанр', 'гонка по холмам, физика 2.5D'], ['Устройства', 'браузер телефона и компьютера'], ['Цена', 'бесплатно, без рекламы и покупок'], ['Язык игры', 'узбекский'], ['Состав', '28 машин, 6 карт, тюнинг, трасса дня'], ['Статус', 'в разработке'], ['Автор', OWNER.name]],
+    en: [['Name', B], ['Genre', 'hill climb racing with 2.5D physics'], ['Platform', 'phone and desktop browsers'], ['Price', 'free, no ads or purchases'], ['Game language', 'Uzbek'], ['Content', '28 cars, 6 maps, tuning, a daily track'], ['Status', 'in development'], ['Developer', OWNER.name]],
   } as Text<[string, string][]>,
   shortTitle: { uz: 'Qisqa tavsif', ru: 'Краткое описание', en: 'Short description' },
   short: {
-    uz: `${B} — brauzerda o‘ynaladigan bepul tepalik poygasi. O‘yinchi gaz va tormoz bilan mashinani muvozanatda tutadi, benzin tugaguncha uzoqroqqa boradi va yig‘ilgan tangaga kuchliroq mashina oladi. 21 mashinaning har biri o‘z massasi, yuritmasi va osmasi bilan hisoblanadi, olti xaritada o‘n ikki xil yer bor.`,
-    ru: `${B} — бесплатная гонка по холмам, которая идёт прямо в браузере. Игрок удерживает машину в равновесии газом и тормозом, старается уехать как можно дальше на одном запасе бензина и покупает на монеты машины помощнее. У каждой из 21 машины своя масса, привод и подвеска, а на шести картах двенадцать видов покрытия.`,
-    en: `${B} is a free hill climb game that runs in the browser. You balance the car with gas and brake, get as far as the fuel allows, and spend the coins you collect on something stronger. Each of the 21 cars is simulated with its own mass, drivetrain and suspension, and the six maps have twelve kinds of ground between them.`,
+    uz: `${B} — brauzerda o‘ynaladigan bepul tepalik poygasi. O‘yinchi gaz va tormoz bilan mashinani muvozanatda tutadi, benzin tugaguncha uzoqroqqa boradi va yig‘ilgan tangaga kuchliroq mashina oladi. 28 mashinaning har biri o‘z massasi, yuritmasi va osmasi bilan hisoblanadi, olti xaritada o‘n ikki xil yer bor.`,
+    ru: `${B} — бесплатная гонка по холмам, которая идёт прямо в браузере. Игрок удерживает машину в равновесии газом и тормозом, старается уехать как можно дальше на одном запасе бензина и покупает на монеты машины помощнее. У каждой из 28 машин своя масса, привод и подвеска, а на шести картах двенадцать видов покрытия.`,
+    en: `${B} is a free hill climb game that runs in the browser. You balance the car with gas and brake, get as far as the fuel allows, and spend the coins you collect on something stronger. Each of the 28 cars is simulated with its own mass, drivetrain and suspension, and the six maps have twelve kinds of ground between them.`,
   },
   shots: { uz: 'Rasmlar', ru: 'Изображения', en: 'Pictures' },
   shotsNote: { uz: 'Rasmni bossangiz, to‘liq o‘lchamda ochiladi.', ru: 'Нажмите на изображение, чтобы открыть полный размер.', en: 'Select a picture to open it at full size.' },
+  tuningAlt: { uz: 'Garajdagi tuning oynasi: qanotli, neonli kupe va ehtiyot qismlar', ru: 'Тюнинг в гараже: купе с антикрылом и неоном, рядом детали', en: 'Tuning in the garage: a coupe with a wing and neon, with parts to choose from' },
   logo: { uz: 'Belgi (SVG)', ru: 'Логотип (SVG)', en: 'Logo (SVG)' },
 }
 

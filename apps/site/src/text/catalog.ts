@@ -1,13 +1,13 @@
 import type { Text } from '../lib/i18n.ts'
 
 export const CARS_PAGE = {
-  title: { uz: 'Mashinalar: 21 tasini solishtirish', ru: 'Машины: сравнение всех 21', en: 'Cars: all 21 compared' },
+  title: { uz: 'Mashinalar: 28 tasini solishtirish', ru: 'Машины: сравнение всех 28', en: 'Cars: all 28 compared' },
   description: {
     uz: 'Har mashinaning tezlanishi, tormoz yo‘li, qiyalikka chiqishi va narxi. Raqamlar o‘yin fizikasida o‘lchangan.',
     ru: 'Разгон, тормозной путь, крутизна подъёма и цена каждой машины. Цифры измерены в физике самой игры.',
     en: 'Acceleration, braking distance, climbing ability and price of every car, measured in the game’s own physics.',
   },
-  h1: { uz: '21 mashina', ru: '21 машина', en: '21 cars' },
+  h1: { uz: '28 mashina', ru: '28 машин', en: '28 cars' },
   lead: {
     uz: 'City Coupe boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
     ru: 'City Coupe ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
@@ -52,7 +52,7 @@ export const CAR_PAGE = {
     en: 'Driven without upgrades by a test program. It is cautious and lifts off above 76 km/h, so the times are close together. Coins are shown before the map bonus.',
   },
   source: { uz: 'Raqamlar qanday olingan', ru: 'Откуда эти цифры', en: 'Where these numbers come from' },
-  runCols: { uz: ['Xarita', 'Vaqt', '21 tadan o‘rni', 'Marrada benzin', 'Tanga'], ru: ['Карта', 'Время', 'Место из 21', 'Бензин на финише', 'Монеты'], en: ['Map', 'Time', 'Place of 21', 'Fuel at the finish', 'Coins'] } as Text<string[]>,
+  runCols: { uz: ['Xarita', 'Vaqt', '28 tadan o‘rni', 'Marrada benzin', 'Tanga'], ru: ['Карта', 'Время', 'Место из 28', 'Бензин на финише', 'Монеты'], en: ['Map', 'Time', 'Place of 28', 'Fuel at the finish', 'Coins'] } as Text<string[]>,
   others: { uz: 'Narxi yaqin mashinalar', ru: 'Машины близкой цены', en: 'Cars at a similar price' },
 }
 
@@ -93,9 +93,9 @@ export const MAP_PAGE = {
   tips: { uz: 'Maslahatlar', ru: 'Советы', en: 'Tips' },
   best: { uz: 'Sinovda eng tez mashinalar', ru: 'Самые быстрые в тестах', en: 'Quickest in our test runs' },
   bestNote: {
-    uz: 'Yaxshilanmagan 21 mashinani dasturiy haydovchi haydagan. U ehtiyotkor yuradi, shuning uchun farqlar kichik.',
-    ru: 'Все 21 машину без улучшений вела тестовая программа. Она ездит осторожно, поэтому разница невелика.',
-    en: 'A test program drove all 21 cars without upgrades. It drives cautiously, so the gaps are small.',
+    uz: 'Yaxshilanmagan 28 mashinani dasturiy haydovchi haydagan. U ehtiyotkor yuradi, shuning uchun farqlar kichik.',
+    ru: 'Все 28 машин без улучшений вела тестовая программа. Она ездит осторожно, поэтому разница невелика.',
+    en: 'A test program drove all 28 cars without upgrades. It drives cautiously, so the gaps are small.',
   },
   next: { uz: 'Boshqa xaritalar', ru: 'Другие карты', en: 'Other maps' },
 }

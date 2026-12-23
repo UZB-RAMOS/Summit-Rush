@@ -3,9 +3,9 @@ import type { Text } from '../lib/i18n.ts'
 export const HOME = {
   title: { uz: 'brauzerda o‘ynaladigan tepalik poygasi', ru: 'гонка по холмам прямо в браузере', en: 'a hill climb game in your browser' },
   description: {
-    uz: '21 mashina, 6 xarita va haqiqiy hisoblangan fizika. Brauzerda ochiladi: o‘rnatish, ro‘yxatdan o‘tish va reklama yo‘q.',
-    ru: '21 машина, 6 карт и честно просчитанная физика. Открывается в браузере: без установки, регистрации и рекламы.',
-    en: '21 cars, 6 maps and properly simulated physics. Opens in the browser with no install, no sign-up and no ads.',
+    uz: '28 mashina, 6 xarita va haqiqiy hisoblangan fizika. Brauzerda ochiladi: o‘rnatish, ro‘yxatdan o‘tish va reklama yo‘q.',
+    ru: '28 машин, 6 карт и честно просчитанная физика. Открывается в браузере: без установки, регистрации и рекламы.',
+    en: '28 cars, 6 maps and properly simulated physics. Opens in the browser with no install, no sign-up and no ads.',
   },
   h1: { uz: 'Gazni bosing, dovondan oshing', ru: 'Газ в пол — и через перевал', en: 'Hit the gas, get over the pass' },
   lead: {
@@ -33,7 +33,7 @@ export const HOME = {
   },
   gripLabel: { uz: 'Tishlashish, asfaltga nisbatan', ru: 'Сцепление относительно асфальта', en: 'Grip compared with asphalt' },
   gripLink: { uz: 'Fizika qanday ishlaydi', ru: 'Как работает физика', en: 'How the physics works' },
-  carsTitle: { uz: '21 mashina, biri ikkinchisiga o‘xshamaydi', ru: '21 машина, и все ведут себя по-разному', en: '21 cars that all drive differently' },
+  carsTitle: { uz: '28 mashina, biri ikkinchisiga o‘xshamaydi', ru: '28 машин, и все ведут себя по-разному', en: '28 cars that all drive differently' },
   carsText: {
     uz: 'Massasi, og‘irlik markazi, yuritmasi va osmasi har birida o‘ziniki. Hamma brend va shakl shu o‘yin uchun o‘ylab topilgan.',
     ru: 'У каждой своя масса, центр тяжести, привод и подвеска. Все марки и формы придуманы для этой игры.',
@@ -44,16 +44,19 @@ export const HOME = {
   extraTitle: { uz: 'Yurish tugagach ham ish bor', ru: 'Когда заезд закончился', en: 'After the run is over' },
   extra: {
     uz: [
+      ['Mashinani o‘zingizniki qiling', 'Bo‘yoq, oyna pardasi, disk, spoyler, neon va chiroq rangi. Tuning faqat ko‘rinishni o‘zgartiradi, tezlikka ta’sir qilmaydi.'],
       ['O‘z arvohingiz bilan poyga', 'Eng yaxshi yurishingiz yoningizda shaffof mashina bo‘lib yuradi. Uni do‘stingizga havola qilib yuborsangiz, u siz bilan bellashadi.'],
       ['Har kuni yangi trassa', 'Kunlik trassada hamma bir xil mashinada, bir xil yo‘lda yuradi. Farqni faqat haydash qiladi.'],
       ['Takror va foto', 'Yurishni istalgan burchakdan qayta ko‘ring, soat va ob-havoni almashtirib rasmga oling.'],
     ],
     ru: [
+      ['Сделайте машину своей', 'Краска, тонировка, диски, спойлер, неон и цвет фар. Тюнинг меняет только внешний вид и не влияет на скорость.'],
       ['Гонка с собственным призраком', 'Ваш лучший заезд едет рядом прозрачной машиной. Отправьте его другу ссылкой, и он поедет против вас.'],
       ['Новая трасса каждый день', 'На трассе дня у всех одна машина и одна дорога. Разница только в том, кто как водит.'],
       ['Повтор и фото', 'Пересмотрите заезд с любой стороны, смените время суток и погоду и сделайте снимок.'],
     ],
     en: [
+      ['Make the car yours', 'Paint, window tint, wheels, spoiler, neon and lamp colour. Tuning changes how the car looks, never how fast it is.'],
       ['Race your own ghost', 'Your best run drives beside you as a transparent car. Send it to a friend as a link and they can race you.'],
       ['A new track every day', 'On the daily track everyone gets the same car and the same road. Driving is the only difference.'],
       ['Replay and photos', 'Watch the run back from any angle, change the hour and the weather, and take a picture.'],

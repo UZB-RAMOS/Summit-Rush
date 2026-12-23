@@ -1,6 +1,6 @@
 # Summit Rush (ishchi nom)
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **5-bosqich**: o‘yin sayti uch tilda tayyor, hali internetga joylanmagan. O‘yinda 21 mashina, garaj va yaxshilashlar, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **5-bosqich**: o‘yin sayti uch tilda tayyor, hali internetga joylanmagan. O‘yinda 28 mashina, garaj, yaxshilash va tuning, vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, ko‘priklar, tanga, benzin, to‘siqlar, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install
@@ -15,7 +15,7 @@ O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal
 | ← yoki A | Tormoz, to‘xtagach orqaga (havoda old qism pastga) |
 | R / Esc | Qayta start / pauza |
 | M | Ovozni o‘chirish va yoqish |
-| Garajda ← → va Enter | Mashina tanlash, haydash |
+| Garajda ← → va Enter | Mashina tanlash, haydash (sichqoncha yoki barmoq bilan sudrasangiz, mashina aylanadi) |
 | Takrorda bo‘shliq, ← → | Yurgizish yoki to‘xtatish, yarim soniya surish (Shift bilan bitta kadr) |
 
 Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa boshqa xaritada (`vodiy`, `qum`, `qor`, `botqoq`, `neft`, `tuz`), `?q=low` grafika, `?bot=1` o‘zi haydaydi, `?drive` menyusiz, `?intro=0` ochilish sahnasisiz. `npm run dev` da `?car=tovron` mashinani majburlaydi. `?seed` bilan yurilgan masofa yangi yo‘l ochmaydi. `#arvoh=…` — do‘st yurishi: uning yozuvi havolaning o‘zida, server kerak emas.
@@ -43,8 +43,8 @@ Sayt `http://localhost:4321` da ochiladi, o‘yin uning ichida `/game/` da turad
 | Buyruq | Nima qiladi |
 |---|---|
 | `npm run site:dev` | Matn yoki ko‘rinishni tahrirlash uchun (o‘yinsiz) |
-| `npm run guide` | Qo‘llanmadagi raqamlarni o‘yin fizikasida qayta o‘lchaydi. Fizika, mashina yoki yo‘l o‘zgarsa shart, aks holda test yiqiladi |
-| `npm run shots` | Saytdagi rasm va videoni o‘yindan qayta oladi (`npm run dev` ishlab turishi kerak) |
+| `npm run guide` | Qo‘llanmadagi raqamlarni o‘yin fizikasida qayta o‘lchaydi. Fizika, mashina yoki yo‘l o‘zgarsa shart, aks holda test yiqiladi. Bitta mashina o‘zgarsa: `npm run guide -- qadam` |
+| `npm run shots` | Saytdagi rasm va videoni o‘yindan qayta oladi (video uchun `pip install imageio-ffmpeg` yoki `FFMPEG` manzili kerak) |
 
 `SITE_URL` berilmasa, sahifalar qidiruv tizimlariga yopiq (`noindex`) yig‘iladi. Joylashda: `$env:SITE_URL='https://domen'; npm run site:build`, keyin `apps/site/dist` yuklanadi. Xavfsizlik sarlavhalari `apps/site/public/_headers` da.
 

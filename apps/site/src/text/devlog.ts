@@ -1,9 +1,44 @@
 import type { Text } from '../lib/i18n.ts'
 
-export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' }
+export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' }
 
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
+  {
+    slug: 'seven-cars-and-tuning', date: '2026-12-23', picture: 'tuning',
+    title: { uz: '7 yangi mashina, tuning va xodaga tiqilgan sedan', ru: '7 новых машин, тюнинг и седан, застрявший на бревне', en: '7 new cars, tuning, and a sedan stuck on a log' },
+    lead: {
+      uz: 'Garajda endi 28 mashina bor, ularni bo‘yash va bezash mumkin. Yangilarining eng arzoni esa botqoqdagi xodadan o‘ta olmay, bizni ancha ushlab qoldi.',
+      ru: 'В гараже теперь 28 машин, их можно красить и украшать. А самая дешёвая из новых не смогла переехать бревно на болоте.',
+      en: 'The garage now holds 28 cars, and you can paint and dress them up. The cheapest of the new ones could not get over a log in the swamp.',
+    },
+    body: {
+      uz: [
+        'Yangi mashinalar asosan arzon va o‘rta narxda: ilgari City Coupe’dan keyin uzoq tanga yig‘ish kerak edi, endi birinchi yangi mashina 3 000 tangadan boshlanadi.',
+        '## Xoda',
+        'Har bir mashinani dasturiy haydovchi olti xaritaning hammasida marragacha haydaydi. Velkor Qadam botqoq o‘rmonning 1 090-metrida yotgan xodaga tiqilib qoldi. G‘ildirak radiusini 31 dan 32 santimetrga oshirib, og‘irlik markazini 3 santimetr pasaytirdik. Shundan keyin u uch xil massa bilan olti xaritani to‘xtamay o‘tdi.',
+        '## Tuning tezlik bermaydi',
+        'Bo‘yoq, oyna, disk, spoyler, neon, chiroq va kaliper rangi tangaga olinadi, lekin fizikaga tegmaydi. Buni alohida sinov tekshiradi: baland qanotli mashina bilan qanotsizining hisobi bir xil bo‘lishi shart. Aks holda do‘stingiz bilan bellashuv adolatsiz bo‘lardi.',
+        'Garaj ham yangilandi: tugma va chiziqlar rangini endi mashinangizning bo‘yog‘i belgilaydi.',
+      ],
+      ru: [
+        'Новые машины в основном недорогие: раньше после City Coupe приходилось долго копить, теперь первая новинка стоит 3 000 монет.',
+        '## Бревно',
+        'Каждую машину тестовая программа доводит до финиша на всех шести картах. Velkor Qadam застрял на бревне в болотном лесу, на 1 090-м метре. Мы увеличили радиус колеса с 31 до 32 сантиметров и опустили центр тяжести на 3 сантиметра. После этого он прошёл все шесть карт с тремя вариантами массы.',
+        '## Тюнинг не делает быстрее',
+        'Краска, стёкла, диски, спойлер, неон, фары и цвет суппортов покупаются за монеты, но физику не трогают. За этим следит отдельная проверка: расчёт машины с высоким антикрылом и без него должен совпадать. Иначе гонка с другом была бы нечестной.',
+        'Гараж тоже новый: цвет кнопок и линий теперь задаёт краска вашей машины.',
+      ],
+      en: [
+        'Most of the new cars are cheap or mid-priced. There used to be a long wait for coins after the City Coupe. Now the first new car costs 3,000.',
+        '## The log',
+        'A test program drives every car to the finish on all six maps. The Velkor Qadam got stuck on a log in the swamp forest, 1,090 metres in. We raised the wheel radius from 31 to 32 centimetres and lowered the centre of gravity by 3 centimetres. After that it finished all six maps with three different masses.',
+        '## Tuning does not make you faster',
+        'Paint, glass, wheels, spoiler, neon, lamps and caliper colour cost coins but never touch the physics. A separate test checks it: the car with the tall wing and the car without one must be simulated identically. Otherwise racing a friend would not be fair.',
+        'The garage is new as well. Your car’s paint now sets the colour of its buttons and lines.',
+      ],
+    },
+  },
   {
     slug: 'body-dents', date: '2026-12-23', picture: 'cars',
     title: { uz: 'Kuzovdagi pachoqni qanday topdik', ru: 'Как мы нашли вмятины на кузовах', en: 'How we found the dents in the bodywork' },

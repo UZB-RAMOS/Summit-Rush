@@ -8,7 +8,7 @@ const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1]
 test('hamma sahifa bor, havolalari ishlaydi va tillar bir-biriga ulangan', async ({ request }) => {
   const get = async (path: string) => { const r = await request.get(path); return { status: r.status(), html: await r.text() } }
   const urls = all((await get('/sitemap.xml')).html, /<loc>([^<]+)</g).map((u) => new URL(u).pathname)
-  expect(urls).toHaveLength(129)
+  expect(urls).toHaveLength(153)
   const seen = new Map<string, string>()
   const targets = new Set<string>()
   const pages = new Map(await Promise.all(urls.map(async (u) => [u, await get(u)] as const)))
@@ -74,7 +74,7 @@ test('JavaScriptʼsiz oʻqiladi, telefonda menyu ochiladi', async ({ browser }) 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.getByText('Menyu', { exact: true }).click()
   await page.locator('.sheet').getByRole('link', { name: 'Mashinalar' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('21 mashina')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('28 mashina')
   await page.close()
 })
 

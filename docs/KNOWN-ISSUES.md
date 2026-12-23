@@ -7,8 +7,8 @@
 | 3 | Birinchi bosishda bir marta 0,1 soniyagacha qotish bo‘lishi mumkin (brauzer ovozni shu paytda ochadi) | 6-bosqich |
 | 4 | Kuchsiz telefonda garajda yangi mashinani birinchi ko‘rsatish 0,4–0,6 soniya kutdiradi. Xaritaga birinchi o‘tish kompyuterda 1 soniya, keyingilari 0,4 soniya | 6-bosqich |
 | 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
-| 6 | Dasturiy haydovchi 21 mashina × 6 xaritaning hammasida marragacha boradi. Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
-| 7 | Mashina rasmlari kelmagan. Kuzovlar yuborilgan C++ jadvalidagi nisbatlar va o‘yinning o‘z chizgilari asosida qilingan | Rasm kelsa, nisbatlar aniqlashtiriladi |
+| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (City Coupe 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
+| 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
 | 8 | Kunlik trassada umumiy reyting yo‘q: natija faqat shu qurilmada turadi, sana ham qurilma soatidan olinadi | 6-bosqich (server) |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
 | 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi. Sayt buni ochiq aytadi | 6-bosqich (akkaunt, server bilan birga) |
@@ -24,3 +24,5 @@
 | 20 | Maxfiylik va shartlar matnini dasturchi tomoni tayyorlagan, yurist ko‘rmagan | Ochilishdan oldin yuristga ko‘rsatish tavsiya qilinadi |
 | 21 | Ruscha va inglizcha matnlarni shu tilda so‘zlashuvchi odam o‘qib chiqmagan | Foydalanuvchi qarori |
 | 22 | `npm audit` 5 ta ogohlantirish beradi (3 o‘rta, 2 yuqori): hammasi Astro’ning sayt yig‘ishda ishlaydigan svgo zanjirida, o‘yinga ham, saytga ham kirmaydi | Astro yangilanganda |
+| 23 | 7 ta yangi mashina yuborilgan rasmlardagi bichim va nisbatga qarab chizilgan, lekin nomi, panjarasi, chirog‘i va belgisi o‘ziniki. Shuning uchun ular rasmdagi mashinaning aynan nusxasi emas | Ataylab shunday: begona brend belgisi ishlatilmaydi |
+| 24 | Vazifa va kunlik sovg‘a hisobi shu brauzerda turadi, sana qurilma soatidan olinadi: soatni oldinga surgan odam sovg‘ani ertaroq oladi | 6-bosqich (server) |

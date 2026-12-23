@@ -13,12 +13,36 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
       en: 'The front wheels do the pulling, so on a steep climb you lose drive as the nose goes light. Take hills at speed and do not stop halfway. Spend your first coins on the engine and tyres.',
     },
   },
+  qadam: {
+    about: about('qadam', 'Старый, лёгкий и экономный седан. Небыстрый, но на одном баке уезжает далеко.', 'An old, light and thrifty saloon. Slow, but it goes a long way on one tank.'),
+    tip: {
+      uz: 'Dvigateli kuchsiz, shuning uchun tepalikdan oldin tezlik yig‘ing. Baki City Coupe’nikidan ancha katta: benzin tugab qolayotgan bo‘lsa, eng arzon yechim shu.',
+      ru: 'Мотор слабый, поэтому набирайте скорость ещё до подъёма. Зато бак заметно больше, чем у City Coupe: если вам не хватает бензина, это самое дешёвое решение.',
+      en: 'The engine is weak, so build up speed before the climb begins. The tank is much bigger than the City Coupe’s, which makes this the cheapest cure for running dry.',
+    },
+  },
+  bekat: {
+    about: about('bekat', 'Высокая посадка и мягкая подвеска. Ямы почти не чувствуются.', 'You sit high and the suspension is soft. Potholes barely register.'),
+    tip: {
+      uz: 'Yumshoq osmasi qo‘nishni kechiradi, lekin baland kuzovi havoda sekinroq to‘g‘rilanadi. Sakrashdan oldin gazni sal erta qo‘yib yuboring.',
+      ru: 'Мягкая подвеска прощает жёсткие приземления, но высокий кузов в воздухе выравнивается медленнее. Перед прыжком отпускайте газ чуть раньше.',
+      en: 'The soft suspension forgives hard landings, but the tall body is slower to level out in the air. Ease off the gas a little early before a jump.',
+    },
+  },
   sedan: {
     about: about('sedan', 'Экономная и устойчивая. На одном баке уезжает далеко.', 'Economical and steady. Goes a long way on one tank.'),
     tip: {
       uz: 'City Coupe bilan deyarli bir xil tepalikka chiqadi, lekin baki ancha katta. Benzin yetmay to‘xtab qolayotgan bo‘lsangiz, birinchi xarid shu bo‘lsin.',
       ru: 'Берёт почти такие же подъёмы, что и City Coupe, зато бак заметно больше. Если вы чаще всего останавливаетесь без бензина, купите её первой.',
       en: 'It climbs about the same grades as the City Coupe but carries a much bigger tank. If running dry is what usually stops you, make this your first purchase.',
+    },
+  },
+  oqshom: {
+    about: about('oqshom', 'Чёрный округлый седан с турбомотором. Хорошо тянет уже с низких оборотов.', 'A black, rounded saloon with a turbo engine. Pulls well from low revs.'),
+    tip: {
+      uz: 'Past aylanishda ham tortgani uchun tepalikda sekinlashib qolsangiz ham chiqib ketadi. Oldi tortadi: qorda gazni oxirigacha bosmang.',
+      ru: 'Тянет с низких оборотов, поэтому выбирается, даже если на подъёме вы потеряли скорость. Привод передний: на снегу не давите газ до упора.',
+      en: 'It pulls from low revs, so it keeps climbing even after you lose speed on a hill. It is front-wheel drive: on snow, do not floor it.',
     },
   },
   offroad: {
@@ -29,12 +53,28 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
       en: 'The most dependable of the cheaper cars on mud and snow, because all four wheels pull. Its weight sits high, so level it early and gently in the air.',
     },
   },
+  sarbon: {
+    about: about('sarbon', 'Длинный полноприводный седан. Спокойно тянет и на скользком.', 'A long all-wheel-drive saloon. Stays calm on slippery ground.'),
+    tip: {
+      uz: 'Sirpanchiq xaritalarga chiqishdan oldin olishga arziydi: loy va qorda narxi yaqin orqa yuritmali mashinalardan ancha tikroq joyga chiqadi. Uzun bo‘lgani uchun o‘tkir cho‘qqida qornini urib olmang.',
+      ru: 'Стоит купить перед скользкими картами: в грязи и на снегу берёт подъёмы заметно круче, чем заднеприводные машины близкой цены. Машина длинная, поэтому на острых вершинах берегите днище.',
+      en: 'Worth buying before the slippery maps: on mud and snow it climbs noticeably steeper grades than rear-drive cars at a similar price. It is long, so watch the belly on sharp crests.',
+    },
+  },
   drift: {
     about: about('drift', 'Широкое купе с задним приводом. Резко нажмёте газ — корму поведёт.', 'A wide rear-drive coupe. Stamp on the gas and the tail will slide.'),
     tip: {
       uz: 'Asfaltda juda tez, muz va loyda esa sabr talab qiladi. Gazni qisqa-qisqa bosing: g‘ildirak aylanib ketsa, tortish kamayadi.',
       ru: 'На асфальте очень быстрая, на льду и в грязи требует терпения. Нажимайте газ короткими порциями: когда колёса буксуют, тяга падает.',
       en: 'Very quick on asphalt, but ice and mud ask for patience. Feed the gas in short presses: once the wheels spin, you lose pull.',
+    },
+  },
+  arslon: {
+    about: about('arslon', 'Мускулистое купе. Мотор мощный, тяжёлый капот на подъёме прижимает нос к земле.', 'A muscle coupe. Strong engine, and the heavy nose stays down on climbs.'),
+    tip: {
+      uz: 'Kuchi asfaltda ishlaydi, loyda esa g‘ildirak aylanib qoladi. Birinchi navbatda shinani yaxshilang, dvigatelga keyin o‘ting.',
+      ru: 'Мощность работает на асфальте, а в грязи колёса буксуют. Сначала улучшайте шины, двигатель потом.',
+      en: 'The power works on asphalt, but in mud the wheels just spin. Upgrade the tyres first and leave the engine for later.',
     },
   },
   solenne: {
@@ -45,12 +85,28 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
       en: 'Good on nearly every map: quick, all-wheel drive, big tank. If you want to buy one car and take it all the way, buy this one.',
     },
   },
+  karvon: {
+    about: about('karvon', 'Большой внедорожник с тремя рядами окон. Большой бак, длинный ход подвески, проедет везде.', 'A big off-roader with three rows of windows. Large tank, long suspension travel, at home anywhere.'),
+    tip: {
+      uz: 'Sinov haydovchisi vodiy, qum va qorda deyarli hammadan oldin yetgan. Og‘ir, shuning uchun tushishda tormozni kech bosmang.',
+      ru: 'У тестового водителя в долине, на песке и на снегу почти всех опережает. Машина тяжёлая, поэтому на спуске тормозите заранее.',
+      en: 'Our test driver beat almost everything with it in the valley, on sand and on snow. It is heavy, so brake early on the way down.',
+    },
+  },
   regent: {
     about: about('regent', 'Длинный тяжёлый лимузин. Мягко глотает неровности, на спуске тормозит неохотно.', 'A long, heavy limousine. Soaks up rough ground, slow to stop downhill.'),
     tip: {
       uz: 'Og‘irligi tushishda uni o‘zi tezlashtiradi. Cho‘qqidan o‘tishingiz bilan gazni qo‘yib yuboring: ham benzin tejaladi, ham pastda tormoz yetadi.',
       ru: 'На спуске вес разгоняет её сам. Отпускайте газ сразу за вершиной: и бензин сбережёте, и внизу хватит тормозов.',
       en: 'Its weight does the accelerating on the way down. Lift off as soon as you crest the hill: you save fuel and still have brakes at the bottom.',
+    },
+  },
+  chaqmoq: {
+    about: about('chaqmoq', 'Короткое спортивное купе. Послушно в поворотах, быстро вращается в воздухе.', 'A short sports coupe. Eager to turn and quick to rotate in the air.'),
+    tip: {
+      uz: 'Qisqa kuzovi havoda tez aylanadi: tangali trik qilish uchun qulay. Shu sababli gazni uzoq bosib tursangiz, orqasiga ag‘darilib ketadi.',
+      ru: 'Короткий кузов быстро вращается в воздухе, удобно зарабатывать на трюках. По той же причине с долго зажатым газом она опрокидывается назад.',
+      en: 'The short body rotates quickly in the air, which makes it a good car for trick coins. For the same reason, holding the gas too long will flip it over backwards.',
     },
   },
   monolit: {
@@ -104,9 +160,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   serenat: {
     about: about('serenat', 'Огромное тихое купе. Самая мягкая подвеска, на спусках вес не чувствуется.', 'A vast, quiet coupe. The softest suspension here, and it hides its weight downhill.'),
     tip: {
-      uz: 'Garajdagi eng katta bak shunda. Sinovda oltita xaritaning to‘rttasida marraga eng ko‘p benzin bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
-      ru: 'Самый большой бак в гараже. В тестовых заездах на четырёх картах из шести она финишировала с самым большим остатком бензина. После прыжка приземляется мягко.',
-      en: 'It has the biggest tank in the garage. On four of the six maps it crossed the line with more fuel left than any other car. It lands softly after a jump.',
+      uz: 'Garajdagi eng katta bak shunda. Sinovda oltita xaritaning uchtasida marraga eng ko‘p benzin bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
+      ru: 'Самый большой бак в гараже. В тестовых заездах на трёх картах из шести она финишировала с самым большим остатком бензина. После прыжка приземляется мягко.',
+      en: 'It has the biggest tank in the garage. On three of the six maps it crossed the line with more fuel left than any other car. It lands softly after a jump.',
     },
   },
   piuma: {
