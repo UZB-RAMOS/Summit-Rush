@@ -9,9 +9,9 @@ export const CARS_PAGE = {
   },
   h1: { uz: '28 mashina', ru: '28 машин', en: '28 cars' },
   lead: {
-    uz: 'City Coupe boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
-    ru: 'City Coupe ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
-    en: 'The City Coupe is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
+    uz: 'Shevar Uchqun boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
+    ru: 'Shevar Uchqun ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
+    en: 'The Shevar Uchqun is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
   },
   table: { uz: 'Raqamlarda', ru: 'В цифрах', en: 'By the numbers' },
   note: {

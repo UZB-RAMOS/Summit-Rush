@@ -5,8 +5,8 @@ const drive = { name: 'Haydash', exact: true } as const
 
 test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', async ({ page }) => {
   const problems = await openMenu(page)
-  await expect(page.getByRole('heading', { name: 'Velkor City Coupe' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Velkor|Aurex|Tovron|Aerenza|Rosso Vento|Nurion/ })).toHaveCount(28)
+  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(28)
   expect(await page.evaluate(() => window.__game.state.tick)).toBe(0)
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 10)
@@ -18,12 +18,12 @@ test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', a
 
 test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ page }) => {
   await openMenu(page, { coins: 9000 })
-  await page.getByRole('radio', { name: /Velkor Sedan/ }).click()
+  await page.getByRole('radio', { name: /Toychoq Toj/ }).click()
   await page.getByRole('button', { name: /Sotib olish/ }).click()
   await expect(page.getByRole('button', drive)).toBeVisible()
   expect(await saved(page)).toMatchObject({ coins: 1000, car: 'sedan', cars: { sedan: [0, 0, 0, 0, 0] } })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Velkor Sedan' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Toychoq Toj' })).toBeVisible()
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.state.tick > 5)
   expect(await page.evaluate(() => window.__game.car)).toBe('sedan')
@@ -31,7 +31,7 @@ test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ pa
 
 test('tanga yetmasa mashina sotilmaydi va qancha kerakligi yoziladi', async ({ page }) => {
   await openMenu(page, { coins: 100 })
-  await page.getByRole('radio', { name: /Tovron X16/ }).click()
+  await page.getByRole('radio', { name: /Bogatir 16/ }).click()
   await expect(page.getByRole('button', { name: /Sotib olish/ })).toBeDisabled()
   await expect(page.getByText('Yana 399 900 tanga yigʻing')).toBeVisible()
   await page.keyboard.press('Enter')
@@ -87,7 +87,7 @@ test('xaritalardan oldingi yozuv: ochilgan yoʻllar ochiqligicha qoladi', async 
 test('buzilgan yozuv oʻyinni toʻxtatmaydi', async ({ page }) => {
   const problems = await openMenu(page, '{"coins":-5,"cars":{"tovron":"x"},"car":"tovron","best":null,"route":7')
   await expect(page.getByRole('button', drive)).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Velkor City Coupe' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
   expect(problems).toEqual([])
 })
 
@@ -103,9 +103,9 @@ test('benzin tugasa natija oynasi sababini aytadi', async ({ page }) => {
 test('chap va oʻng strelka garajda mashinani almashtiradi', async ({ page }) => {
   await openMenu(page)
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('heading', { name: 'Velkor Qadam' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shevar Nekbin' })).toBeVisible()
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByRole('heading', { name: 'Velkor City Coupe' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
 })
 
 test('boʻlimlar: strelka bilan ham, sichqoncha bilan ham almashadi', async ({ page }) => {

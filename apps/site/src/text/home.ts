@@ -69,5 +69,5 @@ export const HOME = {
     ru: 'В игре нет ни покупок, ни рекламы. Машины и детали покупаются только за монеты, собранные на дороге. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
     en: 'There are no purchases and no ads. Cars and parts cost only the coins you pick up on the road. You will not find invented ratings, reviews or player counts on this site either.',
   },
-  heroAlt: { uz: 'Qizil City Coupe tuproq yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Красная City Coupe поднимается по грунтовой дороге, позади заснеженные горы', en: 'A red City Coupe climbing a dirt road with snowy mountains behind' },
+  heroAlt: { uz: 'Qizil Shevar Uchqun tuproq yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Красная Shevar Uchqun поднимается по грунтовой дороге, позади заснеженные горы', en: 'A red Shevar Uchqun climbing a dirt road with snowy mountains behind' },
 }

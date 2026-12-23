@@ -7,7 +7,7 @@
 | 3 | Birinchi bosishda bir marta 0,1 soniyagacha qotish bo‘lishi mumkin (brauzer ovozni shu paytda ochadi) | 6-bosqich |
 | 4 | Kuchsiz telefonda garajda yangi mashinani birinchi ko‘rsatish 0,4–0,6 soniya kutdiradi. Xaritaga birinchi o‘tish kompyuterda 1 soniya, keyingilari 0,4 soniya | 6-bosqich |
 | 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
-| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (City Coupe 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
+| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
 | 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
 | 8 | Kunlik trassada umumiy reyting yo‘q: natija faqat shu qurilmada turadi, sana ham qurilma soatidan olinadi | 6-bosqich (server) |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
@@ -18,7 +18,7 @@
 | 14 | Do‘stga yuboriladigan kod fizika yangilanganda ishlamay qoladi, o‘yin buni aytadi. Claude sahifasi ichida ochilgan o‘yin havola emas, faqat kod beradi: do‘st uni “Kunlik trassa” oynasiga qo‘yadi | Sayt ochilgach havola ishlaydi |
 | 15 | Takrorda faqat o‘z mashinangiz ko‘rinadi, arvoh yo‘q. 20 daqiqadan uzun yurishning davomi yozilmaydi | Kerak bo‘lsa keyin |
 | 16 | Foto rejimida “Shom” va “Tun” yorug‘lik va osmonni almashtiradi; vodiyda chiroq ustunlari yo‘q, tun faqat oy yorug‘ida | Kerak bo‘lsa keyin |
-| 17 | Eng yuqori tezlikni dvigatel emas, fizika kutubxonasining g‘ildirak aylanishiga qo‘ygan chegarasi belgilaydi. Shuning uchun katta g‘ildirakli Monolit (267 km/soat) va Serenat (261) sport mashinalardan (Tovron 242, Parsek 235) tezroq chiqadi. Saytda eng yuqori tezlik ko‘rsatilmagan | Tuzatish fizika versiyasini o‘zgartiradi, eski arvoh kodlari ishlamay qoladi; 6-bosqich |
+| 17 | Eng yuqori tezlikni dvigatel emas, fizika kutubxonasining g‘ildirak aylanishiga qo‘ygan chegarasi belgilaydi. Shuning uchun katta g‘ildirakli Kubik (267 km/soat) va Sharpa (261) sport mashinalardan (Bogatir 242, Mutlaq 235) tezroq chiqadi. Saytda eng yuqori tezlik ko‘rsatilmagan | Tuzatish fizika versiyasini o‘zgartiradi, eski arvoh kodlari ishlamay qoladi; 6-bosqich |
 | 18 | O‘yin menyusi faqat o‘zbekcha. Ruscha va inglizcha sahifalar buni aytadi va tugmalar lug‘atini beradi | Tarjima 6-bosqichda taklif qilinadi |
 | 19 | Sayt internetga joylanmagan. HTTPS, siqish va sarlavhalar faqat o‘zimizning lokal serverda tekshirilgan. Ochilish tezligi ham kompyuterdagi taqlidda o‘lchangan (4 barobar sekin protsessor, 1,6 Mbit/s) | Domen va hosting tanlangach qayta o‘lchanadi |
 | 20 | Maxfiylik va shartlar matnini dasturchi tomoni tayyorlagan, yurist ko‘rmagan | Ochilishdan oldin yuristga ko‘rsatish tavsiya qilinadi |

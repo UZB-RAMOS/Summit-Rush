@@ -74,6 +74,7 @@ export function decodeReplay(code: string): { replay: Replay; metres: number } |
     changes.push(Math.floor(v / 4), v % 4)
     sum += Math.floor(v / 4)
   }
-  if (!fine || at !== bytes.length || version !== PHYSICS_VERSION || !carById(car) || length < 500 || seed < 1 || sum > ticks) return null
-  return { replay: { version, seed, length, hard, map: route.id, car, levels, ticks, changes }, metres }
+  const spec = carById(car)
+  if (!fine || at !== bytes.length || version !== PHYSICS_VERSION || !spec || length < 500 || seed < 1 || sum > ticks) return null
+  return { replay: { version, seed, length, hard, map: route.id, car: spec.id, levels, ticks, changes }, metres }
 }

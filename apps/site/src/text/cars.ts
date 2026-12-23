@@ -16,9 +16,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   qadam: {
     about: about('qadam', 'Старый, лёгкий и экономный седан. Небыстрый, но на одном баке уезжает далеко.', 'An old, light and thrifty saloon. Slow, but it goes a long way on one tank.'),
     tip: {
-      uz: 'Dvigateli kuchsiz, shuning uchun tepalikdan oldin tezlik yig‘ing. Baki City Coupe’nikidan ancha katta: benzin tugab qolayotgan bo‘lsa, eng arzon yechim shu.',
-      ru: 'Мотор слабый, поэтому набирайте скорость ещё до подъёма. Зато бак заметно больше, чем у City Coupe: если вам не хватает бензина, это самое дешёвое решение.',
-      en: 'The engine is weak, so build up speed before the climb begins. The tank is much bigger than the City Coupe’s, which makes this the cheapest cure for running dry.',
+      uz: 'Dvigateli kuchsiz, shuning uchun tepalikdan oldin tezlik yig‘ing. Baki Uchqunnikidan ancha katta: benzin tugab qolayotgan bo‘lsa, eng arzon yechim shu.',
+      ru: 'Мотор слабый, поэтому набирайте скорость ещё до подъёма. Зато бак заметно больше, чем у Uchqun: если вам не хватает бензина, это самое дешёвое решение.',
+      en: 'The engine is weak, so build up speed before the climb begins. The tank is much bigger than the Uchqun’s, which makes this the cheapest cure for running dry.',
     },
   },
   bekat: {
@@ -32,9 +32,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   sedan: {
     about: about('sedan', 'Экономная и устойчивая. На одном баке уезжает далеко.', 'Economical and steady. Goes a long way on one tank.'),
     tip: {
-      uz: 'City Coupe bilan deyarli bir xil tepalikka chiqadi, lekin baki ancha katta. Benzin yetmay to‘xtab qolayotgan bo‘lsangiz, birinchi xarid shu bo‘lsin.',
-      ru: 'Берёт почти такие же подъёмы, что и City Coupe, зато бак заметно больше. Если вы чаще всего останавливаетесь без бензина, купите её первой.',
-      en: 'It climbs about the same grades as the City Coupe but carries a much bigger tank. If running dry is what usually stops you, make this your first purchase.',
+      uz: 'Uchqun bilan deyarli bir xil tepalikka chiqadi, lekin baki ancha katta. Benzin yetmay to‘xtab qolayotgan bo‘lsangiz, birinchi xarid shu bo‘lsin.',
+      ru: 'Берёт почти такие же подъёмы, что и Uchqun, зато бак заметно больше. Если вы чаще всего останавливаетесь без бензина, купите её первой.',
+      en: 'It climbs about the same grades as the Uchqun but carries a much bigger tank. If running dry is what usually stops you, make this your first purchase.',
     },
   },
   oqshom: {
@@ -214,7 +214,7 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
     },
   },
   libellula: {
-    about: about('libellula', 'Лёгкая, как стрекоза. На скорости прилипает к дороге, на малом ходу скользит.', 'Light as a dragonfly. Glued down at speed, slippery when slow.'),
+    about: about('libellula', 'Лёгкая, как пери из сказки. На скорости прилипает к дороге, на малом ходу скользит.', 'Light as a fairy. Glued down at speed, slippery when slow.'),
     tip: {
       uz: '100 km/soatdan 32 metrda to‘xtaydi, bu garajdagi eng yaxshi natija. Lekin sekin yursangiz qanotlari ishlamaydi: loyda to‘xtab qolmang.',
       ru: 'Со 100 км/ч останавливается за 32 метра, это лучший результат в гараже. Но на малой скорости крылья не работают: не останавливайтесь в грязи.',

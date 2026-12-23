@@ -44,7 +44,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     await page.setViewportSize(size)
     for (const coins of [1000, 0]) {
       await openMenu(page, { coins })
-      if (!coins) await page.getByRole('radio', { name: /Velkor Off-road/ }).click()
+      if (!coins) await page.getByRole('radio', { name: /Toychoq Burgut/ }).click()
       for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
         await tab(page, name)
         const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .facts, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]
