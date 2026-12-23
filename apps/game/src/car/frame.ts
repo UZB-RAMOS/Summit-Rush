@@ -34,7 +34,7 @@ export interface Trim { view: View; path: P2[]; width: number; look: 'chrome' | 
 /** Ariqcha (depth < 0) yoki qirra (depth > 0). closed — ichi to'liq botiq soha; ramp — birinchi o'q bo'ylab asta chuqurlashadi. */
 export interface Dent { view: View; path: P2[]; r: number; depth: number; closed?: boolean; ramp?: P2 }
 
-export type Extra = 'wing' | 'swan' | 'lip' | 'bridge' | 'rack' | 'bar' | 'spare' | 'bed' | 'splitter' | 'skirts' | 'diffuser' | 'fin' | 'twinFin' | 'scoop'
+export type Extra = 'wing' | 'swan' | 'lip' | 'duck' | 'bridge' | 'rack' | 'rails' | 'bar' | 'spare' | 'bed' | 'splitter' | 'skirts' | 'diffuser' | 'fin' | 'twinFin' | 'scoop' | 'roofLip' | 'roofDuck' | 'roofWing' | 'roofSwan'
 
 export interface Shape {
   axles: P2

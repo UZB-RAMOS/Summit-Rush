@@ -1,12 +1,14 @@
-import { SURFACES, type CarKey, type CarSpec } from '@sr/content'
+import { FACTORY, SURFACES, type CarKey, type CarSpec, type Slot, type Style } from '@sr/content'
 import { deckLine, type SimEvent, type SimState, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { StripLights } from './car/strips.ts'
-import { createCar, INSIDE, type CarModel } from './carModel.ts'
+import { buildKey, createCar, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
 import type { GhostCar } from './ghostCar.ts'
 import { Items } from './items.ts'
+import { NeonPool } from './neon.ts'
 import { studioEnvironment } from './studio.ts'
+import { Party } from './party.ts'
 import type { Stage } from './tape.ts'
 import { Terrain } from './terrain.ts'
 import { skyEnvironment } from './world/backdrop.ts'
@@ -37,6 +39,9 @@ const SPLINTER = new THREE.Color(0xb98a52)
 /** Xotirada turadigan tayyor mashinalar soni. */
 const KEEP = 4
 
+/** Garajda mashina qaysi tomoni bilan burilib turadi: tanlangan qism ko'rinsin. */
+const POSE: Partial<Record<Slot, number>> = { spoiler: 2.45, lamps: -0.62, wheels: 0.3, rim: 0.3, caliper: 0.3 }
+
 /** Erkin kamera: mashina atrofida burchaklar (rad) va masofa. */
 export interface Orbit { yaw: number; pitch: number; dist: number }
 const ORBIT = { yaw: 1.25, low: -0.02, high: 1.05, near: 3.6, far: 24 }
@@ -64,7 +69,14 @@ export class View {
   private readonly lights = new StripLights()
   private car: CarModel
   private spec: CarSpec
-  private readonly models = new Map<CarKey, CarModel>()
+  private readonly models = new Map<string, CarModel>()
+  private readonly pool = new NeonPool()
+  readonly party = new Party()
+  private readonly hue = new THREE.Color()
+  /** Garajdagi aylanma supa: hozirgi va so'ralgan burchak, rad. */
+  private turn = 0
+  private wantedTurn = 0
+  private readonly table = new THREE.Matrix4()
   private readonly items: Items
   private frame: Frame = { x: 0, y: 0, w: 1, h: 1 }
   private garage = 0
@@ -85,7 +97,7 @@ export class View {
   orbit: Orbit | null = null
 
   /** touch: ekranda pedallar bor, shuning uchun mashina ulardan yuqoriroqda turadi. */
-  constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean, studio: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean, studio: boolean, style: Style = FACTORY) {
     this.track = track
     this.spec = spec
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -106,12 +118,12 @@ export class View {
     this.key.shadow.normalBias = 0.02
     this.key.shadow.radius = 5
 
-    this.car = this.model(key)
+    this.car = this.model(key, style)
     this.scene.add(this.car.root)
     this.items = new Items(track)
     this.scene.add(this.items.group)
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobTexture(), transparent: true, depthWrite: false, fog: false }))
-    this.scene.add(this.blob)
+    this.scene.add(this.blob, this.pool.mesh, this.party.group)
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })
 
     this.camera.layers.enable(INSIDE)
@@ -165,6 +177,8 @@ export class View {
     this.scene.remove(this.terrain.group)
     this.terrain.dispose()
     this.track = track
+    this.turn = this.wantedTurn = 0
+    this.party.stop()
     this.terrain = this.build(track, studio)
     this.items.setTrack(track)
     this.resize()
@@ -188,17 +202,31 @@ export class View {
     await Promise.all(jobs)
   }
 
-  private model(key: CarKey): CarModel {
-    let m = this.models.get(key)
-    if (m) this.models.delete(key)
-    else m = createCar(key, this.spec, this.lights, this.touch ? 0.7 : 1)
-    this.models.set(key, m) // oxirgi ishlatilgan — ro'yxat oxirida
+  private model(key: CarKey, style: Style): CarModel {
+    const id = buildKey(key, style)
+    let m = this.models.get(id)
+    if (m) {
+      this.models.delete(id)
+      m.dress(style)
+    } else m = createCar(key, this.spec, this.lights, this.touch ? 0.7 : 1, style)
+    this.models.set(id, m) // oxirgi ishlatilgan — ro'yxat oxirida
     return m
   }
 
-  setCar(key: CarKey, spec: CarSpec): void {
+  /** Garajda mashinani qo'l bilan aylantirish. */
+  twist(by: number): void {
+    this.wantedTurn += by
+  }
+
+  /** Tuningda tanlangan qism ko'rinadigan burchak; null — odatdagi turish. Eng yaqin yo'ldan buriladi. */
+  pose(slot: Slot | null): void {
+    const to = (slot && POSE[slot]) ?? 0
+    this.wantedTurn = to + TAU * Math.round((this.turn - to) / TAU)
+  }
+
+  setCar(key: CarKey, spec: CarSpec, style: Style): void {
     this.spec = spec
-    const next = this.model(key)
+    const next = this.model(key, style)
     if (next === this.car) return
     this.scene.remove(this.car.root)
     this.car = next
@@ -242,9 +270,11 @@ export class View {
     return done
   }
 
-  /** Menyu mashinaga qoldirgan joy. */
-  setFrame(frame: Frame): void {
-    this.frame = frame
+  /** Menyu mashinaga qoldirgan joy; o'zgarsa, kamera silliq ko'chadi. */
+  setFrame(to: Frame, dt: number): void {
+    const f = this.frame
+    const k = f.w === 1 && f.h === 1 ? 1 : 1 - Math.exp(-7 * dt)
+    this.frame = { x: lerp(f.x, to.x, k), y: lerp(f.y, to.y, k), w: lerp(f.w, to.w, k), h: lerp(f.h, to.h, k) }
   }
 
   /** Tanga, kanistr va qutilar uchun ko'rinish. */
@@ -299,6 +329,13 @@ export class View {
       hub.position.copy(g.position)
       hub.rotation.z = angle
     }
+    // Garaj supasi: butun mashina o'z o'rni atrofida aylanadi. Yo'lda burchak doim nol.
+    this.turn += (this.wantedTurn - this.turn) * (1 - Math.exp(-5 * dt))
+    const swing = this.theme ? 0 : this.turn
+    this.table.makeRotationY(swing).setPosition(x - x * Math.cos(swing), 0, x * Math.sin(swing))
+    car.root.matrixAutoUpdate = false
+    car.root.matrix.copy(this.table)
+    car.root.matrixWorldNeedsUpdate = true
     // Chiroqlar birinchi yorug'lik chizig'i kapotdan o'tganda yonadi.
     const lit = smoothstep(intro, 0.2, 0.27)
     car.headLamp.emissiveIntensity = lit * 4.5
@@ -308,6 +345,7 @@ export class View {
 
     this.emitDust(state, Math.min(1, dt * 60))
     this.dust.update(dt)
+    this.party.update(dt, state.chassis.x, state.chassis.y)
     this.items.update(stage, x, alpha, dt)
 
     const speed = Math.max(0, state.speed)
@@ -359,6 +397,11 @@ export class View {
     this.blob.rotation.z = Math.atan(tilt)
     ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - this.spec.wheel.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.62 : 0.92)
     this.blob.scale.set(car.half / 2.05, 1, 1.05)
+    this.blob.rotation.y = swing
+    if (car.rainbow) car.neon!.setHSL((this.clock * 0.09) % 1, 1, 0.55)
+    this.pool.set(car.neon && this.hue.copy(car.neon), lit * clamp(1.05 - (y - ground - this.spec.wheel.radius) * 0.4, 0, 1) * (this.theme?.day ? 0.75 : 0.95), car.half)
+    this.pool.mesh.position.set(x, ground + 0.03, 0)
+    this.pool.mesh.rotation.set(0, swing, Math.atan(tilt))
     this.terrain.update(cx, this.clock)
     this.terrain.uniforms.car.value.set(x, y, 0)
     this.terrain.uniforms.heading.value.set(Math.cos(angle), Math.sin(angle))
@@ -480,7 +523,7 @@ export class View {
     this.mirrorScene.add(car.root)
     car.reflect(true)
     car.root.matrixAutoUpdate = false
-    car.root.matrix.copy(this.mirror)
+    car.root.matrix.multiplyMatrices(this.mirror, this.table)
     car.root.updateMatrixWorld(true)
     renderer.shadowMap.autoUpdate = false
     renderer.setRenderTarget(this.target)
@@ -493,7 +536,7 @@ export class View {
     renderer.shadowMap.autoUpdate = shadows
     this.scene.add(car.root)
     car.reflect(false)
-    car.root.matrix.identity()
+    car.root.matrix.copy(this.table)
     car.root.updateMatrixWorld(true)
   }
 

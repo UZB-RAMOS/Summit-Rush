@@ -12,11 +12,18 @@ export interface Voice {
 }
 export const VOICES: Record<CarKey, Voice> = {
   cityCoupe: { cylinders: 4, uneven: 0.05, pipe: 1.9, bright: 1900 },
+  qadam: { cylinders: 4, uneven: 0.07, pipe: 2.1, bright: 1450 },
+  bekat: { cylinders: 4, uneven: 0.04, pipe: 2.2, bright: 1600 },
   sedan: { cylinders: 4, uneven: 0.03, pipe: 2.3, bright: 1500 },
+  oqshom: { cylinders: 4, uneven: 0.04, pipe: 2.6, bright: 1500 },
   offroad: { cylinders: 6, uneven: 0.07, pipe: 2.6, bright: 1400 },
+  sarbon: { cylinders: 6, uneven: 0.03, pipe: 2.4, bright: 1700 },
   drift: { cylinders: 6, uneven: 0.05, pipe: 1.7, bright: 2700 },
+  arslon: { cylinders: 8, uneven: 0.12, pipe: 1.85, bright: 2300 },
   solenne: { cylinders: 8, uneven: 0.1, pipe: 1.75, bright: 2100 },
+  karvon: { cylinders: 6, uneven: 0.075, pipe: 2.55, bright: 1500 },
   regent: { cylinders: 12, uneven: 0.02, pipe: 2.8, bright: 1200 },
+  chaqmoq: { cylinders: 6, uneven: 0.03, pipe: 1.55, bright: 2900 },
   monolit: { cylinders: 8, uneven: 0.16, pipe: 2.7, bright: 1700 },
   hyper: { cylinders: 10, uneven: 0.04, pipe: 1.4, bright: 3200 },
   fiamma: { cylinders: 8, uneven: 0.03, pipe: 1.3, bright: 3400 },

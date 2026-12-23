@@ -4,30 +4,65 @@
     "width": 343,
     "height": 121
   },
+  "qadam": {
+    "stamp": "a7cf0ca4e011",
+    "width": 368,
+    "height": 135
+  },
+  "bekat": {
+    "stamp": "5ee0ed6eb68b",
+    "width": 361,
+    "height": 145
+  },
   "sedan": {
     "stamp": "f28e2d3e30f5",
     "width": 385,
     "height": 138
+  },
+  "oqshom": {
+    "stamp": "c51894161636",
+    "width": 369,
+    "height": 139
   },
   "offroad": {
     "stamp": "f5884b98bbb5",
     "width": 420,
     "height": 186
   },
+  "sarbon": {
+    "stamp": "6e5dea338955",
+    "width": 404,
+    "height": 141
+  },
   "drift": {
     "stamp": "bc0e91e25c40",
     "width": 398,
     "height": 135
+  },
+  "arslon": {
+    "stamp": "eda82b5fe705",
+    "width": 403,
+    "height": 136
   },
   "solenne": {
     "stamp": "ce5c98d47630",
     "width": 410,
     "height": 142
   },
+  "karvon": {
+    "stamp": "af55839eeeff",
+    "width": 410,
+    "height": 192
+  },
   "regent": {
     "stamp": "d20c42584bd1",
     "width": 444,
     "height": 154
+  },
+  "chaqmoq": {
+    "stamp": "d656a6fddb6a",
+    "width": 371,
+    "height": 125
   },
   "monolit": {
     "stamp": "e73209f4492c",

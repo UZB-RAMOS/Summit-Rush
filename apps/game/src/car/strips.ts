@@ -102,21 +102,41 @@ export interface Finish {
 export const GAP_SEGMENTS = 18
 export const SEAM_SEGMENTS = 18
 
+interface Dials {
+  finA: { value: THREE.Vector4 }
+  finFlake: { value: number }
+  finSky: { value: number }
+  /** Sadaf bo'yoqning ikkinchi rangi, a — kuchi. */
+  finShift: { value: THREE.Vector4 }
+}
+const dials = new WeakMap<THREE.Material, Dials>()
+
+/** Tayyor materialning pardozini o'zgartiradi: shader qayta yig'ilmaydi, mashina qayta qurilmaydi. */
+export function refinish(material: THREE.Material, { shift, ...f }: { coat: number; base: number; sharp: number; broad: number; flake?: number; sky?: number; shift?: THREE.Color | null }): void {
+  const d = dials.get(material)!
+  d.finA.value.set(f.coat, f.base, f.sharp, f.broad)
+  d.finFlake.value = f.flake ?? 0
+  d.finSky.value = f.sky ?? 0
+  d.finShift.value.set(shift?.r ?? 0, shift?.g ?? 0, shift?.b ?? 0, shift ? 1 : 0)
+}
+
 /** Standart yoki fizik materialga studiya chiroqlarining aksini qo'shadi. */
 export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, lights: StripLights, finish: Finish): T {
+  const own: Dials = {
+    finA: { value: new THREE.Vector4(finish.coat, finish.base, finish.sharp, finish.broad) },
+    finFlake: { value: finish.flake ?? 0 }, finSky: { value: finish.sky ?? 0 }, finShift: { value: new THREE.Vector4() },
+  }
+  dials.set(material, own)
   material.onBeforeCompile = (shader) => {
     // Raqamlar uniformda: hamma mashina bitta dasturni ishlatadi, garajda almashtirganda qotib qolmaydi.
-    Object.assign(shader.uniforms, lights.uniforms, {
-      finA: { value: new THREE.Vector4(finish.coat, finish.base, finish.sharp, finish.broad) },
-      finFlake: { value: finish.flake ?? 0 },
-      finSky: { value: finish.sky ?? 0 },
+    Object.assign(shader.uniforms, lights.uniforms, own, {
       seamSeg: { value: Array.from({ length: SEAM_SEGMENTS }, (_, i) => finish.seams?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
       gapSeg: { value: Array.from({ length: GAP_SEGMENTS }, (_, i) => finish.gaps?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying float vUp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vUp = normal.y;')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}];` : ''}\n${LAMP_GLSL}\n
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}];` : ''}\n${LAMP_GLSL}\n
 float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }`)
     if (finish.gaps)
@@ -128,6 +148,8 @@ float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - 
     else if (abs(vLocal.z) > .55) for (int i = 0; i < ${GAP_SEGMENTS}; i++) d = min(d, seg(vLocal.xy, gapSeg[i].xy, gapSeg[i].zw));
     float aa = max(fwidth(d), .0008);
     gapLine = (1. - smoothstep(.0028, .0028 + aa * 1.5, d)) * min(1., .0045 / aa);
+    float turned = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, finShift.rgb, finShift.a * smoothstep(.12, .72, turned));
     diffuseColor.rgb *= 1. - .95 * gapLine;
   }`)
     fragment = fragment.replace('#include <opaque_fragment>', `

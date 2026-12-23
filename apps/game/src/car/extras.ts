@@ -48,6 +48,19 @@ function fin(points: P2[], z: number, thick: number, straight = false): THREE.Bu
   return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, z - thick / 2)
 }
 
+const SPOILERS: Extra[] = ['lip', 'duck', 'wing', 'swan', 'bridge', 'twinFin']
+/** Tuningda tanlangan spoyler zavodnikining o'rniga turadi. Tomi dumigacha cho'zilgan mashinada u tom chetiga o'rnatiladi. */
+export function withSpoiler(shape: Shape, id: string): Extra[] {
+  if (!id) return shape.extras
+  const rest = shape.extras.filter((e) => !SPOILERS.includes(e))
+  const chosen = ({ lab: 'lip', dum: 'duck', qanot: 'wing', baland: 'swan' } as Record<string, Extra>)[id]
+  if (!chosen) return rest
+  const { x, y } = shape.cabin
+  const last = y.length - 1
+  const boxy = x[0][last] < shape.frame.x[0] + 0.62
+  return [...rest, boxy ? ({ lip: 'roofLip', duck: 'roofDuck', wing: 'roofWing', swan: 'roofSwan' } as Record<string, Extra>)[chosen] : chosen]
+}
+
 /** Kuzovga qo'shiladigan alohida qismlar. */
 export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): void {
   const { frame, axles, arch } = shape
@@ -82,8 +95,9 @@ export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): 
   const under = frame.under[0]
 
   for (const e of list) {
-    if (e === 'lip') {
-      // Dum qanotchasi kuzovdan o'sib chiqadi: har nuqtasi ostidagi yuzaga ergashadi.
+    if (e === 'lip' || e === 'duck') {
+      // Dum qanotchasi kuzovdan o'sib chiqadi: har nuqtasi ostidagi yuzaga ergashadi. duck — baland qayrilgani.
+      const high = e === 'duck' ? 0.095 : 0.062
       const x = tail + 0.2
       const span = wide * 1.7
       const g = new THREE.BoxGeometry(0.34, 0.1, span, 6, 1, 40)
@@ -93,7 +107,7 @@ export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): 
       for (let i = 0; i < p.count; i++) {
         const back = 0.5 - p.getX(i) / 0.34
         const side = Math.abs(p.getZ(i)) / (span / 2)
-        const rise = p.getY(i) > 0 ? 0.004 + 0.062 * back * back * (1 - side ** 6) : -0.05
+        const rise = p.getY(i) > 0 ? 0.004 + high * back * back * (1 - side ** 6) : -0.05
         p.setXYZ(i, x + p.getX(i) + 0.05 * (1 - side * side) * -1 + 0.03 * side ** 4, heights[Math.round(side * 20)] + rise - back * 0.012, p.getZ(i))
       }
       g.computeVertexNormals()
@@ -116,6 +130,26 @@ export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): 
       for (const z of [-1, 1]) {
         add(fin([[x + 0.2, y - 0.09], [x + 0.18, y + 0.05], [x - 0.24, y + 0.13], [x - 0.27, y - 0.06]], z * wide * 0.92, 0.014), 'black')
         add(fin([[x + 0.42, base - 0.05], [x + 0.36, base + 0.17], [x + 0.21, y + 0.09], [x + 0.03, y + 0.075], [x + 0.02, y + 0.03], [x + 0.17, y + 0.04], [x + 0.27, base + 0.12], [x + 0.28, base - 0.05]], z * 0.36, 0.018), 'black')
+      }
+    } else if (e === 'roofLip' || e === 'roofDuck' || e === 'roofWing' || e === 'roofSwan') {
+      // Tom chetidagi soyabon: past qismi kuzov rangida, balandi qora va tirgakli.
+      const { x: posts, w, y, drop } = shape.cabin
+      const last = y.length - 1
+      const edge = posts[0][last]
+      const half = w[Math.min(1, w.length - 1)] * 0.86
+      const up = y[last] - drop[last]
+      if (e === 'roofLip') add(foil(0.36, 0.05, half * 2, edge - 0.08, up - 0.005, 0.05), 'paint')
+      else if (e === 'roofDuck') {
+        // Uzunroq soyabon, uchi yuqoriga qayrilgan va ostida qora taxta.
+        add(foil(0.5, 0.055, half * 2, edge - 0.13, up + 0.004, 0.02), 'paint')
+        add(foil(0.17, 0.034, half * 1.96, edge - 0.33, up + 0.034, -0.3), 'black')
+      } else {
+        const [rise, out, chord] = e === 'roofWing' ? [0.13, 0.1, 0.34] : [0.27, 0.16, 0.38]
+        add(foil(chord, 0.036, half * 2, edge - out, up + rise, -0.1), 'black')
+        for (const z of [-1, 1]) {
+          add(fin([[edge + 0.16, up - 0.03], [edge + 0.18 - out, up + rise], [edge - 0.02 - out, up + rise], [edge - 0.02, up - 0.03]], z * half * 0.7, 0.02, true), 'black')
+          if (e === 'roofSwan') add(fin([[edge - out + 0.2, up + rise - 0.07], [edge - out + 0.2, up + rise + 0.05], [edge - out - 0.21, up + rise + 0.09], [edge - out - 0.21, up + rise - 0.05]], z * half, 0.018, true), 'black')
+        }
       }
     } else if (e === 'bridge') {
       // Qanot yelkalardan o'sib chiqadi, ostidan havo o'tadi.
@@ -162,6 +196,15 @@ export function addExtras(list: Extra[], { shape, roof, loft, top, add }: Kit): 
       const y = deck(-1.8)
       add(block(1.36, 0.03, 1.56, -1.76, y + 0.012), 'black')
       for (let i = 0; i < 4; i++) add(block(0.03, 0.02, 1.5, -2.3 + i * 0.36, y + 0.034), 'matte')
+    } else if (e === 'rails') {
+      // Tom bo'ylab ikki naycha, uchlari tomga egilib tushadi.
+      const { x, w, y, drop } = shape.cabin
+      const last = y.length - 1
+      const [back, ahead] = [x[0][last] + 0.16, x[x.length - 1][last] - 0.22]
+      const top = (k: number) => y[last] - drop[last] * (1 - k)
+      const z = w[4] * 0.79
+      const line = [[0, -0.03], [0.05, 0.05], [0.5, 0.062], [0.95, 0.05], [1, -0.03]].map(([k, up]) => [back + (ahead - back) * k, top(k) + up])
+      for (const k of [-1, 1]) add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.map(([a, b]) => new THREE.Vector3(a, b, z * k)), false, 'catmullrom', 0.15), 40, 0.017, 8), 'chrome')
     } else if (e === 'rack') {
       const y = roof + 0.075
       for (const z of [-0.66, 0.66]) {

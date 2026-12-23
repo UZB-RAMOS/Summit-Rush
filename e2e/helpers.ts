@@ -43,6 +43,8 @@ export async function openMenu(page: Page, save: Record<string, unknown> | strin
   await page.waitForFunction(() => window.__game?.inMenu)
   return problems
 }
+/** Garajdagi bo'limni ochadi. */
+export const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
 export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake }))
 export const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('sr:save') ?? '{}'))
 

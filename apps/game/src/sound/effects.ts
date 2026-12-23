@@ -127,6 +127,15 @@ export const EFFECTS = {
     }
     return normalize(x, 0.5, 'peak')
   },
+  /** Uzoqdagi mushak: bo'g'iq gumburlash, ketidan mayda qarsillash. */
+  firework: () => {
+    const r = random(170)
+    const x = sec(1.5)
+    add(x, filter(burst(0.5, 0.09, r), 'low', 240, 0.7), 1.6)
+    add(x, filter(burst(0.12, 0.02, r), 'band', 700, 0.6), 0.6)
+    for (let i = 0; i < 46; i++) add(x, filter(burst(0.012, 0.0022, r), 'band', pick(r, 1800, 4600), 0.8), pick(r, 0.08, 0.34) * (1 - i / 60), Math.round((0.22 + r() * 0.95) * RATE))
+    return normalize(x, 0.6, 'peak')
+  },
   /** Tugma: yengil mexanik chertish. */
   tick: () => {
     const r = random(150)

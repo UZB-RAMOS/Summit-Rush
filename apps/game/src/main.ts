@@ -1,4 +1,5 @@
 import './style.css'
+import './menu.css'
 
 const boot = document.getElementById('boot')!
 

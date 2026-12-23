@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, MAX_LEVEL, NO_UPGRADES, ROUTES, UPGRADES, upgradeCost, type CarKey, type Levels, type Route } from '@sr/content'
+import { CAR_KEYS, CARS, FACTORY, GIFTS, LADDERS, MAX_LEVEL, NO_UPGRADES, partPrice, PEAKS, ROUTES, SLOTS, STATS, UPGRADES, upgradeCost, type CarKey, type Ladder, type Levels, type Route, type Slot, type Stat, type Style } from '@sr/content'
 
 export const store = {
   get(key: string): string | null {
@@ -15,7 +15,17 @@ interface Data {
   car: CarKey
   route: string
   best: Record<string, number>
+  /** Tuning: hozir o'rnatilgani va shu mashina uchun olingan qismlar ("slot:id"). */
+  styles: Partial<Record<CarKey, { on: Style; got: string[] }>>
+  /** Vazifalar uchun hisob; cars, maps va upgrades boshqa maydonlardan olinadi. */
+  stats: Partial<Record<Stat, number>>
+  /** Har narvonda mukofoti olingan pog'onalar soni. */
+  done: Partial<Record<Stat, number>>
+  gift: { day: number; step: number }
 }
+
+/** Narvonning hozirgi pog'onasi. */
+export interface Task { ladder: Ladder; goal: number; reward: number; now: number; ready: boolean }
 
 /** Xaritalardan oldingi uch yo'l: ochilgan joylar yopilib qolmasin. */
 const RENAMED: Record<string, string> = { qiyalik: 'vodiy', tizma: 'qum', dovon: 'qor' }
@@ -43,7 +53,28 @@ function read(text: string | null): Data {
   const car = CAR_KEYS.includes(raw.car as CarKey) && cars[raw.car as CarKey] ? (raw.car as CarKey) : 'cityCoupe'
   const wanted = RENAMED[raw.route as string] ?? raw.route
   const route = ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
-  return { coins: whole(raw.coins, 1e9), cars, car, route, best }
+  const styles: Data['styles'] = {}
+  const dressed = (raw.styles ?? {}) as Record<string, { on?: Record<string, unknown>; got?: unknown } | null>
+  for (const k of CAR_KEYS) {
+    const one = cars[k] && dressed[k]
+    if (!one || typeof one !== 'object') continue
+    const got = Array.isArray(one.got) ? [...new Set(one.got.filter((g): g is string => typeof g === 'string'))].filter((g) => {
+      const [slot, id] = g.split(':')
+      return SLOTS.includes(slot as Slot) && id && partPrice(slot as Slot, id) !== null
+    }) : []
+    const on = { ...FACTORY }
+    for (const s of SLOTS) if (got.includes(`${s}:${one.on?.[s]}`)) on[s] = one.on![s] as string
+    styles[k] = { on, got }
+  }
+  const stats: Data['stats'] = {}
+  const done: Data['done'] = {}
+  for (const s of STATS) {
+    const v = (raw.stats as Record<string, unknown> | undefined)?.[s]
+    stats[s] = PEAKS.includes(s) && typeof v === 'number' && v > 0 && v < 1e4 ? v : whole(v, 1e10)
+    done[s] = whole((raw.done as Record<string, unknown> | undefined)?.[s], LADDERS.find((l) => l.stat === s)!.steps.length)
+  }
+  const gift = (raw.gift ?? {}) as Record<string, unknown>
+  return { coins: whole(raw.coins, 1e9), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) } }
 }
 
 export const DAILY_ID = 'kun:'
@@ -96,6 +127,80 @@ export class Save {
     levels[part]++
     this.write()
     return true
+  }
+
+  style(key: CarKey): Style {
+    return this.data.styles[key]?.on ?? FACTORY
+  }
+
+  /** Bu qism shu mashina uchun olinganmi (zavod holati doim bor). */
+  hasPart(key: CarKey, slot: Slot, id: string): boolean {
+    return id === '' || !!this.data.styles[key]?.got.includes(`${slot}:${id}`)
+  }
+
+  /** Qismni o'rnatadi; olinmagan bo'lsa, avval sotib oladi. */
+  fit(key: CarKey, slot: Slot, id: string): boolean {
+    const price = partPrice(slot, id)
+    if (!this.owns(key) || price === null) return false
+    const mine = (this.data.styles[key] ??= { on: { ...FACTORY }, got: [] })
+    if (!this.hasPart(key, slot, id)) {
+      if (this.data.coins < price) return false
+      this.data.coins -= price
+      mine.got.push(`${slot}:${id}`)
+      this.data.stats.styled = (this.data.stats.styled ?? 0) + 1
+    }
+    mine.on[slot] = id
+    this.write()
+    return true
+  }
+
+  /** Yurishdan keyin: yig'indi qo'shiladi, eng katta qiymatlar yangilanadi. */
+  count(add: Partial<Record<Stat, number>>): void {
+    for (const [k, v] of Object.entries(add) as [Stat, number][]) this.data.stats[k] = PEAKS.includes(k) ? Math.max(this.data.stats[k] ?? 0, v) : (this.data.stats[k] ?? 0) + v
+    this.write()
+  }
+
+  private stat(s: Stat): number {
+    const { cars, best, stats } = this.data
+    if (s === 'cars') return Object.keys(cars).length
+    if (s === 'maps') return ROUTES.filter((r) => (best[r.id] ?? 0) >= r.length).length
+    if (s === 'upgrades') return Object.values(cars).reduce((n, l) => n + l.reduce((a, b) => a + b, 0), 0)
+    const v = stats[s] ?? 0
+    return s === 'metres' ? v / 1000 : v
+  }
+
+  /** Har narvonning navbatdagi pog'onasi; tugagani ro'yxatdan chiqadi. Tayyorlari oldinda. */
+  tasks(): Task[] {
+    return LADDERS.flatMap((ladder) => {
+      const step = ladder.steps[this.data.done[ladder.stat] ?? 0]
+      if (!step) return []
+      const now = this.stat(ladder.stat)
+      return [{ ladder, goal: step[0], reward: step[1], now, ready: now >= step[0] }]
+    }).sort((a, b) => +b.ready - +a.ready || Math.min(1, b.now / b.goal) - Math.min(1, a.now / a.goal))
+  }
+
+  claim(stat: Stat): number {
+    const task = this.tasks().find((t) => t.ladder.stat === stat)
+    if (!task?.ready) return 0
+    this.data.done[stat] = (this.data.done[stat] ?? 0) + 1
+    this.data.coins += task.reward
+    this.write()
+    return task.reward
+  }
+
+  /** Bugungi sovg'a olinmaganmi va u qaysi pog'ona. */
+  gift(day: number): { ready: boolean; step: number } {
+    const { gift } = this.data
+    return { ready: gift.day !== day, step: gift.step % GIFTS.length }
+  }
+
+  takeGift(day: number): number {
+    const { ready, step } = this.gift(day)
+    if (!ready) return 0
+    this.data.gift = { day, step: this.data.gift.step + 1 }
+    this.data.coins += GIFTS[step]
+    this.write()
+    return GIFTS[step]
   }
 
   select(key: CarKey): void {

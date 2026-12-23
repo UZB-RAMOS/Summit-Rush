@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { crash, game, open, openMenu } from './helpers.ts'
+import { crash, game, open, openMenu, tab } from './helpers.ts'
 
 test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async ({ page }) => {
   await open(page)
@@ -45,17 +45,23 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     for (const coins of [1000, 0]) {
       await openMenu(page, { coins })
       if (!coins) await page.getByRole('radio', { name: /Velkor Off-road/ }).click()
-      const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .facts, .parts button, .stats div, .routes button, .menu .drive, .short, .cars')]
-        .filter((e) => e.getClientRects().length && (e.textContent || e.className === 'cars'))
-        .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
-      expect(await page.evaluate(() => [...document.querySelectorAll('.parts button')].every((b) => b.scrollWidth <= b.clientWidth + 1))).toBe(true)
-      for (const [i, a] of boxes.entries()) {
-        expect(a.l, a.name).toBeGreaterThanOrEqual(0)
-        expect(a.t, a.name).toBeGreaterThanOrEqual(0)
-        expect(a.r, a.name).toBeLessThanOrEqual(size.width + 0.5)
-        expect(a.b, a.name).toBeLessThanOrEqual(size.height + 0.5)
-        for (const c of boxes.slice(i + 1))
-          expect(Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1, `${a.name} / ${c.name}`).toBe(false)
+      for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
+        await tab(page, name)
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .facts, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]
+          .filter((e) => e.getClientRects().length && (e.textContent || e.className.includes('cars')))
+          .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
+        expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks > div')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([])
+        // Mukofot soni telefonda tab burchagidan chiqib turadi, lekin ekrandan chiqmasligi kerak.
+        const badge = await page.locator('.tabs [data-tab="tasks"] em').boundingBox()
+        if (badge) expect(badge.x + badge.width).toBeLessThanOrEqual(size.width)
+        for (const [i, a] of boxes.entries()) {
+          expect(a.l, a.name).toBeGreaterThanOrEqual(0)
+          expect(a.t, a.name).toBeGreaterThanOrEqual(0)
+          expect(a.r, a.name).toBeLessThanOrEqual(size.width + 0.5)
+          expect(a.b, a.name).toBeLessThanOrEqual(size.height + 0.5)
+          for (const c of boxes.slice(i + 1))
+            expect(Math.min(a.r, c.r) - Math.max(a.l, c.l) > 1 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 1, `${name}: ${a.name} / ${c.name}`).toBe(false)
+        }
       }
     }
   })

@@ -1,11 +1,11 @@
-import type { CarKey, CarSpec } from '@sr/content'
+import { caliperOf, FACTORY, lampsOf, neonOf, paintOf, rimOf, tintOf, wheelsOf, type CarKey, type CarSpec, type Paint, type Style } from '@sr/content'
 import * as THREE from 'three'
 import { buildBody, lofts, type Opening } from './car/body.ts'
-import { addExtras } from './car/extras.ts'
+import { addExtras, withSpoiler } from './car/extras.ts'
 import type { Cut, Shape } from './car/frame.ts'
 import { cross, Projector, resample, unit, type P2, type Patch, type V3, type View } from './car/loft.ts'
 import { SHAPES } from './car/shapes.ts'
-import { applyStrips, type StripLights } from './car/strips.ts'
+import { applyStrips, refinish, type StripLights } from './car/strips.ts'
 
 /** Shu qatlam faqat asosiy kamerada chiziladi. */
 export const INSIDE = 1
@@ -25,6 +25,11 @@ export interface CarModel {
   half: number
   headLamp: THREE.MeshStandardMaterial
   tailLamp: THREE.MeshStandardMaterial
+  /** Neon rangi; null — neonsiz. Kamalak neon rangini View har kadrda almashtiradi. */
+  neon: THREE.Color | null
+  rainbow: boolean
+  /** Rang, oyna, chiroq va neonni almashtiradi. Disk yoki spoyler o'zgarsa, mashina qayta quriladi (buildKey). */
+  dress(style: Style): void
   /** Poldagi aks uchun materiallarni almashtiradi: true — aks, false — mashinaning o'zi. */
   reflect(on: boolean): void
   dispose(): void
@@ -45,6 +50,9 @@ function twins(root: THREE.Object3D): { reflect(on: boolean): void; dispose(): v
       twin = own.clone()
       twin.onBeforeCompile = own.onBeforeCompile
       twin.customProgramCacheKey = own.customProgramCacheKey
+      // Rang bitta: tuningda almashsa, aksda ham almashadi.
+      if (own instanceof THREE.MeshStandardMaterial) Object.assign(twin, { color: own.color, emissive: own.emissive })
+      else if (own instanceof THREE.MeshBasicMaterial) Object.assign(twin, { color: own.color })
       pairs.set(own, twin)
     }
     meshes.push({ mesh: o, own, twin })
@@ -53,7 +61,11 @@ function twins(root: THREE.Object3D): { reflect(on: boolean): void; dispose(): v
     reflect(on) {
       for (const m of meshes) m.mesh.material = on ? m.twin : m.own
       // Tormoz chirog'i va faralar yorqinligi yurish paytida o'zgaradi.
-      if (on) for (const [own, twin] of pairs) if (own instanceof THREE.MeshStandardMaterial) (twin as THREE.MeshStandardMaterial).emissiveIntensity = own.emissiveIntensity
+      if (on) for (const [own, twin] of pairs) {
+        twin.visible = own.visible
+        twin.opacity = own.opacity
+        if (own instanceof THREE.MeshStandardMaterial) Object.assign(twin, { emissiveIntensity: own.emissiveIntensity, roughness: own.roughness, metalness: own.metalness })
+      }
     },
     dispose() { for (const m of pairs.values()) m.dispose() },
   }
@@ -384,11 +396,38 @@ function spokeShapes(style: Shape['wheels']['style'], R: number): THREE.Shape[] 
   return [s]
 }
 
-/** Mashinani to'liq kodda quradi: shakl shapes.ts dan, o'qlar va g'ildirak fizikadan. */
-export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail: number): CarModel {
+/** Shakli bir xil mashinalar bitta modelni ishlatadi: rang almashganda qayta qurilmaydi. */
+export const buildKey = (key: CarKey, style: Style) => `${key}/${style.wheels}/${style.spoiler}`
+
+/** Bo'yoq turlari: rang ustidagi lak qanday yaltiraydi. */
+const FINISH: Record<Paint['finish'], { metal: number; rough: number; coat: number; base: number; sharp: number; flake: number; sky: number; clear: number }> = {
+  gloss: { metal: 0.05, rough: 0.42, coat: 2.3, base: 0.75, sharp: 0.02, flake: 0, sky: 1, clear: 0.04 },
+  metal: { metal: 0.55, rough: 0.42, coat: 2.3, base: 0.75, sharp: 0.022, flake: 0.5, sky: 1, clear: 0.04 },
+  matte: { metal: 0.1, rough: 0.78, coat: 0.75, base: 2.1, sharp: 0.5, flake: 0, sky: 0.22, clear: 0.7 },
+  pearl: { metal: 0.45, rough: 0.4, coat: 2.4, base: 0.8, sharp: 0.02, flake: 0.35, sky: 1, clear: 0.04 },
+}
+
+/** Tayyor kuzov yuzalari: disk yoki spoyler almashganda eng og'ir hisob qaytarilmaydi. */
+const bodies = new Map<string, { loft: ReturnType<typeof lofts>; surfaces: ReturnType<typeof buildBody> }>()
+function bodyOf(key: CarKey, detail: number) {
+  const id = `${key}/${detail}`
+  let b = bodies.get(id)
+  if (b) bodies.delete(id)
+  else {
+    const loft = lofts(SHAPES[key])
+    b = { loft, surfaces: buildBody(SHAPES[key], loft, detail) }
+  }
+  bodies.set(id, b)
+  if (bodies.size > 3) bodies.delete(bodies.keys().next().value!)
+  return b
+}
+
+/** Mashinani to'liq kodda quradi: shakl shapes.ts dan, o'qlar va g'ildirak fizikadan, bezagi — tuningdan. */
+export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail: number, style: Style = FACTORY): CarModel {
   const shape = SHAPES[key]
-  const loft = lofts(shape)
-  const { paint: look, wheels, axles } = shape
+  const { loft, surfaces: s } = bodyOf(key, detail)
+  const { paint: look, axles } = shape
+  const wheels = { ...shape.wheels, ...wheelsOf(style) }
   if (Math.abs(car.axle.front - axles[0]) + Math.abs(car.axle.rear - axles[1]) > 1e-6) throw new Error('Kuzov va fizika oʻqlari mos emas')
   const owned: { dispose(): void }[] = []
   const own = <T extends THREE.Material>(m: T): T => { owned.push(m); return m }
@@ -426,7 +465,6 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
     return o
   }
 
-  const s = buildBody(shape, loft, detail)
   mesh(toGeometry([s.body]), paint, body, true)
   if (shape.roof) {
     mesh(toGeometry([s.cabin]), black, body, true)
@@ -528,6 +566,10 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
       for (let k = 0; k < edge.count; k++) edge.setY(k, Math.min(edge.getY(k), (face.top.find(x + edge.getX(k), out - 0.45)?.p[1] ?? 1) - 0.025))
     }
   })
+  // Neon naychasi ostona ostida: yoqilmaguncha chizilmaydi.
+  const tube = own(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
+  const sill = axles[0] - axles[1] - shape.arch * 2 - 0.1
+  for (const z of [-1, 1]) box(sill, 0.018, 0.018, (axles[0] + axles[1]) / 2, Math.min(...frame.under) - 0.012, z * inner * 0.82, tube)
   // Yon oynachalar: orqasi kesik, ichida oyna.
   const [mx, my] = shape.mirror
   const mz = face.side.find(mx, Math.min(my - 0.05, belt - 0.03))?.p[2] ?? inner
@@ -565,7 +607,7 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   wheelRing.position.set(sx + 0.12, sy + 0.5, sz)
   wheelRing.rotation.set(0, Math.PI / 2 - 0.35, 0)
 
-  addExtras(shape.extras, { shape, loft, roof: Math.max(...shape.cabin.y), top: (x, z) => face.top.find(x, z)?.p[1] ?? null, add: (g, m) => { mesh(g, { paint, black, matte, chrome, headLamp, tailLamp }[m]) } })
+  addExtras(withSpoiler(shape, style.spoiler), { shape, loft, roof: Math.max(...shape.cabin.y), top: (x, z) => face.top.find(x, z)?.p[1] ?? null, add: (g, m) => { mesh(g, { paint, black, matte, chrome, headLamp, tailLamp }[m]) } })
   for (const [z, y, r] of shape.exhaust) {
     const at = face.rear.find(z, y)
     const x = (at?.p[0] ?? frame.x[0]) - 0.012
@@ -641,8 +683,41 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   body.add(head)
   root.add(body, front, rear, frontHub, rearHub)
   const mirror = twins(root)
-  return {
-    reflect: mirror.reflect,
+  const stock = { paint: paint.color.clone(), trim: trim.color.clone(), rim: bright.color.clone(), caliper: caliper.color.clone(), lamp: headLamp.emissive.clone(), tint: tint.color.clone() }
+  const model: CarModel = {
+    reflect: mirror.reflect, neon: null, rainbow: false,
+    dress(next) {
+      const p = paintOf(next)
+      const f = p && FINISH[p.finish]
+      paint.color.copy(stock.paint)
+      if (p) paint.color.set(p.color)
+      paint.metalness = f?.metal ?? look.metal
+      paint.roughness = f?.rough ?? 0.42
+      paint.clearcoatRoughness = f?.clear ?? 0.04
+      refinish(paint, { coat: f?.coat ?? 2.3, base: f?.base ?? 0.75, sharp: f?.sharp ?? look.sharp, broad: 0.5, flake: f?.flake ?? look.flake, sky: f?.sky ?? 1, shift: p?.shift === undefined ? null : new THREE.Color(p.shift) })
+      trim.color.copy(stock.trim)
+      if (p && !shape.cladding) trim.color.copy(paint.color).multiplyScalar(0.42)
+
+      const g = tintOf(next)
+      tint.color.copy(stock.tint)
+      if (g) tint.color.set(g.color)
+      tint.opacity = g?.opacity ?? 0.86
+      refinish(tint, { coat: g?.mirror ? 3 : 1.9, base: 0, sharp: 0.006, broad: 0.1, sky: g?.mirror ? 0.55 : 0 })
+
+      const rim = rimOf(next)
+      bright.color.copy(stock.rim)
+      if (rim) bright.color.set(rim.color)
+      const c = caliperOf(next)
+      caliper.color.copy(stock.caliper)
+      if (c) caliper.color.set(c.color)
+      const l = lampsOf(next)
+      headLamp.emissive.copy(stock.lamp)
+      if (l) headLamp.emissive.set(l.color)
+      const n = neonOf(next)
+      model.neon = n ? tube.color.set(n.color) : null
+      model.rainbow = n?.id === 'kamalak'
+      tube.visible = !!n
+    },
     root, body, front, rear, frontHub, rearHub, head, headLamp, tailLamp, strip: shape.strip, half,
     dispose() {
       root.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose() })
@@ -650,4 +725,6 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
       mirror.dispose()
     },
   }
+  model.dress(style)
+  return model
 }

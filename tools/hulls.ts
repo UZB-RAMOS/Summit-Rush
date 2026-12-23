@@ -1,9 +1,12 @@
 /**
  * To'qnashuv shakllari: ko'rinadigan kuzovning yon soyasidan qavariq ko'pburchak.
- * Ishga tushirish: npm run hulls  (packages/content/src/hulls.ts ni qayta yozadi)
+ * Ishga tushirish: npm run hulls  (packages/content/src/hulls.ts ga yangi mashinalarni qo'shadi)
+ * Eski mashinalarning shakli o'zgarmaydi: o'zgarsa fizika ham o'zgarib, saqlangan rekord va arvohlar eskiradi.
+ * Bittasini ataylab qayta hisoblash: npm run hulls -- sedan
  */
 import { writeFileSync } from 'node:fs'
 import { CARS, type CarKey } from '../packages/content/src/cars.ts'
+import { HULLS } from '../packages/content/src/hulls.ts'
 import { buildBody, lofts } from '../apps/game/src/car/body.ts'
 import { SHAPES } from '../apps/game/src/car/shapes.ts'
 
@@ -59,7 +62,7 @@ export function hullOf(key: CarKey): { hull: P[]; cabin: P[] } {
 if (process.argv[1]?.endsWith('hulls.ts')) {
   const keys = (Object.keys(CARS) as CarKey[]).filter((k) => k !== 'cityCoupe')
   const rows = keys.map((k) => {
-    const h = hullOf(k)
+    const h = !HULLS[k] || process.argv.includes(k) ? hullOf(k) : HULLS[k]
     return `  ${k}: {\n    hull: ${JSON.stringify(h.hull)},\n    cabin: ${JSON.stringify(h.cabin)},\n  },`
   })
   writeFileSync(new URL('../packages/content/src/hulls.ts', import.meta.url),

@@ -1,4 +1,4 @@
-import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat } from '@sr/content'
 import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Replay, type Tuning } from '@sr/sim'
 import { challengeText, Duel, type Challenge } from './duel.ts'
 import { Film } from './film.ts'
@@ -81,7 +81,7 @@ export async function startGame(): Promise<void> {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   // Garaj 1 dan 0 gacha: kamera menyudan yo'lga ko'chadi. intro — birinchi ochilishdagi chiroq sahnasi.
   let inMenu = !bot && params.get('drive') === null
-  const view = new View(canvas, track, key, car, coarse, inMenu)
+  const view = new View(canvas, track, key, car, coarse, inMenu, save.style(key))
   let garage = inMenu ? 1 : 0
   let intro = calm || !inMenu || params.get('intro') === '0' ? 1 : 0
 
@@ -115,11 +115,23 @@ export async function startGame(): Promise<void> {
   }
 
   const isTuned = (t: Tuning) => Object.values(t).some((v) => Math.abs(v - 1) > 0.001)
+  /** Vazifalar hisobi: yurish davomida yig'iladi, tanga bilan birga yoziladi. */
+  let tally: Partial<Record<Stat, number>> = {}
+  let counted = 0
+  const plus = (k: Stat, v = 1) => { tally[k] = (tally[k] ?? 0) + v }
   /** Yig'ilgan tangani hamyonga o'tkazadi. Sozlangan mashina va bot tanga yig'maydi. */
   const earned = () => (tuned || bot ? 0 : Math.floor(sim.state.coins * course.bonus))
   const bank = () => {
     const total = earned()
     if (total > banked) save.earn(total - banked)
+    if (!tuned && !bot && sim.state.time > 0) {
+      const metres = Math.floor(Math.min(sim.state.distance, course.length))
+      if (metres > counted) plus('metres', metres - counted)
+      if (total > banked) plus('coins', total - banked)
+      counted = Math.max(counted, metres)
+      if (Object.keys(tally).length) save.count(tally)
+      tally = {}
+    }
     banked = Math.max(banked, total)
   }
   const restart = () => {
@@ -130,7 +142,9 @@ export async function startGame(): Promise<void> {
     tape = new Tape(track, sim)
     paused = reported = revived = false
     tuned = isTuned(tuning)
-    longestAir = hold = accumulator = banked = 0
+    longestAir = hold = accumulator = banked = counted = 0
+    tally = {}
+    view.party.stop()
     capture(prev, sim.state)
     capture(next, sim.state)
     view.snap(next)
@@ -143,7 +157,7 @@ export async function startGame(): Promise<void> {
     key = k
     levels = [...to]
     car = upgraded(CARS[k], levels)
-    view.setCar(k, car)
+    view.setCar(k, car, save.style(k))
   }
   const loadCar = (k: CarKey) => {
     setCar(k, save.levels(k))
@@ -233,6 +247,9 @@ export async function startGame(): Promise<void> {
   /** Yurish tugadi: rekord va arvoh yoziladi, oynadagi izoh tayyorlanadi. */
   const report = () => {
     reported = true
+    const before = new Set(save.tasks().filter((t) => t.ready).map((t) => t.ladder.stat))
+    if (sim.state.status === 'finished') plus('finishes')
+    if (course.id.startsWith(DAILY_ID)) plus('daily')
     bank()
     const s = sim.state
     const won = s.status === 'finished'
@@ -255,6 +272,9 @@ export async function startGame(): Promise<void> {
       else notes.push('Doʻstingiz bilan teng masofa.')
     } else if (record) notes.push('Yangi rekord.')
     else if (faster && won && mine) notes.push('Marraga eng tez yetishingiz.')
+    // Bu yurish to'ldirgan vazifalar: mukofoti garajda olinadi.
+    const fresh = tuned || bot ? [] : save.tasks().filter((t) => t.ready && !before.has(t.ladder.stat))
+    if (fresh.length) notes.push(`Vazifa bajarildi: ${fresh.map((t) => t.ladder.goal.replace('{n}', money(t.goal)).toLowerCase()).join(', ')}. Mukofoti garajda.`)
     hud.showResult(s, {
       longestAir, note: notes.join(' '), coins: earned(), bonus: course.bonus, total: save.data.coins,
       from: won || revived ? 0 : sim.checkpointAt, share: !tuned && !bot && own(course) !== null,
@@ -344,10 +364,28 @@ export async function startGame(): Promise<void> {
       else if (kind === 'buy') sound.play('coins', 0.6)
       else sound.play('ratchet', 0.5)
     },
+    dress: (style) => view.setCar(key, car, style),
+    pose: (slot) => view.pose(slot),
+    bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
   })
   hud.setSound(sound.on)
   hud.setEngine(loudness)
   setTimeout(() => sound.prepare(), 800) // ochilish sahnasiga xalaqit bermay, birinchi bosishgacha tayyorlanadi
+
+  view.party.onShell = () => sound.play('firework', 0.4, 0.9 + Math.random() * 0.25)
+  // Garajda mashinani barmoq yoki sichqoncha bilan aylantirish.
+  let held: { id: number; x: number } | null = null
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!inMenu || held) return
+    held = { id: e.pointerId, x: e.clientX }
+    canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (held?.id !== e.pointerId || !inMenu) return
+    view.twist(((e.clientX - held.x) / innerWidth) * 5)
+    held.x = e.clientX
+  })
+  for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, (e) => { if (held?.id === e.pointerId) held = null })
 
   const controls = new Controls((a) => {
     if (a === 'mute') return toggleSound()
@@ -381,7 +419,7 @@ export async function startGame(): Promise<void> {
     const input = controls.poll()
     if (inMenu) {
       intro = Math.min(1, intro + dt / INTRO_S)
-      view.setFrame(menu.frame())
+      view.setFrame(menu.frame(), dt)
     } else if (garage > 0 && !paused && !moving) garage = Math.max(0, garage - (dt * 0.45) / LEAVE_S)
     if (!paused && !inMenu && !moving && !film.open) {
       accumulator += dt
@@ -394,6 +432,16 @@ export async function startGame(): Promise<void> {
         sim.step(command)
         capture(next, sim.state)
         longestAir = Math.max(longestAir, running ? sim.state.airborne : 0)
+        if (running) {
+          tally.air = Math.max(tally.air ?? 0, sim.state.airborne)
+          tally.speed = Math.max(tally.speed ?? 0, sim.state.speed * 3.6)
+          for (const e of sim.events) {
+            if (e.kind === 'trick') { plus('flips', e.flips); if (e.clean) plus('clean') }
+            else if (e.kind === 'fuel') plus('cans')
+            else if (e.kind === 'hit') plus('hits')
+          }
+          if (sim.state.status === 'finished' && !calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 5)
+        }
         if (!reported) tape.record(sim, sim.events)
         for (const e of sim.events) { view.event(e); hud.event(e); sound.event(e, sim) }
         sim.events.length = 0
@@ -403,7 +451,7 @@ export async function startGame(): Promise<void> {
     }
     if (sim.state.status !== 'running' && !reported) {
       hold += dt
-      if (hold > (sim.state.status === 'finished' ? 1.1 : 0.45)) report()
+      if (hold > (sim.state.status === 'finished' ? 2 : 0.45)) report()
     }
 
     if (!inMenu && sound.silent) void sound.car(key, car) // garajsiz ochilganda birinchi bosishdan keyin
