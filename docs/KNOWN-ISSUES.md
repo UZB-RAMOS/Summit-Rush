@@ -2,7 +2,7 @@
 
 | # | Kamchilik | Holati |
 |---|---|---|
-| 1 | Haqiqiy telefonda sinalmagan. 4 barobar sekin protsessor taqlidida o‘rta grafikada protsessor ishi 6 xaritaning hammasida 95% kadrda 9,2 ms dan oshmadi (arvoh bilan 8,6 ms; 60 FPS uchun 16,7 ms kerak), eng uzun kadr 44 ms. O‘lchov har yo‘lning birinchi 20–160 metrida qilingan, telefon videokartasi taqlid qilinmaydi. Sekinlashsa, grafika o‘zi pasayadi | Foydalanuvchi sinovi kerak |
+| 1 | Haqiqiy telefonda sinalmagan. 4 barobar sekin protsessor taqlidida o‘rta grafikada protsessor ishi 6 xaritaning hammasida 95% kadrda 9,2 ms dan oshmadi (arvoh bilan 8,6 ms; 60 FPS uchun 16,7 ms kerak), eng uzun kadr 44 ms. O‘lchov har yo‘lning birinchi 20–160 metrida qilingan, telefon videokartasi taqlid qilinmaydi. Rasm fonlar va ko‘priklar qo‘shilgach, eski va yangi nusxa yonma-yon o‘lchandi (kompyuter boshqa ishlar bilan band edi): botqoq va neftda yangisi o‘rtacha 3% sekin, chizish buyruqlari +1 ta. O‘sha sharoitda ikkalasi ham 40–60 FPS berdi, shuning uchun 9,2 ms soni bo‘sh kompyuterda qayta tasdiqlanishi kerak. Sekinlashsa, grafika o‘zi pasayadi | Foydalanuvchi sinovi kerak |
 | 2 | Ovozlar kod bilan hisoblangan, haqiqiy yozuv emas. Ular o‘lchov bilan tekshirilgan (balandlik, kesilish, bitta tonga aylanib qolish), lekin quloq bilan baholanmagan. Eng shubhalisi — 8 va 12 silindrli dvigatellarning yuqori aylanishi | Foydalanuvchi eshitib aytadi; kerak bo‘lsa litsenziyali yozuvga almashtiriladi |
 | 3 | Birinchi bosishda bir marta 0,1 soniyagacha qotish bo‘lishi mumkin (brauzer ovozni shu paytda ochadi) | 6-bosqich |
 | 4 | Kuchsiz telefonda garajda yangi mashinani birinchi ko‘rsatish 0,4–0,6 soniya kutdiradi. Xaritaga birinchi o‘tish kompyuterda 1 soniya, keyingilari 0,4 soniya | 6-bosqich |
