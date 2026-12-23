@@ -406,6 +406,10 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   const glass = own(applyStrips(new THREE.MeshPhysicalMaterial({
     color: 0x050608, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.56, envMapIntensity: 0.4, depthWrite: false,
   }), lights, { coat: 1.9, base: 0, sharp: 0.006, broad: 0.1, glass: true }))
+  // Tonirovka: yon va orqa oynalar to'q, haydovchining faqat soyasi ko'rinadi. Old oyna va chiroqlar shaffofroq qoladi.
+  const tint = own(applyStrips(new THREE.MeshPhysicalMaterial({
+    color: 0x030405, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.86, envMapIntensity: 0.4, depthWrite: false,
+  }), lights, { coat: 1.9, base: 0, sharp: 0.006, broad: 0.1, glass: true }))
   const chrome = own(applyStrips(new THREE.MeshStandardMaterial({ color: 0xb9bec3, metalness: 0.9, roughness: 0.16, envMapIntensity: 0.7 }), lights, { coat: 1.8, base: 0.5, sharp: 0.02, broad: 0.3, sky: 0.8 }))
   const roofPaint = shape.roofColor ? own(applyStrips(new THREE.MeshPhysicalMaterial({
     color: new THREE.Color().setRGB(...shape.roofColor, THREE.LinearSRGBColorSpace), metalness: look.metal, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.04, envMapIntensity: 0.62,
@@ -432,8 +436,9 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   mesh(merge(lips(s.arches, shape.cladding ?? 0.008, 0)), trim)
   mesh(merge(lips(s.arches, 0, 0.05)), matte)
   mesh(merge(lips(s.windows, 0.006, 0.02)), black)
-  const panes = mesh(toGeometry(s.windows.map((o) => o.patch), -0.008), glass)
-  panes.renderOrder = 2
+  const windscreen = (i: number) => !shape.windows[i].side && shape.windows[i].points[0][0] > 0
+  for (const [material, clear] of [[glass, true], [tint, false]] as const)
+    mesh(toGeometry(s.windows.filter((_, i) => windscreen(i) === clear).map((o) => o.patch), -0.008), material).renderOrder = 2
 
   // Panjara va havo teshiklari: ichida naqshli tub, chetida ingichka lab.
   shape.cuts.forEach((c, i) => {
@@ -628,7 +633,7 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
     }
     return g
   }
-  const hidden = { hidden: new Set<THREE.Material>([matte, seat, glass, satin]) }
+  const hidden = { hidden: new Set<THREE.Material>([matte, seat, glass, tint, satin]) }
   const [front, rear, frontHub, rearHub] = [wheel(tracks[0]), wheel(tracks[1]), hub(tracks[0]), hub(tracks[1])]
   body.remove(head)
   for (const g of [body, head, front, rear, frontHub, rearHub]) bake(g, hidden)
