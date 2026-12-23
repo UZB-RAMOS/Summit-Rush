@@ -17,6 +17,9 @@ interface Data {
   best: Record<string, number>
 }
 
+/** Xaritalardan oldingi uch yo'l: ochilgan joylar yopilib qolmasin. */
+const RENAMED: Record<string, string> = { qiyalik: 'vodiy', tizma: 'qum', dovon: 'qor' }
+
 const whole = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0)
 
 /** Buzilgan yoki eski yozuv o'yinni to'xtatmaydi: har bir maydon alohida tekshiriladi. */
@@ -33,9 +36,13 @@ function read(text: string | null): Data {
     if (Array.isArray(list)) cars[k] = UPGRADES.map((_, i) => whole(list[i], MAX_LEVEL)) as Levels
   }
   const best: Record<string, number> = {}
-  for (const [k, v] of Object.entries((raw.best ?? {}) as Record<string, unknown>)) best[k] = whole(v, 1e6)
+  for (const [k, v] of Object.entries((raw.best ?? {}) as Record<string, unknown>)) {
+    const id = RENAMED[k] ?? k
+    best[id] = Math.max(best[id] ?? 0, whole(v, ROUTES.find((r) => r.id === id)?.length ?? 1e6))
+  }
   const car = CAR_KEYS.includes(raw.car as CarKey) && cars[raw.car as CarKey] ? (raw.car as CarKey) : 'cityCoupe'
-  const route = ROUTES.some((r) => r.id === raw.route) ? (raw.route as string) : ROUTES[0].id
+  const wanted = RENAMED[raw.route as string] ?? raw.route
+  const route = ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
   return { coins: whole(raw.coins, 1e9), cars, car, route, best }
 }
 

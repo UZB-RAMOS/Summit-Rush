@@ -1,4 +1,4 @@
-import { carById, NO_UPGRADES, upgraded, type CarSpec, type Levels } from '@sr/content'
+import { carById, NO_UPGRADES, upgraded, type CarSpec, type Levels, type MapId } from '@sr/content'
 import { Simulation } from './simulation.ts'
 import { generateTrack } from './track.ts'
 import type { Input } from './vehicle.ts'
@@ -12,6 +12,8 @@ export interface Replay {
   seed: number
   length: number
   hard: number
+  /** Yo'q bo'lsa — vodiy (xaritalardan oldingi yozuv). */
+  map?: MapId
   car: string
   levels: Levels
   ticks: number
@@ -24,7 +26,7 @@ export class Recorder {
   private last = 0
   private since = 0
   private ticks = 0
-  constructor(private readonly track: { seed: number; length: number; hard: number }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES) {}
+  constructor(private readonly track: { seed: number; length: number; hard: number; map: MapId }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES) {}
 
   push(input: Input): void {
     const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0)
@@ -38,8 +40,8 @@ export class Recorder {
   }
 
   finish(): Replay {
-    const { seed, length, hard } = this.track
-    return { version: PHYSICS_VERSION, seed, length, hard, car: this.car.id, levels: [...this.levels], ticks: this.ticks, changes: [...this.changes] }
+    const { seed, length, hard, map } = this.track
+    return { version: PHYSICS_VERSION, seed, length, hard, map, car: this.car.id, levels: [...this.levels], ticks: this.ticks, changes: [...this.changes] }
   }
 }
 
@@ -62,7 +64,7 @@ export function runReplay(replay: Replay): Simulation {
   if (replay.version !== PHYSICS_VERSION) throw new Error(`Yozuv eski fizika versiyasida: ${replay.version}`)
   const car = carById(replay.car)
   if (!car) throw new Error(`Yozuvdagi mashina topilmadi: ${replay.car}`)
-  const sim = new Simulation({ track: generateTrack(replay.seed, replay.length, replay.hard), car: upgraded(car, replay.levels) })
+  const sim = new Simulation({ track: generateTrack(replay.seed, replay.length, replay.hard, replay.map), car: upgraded(car, replay.levels) })
   for (const input of replayInputs(replay)) sim.step(input)
   return sim
 }

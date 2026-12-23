@@ -1,4 +1,4 @@
-import { SURFACES, type SurfaceId } from '@sr/content'
+import { routeById, SURFACES, surfaceId, type MapId, type SurfaceId } from '@sr/content'
 import { clamp } from './dmath.ts'
 import { placeItems, type Item } from './items.ts'
 import { createRng } from './rng.ts'
@@ -12,6 +12,7 @@ export interface Track {
   seed: number
   length: number
   hard: number
+  map: MapId
   /** x bo'yicha tartiblangan tanga, benzin va to'siqlar. */
   items: Item[]
   startX: number
@@ -35,16 +36,18 @@ function ease(shape: Shape, t: number): number {
 }
 
 /** Urug'dan trassa yaratadi. Hech bir ko'tarilish yer turi ruxsat bergan tiklikdan oshmaydi. */
-export function generateTrack(seed: number, length: number, hard = 0): Track {
+export function generateTrack(seed: number, length: number, hard = 0, map: MapId = 'vodiy'): Track {
+  const { ground, kinds, stretch, drop, kick } = routeById(map).relief
+  const [main, other] = ground.map(surfaceId)
   const rng = createRng(seed)
   const between = (lo: number, hi: number) => lo + (hi - lo) * rng()
 
   // 1. Yer turlari navbat bilan almashadi.
   const zones: { end: number; id: SurfaceId }[] = []
-  let zoneId: SurfaceId = 0
-  for (let x = 220 + between(0, 60); ; x += between(180, 380)) {
+  let zoneId: SurfaceId = main
+  for (let x = 220 + between(0, 60); ; x += between(180, 380) * SURFACES[zoneId].span) {
     zones.push({ end: x, id: zoneId })
-    zoneId = zoneId === 0 ? 1 : 0
+    zoneId = zoneId === main ? other : main
     if (x > length + TRACK_AFTER) break
   }
   const zoneAt = (x: number) => (zones.find((z) => x < z.end) ?? zones[zones.length - 1]).id
@@ -61,10 +64,12 @@ export function generateTrack(seed: number, length: number, hard = 0): Track {
   const nodes: Node[] = [{ x: -TRACK_BEFORE, y: 0, shape: 'smooth' }, { x: 30, y: 0, shape: 'smooth' }]
   let x = 30
   let y = 0
-  const add = (width: number, dy: number, shape: Shape = 'smooth') => {
+  const add = (across: number, up: number, shape: Shape = 'smooth') => {
+    const width = across * stretch
+    const dy = up * stretch * (up < 0 ? drop : shape === 'kicker' ? kick : 1)
     const maxDy = (slopeLimit(x, x + width) * width) / STEEPNESS[shape]
     // Tushish ko'tarilishdan biroz tikroq bo'lishi mumkin, lekin yengil.
-    y += clamp(dy, -maxDy * 1.15, maxDy)
+    y += clamp(dy, -maxDy * 1.15 * drop, maxDy)
     x += width
     nodes.push({ x, y, shape })
   }
@@ -72,7 +77,7 @@ export function generateTrack(seed: number, length: number, hard = 0): Track {
   while (x < length) {
     const far = clamp(x / length, 0, 1)
     const power = (0.45 + 0.55 * far) * (1 + 0.18 * hard)
-    let kind = Math.floor(rng() * 5)
+    let kind = kinds[Math.floor(rng() * 5)]
     if (kind === last) kind = (kind + 1) % 5
     if (x < 120) kind = 0
     last = kind
@@ -155,7 +160,7 @@ export function generateTrack(seed: number, length: number, hard = 0): Track {
 
   const index = (px: number) => clamp(Math.floor((px + TRACK_BEFORE) / TRACK_STEP), 0, count - 2)
   const track: Track = {
-    seed, length, hard, items: [], startX: 0, xs, ys, surface,
+    seed, length, hard, map, items: [], startX: 0, xs, ys, surface,
     heightAt(px) {
       const i = index(px)
       const t = clamp((px - xs[i]) / TRACK_STEP, 0, 1)
@@ -165,7 +170,7 @@ export function generateTrack(seed: number, length: number, hard = 0): Track {
       const i = index(px)
       return (ys[i + 1] - ys[i]) / TRACK_STEP
     },
-    surfaceAt: (px) => surface[index(px)] as SurfaceId,
+    surfaceAt: (px) => surface[index(px)],
   }
   track.items = placeItems(track, seed, hard)
   return track
@@ -176,7 +181,7 @@ export function flatTrack(length: number): Track {
   const count = Math.round((length + TRACK_BEFORE + TRACK_AFTER) / TRACK_STEP) + 1
   const xs = Float32Array.from({ length: count }, (_, i) => -TRACK_BEFORE + i * TRACK_STEP)
   return {
-    seed: 0, length, hard: 0, items: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
+    seed: 0, length, hard: 0, map: 'vodiy', items: [], startX: 0, xs, ys: new Float32Array(count), surface: new Uint8Array(count),
     heightAt: () => 0, slopeAt: () => 0, surfaceAt: () => 0,
   }
 }

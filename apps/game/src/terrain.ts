@@ -1,110 +1,65 @@
+import { SURFACES } from '@sr/content'
 import { TRACK_AFTER, TRACK_BEFORE, type Track } from '@sr/sim'
 import * as THREE from 'three'
-import { LAMP_GLSL, type StripLights } from './car/strips.ts'
+import type { StripLights } from './car/strips.ts'
+import { Backdrop } from './world/backdrop.ts'
+import { EDGE, groundMaterial, ROAD, type GroundUniforms } from './world/ground.ts'
+import { hash } from './world/noise.ts'
+import { PROPS, type PropShape } from './world/props.ts'
+import { PATTERN, type Prop, type SurfaceLook, type Theme } from './world/theme.ts'
 
 const CHUNK = 100
-export const ROAD = 3.1
-const EDGE = ROAD + 0.16
 /** Ko'ndalang qatorlar (z). */
 const ROWS = [17, 12, 8, 5.2, 3.9, EDGE + 0.1, ROAD, 1.6, 0, -1.6, -ROAD, -EDGE - 0.1, -4.2, -6, -10, -17, -28, -46]
 /** Studiya ustunlari oralig'i: harakat tezligi shulardan seziladi. */
 const POST = 26
 
-const C = {
-  asphalt: new THREE.Color(0x15171a), soil: new THREE.Color(0x3b2413), floor: new THREE.Color(0x0b0b0c), cut: new THREE.Color(0x070707),
-  white: new THREE.Color(1.9, 1.86, 1.78), amber: new THREE.Color(2.0, 0.92, 0.26),
-}
+const C = { floor: new THREE.Color(0x0b0b0c), cut: new THREE.Color(0x070707) }
+const STUDIO: SurfaceLook = { color: 0x15171a, gloss: 1, pattern: 'plain', edge: [1.9, 1.86, 1.78], dust: 0x5b6066 }
 
 const TUBE = new THREE.Color(1.6, 1.57, 1.5)
 const SOFT = new THREE.Color(0.62, 0.61, 0.58)
 
-function groundHeight(track: Track, x: number, z: number): number {
+/** Tekis bo'lmagan dala: faqat ko'rinish, yo'lga tegmaydi. */
+function swell(x: number, z: number): number {
+  const at = (cell: number, seed: number) => {
+    const [px, pz] = [x / cell, z / cell]
+    const [i, j] = [Math.floor(px), Math.floor(pz)]
+    const s = (t: number) => t * t * (3 - 2 * t)
+    const [fx, fz] = [s(px - i), s(pz - j)]
+    const h = (a: number, b: number) => hash(a + b * 4093, seed)
+    const top = h(i, j) + (h(i + 1, j) - h(i, j)) * fx
+    return top + (h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * fx - top) * fz - 0.5
+  }
+  return at(23, 5) * 3 + at(7, 6) * 0.7
+}
+
+function groundHeight(track: Track, x: number, z: number, wild: boolean): number {
   const road = track.heightAt(x)
   const a = Math.abs(z)
   if (a <= ROAD) return road
   const d = a - ROAD
-  if (z > 0) return road - 0.05 - d * 0.16 - d * d * 0.035
+  const bump = wild ? swell(x, z) * Math.min(1, Math.max(0, d - 1.4) / 11) : 0
+  if (z > 0) return road - 0.05 - d * 0.16 - d * d * 0.035 + bump * 0.5
   // Orqada pol yo'l shaklidan asta tekis studiya poliga o'tadi.
   const smooth = (track.heightAt(x - 24) + track.heightAt(x - 10) + road + track.heightAt(x + 10) + track.heightAt(x + 24)) / 5
   const blend = Math.min(1, d / 24)
-  return road * (1 - blend) + smooth * blend - Math.min(d, 3) * 0.08
+  return road * (1 - blend) + smooth * blend - Math.min(d, 3) * 0.08 + bump
 }
 
-export interface GroundUniforms {
-  carReflection: { value: THREE.Texture | null }
-  resolution: { value: THREE.Vector2 }
-  mirrorOn: { value: number }
-  car: { value: THREE.Vector3 }
-  /** Chet chiroqlari yorqinligi: garajda matnni kesib o'tmasligi uchun pasayadi. */
-  glow: { value: number }
+/** Markazdan so'nib boruvchi dog': soya va chiroq shu'lasi uchun. */
+function spotTexture(): THREE.Texture {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${(1 - i / 8) ** 1.8})`)
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 64, 64)
+  return new THREE.CanvasTexture(c)
 }
 
-/** Jilolangan pol: mashina aksi yumshatilib, chiroq chiziqlari esa hisoblab chiziladi. */
-function groundMaterial(lights: StripLights, own: GroundUniforms): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.25 })
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lights.uniforms, own)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 floorLook; varying vec4 vLook; varying vec3 vWorld;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLook = floorLook; vWorld = (modelMatrix * vec4(position, 1.)).xyz;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec4 vLook; varying vec3 vWorld; uniform sampler2D carReflection; uniform vec2 resolution; uniform float mirrorOn; uniform vec3 car; uniform float glow;
-${LAMP_GLSL}
-float fhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(fhash(i), fhash(i+vec2(1,0)), f.x), mix(fhash(i+vec2(0,1)), fhash(i+vec2(1,1)), f.x), f.y); }`)
-      .replace('#include <opaque_fragment>', `
-  {
-    float gloss = vLook.x;               // 1 — jilolangan asfalt, 0 — tuproq
-    float az = abs(vWorld.z);
-    float road = 1. - smoothstep(${ROAD.toFixed(2)}, ${(ROAD + 0.06).toFixed(2)}, az);
-    // Plita choklari va yo'l o'rtasidagi chiziq.
-    float px = fwidth(vWorld.x);
-    float joint = abs(fract(vWorld.x / 6. + .5) - .5) * 6.;
-    float seam = (1. - smoothstep(.012, .012 + px * 1.5, joint)) * min(1., .03 / max(px, .001)) * road * gloss;
-    outgoingLight *= 1. - .6 * seam;
-    float pz = fwidth(vWorld.z);
-    float dash = (1. - smoothstep(.05, .05 + pz, az)) * step(fract(vWorld.x / 6.), .34) * gloss;
-    outgoingLight = mix(outgoingLight, vec3(.2, .2, .195), dash * glow);
-    // Tuproq donadorligi.
-    float grit = fnoise(vWorld.xz * 5.) * .6 + fnoise(vWorld.xz * 17.) * .4;
-    outgoingLight *= mix(.55 + .9 * grit, 1., max(gloss, 1. - road));
-    // Chet chiroqlarining yo'lga tushgan nuri.
-    vec3 led = vec3(vLook.yzw);
-    float dz = az - ${EDGE.toFixed(2)};
-    float spill = exp(-abs(dz) * 1.9) * .1 + exp(-abs(dz) * .55) * .022;
-    outgoingLight += led * spill * glow * (.35 + .65 * road) * mix(1., .75, gloss);
-    // Orqa panellar ostidagi xira yorug'lik: pol va devor chuqurligi ko'rinsin.
-    outgoingLight += vec3(.030, .0305, .032) * exp(-abs(vWorld.z + 17.) * .16) * step(vWorld.z, 0.) * (.75 + .25 * cos(vWorld.x * .2856));
-    // Studiya chiroqlarining yoyilgan aksi.
-    vec3 view = normalize(vWorld - cameraPosition);
-    vec3 n = normalize(vec3(-dFdx(vWorld.y) / max(abs(dFdx(vWorld.x)), 1e-4) * sign(dFdx(vWorld.x)), 1., 0.));
-    float fres = .04 + .96 * pow(1. - clamp(-dot(view, n), 0., 1.), 5.);
-    vec2 hit = stripReflection(vWorld, mirrorRay(view, n), .5, 1.2);
-    outgoingLight += vec3(1., .985, .96) * (hit.x * .5 + hit.y * .3) * fres * (gloss * road * .3 + .012);
-    // Pol ostidagi ikkinchi kamera: uzoqlashgan sari xiralashgan mashina aksi.
-    if (mirrorOn > 0. && road > 0.) {
-      vec2 uv = gl_FragCoord.xy / resolution;
-      float away = max(0., vWorld.z - .4);
-      float radius = .0012 + .0045 * away * mix(2.2, 1., gloss);
-      vec4 sum = vec4(0.);
-      float turn = fhash(gl_FragCoord.xy) * 6.283;
-      for (int i = 0; i < 9; i++) {
-        float a = turn + float(i) * 2.39996;
-        float r = radius * sqrt((float(i) + .5) / 9.);
-        sum += texture2D(carReflection, uv + vec2(cos(a) * resolution.y / resolution.x, sin(a)) * r);
-      }
-      sum /= 9.;
-      float fade = exp(-away * .55) * smoothstep(4.6, 2.2, abs(vWorld.x - car.x)) * mix(.07, .42, gloss) * road * mirrorOn;
-      outgoingLight = outgoingLight * (1. - sum.a * fade * .8) + sum.rgb * fade;
-    }
-  }
-  #include <opaque_fragment>`)
-      .replace('void main() {', 'vec3 mirrorRay(vec3 v, vec3 n){ return v - 2. * dot(v, n) * n; }\nvoid main() {')
-  }
-  m.customProgramCacheKey = () => 'studio-floor'
-  return m
-}
+interface PropKit { shape: PropShape; solid: THREE.Material; glow: THREE.Material }
 
 /** Yorug' harfli qora taxta. */
 function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
@@ -128,12 +83,21 @@ function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
 export class Terrain {
   readonly group = new THREE.Group()
   readonly uniforms: GroundUniforms = {
-    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, glow: { value: 1 },
+    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, heading: { value: new THREE.Vector2(1, 0) }, glow: { value: 1 }, time: { value: 0 },
   }
+  /** SURFACES tartibida. */
+  readonly looks: SurfaceLook[]
+  private readonly backdrop: Backdrop | null = null
+  private readonly props = new Map<Prop, PropKit>()
+  private readonly spot = spotTexture()
+  private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
+  private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  private readonly pool = new THREE.MeshBasicMaterial({ map: this.spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  private readonly halo = new THREE.PointsMaterial({ map: this.spot, size: 2.6, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true })
   private readonly start = new THREE.Group()
   private readonly chunks = new Map<number, THREE.Group>()
   private readonly ground: THREE.MeshStandardMaterial
-  private readonly led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })
+  private readonly led: THREE.MeshBasicMaterial
   private readonly tube = new THREE.MeshBasicMaterial({ color: TUBE, fog: false })
   private readonly metal = new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.5, metalness: 0.6 })
   private readonly soft = new THREE.MeshBasicMaterial({ color: SOFT, fog: false })
@@ -142,8 +106,16 @@ export class Terrain {
   private readonly post = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, 0.5, 0)
   private readonly lamp = new THREE.BoxGeometry(0.05, 1, 0.03).translate(0, 0.5, 0)
 
-  constructor(private readonly track: Track, lights: StripLights) {
-    this.ground = groundMaterial(lights, this.uniforms)
+  /** theme berilmasa — garajdagi studiya. */
+  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null) {
+    this.ground = groundMaterial(lights, this.uniforms, theme)
+    this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
+    this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? STUDIO)
+    if (theme) {
+      this.backdrop = new Backdrop(theme, track.seed)
+      this.group.add(this.backdrop.mesh)
+      this.uniforms.glow.value = theme.spill
+    }
 
     this.gate(0, 'START', '#f4f1ea', this.start)
     this.group.add(this.start)
@@ -159,7 +131,7 @@ export class Terrain {
   }
 
   dim(k: number): void {
-    if (this.uniforms.glow.value === k) return
+    if (this.theme || this.uniforms.glow.value === k) return
     this.uniforms.glow.value = k
     this.led.color.setScalar(k * k)
     this.tube.color.copy(TUBE).multiplyScalar(k * k)
@@ -170,36 +142,61 @@ export class Terrain {
   /** Yorug' chiziqdan iborat darvoza. */
   private gate(x: number, text: string, color: string, into: THREE.Group = this.group): void {
     const y = this.track.heightAt(x)
-    const light = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5), fog: false })
+    const solid = this.theme?.gate ?? null
+    const light = solid === null ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5), fog: false }) : new THREE.MeshStandardMaterial({ color: solid, roughness: 0.6 })
+    const thick = solid === null ? 0.05 : 0.16
     const bar = (w: number, h: number, dx: number, dy: number) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), light)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, thick), light)
       b.position.set(x + dx, y + dy, -3.75)
       into.add(b)
     }
-    bar(0.05, 4.5, -2.5, 2.25)
-    bar(0.05, 4.5, 2.5, 2.25)
-    bar(5.05, 0.05, 0, 4.5)
+    bar(thick, 4.5, -2.5, 2.25)
+    bar(thick, 4.5, 2.5, 2.25)
+    bar(5 + thick, thick, 0, 4.5)
     const sign = board(text, 2.6, 0.72, color)
-    sign.position.set(x, y + 3.95, -3.74)
+    sign.position.set(x, y + 3.95, -3.74 + (solid === null ? 0 : 0.1))
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, ROAD * 2), new THREE.MeshBasicMaterial({ color: 0xb9b7b1 }))
     stripe.position.set(x, y + 0.008, 0)
     into.add(sign, stripe)
   }
 
   /** Mashina atrofidagi bo'laklarni yaratadi, uzoqdagilarni o'chiradi. */
-  update(x: number): void {
+  update(x: number, time: number): void {
+    this.uniforms.time.value = time
+    if (this.backdrop) {
+      // Ufq balandligi: atrofdagi 300 metrning o'rtachasi, shunda tog'lar tebranmaydi.
+      let level = 0
+      for (let i = -5; i <= 5; i++) level += this.track.heightAt(x + i * 30)
+      this.backdrop.update(level / 11, time)
+    }
     const now = Math.floor(x / CHUNK)
     for (let k = now - 1; k <= now + 2; k++)
       if (!this.chunks.has(k) && (k + 1) * CHUNK > -TRACK_BEFORE - 100 && k * CHUNK < this.track.length + TRACK_AFTER + 100) this.build(k)
     for (const [k, g] of this.chunks)
-      if (k < now - 2 || k > now + 3) {
-        this.group.remove(g)
-        g.traverse((o) => {
-          if (o instanceof THREE.InstancedMesh) o.dispose()
-          else if (o instanceof THREE.Mesh) o.geometry.dispose()
-        })
-        this.chunks.delete(k)
-      }
+      if (k < now - 2 || k > now + 3) this.drop(k, g)
+  }
+
+  private drop(k: number, g: THREE.Group): void {
+    this.group.remove(g)
+    g.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh) o.dispose()
+      else if (o instanceof THREE.Mesh || o instanceof THREE.Points) o.geometry.dispose()
+    })
+    this.chunks.delete(k)
+  }
+
+  dispose(): void {
+    for (const [k, g] of this.chunks) this.drop(k, g)
+    this.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      o.geometry.dispose()
+      const m = o.material as THREE.MeshBasicMaterial
+      m.map?.dispose()
+      m.dispose()
+    })
+    this.backdrop?.dispose()
+    for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
+    for (const m of [this.ground, this.led, this.tube, this.metal, this.soft, this.far, this.shade, this.pool, this.halo, this.spot, this.disc, this.panel, this.post, this.lamp]) m.dispose()
   }
 
   private build(k: number): void {
@@ -208,7 +205,88 @@ export class Terrain {
     const land = new THREE.Mesh(this.landGeometry(from), this.ground)
     land.receiveShadow = true
     g.add(land, new THREE.Mesh(this.edgeGeometry(from), this.led))
+    this.group.add(g)
+    this.chunks.set(k, g)
+    if (this.theme) this.scatter(g, from, this.theme)
+    else this.studio(g, from)
+  }
 
+  private kit(prop: Prop): PropKit {
+    let kit = this.props.get(prop)
+    if (!kit) {
+      const smooth = prop === 'broadleaf' || prop === 'bush' || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe'
+      kit = {
+        shape: PROPS[prop](),
+        solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: prop === 'tuft' || prop === 'flower' || prop === 'reed' || prop === 'flag' ? THREE.DoubleSide : THREE.FrontSide }),
+        glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) }),
+      }
+      this.props.set(prop, kit)
+    }
+    return kit
+  }
+
+  /** Yo'l bo'yidagi bezaklar: joyi x ga bog'liq, shuning uchun qaytib kelganda ham o'sha joyda turadi. */
+  private scatter(g: THREE.Group, from: number, theme: Theme): void {
+    const up = new THREE.Vector3(0, 1, 0)
+    const [q, turn, at, size, normal] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+    const shades: THREE.Matrix4[] = []
+    const pools: THREE.Matrix4[] = []
+    const halos: number[] = []
+    const height = (x: number, z: number) => groundHeight(this.track, x, z, true)
+    theme.scatter.forEach(([prop, every, [z0, z1], [s0, s1]], n) => {
+      const kit = this.kit(prop)
+      const list: THREE.Matrix4[] = []
+      const fixed = z0 === z1
+      for (let i = Math.ceil(from / every); i * every < from + CHUNK; i++) {
+        const r = (k: number) => hash(i, n * 16 + k)
+        const x = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
+        const z = z0 + (z1 - z0) * r(2)
+        const scale = s0 + (s1 - s0) * r(3)
+        const y = height(x, z)
+        const slope = (height(x + 0.6, z) - height(x - 0.6, z)) / 1.2
+        if (kit.shape.along) q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope))
+        else q.setFromAxisAngle(up, fixed ? 0 : r(4) * 6.283)
+        list.push(new THREE.Matrix4().compose(at.set(x, y - 0.04, z), q, size.setScalar(scale)))
+        if (theme.day && kit.shape.shade) {
+          normal.set(-slope, 1, -(height(x, z + 0.6) - height(x, z - 0.6)) / 1.2).normalize()
+          shades.push(new THREE.Matrix4().compose(at.set(x + 0.25 * scale, y + 0.05, z - 0.1), turn.setFromUnitVectors(up, normal), size.setScalar(kit.shape.shade * scale)))
+        }
+        if (kit.shape.glow) {
+          // Chiroqning o'zi va ostidagi yorug' dog'.
+          const box = kit.shape.glow.boundingBox ?? (kit.shape.glow.computeBoundingBox(), kit.shape.glow.boundingBox!)
+          const c = box.getCenter(new THREE.Vector3())
+          halos.push(x + c.x * scale, y + c.y * scale, z + c.z * scale)
+          if (c.y < 6.5) {
+            const [px, pz] = [x + c.x, z + c.z + 0.6]
+            pools.push(new THREE.Matrix4().compose(at.set(px, height(px, pz) + 0.06, pz), turn.setFromAxisAngle(size.set(0, 0, 1), Math.atan(slope)), size.setScalar(c.y > 4 ? 4.6 : 2.2)))
+          }
+        }
+      }
+      for (const [geometry, material] of [[kit.shape.solid, kit.solid], [kit.shape.glow, kit.glow]] as const) this.instances(g, geometry, material, list)
+    })
+    this.instances(g, this.disc, this.shade, shades, 2)
+    if (!halos.length) return
+    const lamp = new THREE.Color(1, 0.62, 0.28)
+    this.pool.color.copy(lamp).multiplyScalar(0.16)
+    this.instances(g, this.disc, this.pool, pools, 2)
+    const points = new THREE.BufferGeometry()
+    points.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3))
+    points.setAttribute('color', new THREE.Float32BufferAttribute(halos.map((_, i) => [lamp.r, lamp.g, lamp.b][i % 3]), 3))
+    const glow = new THREE.Points(points, this.halo)
+    glow.renderOrder = 3
+    g.add(glow)
+  }
+
+  private instances(g: THREE.Group, geometry: THREE.BufferGeometry | undefined, material: THREE.Material, list: THREE.Matrix4[], order = 0): void {
+    if (!geometry || !list.length) return
+    const mesh = new THREE.InstancedMesh(geometry, material, list.length)
+    list.forEach((m, i) => mesh.setMatrixAt(i, m))
+    mesh.computeBoundingSphere()
+    mesh.renderOrder = order
+    g.add(mesh)
+  }
+
+  private studio(g: THREE.Group, from: number): void {
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
     const place = (geometry: THREE.BufferGeometry, material: THREE.Material, items: [number, number, number, number, number, number][]) => {
@@ -222,41 +300,46 @@ export class Terrain {
     const lamps: typeof posts = []
     const distant: typeof posts = []
     for (let x = Math.ceil((from - POST / 2) / POST) * POST + POST / 2; x < from + CHUNK; x += POST) {
-      const y = groundHeight(this.track, x, -8)
+      const y = groundHeight(this.track, x, -8, false)
       posts.push([x, y - 0.5, -8, 1, 7.5, 1])
       lamps.push([x, y + 3.6, -7.92, 1, 3.2, 1])
     }
     // Uzoqdagi xira chiroqlar qatori: chuqurlik va harakat sezilsin.
-    for (let x = Math.ceil(from / 17) * 17; x < from + CHUNK; x += 17) distant.push([x, groundHeight(this.track, x, -30) + 2.5, -30, 2.2, 6.5, 1])
+    for (let x = Math.ceil(from / 17) * 17; x < from + CHUNK; x += 17) distant.push([x, groundHeight(this.track, x, -30, false) + 2.5, -30, 2.2, 6.5, 1])
     // Shift ostidagi uzun panellar: kuzovda aks etadigan chiziqlarning o'zi.
     const strips: typeof posts = []
-    for (let x = Math.ceil(from / 22) * 22; x < from + CHUNK; x += 22) strips.push([x, groundHeight(this.track, x, -17) + 7.4, -17, 14, 0.16, 1])
+    for (let x = Math.ceil(from / 22) * 22; x < from + CHUNK; x += 22) strips.push([x, groundHeight(this.track, x, -17, false) + 7.4, -17, 14, 0.16, 1])
     place(this.panel, this.soft, strips)
     place(this.post, this.metal, posts)
     place(this.lamp, this.tube, lamps)
     place(this.lamp, this.far, distant)
-    this.group.add(g)
-    this.chunks.set(k, g)
   }
 
   private landGeometry(from: number): THREE.BufferGeometry {
+    const { theme } = this
+    const rows = theme ? [...ROWS.slice(0, 5), ...ROWS.slice(5, -3), -22, -30, -42, -58, -80] : ROWS
     const nx = CHUNK + 1
-    const nz = ROWS.length
+    const nz = rows.length
     const pos = new Float32Array(nx * nz * 3)
     const col = new Float32Array(nx * nz * 3)
     const look = new Float32Array(nx * nz * 4)
+    const pattern = new Float32Array(nx * nz)
     const c = new THREE.Color()
+    const near = theme ? new THREE.Color(theme.verge[0]) : C.floor
+    const far = theme ? new THREE.Color(theme.verge[1]) : C.floor
     for (let i = 0; i < nx; i++) {
       const x = from + i
-      const soil = this.track.surfaceAt(x) === 1
-      const led = soil ? C.amber : C.white
+      const s = this.looks[this.track.surfaceAt(x)]
       for (let j = 0; j < nz; j++) {
-        const z = ROWS[j]
+        const z = rows[j]
         const v = i * nz + j
-        pos.set([x, groundHeight(this.track, x, z), z], v * 3)
-        c.copy(Math.abs(z) <= ROAD ? (soil ? C.soil : C.asphalt) : z > 0 ? C.cut : C.floor)
+        pos.set([x, groundHeight(this.track, x, z, !!theme), z], v * 3)
+        if (Math.abs(z) <= ROAD) c.set(s.color)
+        else if (z > 0) c.copy(theme ? near : C.cut)
+        else c.copy(near).lerp(far, Math.min(1, -z / 40))
         col.set([c.r, c.g, c.b], v * 3)
-        look.set([soil ? 0 : 1, led.r, led.g, led.b], v * 4)
+        look.set([s.gloss, ...s.edge], v * 4)
+        pattern[v] = PATTERN[s.pattern]
       }
     }
     const index: number[] = []
@@ -269,12 +352,13 @@ export class Terrain {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.BufferAttribute(col, 3))
     g.setAttribute('floorLook', new THREE.BufferAttribute(look, 4))
+    g.setAttribute('pattern', new THREE.BufferAttribute(pattern, 1))
     g.setIndex(index)
     g.computeVertexNormals()
     return g
   }
 
-  /** Yo'l chetidagi uzluksiz chiroq: oq — asfalt, sariq — tuproq. Yo'l shakli shundan o'qiladi. */
+  /** Yo'l chetidagi uzluksiz chiziq: rangi yer turini, egilishi yo'l shaklini bildiradi. Tunda nur sochadi. */
   private edgeGeometry(from: number): THREE.BufferGeometry {
     const pos: number[] = []
     const col: number[] = []
@@ -284,12 +368,12 @@ export class Terrain {
       for (let i = 0; i <= CHUNK; i++) {
         const x = from + i
         const y = this.track.heightAt(x)
-        const c = this.track.surfaceAt(x) === 1 ? C.amber : C.white
-        const k = side > 0 ? 0.5 : 1
+        const c = this.looks[this.track.surfaceAt(x)].edge
+        const k = side > 0 && !this.theme?.day ? 0.5 : 1
         // Kameraga qaragan yuz: tepa va old qirra.
         for (const [dy, dz] of [[-0.045, 0.05], [0.03, 0.05], [0.03, -0.05]]) {
           pos.push(x, y + dy, side * EDGE + dz)
-          col.push(c.r * k, c.g * k, c.b * k)
+          col.push(c[0] * k, c[1] * k, c[2] * k)
         }
         if (i) for (const s of [0, 1]) {
           const a = base + (i - 1) * 3 + s

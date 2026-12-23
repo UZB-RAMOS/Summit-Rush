@@ -2,7 +2,7 @@ import { ROUTES } from '@sr/content'
 import { describe, expect, test } from 'vitest'
 import { FIXED, generateTrack, LOOSE } from '../src/index.ts'
 
-const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (i % 3) / 2))
+const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (i % 3) / 2, ROUTES[i % ROUTES.length].id))
 
 describe('yoʻldagi buyumlar', () => {
   test('bir urugʻ — bir xil buyumlar, x boʻyicha tartibli', () => {
@@ -33,7 +33,7 @@ describe('yoʻldagi buyumlar', () => {
 
   test('tangalar yer ustida va kuzov yetadigan balandlikda', () => {
     for (const r of ROUTES) {
-      const t = generateTrack(r.seed, r.length, r.hard)
+      const t = generateTrack(r.seed, r.length, r.hard, r.id)
       for (const c of t.items.filter((i) => i.kind === 'coin')) {
         const up = c.y - t.heightAt(c.x)
         expect(up).toBeGreaterThan(0.5)

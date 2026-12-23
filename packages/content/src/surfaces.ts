@@ -1,18 +1,40 @@
-export type SurfaceId = 0 | 1
-
 export interface Surface {
   key: string
-  /** Quruq yerdagi tishlashish koeffitsiyenti (dizayn hujjati, 5-bo'lim). */
+  /** Tishlashish koeffitsiyenti (dizayn hujjati, 5-bo'lim). */
   grip: number
   /** Yurishga qarshilik: g'ildirakka tushgan yukning ulushi. */
   rolling: number
-  /** Asosiy yo'lda ruxsat etilgan eng katta tiklik (balandlik / uzunlik). */
+  /**
+   * Asosiy yo'lda ruxsat etilgan eng katta tiklik (balandlik / uzunlik). Old yuritmali boshlang'ich mashina
+   * og'irligining yarmi old o'qda: chiqa oladigan tikligi ≈ grip / 2 − rolling. Shundan 15–20% kam olinadi.
+   */
   maxSlope: number
   /** Mayda notekislik, metr. */
   roughness: number
+  /** Bo'lak uzunligi, odatdagiga nisbatan: muz va ko'lmak qisqa bo'ladi. */
+  span: number
+  /** Tabiiy yer: bu yerda sakratgich o'rniga tosh va yog'och turadi. */
+  natural: boolean
 }
 
-export const SURFACES: Record<SurfaceId, Surface> = {
-  0: { key: 'asphalt', grip: 1.0, rolling: 0.014, maxSlope: 0.4, roughness: 0 },
-  1: { key: 'soil', grip: 0.8, rolling: 0.035, maxSlope: 0.33, roughness: 0.035 },
-}
+const surface = (key: string, grip: number, rolling: number, maxSlope: number, roughness: number, natural = false, span = 1): Surface =>
+  ({ key, grip, rolling, maxSlope, roughness, natural, span })
+
+export const SURFACES = [
+  surface('asphalt', 1.0, 0.014, 0.4, 0),
+  surface('soil', 0.8, 0.035, 0.33, 0.035, true),
+  surface('sand', 0.58, 0.05, 0.2, 0.03, true),
+  surface('hardpan', 0.88, 0.022, 0.35, 0.03, true),
+  surface('snow', 0.52, 0.026, 0.19, 0.02, true),
+  surface('ice', 0.16, 0.008, 0.05, 0, false, 0.22),
+  surface('mud', 0.5, 0.06, 0.15, 0.04, true),
+  surface('boards', 0.78, 0.02, 0.31, 0.008, false, 0.5),
+  surface('wet', 0.8, 0.014, 0.33, 0),
+  surface('steel', 0.72, 0.014, 0.29, 0, false, 0.4),
+  surface('salt', 0.9, 0.016, 0.37, 0.008),
+  surface('brine', 0.6, 0.05, 0.2, 0, false, 0.4),
+] as const satisfies readonly Surface[]
+export type SurfaceKey = (typeof SURFACES)[number]['key']
+/** SURFACES dagi tartib raqami. */
+export type SurfaceId = number
+export const surfaceId = (key: string): SurfaceId => SURFACES.findIndex((s) => s.key === key)

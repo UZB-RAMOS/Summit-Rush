@@ -1,3 +1,4 @@
+import { SURFACES } from '@sr/content'
 import { clamp } from './dmath.ts'
 import { createRng } from './rng.ts'
 
@@ -58,7 +59,7 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
     let at = -1
     for (let i = 0; i < 24 && at < 0; i++) if (fits(x + i * 2.5)) at = x + i * 2.5
     if (at < 0) { x += 45; continue }
-    const soil = track.surfaceAt(at) === 1
+    const soil = SURFACES[track.surfaceAt(at)].natural
     const pick = rng()
     if (pick < 0.42) put(soil ? (rng() < 0.55 ? 'rock' : 'log') : 'ramp', at, 0)
     else if (pick < 0.74 || !flat(at, 0.04)) {

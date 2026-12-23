@@ -21,9 +21,7 @@ if (typeof WebAssembly === 'undefined' || !hasWebGL2()) {
   fail('Bu brauzer 3D grafikani (WebGL2) ochmadi. Chrome, Edge, Firefox yoki Safari’ning yangi versiyasida oching.', 'WebGL2 yoki WASM yoʻq')
 } else {
   import('./game.ts')
-    .then(({ startGame }) => {
-      startGame()
-      boot.hidden = true
-    })
+    .then(({ startGame }) => startGame())
+    .then(() => { boot.hidden = true })
     .catch((e) => fail('Oʻyin yuklanmadi. Internetni tekshirib, sahifani yangilang.', e))
 }

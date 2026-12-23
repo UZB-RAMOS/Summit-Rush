@@ -30,8 +30,11 @@ export class Dust {
     this.points.frustumCulled = false
   }
 
+  /** Bir metrlik nuqta bir metr masofada necha piksel. */
+  scale = 900
   setScale(viewportHeight: number, fovDeg: number): void {
-    ;(this.points.material as THREE.ShaderMaterial).uniforms.scale.value = viewportHeight / (2 * Math.tan((fovDeg * Math.PI) / 360))
+    this.scale = viewportHeight / (2 * Math.tan((fovDeg * Math.PI) / 360))
+    ;(this.points.material as THREE.ShaderMaterial).uniforms.scale.value = this.scale
   }
 
   emit(x: number, y: number, vx: number, vy: number, color: THREE.Color): void {

@@ -1,4 +1,4 @@
-import type { CarKey, CarSpec } from '@sr/content'
+import { SURFACES, type CarKey, type CarSpec } from '@sr/content'
 import type { SimEvent, SimState, Simulation, Track } from '@sr/sim'
 import * as THREE from 'three'
 import { StripLights } from './car/strips.ts'
@@ -7,12 +7,15 @@ import { Dust } from './dust.ts'
 import { Items } from './items.ts'
 import { studioEnvironment } from './studio.ts'
 import { Terrain } from './terrain.ts'
+import { skyEnvironment } from './world/backdrop.ts'
+import { THEMES, type Theme } from './world/theme.ts'
+import { WeatherField } from './world/weather.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
-export const QUALITY: Record<Quality, { label: string; pixelRatio: number; shadow: number; reflection: number }> = {
-  low: { label: 'Past', pixelRatio: 1, shadow: 0, reflection: 0 },
-  medium: { label: 'Oʻrta', pixelRatio: 1.5, shadow: 1024, reflection: 0.4 },
-  high: { label: 'Yuqori', pixelRatio: 2, shadow: 2048, reflection: 0.5 },
+export const QUALITY: Record<Quality, { label: string; pixelRatio: number; shadow: number; reflection: number; weather: number }> = {
+  low: { label: 'Past', pixelRatio: 1, shadow: 0, reflection: 0, weather: 0.4 },
+  medium: { label: 'Oʻrta', pixelRatio: 1.5, shadow: 1024, reflection: 0.4, weather: 0.75 },
+  high: { label: 'Yuqori', pixelRatio: 2, shadow: 2048, reflection: 0.5, weather: 1 },
 }
 
 /** Bitta fizika qadamidagi ko'rinadigan holat nusxasi (silliqlash uchun). */
@@ -28,7 +31,6 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils
 /** Chiroq ustunlari va yon panellar oralig'i, metr. */
 const GANTRY = 26
 export const INTRO_S = 5.6
-const DUST = [new THREE.Color(0x5b6066), new THREE.Color(0x9a6a3c)]
 const SPLINTER = new THREE.Color(0xb98a52)
 /** Xotirada turadigan tayyor mashinalar soni. */
 const KEEP = 4
@@ -43,7 +45,13 @@ export class View {
   private readonly scene = new THREE.Scene()
   private readonly mirrorScene = new THREE.Scene()
   private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400)
-  private readonly key = new THREE.DirectionalLight(0xf3f6ff, 0.9)
+  private readonly key = new THREE.DirectionalLight()
+  private readonly hemi = new THREE.HemisphereLight()
+  private readonly fog = new THREE.Fog(0)
+  private readonly skies = new Map<Theme | null, THREE.Texture>()
+  private theme: Theme | null = null
+  private weather: WeatherField[] = []
+  private dusts: THREE.Color[] = []
   private readonly blob: THREE.Mesh
   private readonly dust = new Dust()
   private readonly lights = new StripLights()
@@ -66,7 +74,7 @@ export class View {
   private clock = 0
 
   /** touch: ekranda pedallar bor, shuning uchun mashina ulardan yuqoriroqda turadi. */
-  constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, track: Track, key: CarKey, spec: CarSpec, private readonly touch: boolean, studio: boolean) {
     this.track = track
     this.spec = spec
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -76,10 +84,8 @@ export class View {
     this.renderer.shadowMap.type = THREE.PCFShadowMap
 
     this.scene.background = new THREE.Color(0x030304)
-    this.scene.fog = new THREE.Fog(0x030304, 26, 88)
-    this.scene.environment = this.mirrorScene.environment = studioEnvironment(this.renderer)
-    this.scene.environmentIntensity = this.mirrorScene.environmentIntensity = 0.6
-    this.scene.add(new THREE.HemisphereLight(0xb4b6ba, 0x0c0b0a, 0.42), this.key, this.key.target, this.dust.points)
+    this.scene.fog = this.fog
+    this.scene.add(this.hemi, this.key, this.key.target, this.dust.points)
     this.mirrorScene.add(new THREE.HemisphereLight(0x0c0a09, 0x9fb0c4, 0.5))
     this.mirrorScene.matrixWorldAutoUpdate = false
     this.key.shadow.camera.left = this.key.shadow.camera.bottom = -7
@@ -98,25 +104,67 @@ export class View {
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })
 
     this.camera.layers.enable(INSIDE)
-    this.terrain = this.addTerrain(track)
+    this.terrain = this.build(track, studio)
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(canvas)
     this.resize()
   }
 
-  private addTerrain(track: Track): Terrain {
-    const t = new Terrain(track, this.lights)
+  /** Trassa va uning ko'rinishi: studiya (garaj) yoki xaritaning o'z osmoni, yorug'ligi va ob-havosi. */
+  private build(track: Track, studio: boolean): Terrain {
+    const theme = studio ? null : THEMES[track.map]
+    this.theme = theme
+    const { scene, mirrorScene, key, hemi, fog } = this
+    let sky = this.skies.get(theme)
+    if (!sky) this.skies.set(theme, (sky = theme ? skyEnvironment(this.renderer, theme) : studioEnvironment(this.renderer)))
+    scene.environment = mirrorScene.environment = sky
+    scene.environmentIntensity = mirrorScene.environmentIntensity = theme?.env ?? 0.6
+    fog.color.set(theme?.sky.horizon ?? 0x030304)
+    ;[fog.near, fog.far] = theme?.fog ?? [26, 88]
+    key.color.set(theme?.key.color ?? 0xf3f6ff)
+    key.intensity = theme?.key.power ?? 0.9
+    hemi.color.set(theme?.hemi.sky ?? 0xb4b6ba)
+    hemi.groundColor.set(theme?.hemi.ground ?? 0x0c0b0a)
+    hemi.intensity = theme?.hemi.power ?? 0.42
+    const t = new Terrain(track, this.lights, theme)
     t.uniforms.carReflection.value = this.target.texture
-    this.scene.add(t.group)
+    this.dusts = t.looks.map((l) => new THREE.Color(l.dust))
+    scene.add(t.group)
+    this.setWeather()
     return t
   }
 
-  setTrack(track: Track): void {
+  private setWeather(): void {
+    for (const w of this.weather) { this.scene.remove(w.object); w.dispose() }
+    this.weather = (this.theme?.weather ?? []).map((w) => new WeatherField(w.kind, Math.round(w.count * QUALITY[this.quality].weather)))
+    for (const w of this.weather) this.scene.add(w.object)
+  }
+
+  setWorld(track: Track, studio: boolean): void {
     this.scene.remove(this.terrain.group)
+    this.terrain.dispose()
     this.track = track
-    this.terrain = this.addTerrain(track)
+    this.terrain = this.build(track, studio)
     this.items.setTrack(track)
     this.resize()
+  }
+
+  /** Yangi xaritaning shaderlari tayyor bo'lguncha kutadi: parda ochilganda tasvir qotib qolmaydi. */
+  async ready(): Promise<void> {
+    const { renderer, scene, mirrorScene, camera, car } = this
+    this.terrain.update(this.look.x, this.clock)
+    const jobs = [renderer.compileAsync(scene, camera)]
+    if (QUALITY[this.quality].reflection > 0) {
+      // Ko'zgudagi mashina boshqa materiallar bilan chiziladi.
+      mirrorScene.add(car.root)
+      car.reflect(true)
+      renderer.setRenderTarget(this.target)
+      jobs.push(renderer.compileAsync(mirrorScene, camera))
+      renderer.setRenderTarget(null)
+      car.reflect(false)
+      scene.add(car.root)
+    }
+    await Promise.all(jobs)
   }
 
   private model(key: CarKey): CarModel {
@@ -151,6 +199,7 @@ export class View {
 
   setQuality(q: Quality): void {
     this.quality = q
+    this.setWeather()
     const s = QUALITY[q]
     const on = s.shadow > 0
     if (this.renderer.shadowMap.enabled !== on) {
@@ -238,13 +287,16 @@ export class View {
     const ground = this.track.heightAt(x)
     const tilt = this.track.slopeAt(x)
     this.key.target.position.set(x, y, 0)
-    this.key.position.set(x - 4, y + 26, 7)
+    const [kx, ky, kz] = this.theme?.key.from ?? [-4, 26, 7]
+    this.key.position.set(x + kx, y + ky, kz)
     this.blob.position.set(x, ground + 0.02, 0)
     this.blob.rotation.z = Math.atan(tilt)
-    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(0.92 - (y - ground - this.spec.wheel.radius) * 0.4, 0, 0.92)
+    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - this.spec.wheel.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.62 : 0.92)
     this.blob.scale.set(car.half / 2.05, 1, 1.05)
-    this.terrain.update(cx)
-    this.terrain.uniforms.car.value.set(x, ground, 0)
+    this.terrain.update(cx, this.clock)
+    this.terrain.uniforms.car.value.set(x, y, 0)
+    this.terrain.uniforms.heading.value.set(Math.cos(angle), Math.sin(angle))
+    for (const w of this.weather) w.update(cx, look.y, this.clock, this.dust.scale)
 
     this.terrain.dim(1 - 0.82 * smoothstep(garage, 0.2, 0.9))
     this.moveLamps(x, ground, intro)
@@ -291,16 +343,17 @@ export class View {
 
   private moveLamps(x: number, ground: number, intro: number): void {
     const L = this.lights
-    const on = smoothstep(intro, 0.22, 0.55)
+    const theme = this.theme?.lamps ?? 1
+    const on = smoothstep(intro, 0.22, 0.55) * theme
     const drift = Math.sin(this.clock * 0.35) * 0.9
     // 0 — yelka bo'ylab uzun chiziq, 1 — kapot va tom uchun orqa panel, 2 — tepa panel.
     L.set(0, [x + drift, ground + 6.2, 7.5], [10, 0, 0], [0, 0.42, -0.42], 1.2 * on)
     L.set(1, [x - drift, ground + 6.5, -17], [15, 0, 0], [0, 0.5, 0], 0.8 * on)
     L.set(2, [x + drift * 0.6, ground + 8, -1.5], [7, 0, 0], [0, 0, 0.35], 0.8 * on)
     // Yo'ldagi darvozalar garajda so'nib turadi va haydash boshlanganda yonadi.
-    const road = clamp(1 - this.garage * 2, 0, 1)
+    const road = this.theme ? theme : clamp(1 - this.garage * 2, 0, 1)
     const show = clamp(this.garage * 2 - 1, 0, 1)
-    if (road > 0) {
+    if (road > 0 || this.theme) {
       const first = Math.floor(x / GANTRY) * GANTRY
       for (let i = 0; i < 2; i++) {
         const a = first + i * GANTRY
@@ -347,7 +400,9 @@ export class View {
   private renderReflection(x: number, ground: number, slope: number): void {
     const u = this.terrain.uniforms
     const { renderer, car } = this
-    u.mirrorOn.value = QUALITY[this.quality].reflection > 0 ? 1 : 0
+    // Aks faqat jilolangan yoki ho'l yerda kerak: quruq xaritada ikkinchi chizish bo'lmaydi.
+    const shiny = [x - 3, x, x + 3].some((at) => this.terrain.looks[this.track.surfaceAt(at)].gloss > 0.3)
+    u.mirrorOn.value = QUALITY[this.quality].reflection > 0 && shiny ? 1 : 0
     if (!u.mirrorOn.value) return
     const l = Math.hypot(slope, 1)
     const nx = -slope / l
@@ -379,10 +434,12 @@ export class View {
   private emitDust(s: SimState): void {
     for (const w of [s.front, s.rear]) {
       if (!w.contact) continue
-      const soil = w.surface === 1
+      // Yumshoq yer yurganda ham changiydi, ho'l yer sachraydi.
+      const { natural } = SURFACES[w.surface]
+      const wet = !!this.theme && this.terrain.looks[w.surface].gloss > 0.9
       const slip = Math.abs(w.slip)
-      const rate = Math.min(0.9, (slip > 1.2 ? slip * 0.12 : 0) + (soil ? Math.abs(s.speed) * 0.022 : 0))
-      if (Math.random() < rate) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, 0.5, DUST[w.surface])
+      const rate = Math.min(0.9, (slip > 1.2 ? slip * 0.12 : 0) + (natural ? Math.abs(s.speed) * 0.022 : wet ? Math.abs(s.speed) * 0.03 : 0))
+      if (Math.random() < rate) this.dust.emit(w.x - 0.15, w.y - 0.28, s.speed * 0.25 - Math.sign(s.speed) * 0.8, wet ? 1.3 : 0.5, this.dusts[w.surface])
     }
   }
 

@@ -12,6 +12,8 @@ export interface MenuEvents {
 export const money = (n: number) => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ')
 export const coin = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><circle cx="10" cy="10" r="5"/></svg>'
 
+const lock = '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2"/><rect x="3" y="7" width="10" height="7" rx="1.5"/></svg>'
+
 /** Solishtirish uchun ko'rsatkichlar, 0…1. */
 function stats(car: CarSpec): [string, number][] {
   const power = Math.max(...car.engine.curve.map(([rpm, nm]) => rpm * nm)) * 0.1047
@@ -24,7 +26,7 @@ function stats(car: CarSpec): [string, number][] {
   ]
 }
 
-const PICTURES = import.meta.glob<string>('./assets/cars/*.webp', { eager: true, query: '?url', import: 'default' })
+const PICTURES = import.meta.glob<string>('./assets/{cars,maps}/*.webp', { eager: true, query: '?url', import: 'default' })
 
 /** Kichik mashina: o'yin modelidan olingan rasm (npm run portraits), hammasi bir xil masshtabda. */
 function miniature(key: CarKey): string {
@@ -48,7 +50,7 @@ export class Menu {
       <header><h1>${BRAND.name}</h1><p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
         <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button></header>
       <div class="spec"><h2></h2><p class="about"></p><p class="facts"></p><dl class="stats"></dl><div class="parts"></div></div>
-      <div class="go"><div class="routes" role="radiogroup" aria-label="Yoʻl"></div><button class="drive"></button><p class="short"></p></div>
+      <div class="go"><div class="routes" role="radiogroup" aria-label="Xarita"></div><p class="trip"></p><button class="drive"></button><p class="short"></p></div>
       <div class="cars" role="radiogroup" aria-label="Mashinalar">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${miniature(k)}<span></span></button>`).join('')}</div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => {
@@ -149,10 +151,12 @@ export class Menu {
     const route = save.route
     this.$('.routes').innerHTML = ROUTES.map((r) => {
       const need = save.locked(r)
-      const best = save.best(r.id)
-      const note = need ? `oldingisida ${money(need)} m yuring` : best ? `rekord ${money(best)} m` : `${money(r.length)} m`
-      return `<button role="radio" data-route="${r.id}" aria-checked="${r === route}" ${need ? 'disabled' : ''}><span>${r.name}</span><small>${note}</small>${r.bonus > 1 ? `<em>${coin}×${String(r.bonus).replace('.', ',')}<span class="sr"> tanga</span></em>` : ''}</button>`
+      return `<button role="radio" data-route="${r.id}" aria-checked="${r === route}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})"><span>${r.name}</span>${need ? `<small>${lock}<span class="sr">Yopiq. Oldingi xaritada </span>${money(need)} m<span class="sr"> yuring</span></small>` : ''}</button>`
     }).join('')
+    const best = save.best(route.id)
+    const next = ROUTES.find((r) => save.locked(r))
+    // Tanlangan xarita haqida bir qator; hali rekord yo'q bo'lsa — keyingisini ochish sharti.
+    this.$('.trip').innerHTML = `<span>${best ? `Rekord ${money(best)} / ${money(route.length)} m` : `Uzunligi ${money(route.length)} m`}</span>${route.bonus > 1 ? `<b>${coin}×${String(route.bonus).replace('.', ',')}<span class="sr"> tanga</span></b>` : ''}${next ? `<small>${lock}${next.name}: ${ROUTES[ROUTES.indexOf(next) - 1].name}da ${money(next.unlock)} m yuring</small>` : ''}`
     const drive = this.$<HTMLButtonElement>('.drive')
     const missing = base.price - coins
     drive.innerHTML = mine ? 'Haydash' : `Sotib olish ${coin}<span>${money(base.price)}</span>`

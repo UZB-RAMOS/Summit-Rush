@@ -1,18 +1,50 @@
 /**
- * Garajdagi kichik mashina rasmlari: o'yinning o'z 3D modelidan olinadi.
- * Ishga tushirish: npm run portraits  (apps/game/src/assets/cars ni qayta yozadi)
+ * Garajdagi kichik rasmlar: mashinalar va xaritalar. O'yinning o'zidan olinadi.
+ * Ishga tushirish: npm run portraits  (apps/game/src/assets/cars va maps ni qayta yozadi)
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium } from '@playwright/test'
+import { chromium, type Page } from '@playwright/test'
 import { createServer } from 'vite'
 import { CAR_KEYS, CARS, type CarKey } from '../packages/content/src/cars.ts'
+import { ROUTES, type Route } from '../packages/content/src/routes.ts'
 import { SHAPES } from '../apps/game/src/car/shapes.ts'
 
 /** Shakl o'zgarsa, belgi ham o'zgaradi: eskirgan rasmni test shundan topadi. */
 export const stamp = (key: CarKey): string =>
   createHash('sha256').update(JSON.stringify([SHAPES[key], CARS[key].wheel.radius, CARS[key].axle])).digest('hex').slice(0, 12)
+
+/** Xaritaning ikkala yer turi ham ko'rinadigan joyi, mashina va yozuvlarsiz. */
+async function landscape(page: Page, origin: string, r: Route): Promise<Buffer> {
+  await page.goto(`${origin}?drive&q=high&map=${r.id}&seed=${r.seed}`)
+  await page.waitForFunction('window.__game?.state.tick > 5')
+  await page.addStyleTag({ content: '#ui { display: none }' })
+  await page.evaluate(() => {
+    const { view, sim } = (window as any).__game
+    const { track, state } = sim
+    let at = 0
+    while (track.surfaceAt(at) === track.surfaceAt(0)) at++
+    at += 6
+    const y = track.heightAt(at) - state.chassis.y
+    view.items.group.visible = false
+    view.debugCamera = { from: [at - 5, y + 3.6, 13], to: [at + 1, y + 2.7, 0], fov: 38 }
+  })
+  await page.waitForTimeout(1500)
+  const shot = `data:image/png;base64,${(await page.screenshot()).toString('base64')}`
+  const url = await page.evaluate(async (src) => {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    const c = document.createElement('canvas')
+    ;[c.width, c.height] = [288, 144]
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(image, 0, 0, c.width, c.height)
+    return c.toDataURL('image/webp', 0.82)
+  }, shot)
+  return Buffer.from(url.split(',')[1], 'base64')
+}
 
 if (process.argv[1]?.endsWith('portraits.ts')) {
   const dir = new URL('../apps/game/src/assets/cars/', import.meta.url)
@@ -21,8 +53,9 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
   await server.listen()
   const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--ignore-gpu-blocklist'] })
   try {
-    const page = await browser.newPage()
-    await page.goto(new URL('robots.txt', server.resolvedUrls!.local[0]).href)
+    const origin = server.resolvedUrls!.local[0]
+    const page = await browser.newPage({ viewport: { width: 1152, height: 576 } })
+    await page.goto(new URL('robots.txt', origin).href)
     const index: Record<string, { stamp: string; width: number; height: number }> = {}
     const files: [string, Buffer][] = [] // oxirida yoziladi: xato chiqsa, eski rasmlar butun qoladi
     for (const key of CAR_KEYS) {
@@ -34,6 +67,13 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
       files.push([`${key}.webp`, bytes])
       index[key] = { stamp: stamp(key), width: r.width, height: r.height }
       console.log(key, `${r.width}×${r.height}`, `${(bytes.length / 1024).toFixed(1)} KB`)
+    }
+    const maps = new URL('../maps/', dir)
+    mkdirSync(maps, { recursive: true })
+    for (const r of ROUTES) {
+      const bytes = await landscape(page, origin, r)
+      files.push([`../maps/${r.id}.webp`, bytes])
+      console.log(r.name, `${(bytes.length / 1024).toFixed(1)} KB`)
     }
     for (const [name, bytes] of files) writeFileSync(new URL(name, dir), bytes)
     writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')

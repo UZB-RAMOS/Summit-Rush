@@ -63,14 +63,21 @@ test('yigʻilgan tanga pauza orqali garajga qaytganda ham hamyonga oʻtadi', asy
 })
 
 test('yopiq yoʻl bosilmaydi, masofa yetgach ochiladi', async ({ page }) => {
-  await openMenu(page, { best: { qiyalik: 1999 } })
-  await expect(page.getByRole('radio', { name: /Uzun tizma/ })).toBeDisabled()
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('sr:save') ?? '{}'); localStorage.setItem('sr:save', JSON.stringify({ ...s, best: { qiyalik: 2000 } })) })
+  await openMenu(page, { best: { vodiy: 1999 } })
+  await expect(page.getByRole('radio', { name: /Qizil qum/ })).toBeDisabled()
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('sr:save') ?? '{}'); localStorage.setItem('sr:save', JSON.stringify({ ...s, best: { vodiy: 2000 } })) })
   await page.reload()
-  await page.getByRole('radio', { name: /Uzun tizma/ }).click()
+  await page.getByRole('radio', { name: /Qizil qum/ }).click()
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.state.tick > 5)
-  expect(await page.evaluate(() => window.__game.sim.track.seed)).toBe(21)
+  expect(await page.evaluate(() => window.__game.sim.track.map)).toBe('qum')
+})
+
+test('xaritalardan oldingi yozuv: ochilgan yoʻllar ochiqligicha qoladi', async ({ page }) => {
+  await openMenu(page, { route: 'tizma', best: { qiyalik: 2600, tizma: 3900 } })
+  await expect(page.getByRole('radio', { name: /Qizil qum/ })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('radio', { name: /Oq dovon/ })).toBeEnabled()
+  await expect(page.getByRole('radio', { name: /Botqoq/ })).toBeDisabled()
 })
 
 test('buzilgan yozuv oʻyinni toʻxtatmaydi', async ({ page }) => {

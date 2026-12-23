@@ -31,20 +31,23 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .score i { display: block; font-style: normal; font-size: 14px; margin-top: 3px; opacity: 0.85; }
 .score i:empty { display: none; }
 .gauges { flex: 1; min-width: 0; margin-top: 4px; }
-.route { height: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--step) - 2px), #0c0d0f calc(var(--step) - 2px) var(--step)), rgb(244 241 234 / 0.2); overflow: hidden; }
+/* Garaj bilan xarita almashganda (CURTAIN_MS bilan bir xil) */
+#curtain { position: fixed; inset: 0; z-index: 9; background: #050506; opacity: 0; pointer-events: none; transition: opacity 0.38s ease-out; }
+#curtain.on { opacity: 1; pointer-events: auto; transition-duration: 0.2s; }
+.route { height: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--step) - 2px), #0c0d0f calc(var(--step) - 2px) var(--step)), rgb(12 13 15 / 0.45); overflow: hidden; }
 .fuel, .cabin { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.fuel svg, .cabin svg { flex: none; width: 24px; }
-.fuel s, .cabin s { flex: 1; max-width: 340px; height: 12px; background: rgb(244 241 234 / 0.16); text-decoration: none; }
+.fuel svg, .cabin svg { flex: none; width: 24px; filter: drop-shadow(0 0 2px rgb(12 13 15 / 0.8)); }
+.fuel s, .cabin s { flex: 1; max-width: 340px; height: 14px; padding: 2px; border-radius: 3px; background: rgb(12 13 15 / 0.6); text-decoration: none; }
 .fuel i, .cabin i { display: block; height: 100%; background: var(--cream); transform-origin: left; transform: scaleX(var(--v, 1)); }
 .fuel.low { color: #ff6a5e; }
 .fuel.low i { background: var(--flame); }
 .fuel.low svg { animation: warn 0.7s steps(2, jump-none) infinite; }
 .cabin { margin-top: 5px; visibility: hidden; }
 .cabin.on { visibility: visible; }
-.cabin s { height: 6px; }
+.cabin s { height: 8px; }
 .cabin i { background: #ffb020; }
 @keyframes warn { to { opacity: 0.25; } }
-.gain { display: flex; align-items: center; gap: 6px; height: 44px; font-size: 24px; font-variant-numeric: tabular-nums; }
+.gain { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; background: var(--glass); font-size: 24px; font-variant-numeric: tabular-nums; }
 .coin { width: 0.86em; height: 0.86em; fill: #f0b429; stroke: #7a5200; stroke-width: 1.6; flex: none; }
 .route i { display: block; height: 100%; background: var(--flame); mix-blend-mode: lighten; transform-origin: left; transform: scaleX(0); }
 .tools { display: flex; align-items: center; gap: 8px; }
@@ -135,13 +138,23 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .parts button:not(:disabled):hover { background: rgb(244 241 234 / 0.1); }
 
 .go { position: absolute; right: var(--r); bottom: calc(var(--b) + 122px); width: clamp(196px, 21vw, 264px); display: flex; flex-direction: column; }
-.routes button { width: 100%; min-height: 46px; padding: 5px 0 5px 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; font-size: 16px; border-left: 3px solid rgb(244 241 234 / 0.18); }
-.routes small { grid-column: 1; font-size: 13px; opacity: 0.72; }
-.routes em { grid-column: 2; grid-row: 1 / 3; display: flex; align-items: center; gap: 4px; font-style: normal; font-size: 14px; }
-.routes button:disabled .coin { opacity: 0.5; }
-.routes [aria-checked='true'] { border-color: var(--flame); font-weight: 700; }
-.routes [aria-checked='true'] small, .routes em { font-weight: 400; }
-.routes button:disabled { color: rgb(244 241 234 / 0.6); cursor: default; }
+.routes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.routes button { position: relative; height: 62px; padding: 0 8px 5px; display: flex; align-items: flex-end; text-align: left; font-size: 14px; line-height: 1.1; font-weight: 600; border-radius: 4px; background: #15171a center / cover; overflow: hidden; }
+/* Nom rasm ustida o'qilsin */
+.routes button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.78)); }
+.routes button > span { position: relative; white-space: nowrap; }
+.routes [aria-checked='true'] { box-shadow: 0 0 0 2px #0c0d0f, 0 0 0 4px var(--flame); }
+.routes button:not(:disabled):hover::before { opacity: 0.8; }
+.routes button:disabled { cursor: default; }
+.routes button:disabled::before { background: rgb(8 9 10 / 0.68); }
+.routes button:disabled > span { opacity: 0.8; }
+.routes small { position: absolute; top: 6px; right: 8px; display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 400; }
+.lock { width: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.lock rect { fill: currentColor; stroke: none; }
+.trip { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.trip b { display: flex; align-items: center; gap: 4px; }
+.trip small { flex-basis: 100%; font-size: 13px; opacity: 0.75; }
+.trip .lock { margin-right: 4px; vertical-align: -1px; }
 .drive { margin-top: 14px; min-height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; background: var(--flame); color: #fff; font-size: 22px; font-weight: 700; }
 .drive span { white-space: nowrap; }
 .drive:hover { background: #e8232c; }
@@ -175,9 +188,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   .parts button { min-height: 38px; font-size: 14px; padding: 0; grid-template-columns: minmax(0, 1fr) 58px 54px; gap: 6px; }
   .parts i { width: 58px; mask: repeating-linear-gradient(90deg, #000 0 4.3px, transparent 4.3px 5.8px); }
   .go { width: 204px; bottom: calc(var(--b) + 84px); }
-  .routes button { min-height: 40px; font-size: 14px; padding-left: 10px; }
-  .routes small { font-size: 12px; white-space: nowrap; }
-  .routes em { font-size: 13px; }
+  .routes { gap: 5px; }
+  .routes button { height: 44px; padding: 0 6px 4px; font-size: 13px; }
+  .routes button:disabled > span { opacity: 1; }
+  .routes small { top: 4px; right: 6px; font-size: 12px; }
+  .trip { margin-top: 6px; font-size: 13px; }
+  .trip small { display: none; }
   .drive { min-height: 48px; margin-top: 8px; font-size: 19px; }
   .drive:disabled { font-size: 15px; padding: 0 8px; gap: 5px; white-space: nowrap; }
   .short { min-height: 0; margin-top: 3px; font-size: 13px; }
@@ -188,23 +204,29 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   .cars button[aria-checked='true']::after { bottom: 19px; }
 }
 @media (orientation: portrait) {
-  .spec { top: auto; bottom: calc(var(--b) + 352px); right: var(--r); width: auto; }
+  .spec { top: auto; bottom: calc(var(--b) + 366px); right: var(--r); width: auto; }
+  .short:empty { display: none; }
+  .menu:not(.mine) .spec { margin-bottom: 26px; }
   .spec h2 { font-size: 30px; }
   .about { margin-top: 6px; }
   .mine .stats, .mine .about { display: none; }
   .stats { margin-top: 10px; }
   .parts { margin-top: 8px; }
   .go { left: var(--l); width: auto; bottom: calc(var(--b) + 108px); }
+  .routes { grid-template-columns: repeat(3, 1fr); }
+  .routes button { height: 58px; font-size: 13px; padding: 0 6px 5px; }
 }
-@media (max-height: 384px) and (orientation: landscape) { .parts button { min-height: 33px; } }
+@media (max-height: 384px) and (orientation: landscape) {
+  .parts button { min-height: 33px; }
+  .routes button { height: 38px; }
+  .trip { display: none; }
+}
 /* Past tik ekran: yo'llar yonma-yon, qismlar ikki ustunda. */
 @media (orientation: portrait) and (max-height: 760px) {
-  .routes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .routes button { grid-template-columns: 1fr; align-content: start; padding: 2px 0 2px 8px; font-size: 14px; line-height: 1.15; }
-  .routes small { font-size: 12px; }
-  .routes em { display: none; }
+  .routes button { height: 44px; }
+  .trip small { display: none; }
   .drive { min-height: 52px; margin-top: 10px; }
-  .spec { bottom: calc(var(--b) + 282px); }
+  .spec { bottom: calc(var(--b) + 300px); }
   .spec h2 { font-size: 26px; }
   .about { font-size: 14px; }
   .parts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
@@ -215,6 +237,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 @media (orientation: portrait) and (min-width: 700px) {
   .spec { right: auto; width: 46%; bottom: calc(var(--b) + 130px); }
+  .menu:not(.mine) .spec { margin-bottom: 0; }
   .go { left: auto; width: 40%; }
 }
 @media (prefers-reduced-motion: reduce) { .menu, .fuel.low svg { animation: none; } .stats dd::before { transition: none; } }

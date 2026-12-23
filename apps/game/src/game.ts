@@ -1,4 +1,4 @@
-import { BRAND, CARS, CAR_KEYS, upgraded, type CarKey, type CarSpec } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, routeById, upgraded, type CarKey, type CarSpec, type MapId } from '@sr/content'
 import { botInput, DEFAULT_TUNING, DT, generateTrack, Recorder, Simulation, type Replay, type Tuning } from '@sr/sim'
 import { Hud } from './hud.ts'
 import { Controls } from './input.ts'
@@ -6,24 +6,29 @@ import { Menu } from './menu.ts'
 import { Save, store } from './save.ts'
 import { capture, createPose, INTRO_S, View, type Quality } from './view.ts'
 
-/** Garajdan o'yin kamerasiga ko'chish, soniya. */
-const LEAVE_S = 1.1
+/** Xaritaga chiqqanda kameraning orqaga chekinishi: garage 0,45 dan 0 gacha, soniya. */
+const LEAVE_S = 1.8
+/** Qora pardaning yopilishi, ms (style.css dagi bilan bir xil). */
+const CURTAIN_MS = 220
 
-interface Course { id: string; seed: number; length: number; hard: number; bonus: number }
+interface Course { id: string; map: MapId; seed: number; length: number; hard: number; bonus: number }
 
-export function startGame(): void {
+export async function startGame(): Promise<void> {
   document.title = BRAND.name
   const params = new URLSearchParams(location.search)
   const save = new Save()
   const bot = params.has('bot')
   // Manzildagi urug' — sinov trassasi: rekordi alohida, yangi yo'l ochmaydi.
   const wanted = Number(params.get('seed'))
+  const map = routeById(params.get('map') ?? '')
   const custom: Course | null = Number.isInteger(wanted) && wanted > 0 && wanted < 2 ** 31
-    ? { id: `seed:${wanted}`, seed: wanted, length: 3000, hard: 0, bonus: 1 } : null
+    ? { id: `seed:${wanted}`, map: map.id, seed: wanted, length: map.length, hard: map.hard, bonus: 1 } : null
+  const chosen = (): Course => custom ?? { ...save.route, map: save.route.id }
+  const build = (c: Course) => generateTrack(c.seed, c.length, c.hard, c.map)
   const forced = import.meta.env.DEV && CAR_KEYS.includes(params.get('car') as CarKey) ? (params.get('car') as CarKey) : null
 
-  let course: Course = custom ?? save.route
-  let track = generateTrack(course.seed, course.length, course.hard)
+  let course = chosen()
+  let track = build(course)
   let key: CarKey = forced ?? save.data.car
   let car: CarSpec = upgraded(CARS[key], save.levels(key))
   let tuning: Tuning = { ...DEFAULT_TUNING }
@@ -41,10 +46,10 @@ export function startGame(): void {
   const next = createPose()
   const canvas = document.getElementById('view') as HTMLCanvasElement
   const coarse = matchMedia('(pointer: coarse)').matches
-  const view = new View(canvas, track, key, car, coarse)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   // Garaj 1 dan 0 gacha: kamera menyudan yo'lga ko'chadi. intro — birinchi ochilishdagi chiroq sahnasi.
   let inMenu = !bot && params.get('drive') === null
+  const view = new View(canvas, track, key, car, coarse, inMenu)
   let garage = inMenu ? 1 : 0
   let intro = calm || !inMenu || params.get('intro') === '0' ? 1 : 0
 
@@ -76,31 +81,50 @@ export function startGame(): void {
     view.setCar(k, car)
     restart()
   }
+  // Garaj va xarita — ikki xil dunyo: almashish qora parda ortida bo'ladi.
+  const curtain = document.getElementById('curtain')!
+  let moving = false
+  const travel = async (change: () => void) => {
+    if (moving) return
+    moving = true
+    curtain.classList.add('on')
+    await new Promise((done) => setTimeout(done, CURTAIN_MS))
+    change()
+    await view.ready().catch(console.error)
+    moving = false
+    curtain.classList.remove('on')
+  }
   const drive = () => {
     if (!inMenu) return
-    inMenu = false
     menu.hide()
-    const to = custom ?? save.route
-    if (to.id !== course.id) {
-      course = to
-      track = generateTrack(course.seed, course.length, course.hard)
-      view.setTrack(track)
-    }
-    restart()
-    intro = 1
-    if (calm) garage = 0
-    hud.menu(false)
+    void travel(() => {
+      inMenu = false
+      const to = chosen()
+      if (to.id !== course.id) {
+        course = to
+        track = build(course)
+      }
+      restart()
+      view.setWorld(track, false)
+      intro = 1
+      garage = calm ? 0 : 0.45
+      hud.menu(false)
+    })
   }
   const toMenu = () => {
-    restart()
-    inMenu = true
-    garage = intro = 1
-    hud.menu(true)
-    if (!forced && key !== save.data.car) loadCar(save.data.car)
-    menu.show()
+    bank() // parda yopilguncha sahifa yopilsa ham tanga hamyonda
+    void travel(() => {
+      restart()
+      view.setWorld(track, true)
+      inMenu = true
+      garage = intro = 1
+      hud.menu(true)
+      if (!forced && key !== save.data.car) loadCar(save.data.car)
+      menu.show()
+    })
   }
   const pause = () => {
-    if (paused || reported || inMenu) return
+    if (paused || reported || inMenu || moving) return
     paused = true
     hud.showPause(earned())
   }
@@ -137,7 +161,7 @@ export function startGame(): void {
   const menu = new Menu(ui, save, { drive, show: loadCar })
 
   const controls = new Controls((a) => {
-    if (inMenu) return
+    if (inMenu || moving) return
     if (a === 'restart') restart()
     else if (paused) resume()
     else pause()
@@ -168,8 +192,8 @@ export function startGame(): void {
     if (inMenu) {
       intro = Math.min(1, intro + dt / INTRO_S)
       view.setFrame(menu.frame())
-    } else if (garage > 0 && !paused) garage = Math.max(0, garage - dt / LEAVE_S)
-    if (!paused && !inMenu && garage < 0.6) {
+    } else if (garage > 0 && !paused && !moving) garage = Math.max(0, garage - (dt * 0.45) / LEAVE_S)
+    if (!paused && !inMenu && !moving) {
       accumulator += dt
       while (accumulator >= DT) {
         accumulator -= DT
@@ -219,7 +243,9 @@ export function startGame(): void {
 
   restart()
   hud.menu(inMenu)
+  await view.ready().catch(console.error)
   if (inMenu) menu.show()
+  last = fpsMark = performance.now()
   requestAnimationFrame(frame)
 
   // Sinovlar va nosozlik qidirish uchun.
