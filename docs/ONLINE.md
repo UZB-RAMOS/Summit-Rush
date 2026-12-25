@@ -77,4 +77,4 @@ O‘yinchilar shu kompyuterning o‘zidagi dastur edi, ya’ni internet kechikis
 
 To‘plam tayyor, hali joylanmagan: server va domenni egasi ijaraga oladi. O‘zbekistondagi provayderlar, bitta buyruqli o‘rnatish va yangilash: [SERVER.md](SERVER.md).
 
-Faqat fayl beradigan hosting (GitHub Pages, oddiy Cloudflare Pages) o‘yinni ochadi, lekin onlayn poyga ishlamaydi: o‘yin “Serverga ulanib bo‘lmadi” deydi, yolg‘iz o‘ynash esa davom etadi. Ikki nusxa server yoqilmaydi: xonalar bitta dastur xotirasida turadi.
+Faqat fayl beradigan hosting (GitHub Pages, oddiy Cloudflare Pages) o‘yinni ochadi, lekin akkaunt va onlayn bo‘limlar ishlamaydi. Bunday nusxa `VITE_ONLINE=off` bilan yig‘iladi: o‘yin server yo‘qligini biladi, login so‘ramaydi va bu bo‘limlarda sababini aytadi. Hamma narsa bilan joylash: [RENDER.md](RENDER.md). Ikki nusxa server yoqilmaydi: xonalar bitta dastur xotirasida turadi.
