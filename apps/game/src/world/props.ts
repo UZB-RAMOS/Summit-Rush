@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { crown, fir, poplar, shrub } from './foliage.ts'
 import { hash } from './noise.ts'
 import type { Prop } from './theme.ts'
 
@@ -6,7 +8,7 @@ type V3 = [number, number, number]
 type Paint = number | ((x: number, y: number, z: number, ny: number) => THREE.Color)
 
 /** Yorug'lik sochadigan qismlar alohida materialda: `glow` — nur, `solid` — oddiy yuza. */
-export interface PropShape { solid: THREE.BufferGeometry; glow?: THREE.BufferGeometry; /** Yo'l qiyaligiga ergashadi (panjara, quvur). */ along?: boolean; /** Ostidagi soya dog'i, radius. */ shade?: number }
+export interface PropShape { solid: THREE.BufferGeometry; glow?: THREE.BufferGeometry; /** Yo'l qiyaligiga ergashadi (panjara, quvur). */ along?: boolean; /** Ostidagi soya dog'i: radius yoki yarim bo'yi va yarim eni. */ shade?: number | [number, number]; /** Barg lavhalari: alohida, teshikli material. */ leafy?: boolean }
 
 const tint = new THREE.Color()
 /** Qismlarni bitta geometriyaga qo'shadi, rang uchlarda saqlanadi. */
@@ -70,17 +72,6 @@ const rising = (low: number, high: number, height: number): Paint => {
   return (_x, y) => out.copy(a).lerp(b, Math.min(1, Math.max(0, y / height)))
 }
 
-const cone = (r: number, h: number, y: number, seed: number) => {
-  const g = new THREE.ConeGeometry(r, h, 13, 2)
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getZ(i), p.getX(i))
-    const k = p.getY(i) < 0 ? 1 + (hash(Math.round(a * 9), seed) - 0.5) * 0.5 : 1
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) + y + h / 2 - (1 - k) * 0.5, p.getZ(i) * k)
-  }
-  g.computeVertexNormals()
-  return g
-}
 const blade = (h: number, w: number, a: number, lean: number) => {
   const [dx, dz] = [Math.cos(a), Math.sin(a)]
   const g = new THREE.BufferGeometry()
@@ -115,24 +106,47 @@ function limb(from: V3, dir: V3, length: number, r: number, parts: number, seed:
   return out
 }
 
-const stone = (base: number, top: number, seed: number): PropShape => ({
-  solid: join([[lump(0.62, 1, 0.5, [1.25, 0.8, 1], [0, 0.22, 0], seed), topped(base, top)], [lump(0.34, 1, 0.5, [1.2, 0.8, 1], [0.66, 0.08, 0.3], seed + 4), topped(base, top)]]), shade: 0.95,
-})
-const pineTree = (needles: number, tip: number, snow?: number): PropShape => {
-  const paint = (): Paint => (snow === undefined ? topped(needles, tip, 0.2, 0.75) : topped(needles, snow, 0.3, 0.52))
-  return { solid: join([[pole(0.17, 0.12, 1.1), 0x4b3524], ...[[1.45, 1.5, 0.7], [1.24, 1.45, 1.4], [1.02, 1.4, 2.1], [0.78, 1.35, 2.8], [0.52, 1.5, 3.45]].map(([r, h, y], i): [THREE.BufferGeometry, Paint] => [cone(r, h, y, i + 1), paint()])]), shade: 1.5 }
+/** Uch o'lchamli silliq shovqin, 0…1. */
+function grain(x: number, y: number, z: number, seed: number): number {
+  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+  const ease = (t: number) => t * t * (3 - 2 * t)
+  const [u, v, w] = [ease(x - i), ease(y - j), ease(z - k)]
+  const at = (a: number, b: number, c: number) => hash(i + a + (j + b) * 157, k + c + seed * 311)
+  const mix = THREE.MathUtils.lerp
+  return mix(mix(mix(at(0, 0, 0), at(1, 0, 0), u), mix(at(0, 1, 0), at(1, 1, 0), u), v), mix(mix(at(0, 0, 1), at(1, 0, 1), u), mix(at(0, 1, 1), at(1, 1, 1), u), v), w)
+}
+/** Qoya: yirik singan tekisliklar, ustida mayda g'adir-budur va gorizontal qatlamlar. */
+function crag(radius: number, detail: number, squash: V3, at: V3, seed: number): THREE.BufferGeometry {
+  // Uchlar birlashtiriladi: yirik siniqlar qoladi, mayda uchburchaklar esa ko'rinmaydi.
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('uv').deleteAttribute('normal'), 1e-3)
+  const p = g.attributes.position
+  const cuts = Array.from({ length: 11 }, (_, i) => new THREE.Vector3(hash(i, seed) - 0.5, (hash(i, seed + 1) - 0.4) * 0.9, hash(i, seed + 2) - 0.5).normalize().multiplyScalar(1 / (0.66 + hash(i, seed + 3) * 0.26)))
+  const v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    let r = 1
+    for (const c of cuts) r = Math.min(r, 1 / Math.max(1e-3, v.dot(c)))
+    const rough = (grain(v.x * 3 + 9, v.y * 3 + 9, v.z * 3 + 9, seed) - 0.5) * 0.2 + (grain(v.x * 7 + 9, v.y * 11 + 9, v.z * 7 + 9, seed) - 0.5) * 0.2
+    const layer = (grain(9, (v.y * r + 3) * 8, 9, seed) - 0.5) * 0.17
+    v.multiplyScalar(r * (1 + rough + layer) * radius)
+    p.setXYZ(i, v.x * squash[0] + at[0], v.y * squash[1] + at[1], v.z * squash[2] + at[2])
+  }
+  g.computeVertexNormals()
+  return g
+}
+const stone = (base: number, top: number, seed: number): PropShape => {
+  const [a, b, out] = [new THREE.Color(base), new THREE.Color(top), new THREE.Color()]
+  const paint: Paint = (x, y, z, ny) => out.copy(a).lerp(b, THREE.MathUtils.smoothstep(ny, 0.1, 0.8)).multiplyScalar(0.62 + 0.42 * grain(x * 2.5 + 20, y * 14 + 20, z * 2.5 + 20, seed) + 0.36 * grain(x * 9 + 20, y * 12 + 20, z * 9 + 20, seed + 3))
+  return { solid: join([[crag(0.72, 8, [1.3, 0.95, 1], [0, 0.18, 0], seed), paint], [crag(0.4, 5, [1.25, 0.8, 1], [0.78, 0.06, 0.34], seed + 40), paint]]), shade: 1.0 }
 }
 
 /** Bezaklar: bitta tur — bitta geometriya, shuning uchun yuzlab daraxt ham bir necha chaqiruvda chiziladi. */
 export const PROPS: Record<Prop, () => PropShape> = {
-  broadleaf: () => {
-    const leaves: [THREE.BufferGeometry, Paint][] = [[0, 2.8, 0, 1.25], [0.95, 2.35, 0.35, 0.88], [-0.95, 2.45, -0.15, 0.85], [0.35, 3.55, -0.2, 0.8], [-0.45, 2.15, 0.55, 0.7], [0.4, 2.0, -0.6, 0.7]]
-      .map(([x, y, z, r], i) => [lump(r, 3, 0.34, [1, 0.88, 1], [x, y, z], i + 1, true), topped(0x2f4f22, 0x86a04a, -0.7, 0.95)])
-    return { solid: join([[pole(0.2, 0.13, 1.9), 0x5a4029], ...leaves]), shade: 1.9 }
-  },
-  pine: () => pineTree(0x27502c, 0x5c8c46),
-  snowPine: () => pineTree(0x1c3040, 0, 0xb9cbe6),
-  bush: () => ({ solid: join([[lump(0.6, 2, 0.5, [1.2, 0.75, 1], [0, 0.28, 0], 5, true), topped(0x2f4f22, 0x7f9a48, -0.5, 0.95)], [lump(0.42, 2, 0.5, [1.2, 0.8, 1], [0.6, 0.2, 0.15], 6, true), topped(0x2f4f22, 0x748f42, -0.5, 0.95)]]), shade: 0.9 }),
+  broadleaf: () => ({ solid: crown(3, 7.4, 6.6, { low: 0x34522a, high: 0x82964a, bark: 0x4d3d2d }), leafy: true, shade: 2.9 }),
+  poplar: () => ({ solid: poplar(9, 11.5, { low: 0x38562c, high: 0x8c9d50, bark: 0x776d5c }), leafy: true, shade: 1.5 }),
+  pine: () => ({ solid: fir(4, 9, 4.6, { low: 0x254230, high: 0x587a45, bark: 0x46321f }), leafy: true, shade: 2.2 }),
+  snowPine: () => ({ solid: fir(6, 8.4, 4.3, { low: 0x15222c, high: 0x3a5560, bark: 0x2a2320 }, 0xb9cbe6), leafy: true, shade: 2.0 }),
+  bush: () => ({ solid: shrub(5, { low: 0x34522a, high: 0x7c8f47, bark: 0x4d3d2d }), leafy: true, shade: 0.9 }),
   rock: () => stone(0x6b6f70, 0xa3a7a2, 11),
   redRock: () => stone(0x7c3b25, 0xcb8057, 12),
   snowRock: () => stone(0x3b475b, 0xc2d2ea, 13),
@@ -148,7 +162,7 @@ export const PROPS: Record<Prop, () => PropShape> = {
     return { solid: out }
   },
   reed: () => clump(8, 1.15, 0.028, 0.3, 0x24331c, 0x7c8a4c, 4),
-  fence: () => ({ solid: join([[box(0.1, 1.05, 0.1, -2, 0.42), 0x8a6a48], [box(4.06, 0.1, 0.05, 0, 0.78), 0x9c7a55], [box(4.06, 0.1, 0.05, 0, 0.44), 0x94734f]]), along: true }),
+  fence: () => ({ solid: join([[box(0.1, 1.05, 0.1, -2, 0.42), 0x8a6a48], [box(4.06, 0.1, 0.05, 0, 0.78), 0x9c7a55], [box(4.06, 0.1, 0.05, 0, 0.44), 0x94734f]]), along: true, shade: [2.5, 0.42] }),
   saxaul: () => {
     const parts: [THREE.BufferGeometry, Paint][] = limb([0, 0, 0], [0.2, 1, 0.1], 1.0, 0.1, 3, 5, 0x6d5140)
     for (let i = 0; i < 7; i++) {
@@ -160,16 +174,16 @@ export const PROPS: Record<Prop, () => PropShape> = {
   },
   snowPole: () => ({
     solid: join([[pole(0.045, 0.045, 1.0, 0, 0, 0, 8), 0x20262f], [pole(0.047, 0.047, 0.42, 0, 1.0, 0, 8), 0xe2571c], [pole(0.045, 0.045, 0.4, 0, 1.42, 0, 8), 0x20262f], [box(0.16, 0.05, 0.16, 0, 1.96), 0xc2d2ea]]),
-    glow: join([[pole(0.055, 0.055, 0.12, 0, 1.82, 0, 8), 0xffb066]]),
+    glow: join([[pole(0.055, 0.055, 0.12, 0, 1.82, 0, 8), 0xffb066]]), shade: 0.3,
   }),
   deadTree: () => {
     const parts = limb([0, -0.4, 0], [0.06, 1, 0], 11, 0.34, 7, 21, 0x1d1a15)
     for (let i = 0; i < 6; i++) parts.push(...limb([0.1, 2.6 + i * 1.15, 0], [Math.cos(i * 2.2), 0.55, Math.sin(i * 2.2)], 2.6 - i * 0.22, 0.11, 4, i * 5 + 40, 0x1f1b16))
-    return { solid: join(parts) }
+    return { solid: join(parts), shade: 1.3 }
   },
   lantern: () => ({
     solid: join([[pole(0.06, 0.05, 1.9), 0x3b2918], [box(0.5, 0.05, 0.05, 0.2, 1.86), 0x3b2918], [box(0.24, 0.04, 0.24, 0.4, 1.76), 0x1b140d], [box(0.24, 0.04, 0.24, 0.4, 1.42), 0x1b140d]]),
-    glow: join([[box(0.17, 0.3, 0.17, 0.4, 1.59), 0xffa83c]]),
+    glow: join([[box(0.17, 0.3, 0.17, 0.4, 1.59), 0xffa83c]]), shade: 0.32,
   }),
   streetLamp: () => ({
     solid: join([[pole(0.1, 0.06, 6.2, 0, 0, 0, 8), 0x23272c], [box(0.08, 0.08, 2.2, 0, 6.2, 1.05), 0x23272c], [box(0.24, 0.1, 0.6, 0, 6.2, 2.2), 0x2b3036]]),
@@ -179,16 +193,16 @@ export const PROPS: Record<Prop, () => PropShape> = {
     const tube = (r: number, y: number, z: number) => new THREE.CylinderGeometry(r, r, 6.04, 12, 1, true).rotateZ(Math.PI / 2).translate(0, y, z)
     return {
       solid: join([[tube(0.3, 0.95, 0), 0x6e7277], [tube(0.17, 1.0, 0.52), 0x8b3a22], [tube(0.12, 1.52, -0.1), 0x9a8b3a], [box(0.12, 1.4, 0.12, -2.4, 0.4, -0.35), 0x2b2e33], [box(0.12, 1.4, 0.12, -2.4, 0.4, 0.75), 0x2b2e33], [box(0.14, 0.12, 1.3, -2.4, 0.62, 0.2), 0x2b2e33],
-        [new THREE.CylinderGeometry(0.37, 0.37, 0.1, 12).rotateZ(Math.PI / 2).translate(1.2, 0.95, 0), 0x84888d]]), along: true,
+        [new THREE.CylinderGeometry(0.37, 0.37, 0.1, 12).rotateZ(Math.PI / 2).translate(1.2, 0.95, 0), 0x84888d]]), along: true, shade: [3.7, 1.1],
     }
   },
   tank: () => ({
     solid: join([[new THREE.CylinderGeometry(4.2, 4.2, 6.4, 28, 1, true).translate(0, 2.6, 0), 0x4a4d50], [new THREE.CylinderGeometry(0.6, 4.25, 0.9, 28, 1).translate(0, 6.2, 0), 0x3b3e42], [new THREE.CylinderGeometry(4.25, 4.25, 0.5, 28, 1, true).translate(0, 4.4, 0), 0x8b3a22]]),
-    glow: join([[box(0.2, 0.2, 0.2, 0, 6.8), 0xff3a20], [box(0.1, 0.1, 0.1, 2.9, 5.3, 3.05), 0xffc070]]),
+    glow: join([[box(0.2, 0.2, 0.2, 0, 6.8), 0xff3a20], [box(0.1, 0.1, 0.1, 2.9, 5.3, 3.05), 0xffc070]]), shade: 5.6,
   }),
   container: () => {
     const ribs: [THREE.BufferGeometry, Paint][] = Array.from({ length: 15 }, (_, i) => [box(0.12, 2.3, 0.06, -2.8 + i * 0.4, 1.05, 1.22), 0x2f5468])
-    return { solid: join([[box(6, 2.5, 2.4, 0, 1.05), 0x27475a], ...ribs, [box(6.04, 0.12, 2.5, 0, 2.3), 0x1c3442]]) }
+    return { solid: join([[box(6, 2.5, 2.4, 0, 1.05), 0x27475a], ...ribs, [box(6.04, 0.12, 2.5, 0, 2.3), 0x1c3442]]), shade: 3.9 }
   },
   flag: () => {
     const cloth = new THREE.PlaneGeometry(0.9, 0.42, 6, 1).translate(0.47, 2.2, 0)

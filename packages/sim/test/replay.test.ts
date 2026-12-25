@@ -14,7 +14,7 @@ function ride(sim: Simulation, rec: Recorder, until: (s: Simulation) => boolean)
   }
 }
 
-test('nazorat nuqtasidan davom etish: tanga va masofa saqlanadi, yozuv ham aynan takrorlanadi', () => {
+test('nazorat nuqtasidan davom etish: tanga saqlanadi, masofa shu nuqtadan sanaladi, yozuv ham aynan takrorlanadi', () => {
   const cut = new Simulation({ track, car: CARS.cityCoupe })
   const log = new Recorder(track, CARS.cityCoupe)
   ride(cut, log, (s) => s.state.distance > 1100)
@@ -27,12 +27,14 @@ test('nazorat nuqtasidan davom etish: tanga va masofa saqlanadi, yozuv ham aynan
   }
   const { coins, distance, time, status } = cut.state
   expect(status).toBe('crashed')
+  const point = cut.checkpointAt
+  expect(point).toBeLessThan(distance)
   for (let i = 0; i < 90; i++) cut.step({ gas: false, brake: false }) // natija oynasi chiqquncha yozilmaydi
   const next = cut.resume()
   log.resume()
-  expect(next.state).toMatchObject({ coins, distance, time, status: 'running', cabin: 100, fuel: 1 })
-  expect(next.state.chassis.x).toBeGreaterThan(cut.checkpointAt - 71)
-  expect(next.state.chassis.x).toBeLessThan(cut.checkpointAt)
+  expect(next.state).toMatchObject({ coins, distance: point, time, status: 'running', cabin: 100, fuel: 1 })
+  expect(next.state.chassis.x).toBeGreaterThan(point - 71)
+  expect(next.state.chassis.x).toBeLessThan(point)
   ride(next, log, (s) => s.state.distance > distance + 250)
   expect(next.state.status).toBe('running')
   expect(next.state.time).toBeCloseTo(next.state.tick * DT, 6)

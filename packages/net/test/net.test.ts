@@ -46,7 +46,7 @@ test('begona xabarlar: faqat toʻgʻri shakldagisi oʻqiladi', () => {
   expect(read({ t: 'say', n: 99 })).toBeNull()
   expect(read({ t: 'done', code: '<script>alert(1)</script>' })).toBeNull()
   expect(read({ t: 'ghost', day: 20_000, place: 0 })).toBeNull()
-  const ride = { car: 'qadam', levels: [1, 2, 3, 4, 10], style: { ...FACTORY } }
+  const ride = { car: 'sedan', levels: [1, 2, 3, 4, 10], style: { ...FACTORY } }
   expect(read({ t: 'ride', ride })).toEqual({ t: 'ride', ride })
   for (const wrong of [{ car: 'tank' }, { levels: [1, 2, 3, 4, 11] }, { levels: [1] }, { style: { ...FACTORY, paint: 'yoq' } }, { style: null }]) expect(read({ t: 'ride', ride: { ...ride, ...wrong } })).toBeNull()
 })

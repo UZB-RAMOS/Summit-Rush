@@ -1,6 +1,6 @@
 /**
  * Ilova belgisi: bitta chizma, undan Android'ning vektor fayllari va ko'rib chiqish uchun rasm chiqadi.
- *   node tools/icon.ts [ko'rish.png]
+ *   node tools/icon.ts [ko'rish.png]   — rasm so'ralsa, brauzer uchun PNG belgilar ham yangilanadi
  * Maydon 108×108, telefon chetini qirqadi: muhim narsa markazdan 33 birlik ichida turadi.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -60,5 +60,13 @@ if (look) {
   await page.setContent(`<body style="margin:0;background:#8a93a0;display:flex;gap:24px;align-items:center;padding:20px">${icon(240, '50%', full)}${icon(240, '24%', full)}${icon(56, '50%', full)}${icon(120, '50%', lift(mono.map(([, d]) => ['#d7e3ff', d])), '#22304a')}
     <div style="width:180px;height:260px;background:#060607;display:grid;place-items:center">${icon(120, '50%', lift(car))}</div></body>`)
   await page.screenshot({ path: look })
+  // Brauzerdan bosh ekranga qo'yilganda chiqadigan belgi: chetigacha bo'yalgan, qirqishni telefon o'zi qiladi.
+  const out = fileURLToPath(new URL('../apps/game/public/', import.meta.url))
+  mkdirSync(out, { recursive: true })
+  for (const size of [180, 192, 512]) {
+    await page.setViewportSize({ width: size, height: size })
+    await page.setContent(`<body style="margin:0">${icon(size, '0', full).replace('<svg', '<svg display="block"').replace('18 18 72 72', '12 12 84 84')}</body>`)
+    await page.screenshot({ path: join(out, `icon-${size}.png`) })
+  }
   await browser.close()
 }

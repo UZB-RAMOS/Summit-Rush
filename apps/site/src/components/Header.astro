@@ -1,6 +1,6 @@
 ---
 import { BRAND } from '@sr/content'
-import { GAME, href, type Lang } from '../lib/i18n.ts'
+import { gameHref, href, type Lang } from '../lib/i18n.ts'
 import { UI } from '../text/ui.ts'
 import Nav from './Nav.astro'
 interface Props { lang: Lang; page: string; over?: boolean }
@@ -17,7 +17,7 @@ const { lang, page, over = false } = Astro.props
       <summary>{UI.menu[lang]}</summary>
       <div class="sheet"><Nav lang={lang} page={page} /></div>
     </details>
-    <a class="sign slim" href={GAME}>{UI.play[lang]}</a>
+    <a class="sign slim" href={gameHref(lang)}>{UI.play[lang]}</a>
   </div>
 </header>
 <style is:global>

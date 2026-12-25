@@ -34,7 +34,7 @@ export const SURFACES = [
   surface('steel', 0.72, 0.014, 0.29, 0, false, 0.4),
   surface('salt', 0.9, 0.016, 0.37, 0.004),
   surface('brine', 0.6, 0.05, 0.2, 0, false, 0.4),
-  surface('bank', 0.88, 0.03, 0.34, 0, true),
+  surface('bank', 1.2, 0.03, 0.42, 0, true),
 ] as const satisfies readonly Surface[]
 export type SurfaceKey = (typeof SURFACES)[number]['key']
 /** SURFACES dagi tartib raqami. */

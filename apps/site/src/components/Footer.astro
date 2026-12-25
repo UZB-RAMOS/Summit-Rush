@@ -1,6 +1,6 @@
 ---
 import { BRAND } from '@sr/content'
-import { GAME, href, LANG_NAME, LANGS, type Lang } from '../lib/i18n.ts'
+import { gameHref, href, LANG_NAME, LANGS, type Lang } from '../lib/i18n.ts'
 import { UI } from '../text/ui.ts'
 import { OWNER } from '../owner.ts'
 interface Props { lang: Lang; page: string }
@@ -24,7 +24,7 @@ const groups = [
     <div class="say">
       <p class="name">{BRAND.name}</p>
       <p>{T.promise[lang]}</p>
-      <a class="sign" href={GAME}>{UI.play[lang]}</a>
+      <a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a>
     </div>
     <div class="links">
       {groups.map((g) => <ul>{g.map(([name, path]) => <li><a href={href(lang, path)}>{name[lang]}</a></li>)}</ul>)}

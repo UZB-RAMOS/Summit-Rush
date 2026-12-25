@@ -11,6 +11,8 @@ export const LOCALE: Text = { uz: 'uz_UZ', ru: 'ru_RU', en: 'en_US' }
 export const langPaths = () => LANGS.map((lang) => ({ params: { lang } }))
 export const href = (lang: Lang, page = '') => `/${lang}/${page ? `${page}/` : ''}`
 export const GAME = '/game/'
+/** O'yin sahifa bilan bir tilda ochiladi. */
+export const gameHref = (lang: Lang) => `${GAME}?lang=${lang}`
 
 export const MAP_SLUG: Record<MapId, string> = {
   vodiy: 'yashil-vodiy', qum: 'qizil-qum', qor: 'oq-dovon', botqoq: 'botqoq-ormon', neft: 'neft-shahri', tuz: 'tuz-koli',

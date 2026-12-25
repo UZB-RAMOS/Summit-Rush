@@ -1,6 +1,6 @@
 import type { Style } from '@sr/content'
 import * as THREE from 'three'
-import type { Shape } from './frame.ts'
+import type { Fit } from './fit.ts'
 
 /**
  * Kuzov naqshi: yon va tepa ko'rinish bitta rasmga chiziladi, shader uni bo'yoqqa tushiradi.
@@ -14,20 +14,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 
 /** Kapot: old oyna etagidan tumshuqqacha. */
-export function hoodSpan({ cabin, frame }: Shape): [rear: number, front: number] {
-  const foot = Math.max(...cabin.x[cabin.x.length - 1].slice(0, 2))
-  return [foot + 0.05, frame.x[1] - 0.16]
-}
-
-/** Yelka chizig'i balandligi. */
-function beltAt({ frame, axles }: Shape, x: number): number {
-  const [front, rear] = axles
-  const span = front - rear
-  const at = [frame.x[0], rear, rear + span * 0.33, rear + span * 0.52, rear + span * 0.75, front, frame.x[1]]
-  let i = 1
-  while (i < at.length - 1 && at[i] < x) i++
-  return mix(frame.belt[i - 1], frame.belt[i], Math.min(1, Math.max(0, (x - at[i - 1]) / (at[i] - at[i - 1]))))
-}
+export const hoodSpan = (fit: Fit): [rear: number, front: number] => [fit.meta.screen[0] + 0.05, fit.nose - 0.2]
 
 const poly = (g: Draw, points: number[][]) => {
   g.beginPath()
@@ -86,14 +73,65 @@ function adras(g: Draw, from: number, to: number, floor: (x: number) => number, 
   g.globalAlpha = 1
 }
 
+/** Bir xil tasodif: naqsh har ochilganda o'sha-o'sha chiqadi. */
+const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+
+/** Olmos qirralari: siljitilgan to'r uchburchaklarga bo'linadi, har biri o'zicha yorug'. `share` — shu joyda qirra chiqish ulushi. */
+function facets(g: Draw, x0: number, x1: number, y0: number, y1: number, cell: number, share: (x: number, y: number) => number): void {
+  const luck = dice(41)
+  const [nx, ny] = [Math.ceil((x1 - x0) / cell), Math.ceil((y1 - y0) / cell)]
+  const dots = Array.from({ length: ny + 1 }, (_, j) => Array.from({ length: nx + 1 }, (_, i) => [x0 + (i + (j % 2 ? 0.5 : 0) + (luck() - 0.5) * 0.62) * cell, y0 + (j + (luck() - 0.5) * 0.62) * cell]))
+  const ink = g.fillStyle
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const [a, b, c, d] = [dots[j][i], dots[j][i + 1], dots[j + 1][i + 1], dots[j + 1][i]]
+    for (const tri of [[a, b, d], [b, c, d]]) {
+      const [x, y] = [0, 1].map((k) => (tri[0][k] + tri[1][k] + tri[2][k]) / 3)
+      const [keep, tone] = [luck(), luck()]
+      if (keep > share(x, y)) continue
+      g.globalAlpha = 0.35 + 0.65 * luck()
+      g.fillStyle = tone > 0.72 ? '#ffffff' : tone > 0.5 ? '#071634' : ink
+      poly(g, tri)
+    }
+  }
+  g.globalAlpha = 1
+  g.fillStyle = ink
+}
+
+/** Suzani guli: tishli gardish, gulbarglar va o'rtasi. `tones` — tashqaridan ichkariga; 'cut' — ostidagi bo'yoq ochiladi. */
+function rosette(g: Draw, x: number, y: number, r: number, petals: number, tones: string[]): void {
+  const ring = (radius: number, color: string, bumps: number, deep: number, turn = 0) => {
+    g.globalCompositeOperation = color === 'cut' ? 'destination-out' : 'source-over'
+    g.fillStyle = color === 'cut' ? '#000' : color
+    g.beginPath()
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2
+      const k = radius * (1 - deep * (1 - Math.abs(Math.cos((a * bumps) / 2 + turn))))
+      g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k)
+    }
+    g.fill()
+  }
+  const [edge, ground, leaf, heart, core] = tones
+  ring(r, edge, petals * 2, 0.16)
+  ring(r * 0.82, ground, petals * 2, 0.06)
+  g.globalCompositeOperation = 'source-over'
+  g.fillStyle = leaf
+  for (let i = 0; i < petals; i++) {
+    const a = ((i + 0.5) / petals) * Math.PI * 2
+    g.beginPath()
+    g.ellipse(x + Math.cos(a) * r * 0.54, y + Math.sin(a) * r * 0.54, r * 0.22, r * (1.05 / petals), a, 0, 7)
+    g.fill()
+  }
+  ring(r * 0.36, heart, petals, 0.28)
+  ring(r * 0.16, core, 8, 0)
+  g.globalCompositeOperation = 'source-over'
+}
+
 interface Sheet { side(f: (g: Draw) => void): void; top(f: (g: Draw) => void): void }
 
-function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: boolean): void {
-  const { frame, axles, arch } = shape
-  const [tail, nose] = frame.x
-  const [front, rear] = axles
-  const sill = frame.under[1]
-  const [h0, h1] = hoodSpan(shape)
+function draw(sheet: Sheet, fit: Fit, style: Style, ink: string, natural: boolean): void {
+  const { tail, nose, axles: [front, rear], arch: [arch] } = fit
+  const sill = fit.under((front + rear) / 2)
+  const [h0, h1] = hoodSpan(fit)
   const { stripe, hood } = style
   if (stripe === 'poyga') sheet.top((g) => {
     for (const z of [-1, 1]) { g.fillRect(X0, Math.min(z * 0.06, z * 0.25), X1 - X0, 0.19); g.fillRect(X0, Math.min(z * 0.285, z * 0.303), X1 - X0, 0.018) }
@@ -101,13 +139,13 @@ function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: bo
   else if (stripe === 'yakka') sheet.top((g) => { g.fillRect(X0, 0.14, X1 - X0, 0.3); g.fillRect(X0, 0.485, X1 - X0, 0.025); g.fillRect(X0, 0.07, X1 - X0, 0.025) })
   else if (stripe === 'yon') sheet.side((g) => {
     const xs = Array.from({ length: 40 }, (_, i) => mix(tail - 0.05, front + 0.5, i / 39))
-    const edge = (x: number, d: number) => [x, beltAt(shape, x) - d - 0.05 * ((x - tail) / (nose - tail))]
+    const edge = (x: number, d: number) => [x, fit.belt(x) - d - 0.05 * ((x - tail) / (nose - tail))]
     poly(g, [...xs.map((x) => edge(x, 0.13)), ...[...xs].reverse().map((x) => edge(x, 0.235))])
     poly(g, [...xs.map((x) => edge(x, 0.262)), ...[...xs].reverse().map((x) => edge(x, 0.284))])
   })
   else if (stripe === 'raqam') {
-    const [cx, cy] = [(front + rear) / 2 - 0.12, (beltAt(shape, 0) + sill) / 2 + 0.05]
-    const r = Math.min(0.24, (beltAt(shape, 0) - sill) * 0.42)
+    const [cx, cy] = [(front + rear) / 2 - 0.12, (fit.belt(0) + sill) / 2 + 0.05]
+    const r = Math.min(0.24, (fit.belt(0) - sill) * 0.42)
     const disc = (g: Draw, x: number, y: number, size: number, up: number) => {
       g.beginPath(); g.arc(x, y, size, 0, 7); g.fill()
       g.save()
@@ -129,7 +167,7 @@ function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: bo
         for (let j = 0; j < 14; j++) {
           const y = sill + j * cell
           const t = (x - tail) / (front - arch - tail)
-          if ((i + j) % 2 || y > beltAt(shape, x) - 0.06 || j / 14 > 1.02 - t * 1.15) continue
+          if ((i + j) % 2 || y > fit.belt(x) - 0.06 || j / 14 > 1.02 - t * 1.15) continue
           const s = cell * (1 - t * 0.55)
           g.fillRect(x + (cell - s) / 2, y + (cell - s) / 2, s, s)
         }
@@ -143,7 +181,7 @@ function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: bo
       for (let i = 0; i <= n; i++) {
         const x = mix(tail - 0.1, front + 0.1, i / n)
         const v = Math.abs(((Math.sin(i * 12.9898 + seed) * 43758.5453) % 1))
-        const high = (beltAt(shape, x) - 0.05 - sill) * k * (1 - 0.5 * (i / n) ** 1.5)
+        const high = (fit.belt(x) - 0.05 - sill) * k * (1 - 0.5 * (i / n) ** 1.5)
         line.push([x, sill + high * (i % 2 ? 0.62 + 0.38 * v : 0.34 + 0.24 * v)])
       }
       line.push([front + 0.1, sill - 0.2])
@@ -161,7 +199,7 @@ function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: bo
     }
     sheet.side((g) => {
       const x = front + 0.12
-      const top = beltAt(shape, front) - 0.02
+      const top = fit.belt(front) - 0.02
       fire(g, x, rear)
       flames(g, x + 0.5, sill - 0.05, top, front - rear + 0.35, 5)
       g.fill()
@@ -176,11 +214,81 @@ function draw(sheet: Sheet, shape: Shape, style: Style, ink: string, natural: bo
     })
   } else if (stripe === 'adras') {
     const lift = (x: number) => Math.max(0, 1 - Math.abs(x - (front + rear) / 2) / 1.6)
-    sheet.side((g) => adras(g, tail - 0.1, nose - 0.2, () => sill - 0.02, (x) => beltAt(shape, x) - 0.12 + 0.02 * lift(x), ink))
+    sheet.side((g) => adras(g, tail - 0.1, nose - 0.2, () => sill - 0.02, (x) => fit.belt(x) - 0.12 + 0.02 * lift(x), ink))
     sheet.top((g) => { g.save(); adras(g, X0, X1, () => -0.2, () => 0.2, ink); g.restore() })
   }
+  else if (stripe === 'qirra') {
+    // Dumda zich, oldga qarab siyraklashadi: mashina kristallga aylanayotgandek.
+    const thin = (x: number) => Math.max(0, Math.min(1, 1.12 - (x - tail) / (nose - tail)))
+    sheet.side((g) => facets(g, tail - 0.1, front + 0.5, sill - 0.12, 1.3, 0.17, (x, y) => thin(x) * (1.25 - 0.9 * Math.max(0, (y - sill) / (fit.belt(x) - sill)))))
+    sheet.top((g) => facets(g, tail - 0.1, nose, -1.02, 1.02, 0.17, (x, z) => 0.16 + 0.5 * thin(x) + 0.35 * Math.abs(z) ** 2))
+  } else if (stripe === 'suzani') {
+    // Rang tanlanmasa — kashtaning o'z iplari: qirmizi, zangori, za'faron, qaymoq.
+    const many = natural ? ['#8f1024', '#f3e7cf', '#1d3f7a', '#b3152c', '#e9a820'] : null
+    const one = (g: Draw, x: number, y: number, r: number, petals: number) => {
+      if (many) return rosette(g, x, y, r, petals, many)
+      // Bitta rangda: oralari o'yiladi, ostidagi bo'yoq ko'rinib turadi.
+      rosette(g, x, y, r, petals, [ink, 'cut', ink, 'cut', ink])
+    }
+    const leaf = (g: Draw, x: number, y: number, long: number, turn: number) => {
+      g.fillStyle = many ? '#1c6b52' : ink
+      g.beginPath(); g.ellipse(x, y, long, long * 0.3, turn, 0, 7); g.fill()
+    }
+    sheet.side((g) => {
+      const high = fit.belt((front + rear) / 2) - sill
+      const step = high * 0.98
+      for (let i = 0, x = tail + step * 0.42; x < front + 0.2; i++, x += step) {
+        const mid = (sill + fit.belt(x)) / 2 - 0.02
+        one(g, x, mid, high * 0.4, 9)
+        for (const k of [-1, 1]) {
+          one(g, x + step / 2, mid + k * high * 0.3, high * 0.12, 6)
+          for (const way of [-1, 1]) leaf(g, x + step / 2 + way * high * 0.13, mid + k * high * 0.13, high * 0.1, way * k * 0.9)
+        }
+      }
+    })
+    sheet.top((g) => {
+      const mid = (h0 + h1) / 2
+      const r = Math.min(0.36, (h1 - h0) * 0.42)
+      for (let x = X0; x < h0 - 0.1; x += 0.42) one(g, x, 0, 0.17, 8)
+      one(g, mid, 0, r, 12)
+      for (const k of [-1, 1]) { one(g, mid - r * 0.5, k * r * 1.45, r * 0.34, 7); for (const way of [-1, 1]) leaf(g, mid + way * r * 0.75 - r * 0.3, k * r * 1.12, r * 0.24, way * k * 0.8) }
+    })
+  } else if (stripe === 'yulduz') {
+    const luck = dice(97)
+    const sky = (g: Draw, x0: number, x1: number, y0: number, y1: number) => {
+      const at = (): [number, number] => [mix(x0, x1, luck()), mix(y0, y1, luck())]
+      // Tumanlik: katta yumshoq dog'lar.
+      for (let i = 0; i < 16; i++) {
+        const [x, y] = at()
+        const r = 0.22 + luck() * 0.42
+        const cloud = g.createRadialGradient(x, y, 0, x, y, r)
+        const tone = natural ? ['224 60 190', '40 190 255', '122 70 255'][i % 3] : null
+        cloud.addColorStop(0, tone ? `rgb(${tone} / 0.5)` : ink + '66')
+        cloud.addColorStop(1, tone ? `rgb(${tone} / 0)` : ink + '00')
+        g.fillStyle = cloud
+        g.fillRect(x - r, y - r, r * 2, r * 2)
+      }
+      for (let i = 0; i < 420; i++) {
+        const [x, y] = at()
+        g.globalAlpha = 0.45 + luck() * 0.55
+        g.fillStyle = natural ? ['#ffffff', '#ffffff', '#bfe9ff', '#ffd9f4'][i % 4] : ink
+        g.beginPath(); g.arc(x, y, 0.0025 + 0.0065 * luck() ** 4, 0, 7); g.fill()
+      }
+      // Eng yorug'lari to'rt uchli.
+      for (let i = 0; i < 13; i++) {
+        const [x, y] = at()
+        const r = 0.022 + 0.034 * luck()
+        g.globalAlpha = 1
+        g.fillStyle = natural ? '#ffffff' : ink
+        poly(g, Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const d = k % 2 ? r * 0.16 : r; return [x + Math.cos(a) * d, y + Math.sin(a) * d] }))
+      }
+      g.globalAlpha = 1
+    }
+    sheet.side((g) => sky(g, tail - 0.1, nose + 0.1, sill - 0.1, 1.2))
+    sheet.top((g) => sky(g, tail - 0.1, nose + 0.1, -0.95, 0.95))
+  }
   if (hood === 'karbon' || hood === 'panjara' || hood === 'motor') sheet.top((g) => {
-    const wide = (x: number) => mix(frame.w[3], frame.w[4], Math.max(0, (x - front) / (nose - front)) ** 1.6) * 0.76
+    const wide = (x: number) => fit.width(Math.min(x, nose - 0.25)) * mix(0.76, 0.6, Math.max(0, (x - front) / (nose - front)) ** 1.6)
     if (hood === 'karbon') {
       const xs = Array.from({ length: 24 }, (_, i) => mix(h0 - 0.02, h1 + 0.02, i / 23))
       g.save()
@@ -208,7 +316,7 @@ const dark = (color: string) => {
 }
 
 /** Naqsh rasmi; naqsh yo'q bo'lsa — null. `ink` — tanlangan rang, null — bo'yoqqa mos. */
-export function decalTexture(shape: Shape, style: Style, ink: number | null, onLight: boolean, width = 2048): THREE.CanvasTexture | null {
+export function decalTexture(fit: Fit, style: Style, ink: number | null, onLight: boolean, width = 2048): THREE.CanvasTexture | null {
   if (!style.stripe && !['karbon', 'panjara', 'motor'].includes(style.hood)) return null
   const c = document.createElement('canvas')
   c.width = width
@@ -228,7 +336,7 @@ export function decalTexture(shape: Shape, style: Style, ink: number | null, onL
     f(g)
     g.restore()
   }
-  draw({ side: area(...SHEET.y, 0), top: area(...SHEET.z, half) }, shape, style, color, ink === null)
+  draw({ side: area(...SHEET.y, 0), top: area(...SHEET.z, half) }, fit, style, color, ink === null)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.premultiplyAlpha = true

@@ -2,26 +2,32 @@ import type { CarSpec } from './cars.ts'
 
 export const MAX_LEVEL = 10
 export const UPGRADES = [
-  { key: 'engine', name: 'Dvigatel', hint: 'tezroq tezlanadi' },
-  { key: 'tyres', name: 'Shina', hint: 'yerni qattiqroq ushlaydi' },
-  { key: 'suspension', name: 'Osma', hint: 'yumshoqroq qo‘nadi' },
-  { key: 'tank', name: 'Bak', hint: 'benzin uzoqroq yetadi' },
-  { key: 'aero', name: 'Aerodinamika', hint: 'barqaror, havoda chaqqon' },
+  { key: 'engine', name: 'Dvigatel' },
+  { key: 'tyres', name: 'Shina' },
+  { key: 'suspension', name: 'Osma' },
+  { key: 'tank', name: 'Bak' },
+  { key: 'aero', name: 'Aerodinamika' },
 ] as const
 /** UPGRADES tartibidagi darajalar, har biri 0…10. */
 export type Levels = [number, number, number, number, number]
 export const NO_UPGRADES: Levels = [0, 0, 0, 0, 0]
 
 /** Keyingi darajaning narxi. Qimmat mashinaning ehtiyot qismi ham qimmat. */
-export function upgradeCost(car: CarSpec, level: number): number {
-  return Math.round(((400 + car.price * 0.015) * 1.35 ** level) / 50) * 50
+export function upgradeCost(car: Pick<CarSpec, 'price'>, level: number): number {
+  return Math.round(((400 + car.price * 0.007) * 1.35 ** level) / 50) * 50
 }
+
+/** Dvigatelning har darajasi eng yuqori tezlikni ham 1,5 foiz oshiradi. */
+const TOP_PER_LEVEL = 0.015
 
 /** Darajalarni mashina raqamlariga aylantiradi. Faqat ko'paytirish: hamma qurilmada natija bir xil. */
 export function upgraded(car: CarSpec, [e, t, s, f, a]: Levels): CarSpec {
   return {
     ...car,
-    engine: { ...car.engine, curve: car.engine.curve.map(([rpm, nm]) => [rpm, nm * (1 + 0.05 * e)]) },
+    horsepower: Math.round(car.horsepower * (1 + 0.05 * e)),
+    top: car.top * (1 + TOP_PER_LEVEL * e),
+    final: car.final / (1 + TOP_PER_LEVEL * e),
+    engine: { ...car.engine, curve: car.engine.curve.map(([rpm, nm]) => [rpm, nm * (1 + 0.05 * e) * (1 + TOP_PER_LEVEL * e)]) },
     grip: car.grip * (1 + 0.025 * t),
     suspension: {
       ...car.suspension,

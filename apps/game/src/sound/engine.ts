@@ -12,21 +12,13 @@ export interface Voice {
 }
 export const VOICES: Record<CarKey, Voice> = {
   cityCoupe: { cylinders: 4, uneven: 0.05, pipe: 1.9, bright: 1900 },
-  qadam: { cylinders: 4, uneven: 0.07, pipe: 2.1, bright: 1450 },
-  bekat: { cylinders: 4, uneven: 0.04, pipe: 2.2, bright: 1600 },
   sedan: { cylinders: 4, uneven: 0.03, pipe: 2.3, bright: 1500 },
-  oqshom: { cylinders: 4, uneven: 0.04, pipe: 2.6, bright: 1500 },
   offroad: { cylinders: 6, uneven: 0.07, pipe: 2.6, bright: 1400 },
-  sarbon: { cylinders: 6, uneven: 0.03, pipe: 2.4, bright: 1700 },
-  drift: { cylinders: 6, uneven: 0.05, pipe: 1.7, bright: 2700 },
-  arslon: { cylinders: 8, uneven: 0.12, pipe: 1.85, bright: 2300 },
   solenne: { cylinders: 8, uneven: 0.1, pipe: 1.75, bright: 2100 },
   karvon: { cylinders: 6, uneven: 0.075, pipe: 2.55, bright: 1500 },
   regent: { cylinders: 12, uneven: 0.02, pipe: 2.8, bright: 1200 },
-  chaqmoq: { cylinders: 6, uneven: 0.03, pipe: 1.55, bright: 2900 },
   monolit: { cylinders: 8, uneven: 0.16, pipe: 2.7, bright: 1700 },
   hyper: { cylinders: 10, uneven: 0.04, pipe: 1.4, bright: 3200 },
-  fiamma: { cylinders: 8, uneven: 0.03, pipe: 1.3, bright: 3400 },
   piuma: { cylinders: 12, uneven: 0.03, pipe: 1.3, bright: 3300 },
   tovron: { cylinders: 16, uneven: 0.05, pipe: 1.8, bright: 2600 },
   sado: { cylinders: 10, uneven: 0.03, pipe: 1.5, bright: 3300 },
@@ -39,6 +31,16 @@ export const VOICES: Record<CarKey, Voice> = {
   impuls: { cylinders: 6, uneven: 0.06, pipe: 2.25, bright: 1650 },
   libellula: { cylinders: 12, uneven: 0.02, pipe: 1.2, bright: 3500 },
   parsek: { cylinders: 8, uneven: 0.113, pipe: 1.65, bright: 2350 },
+  nexia: { cylinders: 4, uneven: 0.06, pipe: 2.05, bright: 1750 },
+  gentra: { cylinders: 4, uneven: 0.045, pipe: 2.15, bright: 1650 },
+  cobalt: { cylinders: 4, uneven: 0.055, pipe: 2.2, bright: 1600 },
+  malibu: { cylinders: 4, uneven: 0.04, pipe: 2.05, bright: 1750 },
+  camaro: { cylinders: 6, uneven: 0.09, pipe: 2.2, bright: 2200 },
+  supra: { cylinders: 6, uneven: 0.03, pipe: 1.8, bright: 2700 },
+  cruiser: { cylinders: 6, uneven: 0.07, pipe: 2.65, bright: 1450 },
+  escalade: { cylinders: 8, uneven: 0.14, pipe: 2.8, bright: 1550 },
+  m8: { cylinders: 8, uneven: 0.08, pipe: 1.75, bright: 2300 },
+  aventador: { cylinders: 12, uneven: 0.04, pipe: 1.3, bright: 3200 },
 }
 
 /**

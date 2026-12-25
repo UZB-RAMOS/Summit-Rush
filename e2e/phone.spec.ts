@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { crash, game, open, openMenu, tab } from './helpers.ts'
+import { crash, game, more, open, openMenu, tab } from './helpers.ts'
 
 test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async ({ page }) => {
   await open(page)
@@ -22,13 +22,20 @@ test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async (
   await touch('touchEnd', [gas]); await settle() // CDP: ro'yxatda ko'tarilgan barmoq beriladi
   expect(await game(page)).toMatchObject({ gas: false, brake: true })
   await touch('touchEnd', [brake]); await settle()
+  // Turbo tugmasi gazni ham o'zi bosadi: bitta barmoq kifoya.
+  const turbo = { ...(await at('Turbo')), id: 3 }
+  await touch('touchStart', [turbo]); await settle()
+  expect(await game(page)).toMatchObject({ turbo: true })
+  await page.waitForFunction(() => window.__game.state.speed > 3 && window.__game.state.boost > 0.5)
+  await touch('touchEnd', [turbo]); await settle()
+  expect(await game(page)).toMatchObject({ turbo: false })
   expect(await game(page)).toMatchObject({ gas: false, brake: false })
 })
 
 test('telefon oʻlchamida pedallar ekranga sigʻadi va yoʻl surilmaydi', async ({ page }) => {
   await open(page)
   const { width, height } = page.viewportSize()!
-  for (const name of ['Gaz', 'Tormoz', 'Pauza', 'Qayta start']) {
+  for (const name of ['Gaz', 'Tormoz', 'Turbo', 'Pauza']) {
     const b = (await page.getByRole('button', { name, exact: true }).first().boundingBox())!
     expect(b.x).toBeGreaterThanOrEqual(0)
     expect(b.y).toBeGreaterThanOrEqual(0)
@@ -43,14 +50,14 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
   test(`garaj ${name} ekranga sigʻadi, tugmalar ustma-ust tushmaydi`, async ({ page }) => {
     await page.setViewportSize(size)
     for (const coins of [1000, 0]) {
-      await openMenu(page, { coins })
-      if (!coins) await page.getByRole('radio', { name: /Toychoq Burgut/ }).click()
+      await openMenu(page, { coins, stats: { metres: 18_400, finishes: 4, air: 2.4, speed: 163, flips: 12, cans: 31, coins: 34_000 }, done: { metres: 1, finishes: 1, coins: 1 }, gift: { day: 0, step: 2 } })
+      if (!coins) await page.getByRole('radio', { name: /Toyota Hilux JGU/ }).click()
       for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
         await tab(page, name)
-        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .facts, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]
           .filter((e) => e.getClientRects().length && (e.textContent || e.className.includes('cars')))
           .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
-        expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks > div')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([])
+        expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks li, .tasks button, .tasks h3')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([])
         // Mukofot soni telefonda tab burchagidan chiqib turadi, lekin ekrandan chiqmasligi kerak.
         const badge = await page.locator('.tabs [data-tab="tasks"] em').boundingBox()
         if (badge) expect(badge.x + badge.width).toBeLessThanOrEqual(size.width)
@@ -66,23 +73,57 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     }
   })
 
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }], ['planshet', { width: 820, height: 1180 }]] as const)
+  test(`olmosli narxlar va tasdiq oynasi ${name} ekranga sigʻadi, uch tilda`, async ({ page }) => {
+    await page.setViewportSize(size)
+    for (const lang of ['uz', 'ru', 'en']) {
+      await page.addInitScript((l) => localStorage.setItem('sr:lang', l), lang)
+      await openMenu(page, { v: 2, coins: 11_420, gems: 90, level: 3, cars: { cityCoupe: [6, 8, 9, 7, 6] } })
+      const tight = () => page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .fit, .swap button, .swap dl div, .swap .rate')]
+        .filter((e) => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)).map((e) => e.textContent))
+      await page.locator('#tab-parts').click()
+      expect(await tight(), `${lang}: kuchaytirish`).toEqual([])
+      await page.locator('#tab-looks').click()
+      await page.locator('[data-group="kits"]').click()
+      await page.locator('[data-kit="poyga"]').click()
+      const fit = page.locator('.fit')
+      await expect(fit.locator('.gem')).toBeVisible()
+      const bar = (await fit.boundingBox())!
+      expect(bar.x + bar.width, lang).toBeLessThanOrEqual(size.width + 0.5)
+      expect(await tight(), `${lang}: toʻplamlar`).toEqual([])
+      await fit.click()
+      await expect(page.locator('.swap')).toBeVisible()
+      await page.waitForTimeout(400) // panel sirgʻalib chiqadi
+      expect(await tight(), `${lang}: tasdiq`).toEqual([])
+      for (const b of await page.locator('.swap button').all()) {
+        const r = (await b.boundingBox())!
+        expect(r.height).toBeGreaterThanOrEqual(44)
+        expect(r.x).toBeGreaterThanOrEqual(0)
+        expect(r.x + r.width).toBeLessThanOrEqual(size.width)
+        expect(r.y + r.height, lang).toBeLessThanOrEqual(size.height)
+      }
+      await page.locator('.swap [data-swap="no"]').click()
+      await expect(page.locator('.swap')).toBeHidden()
+    }
+  })
+
 for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }]] as const)
   test(`yangi oynalar ${name} ekranga sigʻadi`, async ({ page }) => {
     await page.setViewportSize(size)
-    /** Ko'rinib turgan tugmalardan qaysi biri ekrandan yoki oynasidan chiqib ketgan. */
+    /** Ko'rinib turgan tugmalardan qaysi biri ekrandan yoki oynasidan chiqib ketgan yoki yozuvi o'ziga sig'magan. */
     const lost = (sel: string) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).filter((e) => {
       const b = e.getBoundingClientRect()
       const box = e.closest('.modal > div, .sheet > div')?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
-      return b.left < box.left - 0.5 || b.top < box.top - 0.5 || b.right > box.right + 0.5 || b.bottom > box.bottom + 0.5 || b.height < 34
+      return b.left < box.left - 0.5 || b.top < box.top - 0.5 || b.right > box.right + 0.5 || b.bottom > box.bottom + 0.5 || b.height < 34 || e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1
     }).map((e) => e.textContent || e.tagName), sel)
     await openMenu(page)
-    await page.getByRole('button', { name: 'Oʻyin haqida' }).click()
+    await more(page, 'Oʻyin haqida')
     await expect(page.getByText('Mashinalar hayotdagilardan ilhomlangan')).toBeVisible()
     await page.getByRole('button', { name: 'Yopish' }).click()
-    await page.getByRole('button', { name: 'Doʻstlar' }).click()
+    await more(page, 'Doʻstlar')
     expect(await lost('.sheet button')).toEqual([])
     await page.getByRole('button', { name: 'Yopish' }).click()
-    await page.getByRole('button', { name: /Kunlik trassa/ }).click()
+    await more(page, /Kunlik trassa/)
     expect(await lost('.sheet button, .sheet input:not([type=checkbox])')).toEqual([])
     await page.getByRole('button', { name: 'Koʻrish' }).click()
     await expect(page.getByRole('checkbox', { name: 'Natijam reytingga yuborilsin' })).toBeVisible()
@@ -103,3 +144,24 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     await expect(page.getByRole('img', { name: 'Olingan rasm' })).toBeVisible()
     expect(await lost('.print a, .print button')).toEqual([])
   })
+
+test('grafika darajasi yoki ekran oʻlchami oʻzgarsa, tasvir qoraymaydi: oʻlcham kadr bilan birga almashadi', async ({ page }) => {
+  await open(page, '?drive&q=medium')
+  const change = (how: 'grafika' | 'ekran') => page.evaluate(async (how) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#view')!
+    const view = (window as any).__game.view
+    /** Tuval qachon tozalangani: chizish ichidami yoki undan tashqarida. */
+    let drawing = false
+    const outside: number[] = [], sizes: number[] = []
+    const [render, size] = [view.render, view.renderer.setSize]
+    view.render = function (...a: unknown[]) { drawing = true; try { return render.apply(this, a) } finally { drawing = false } }
+    view.renderer.setSize = function (...a: unknown[]) { (drawing ? sizes : outside).push(1); return size.apply(this, a) }
+    if (how === 'grafika') view.setQuality('low'); else canvas.style.height = '70%'
+    const from = canvas.width * canvas.height
+    for (let i = 0; i < 200 && canvas.width * canvas.height === from; i++) await new Promise(requestAnimationFrame)
+    view.render = render; view.renderer.setSize = size
+    return { outside: outside.length, inside: sizes.length > 0, changed: canvas.width * canvas.height !== from }
+  }, how)
+  expect(await change('grafika')).toEqual({ outside: 0, inside: true, changed: true })
+  expect(await change('ekran')).toEqual({ outside: 0, inside: true, changed: true })
+})

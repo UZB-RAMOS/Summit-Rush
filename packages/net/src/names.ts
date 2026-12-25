@@ -2,8 +2,8 @@
  * Onlayn ism tayyor so'zlardan tuziladi: erkin matn yo'q, shuning uchun shaxsiy ma'lumot ham, haqoratli so'z ham tushmaydi.
  * Tarmoqda uchta son yuradi. Ro'yxatlarga faqat oxiridan qo'shiladi: tartib o'zgarsa, eski ismlar almashib ketadi.
  */
-const FIRST = ['Chaqqon', 'Botir', 'Quvnoq', 'Zukko', 'Tezkor', 'Dono', 'Jasur', 'Epchil', 'Sokin', 'Yorqin', 'Olmos', 'Kumush', 'Oltin', 'Moviy', 'Shoʻx', 'Uchqur', 'Sergak', 'Mard', 'Qorli', 'Baxtli', 'Sirli', 'Qirmizi', 'Yashil', 'Dovyurak']
-const SECOND = ['Burgut', 'Qoplon', 'Yoʻlbars', 'Lochin', 'Boʻri', 'Arslon', 'Kiyik', 'Tulki', 'Ohu', 'Qarchigʻay', 'Ayiq', 'Toychoq', 'Delfin', 'Laylak', 'Olmaxon', 'Silovsin', 'Qunduz', 'Jayron', 'Turna', 'Oqqush', 'Tipratikan', 'Kaptar', 'Qaldirgʻoch', 'Bulbul']
+export const FIRST = ['Chaqqon', 'Botir', 'Quvnoq', 'Zukko', 'Tezkor', 'Dono', 'Jasur', 'Epchil', 'Sokin', 'Yorqin', 'Olmos', 'Kumush', 'Oltin', 'Moviy', 'Shoʻx', 'Uchqur', 'Sergak', 'Mard', 'Qorli', 'Baxtli', 'Sirli', 'Qirmizi', 'Yashil', 'Dovyurak']
+export const SECOND = ['Burgut', 'Qoplon', 'Yoʻlbars', 'Lochin', 'Boʻri', 'Arslon', 'Kiyik', 'Tulki', 'Ohu', 'Qarchigʻay', 'Ayiq', 'Toychoq', 'Delfin', 'Laylak', 'Olmaxon', 'Silovsin', 'Qunduz', 'Jayron', 'Turna', 'Oqqush', 'Tipratikan', 'Kaptar', 'Qaldirgʻoch', 'Bulbul']
 
 export type Name = [first: number, second: number, number: number]
 

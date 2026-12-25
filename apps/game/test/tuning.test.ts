@@ -1,11 +1,11 @@
-import { CAR_KEYS, CARS, FACTORY, GROUPS, KITS, partPrice, SLOTS, TUNING, type Slot, type Style } from '@sr/content'
+import { CAR_KEYS, CARS, FACTORY, GROUPS, isRare, KITS, partGems, partPrice, SLOTS, TUNING, type Slot, type Style } from '@sr/content'
 import type { BufferGeometry } from 'three'
 import { beforeEach, expect, test } from 'vitest'
-import { buildBody, lofts } from '../src/car/body.ts'
-import { SHAPES } from '../src/car/shapes.ts'
+import { Fit } from '../src/car/fit.ts'
 import { fitParts, shapeKey, type Stuff } from '../src/car/tuning.ts'
 import { sample } from '../src/icons.ts'
 import { Save } from '../src/save.ts'
+import { metaOf, partsOf } from '../../../tools/hulls.ts'
 
 const disk = new Map<string, string>()
 Object.assign(globalThis, { localStorage: { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => void disk.set(k, v) } })
@@ -23,7 +23,7 @@ test('har guruhda boʻlim bor, har qismning belgisi chiziladi', () => {
 })
 
 test('tayyor toʻplamlar faqat bor qismlardan tuzilgan va bir-biridan farq qiladi', () => {
-  for (const { id, style } of KITS) for (const [slot, part] of Object.entries(style)) expect(partPrice(slot as Slot, part), `${id}: ${slot}/${part}`).toBeGreaterThan(0)
+  for (const { id, style } of KITS) for (const [slot, part] of Object.entries(style)) expect(partPrice(slot as Slot, part)! + partGems(slot as Slot, part), `${id}: ${slot}/${part}`).toBeGreaterThan(0)
   expect(new Set(KITS.map((k) => JSON.stringify(k.style))).size).toBe(KITS.length)
 })
 
@@ -35,12 +35,40 @@ test('bir nechta qism birga olinadi: tanga yetmasa hech biri olinmaydi', () => {
   expect(poor.data.coins).toBe(price - 1)
   expect(poor.style('cityCoupe')).toEqual(FACTORY)
   const rich = load({ coins: price })
-  expect(rich.priceOf('cityCoupe', wish)).toBe(price)
+  expect(rich.costOf('cityCoupe', wish)).toEqual({ coins: price, gems: 0 })
   expect(rich.fitAll('cityCoupe', wish)).toBe(true)
   expect(rich.data.coins).toBe(0)
   expect(rich.style('cityCoupe')).toEqual({ ...FACTORY, ...wish })
   // Olingan qismlar qayta sotilmaydi.
-  expect(rich.priceOf('cityCoupe', wish)).toBe(0)
+  expect(rich.costOf('cityCoupe', wish)).toEqual({ coins: 0, gems: 0 })
+})
+
+test('noyob toʻplam faqat olmosga: oddiy qismlari sovgʻa, bir qismi olingan boʻlsa arzonlashadi', () => {
+  const rare = KITS.filter(isRare)
+  expect(rare.length).toBeGreaterThanOrEqual(3)
+  for (const { id, style } of rare) {
+    const list = Object.entries(style) as [Slot, string][]
+    const gems = list.reduce((n, [s, p]) => n + partGems(s, p), 0)
+    const wish = { ...FACTORY, ...style }
+    expect(gems, id).toBeGreaterThanOrEqual(60)
+    const poor = load({ v: 2, coins: 1e6, gems: gems - 1 })
+    expect(poor.costOf('cityCoupe', wish), id).toEqual({ coins: 0, gems })
+    // Tanga qancha koʻp boʻlmasin, olmos oʻrnini bosmaydi.
+    expect(poor.fitAll('cityCoupe', wish, true), id).toBe(false)
+    expect(poor.quote({ coins: 0, gems }).lack).toEqual({ coins: 0, gems: 1 })
+    const save = load({ v: 2, coins: 0, gems })
+    expect(save.fitAll('cityCoupe', wish), id).toBe(true)
+    expect(save.data, id).toMatchObject({ coins: 0, gems: 0 })
+    expect(save.style('cityCoupe')).toEqual(wish)
+    // Bitta noyob qismi oldin olingan.
+    const [slot, part] = list.find(([s, p]) => partGems(s, p))!
+    const half = load({ v: 2, coins: 0, gems, styles: { cityCoupe: { on: {}, got: [`${slot}:${part}`] } } })
+    expect(half.costOf('cityCoupe', wish), id).toEqual({ coins: 0, gems: gems - partGems(slot, part) })
+  }
+  // Toʻplamdan bitta qism almashtirilsa, sovgʻa yoʻq: oddiy qismlar tangaga.
+  const { style } = rare[0]
+  const changed = { ...FACTORY, ...style, plate: 'sher' }
+  expect(load({ v: 2 }).costOf('cityCoupe', changed).coins).toBeGreaterThan(partPrice('plate', 'sher')!)
 })
 
 test('eski yozuv (8 boʻlimli) yangi boʻlimlar bilan ham oʻqiladi', () => {
@@ -55,15 +83,13 @@ test('shakl oʻzgarsa model qayta quriladi, rang oʻzgarsa yoʻq', () => {
   for (const s of [{ paint: 'anor' }, { stripe: 'olov' }, { ink: 'oq' }, { hood: 'karbon' }, { smoke: 'oq' }, { stance: 'past' }, { helmet: 'oq' }]) expect(key(s)).toBe(key({}))
 })
 
-test.each(CAR_KEYS)('%s: har detal kuzovga tushadi, yerga tegmaydi va joyidan uchib ketmaydi', (key) => {
-  const shape = SHAPES[key]
-  const loft = lofts(shape)
-  const s = buildBody(shape, loft, 0.4)
+test.each(CAR_KEYS)('%s: har detal kuzovga tushadi, yerga tegmaydi va joyidan uchib ketmaydi', async (key) => {
+  const fit = new Fit(metaOf(key), (await partsOf(key)).filter((p) => p.group === 'lod'))
   const floor = -CARS[key].wheel.radius
-  const [tail, nose] = shape.frame.x
+  const { tail, nose } = fit
   const build = (style: Partial<Style>) => {
     const list: [BufferGeometry, Stuff][] = []
-    fitParts({ shape, loft, s, add: (g, m) => list.push([g, m]) }, { ...FACTORY, ...style })
+    fitParts({ fit, add: (g, m) => list.push([g, m]) }, { ...FACTORY, ...style })
     return list
   }
   const size = (list: [BufferGeometry, Stuff][]) => list.reduce((n, [g]) => Array.from(g.attributes.position.array).reduce((a, v, i) => a + v * v * ((i % 7) + 1), n), 0)

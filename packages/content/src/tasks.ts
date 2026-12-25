@@ -13,26 +13,26 @@ export interface Ladder {
 }
 
 export const LADDERS: Ladder[] = [
-  { stat: 'metres', goal: 'Jami {n} km yuring', unit: 'km', steps: [[5, 500], [25, 1500], [100, 5000], [300, 12_000], [1000, 40_000]] },
-  { stat: 'finishes', goal: 'Marraga {n} marta yeting', unit: '', steps: [[1, 800], [10, 5000], [40, 15_000], [100, 40_000]] },
-  { stat: 'flips', goal: 'Havoda {n} marta aylaning', unit: '', steps: [[1, 300], [10, 1200], [50, 4000], [200, 12_000]] },
-  { stat: 'clean', goal: '{n} marta toza qoʻning', unit: '', steps: [[3, 400], [25, 2000], [100, 6000]] },
-  { stat: 'air', goal: 'Bir sakrashda {n} soniya uching', unit: 's', steps: [[2, 400], [3, 1500], [4, 4000]] },
-  { stat: 'speed', goal: 'Tezlikni {n} km/soatga yetkazing', unit: 'km/soat', steps: [[100, 400], [150, 1500], [200, 5000]] },
-  { stat: 'cans', goal: '{n} ta kanistr oling', unit: '', steps: [[10, 300], [60, 2000], [250, 7000]] },
-  { stat: 'bridges', goal: 'Eski koʻprikdan {n} marta oʻting', unit: '', steps: [[10, 300], [100, 2000], [500, 7000]] },
-  { stat: 'coins', goal: 'Yoʻldan {n} tanga yigʻing', unit: '', steps: [[5000, 500], [50_000, 4000], [250_000, 15_000]] },
-  { stat: 'daily', goal: 'Kunlik trassaga {n} marta chiqing', unit: '', steps: [[1, 500], [5, 2500], [20, 9000]] },
-  { stat: 'cars', goal: 'Garajda {n} ta mashina boʻlsin', unit: '', steps: [[2, 1000], [5, 5000], [10, 15_000], [28, 100_000]] },
-  { stat: 'maps', goal: '{n} ta xaritani oxirigacha yuring', unit: '', steps: [[1, 1000], [3, 5000], [6, 20_000]] },
-  { stat: 'upgrades', goal: '{n} ta yaxshilash oʻrnating', unit: '', steps: [[3, 300], [15, 2000], [50, 8000]] },
-  { stat: 'styled', goal: 'Tuningdan {n} ta qism oling', unit: '', steps: [[1, 300], [6, 1500], [20, 6000]] },
-  { stat: 'races', goal: 'Onlayn {n} marta poyga qiling', unit: '', steps: [[1, 800], [10, 4000], [50, 15_000]] },
-  { stat: 'wins', goal: 'Onlayn {n} marta birinchi boʻling', unit: '', steps: [[1, 1000], [5, 4000], [25, 15_000]] },
+  { stat: 'metres', goal: 'Jami {n} km yuring', unit: 'km', steps: [[5, 200], [25, 500], [100, 1500], [300, 4000], [1000, 12_000]] },
+  { stat: 'finishes', goal: 'Marraga {n} marta yeting', unit: '', steps: [[1, 300], [10, 1500], [40, 5000], [100, 12_000]] },
+  { stat: 'flips', goal: 'Havoda {n} marta aylaning', unit: '', steps: [[1, 100], [10, 400], [50, 1200], [200, 4000]] },
+  { stat: 'clean', goal: '{n} marta toza qoʻning', unit: '', steps: [[3, 150], [25, 600], [100, 2000]] },
+  { stat: 'air', goal: 'Bir sakrashda {n} soniya uching', unit: 's', steps: [[1, 100], [2, 400], [3, 1200]] },
+  { stat: 'speed', goal: 'Tezlikni {n} km/soatga yetkazing', unit: 'km/soat', steps: [[100, 150], [180, 800], [280, 3000]] },
+  { stat: 'cans', goal: '{n} ta kanistr oling', unit: '', steps: [[10, 100], [60, 600], [250, 2000]] },
+  { stat: 'bridges', goal: 'Eski koʻprikdan {n} marta oʻting', unit: '', steps: [[10, 100], [100, 600], [500, 2000]] },
+  { stat: 'coins', goal: 'Yoʻldan {n} tanga yigʻing', unit: '', steps: [[2000, 200], [20_000, 1500], [100_000, 5000]] },
+  { stat: 'daily', goal: 'Kunlik trassaga {n} marta chiqing', unit: '', steps: [[1, 200], [5, 800], [20, 3000]] },
+  { stat: 'cars', goal: 'Garajda {n} ta mashina boʻlsin', unit: '', steps: [[2, 500], [5, 2000], [10, 6000], [20, 20_000], [30, 80_000]] },
+  { stat: 'maps', goal: '{n} ta xaritani oxirigacha yuring', unit: '', steps: [[1, 400], [3, 1500], [6, 6000]] },
+  { stat: 'upgrades', goal: '{n} ta yaxshilash oʻrnating', unit: '', steps: [[3, 100], [15, 600], [50, 2500]] },
+  { stat: 'styled', goal: 'Tuningdan {n} ta qism oling', unit: '', steps: [[1, 100], [6, 500], [20, 2000]] },
+  { stat: 'races', goal: 'Onlayn {n} marta poyga qiling', unit: '', steps: [[1, 300], [10, 1200], [50, 5000]] },
+  { stat: 'wins', goal: 'Onlayn {n} marta birinchi boʻling', unit: '', steps: [[1, 400], [5, 1200], [25, 5000]] },
 ]
 
 /**
- * Kunlik sovg'a: har kirilgan kuni keyingi pog'ona. Kun qoldirilsa hech narsa yo'qolmaydi,
+ * Kunlik mukofot: har kirilgan kuni keyingi pog'ona. Kun qoldirilsa hech narsa yo'qolmaydi,
  * o'yinchi to'xtagan joyidan davom etadi; yettinchidan keyin boshidan.
  */
-export const GIFTS = [300, 400, 500, 700, 900, 1200, 3000]
+export const GIFTS = [150, 200, 250, 300, 400, 500, 1000]

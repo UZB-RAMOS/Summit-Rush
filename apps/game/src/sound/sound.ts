@@ -190,7 +190,8 @@ export class Sound {
       this.lastCoin = now
       this.coinTurn = (this.coinTurn + 1) % 3
       this.play(`coin${this.coinTurn}` as EffectName, 0.2, 0.97 + Math.random() * 0.06)
-    } else if (e.kind === 'fuel') this.play('can', 0.6)
+    } else if (e.kind === 'gem') { this.play('coin1', 0.3, 1.32); this.play('coin2', 0.22, 1.6, 0.07) }
+    else if (e.kind === 'fuel') this.play('can', 0.6)
     else if (e.kind === 'crack') this.play('crack', 0.3 + e.value * 0.4, 0.9 + Math.random() * 0.2)
     else if (e.kind === 'break') this.play('collapse', 0.85, 0.96 + Math.random() * 0.08)
     else if (e.kind === 'crossed') this.play('coin0', 0.24, 1.05)
@@ -256,12 +257,14 @@ export class Sound {
     }
     if (active) {
       level.wind = 0.5 * clamp(speed / 48) ** 2
+      level.jet = 0.42 * s.boost
       for (const { kind } of this.weather) { const sky = SKY[kind]; if (sky) level[sky[0]] = sky[1] }
     }
     for (const [name, { source, gain }] of this.loops) {
       set(gain.gain, level[name] ?? 0, active ? 0.07 : 0.15)
-      if (name === 'wind') set(source.playbackRate, 0.8 + speed / 70, 0.2)
-      else if (name !== 'rain' && name !== 'gusts') set(source.playbackRate, 0.72 + speed / 60, 0.1)
+      if (name === 'wind') set(source.playbackRate, 0.8 + Math.min(speed, 90) / 70, 0.2)
+      else if (name === 'jet') set(source.playbackRate, 0.8 + 0.35 * s.boost + Math.min(speed, 90) / 300, 0.08)
+      else if (name !== 'rain' && name !== 'gusts') set(source.playbackRate, 0.72 + Math.min(speed, 80) / 60, 0.1)
     }
     if (!active) return
 

@@ -1,25 +1,30 @@
-import type { Track } from '@sr/sim'
+import type { ItemKind, Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { Stage } from './tape.ts'
 
 const MAX_COINS = 90
+const MAX_GEMS = 6
+const GEM = new THREE.Color(0x7fe3ff)
 const AHEAD = 60
 const BEHIND = 34
-const COIN = { 5: new THREE.Color(0xf0b429), 25: new THREE.Color(0xff6a3d), 100: new THREE.Color(0x58d0ff) } as Record<number, THREE.Color>
+const COIN = { 1: new THREE.Color(0xf0b429), 5: new THREE.Color(0xff6a3d), 20: new THREE.Color(0xb48cff) } as Record<number, THREE.Color>
 
 const extrude = (points: [number, number][], depth: number, bevel: number) => {
   const s = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 }).translate(0, 0, -depth / 2)
 }
 
-/** Yo'ldagi tanga va kanistrlar. Mashina yaqinidagilargina chiziladi. */
+/** Yo'ldagi tanga, olmos va kanistrlar. Mashina yaqinidagilargina chiziladi. */
 export class Items {
   readonly group = new THREE.Group()
   private readonly coins: THREE.InstancedMesh
+  private readonly gems: THREE.InstancedMesh
   private readonly cans: THREE.Group[] = []
   private readonly fly: { mesh: THREE.Mesh; t: number; x: number; y: number }[] = []
   private track: Track
   private clock = 0
+  /** O'z nuri bor materiallar va ularning kunduzgi kuchi. */
+  private readonly shining: [THREE.MeshStandardMaterial, number][] = []
   private readonly m = new THREE.Matrix4()
   private readonly q = new THREE.Quaternion()
   private readonly v = new THREE.Vector3()
@@ -38,12 +43,27 @@ export class Items {
     }
     this.coins = new THREE.InstancedMesh(coin, gold, MAX_COINS)
     this.coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-    this.coins.setColorAt(0, COIN[5])
+    this.coins.setColorAt(0, COIN[1])
     this.coins.frustumCulled = false
     this.group.add(this.coins)
+    // Olmos: qirralari tekis yaltiraydi, tangadan ikki barobar katta va shakli boshqa.
+    const cut = new THREE.LatheGeometry([[0, -0.34], [0.29, 0.06], [0.19, 0.2], [0, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)), 8).toNonIndexed()
+    cut.computeVertexNormals()
+    this.gems = new THREE.InstancedMesh(cut, new THREE.MeshStandardMaterial({ color: GEM, metalness: 0.35, roughness: 0.08, emissive: 0x2fb4ff, emissiveIntensity: 0.55, flatShading: true }), MAX_GEMS)
+    this.gems.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    this.gems.frustumCulled = false
+    this.group.add(this.gems)
     for (let i = 0; i < 4; i++) this.cans.push(this.can())
     this.group.add(...this.cans)
+    this.group.traverse((o) => {
+      const m = o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial)
+      if (m && m.emissiveIntensity && m.emissive.getHex() && !this.shining.some(([had]) => had === m)) this.shining.push([m, m.emissiveIntensity])
+    })
+  }
 
+  /** Tunda buyumlar o'z nuri bilan ko'rinadi: atrof yorug'i ularga yetmaydi. */
+  light(day: boolean): void {
+    for (const [m, power] of this.shining) m.emissiveIntensity = power * (day ? 1 : 1.75)
   }
 
   /** Qizil kanistr: dasta, qopqoq va X shaklidagi qirra. */
@@ -70,9 +90,9 @@ export class Items {
   }
 
   /** Olingan buyum yuqoriga uchib, so'nadi. */
-  pop(kind: 'coin' | 'fuel', x: number, y: number, value: number): void {
+  pop(kind: ItemKind, x: number, y: number, value: number): void {
     if (this.fly.length > 14) return
-    const color = kind === 'fuel' ? new THREE.Color(0xe0201b) : COIN[value]
+    const color = kind === 'fuel' ? new THREE.Color(0xe0201b) : kind === 'gem' ? GEM : COIN[value]
     const mesh = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.6), transparent: true, depthWrite: false, fog: false }))
     this.group.add(mesh)
     this.fly.push({ mesh, t: 0, x, y })
@@ -91,6 +111,7 @@ export class Items {
     }
     let coins = 0
     let cans = 0
+    let gems = 0
     for (let i = from; i < items.length && items[i].x < x + AHEAD; i++) {
       const item = items[i]
       if (item.kind === 'coin') {
@@ -100,6 +121,10 @@ export class Items {
         this.m.compose(this.v.set(item.x, item.y, 0), this.q, this.one)
         this.coins.setMatrixAt(coins, this.m)
         this.coins.setColorAt(coins++, COIN[item.value])
+      } else if (item.kind === 'gem') {
+        if (stage.took(i) || gems >= MAX_GEMS) continue
+        this.q.setFromAxisAngle(this.up, this.clock * 1.7 + item.x)
+        this.gems.setMatrixAt(gems++, this.m.compose(this.v.set(item.x, item.y + Math.sin(this.clock * 2.4 + item.x) * 0.06, 0), this.q, this.one))
       } else {
         if (stage.took(i) || cans >= this.cans.length) continue
         const g = this.cans[cans++]
@@ -111,6 +136,8 @@ export class Items {
     this.coins.count = coins
     this.coins.instanceMatrix.needsUpdate = true
     this.coins.instanceColor!.needsUpdate = true
+    this.gems.count = gems
+    this.gems.instanceMatrix.needsUpdate = true
     for (let i = cans; i < this.cans.length; i++) this.cans[i].visible = false
     for (let i = this.fly.length - 1; i >= 0; i--) {
       const f = this.fly[i]

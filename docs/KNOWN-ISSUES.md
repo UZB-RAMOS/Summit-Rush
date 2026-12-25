@@ -1,4 +1,4 @@
-# Ma’lum kamchiliklar: 6-bosqich (2026-12-23)
+# Ma’lum kamchiliklar: 6-bosqich (2026-12-24)
 
 | # | Kamchilik | Holati |
 |---|---|---|
@@ -6,34 +6,38 @@
 | 2 | Ovozlar kod bilan hisoblangan, haqiqiy yozuv emas. Ular o‘lchov bilan tekshirilgan (balandlik, kesilish, bitta tonga aylanib qolish), lekin quloq bilan baholanmagan. Eng shubhalisi — 8 va 12 silindrli dvigatellarning yuqori aylanishi | Foydalanuvchi eshitib aytadi; kerak bo‘lsa litsenziyali yozuvga almashtiriladi |
 | 3 | Birinchi bosishda bir marta 0,1 soniyagacha qotish bo‘lishi mumkin (brauzer ovozni shu paytda ochadi) | 6-bosqich |
 | 4 | Kuchsiz telefonda garajda yangi mashinani birinchi ko‘rsatish 0,4–0,6 soniya kutdiradi. Xaritaga birinchi o‘tish kompyuterda 1 soniya, keyingilari 0,4 soniya | 6-bosqich |
-| 5 | Tanga narxlari va mukofotlar faqat dasturiy haydovchi bilan hisoblangan. Odam qancha yig‘ishi noma’lum | Foydalanuvchi sinovidan keyin sozlanadi |
-| 6 | Dasturiy haydovchi 28 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Uchqun 15 yurishdan 2 tasida). Endi to‘siqlar o‘rnida sinadigan ko‘priklar bor: 28 mashinaning har biri singan ko‘prik ostidan o‘zi chiqib oladi, lekin odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
+| 5 | Narxlar egasining ro‘yxatidan (dollar va tezlik) hisoblanadi, mukofotlar esa bir yurishda 4 000 tangadan oshmaydigan qilingan. Dasturiy haydovchi marragacha 1 700–3 900 tanga yig‘adi: eng arzon xarid (3 700) 2–3 yurish, Chiron (1 240 000) 320 dan ortiq yaxshi yurish turadi. Odam qancha yig‘ishi o‘lchanmagan | Foydalanuvchi sinovidan keyin sozlanadi (`packages/content/src/cars.ts` dagi `priceOf`, `routes.ts` dagi `RUN_LIMIT`) |
+| 6 | Dasturiy haydovchi 30 mashina × 6 xaritaning hammasida marragacha boradi. Lekin yo‘l nozik: massa 1,5–3% o‘zgarsa, arzon mashinalar qum va vodiyda ba’zan ag‘dariladi (Spark 15 yurishdan 2 tasida). Endi to‘siqlar o‘rnida sinadigan ko‘priklar bor: 30 mashinaning har biri singan ko‘prik ostidan o‘zi chiqib oladi, lekin odam uchun qanchalik qiyinligi tekshirilmagan | Foydalanuvchi sinovi |
 | 7 | Garajdagi kichik rasmlar mashinani zavod rangida ko‘rsatadi: tuning rangi faqat katta mashinada va yo‘lda ko‘rinadi | Kerak bo‘lsa keyin |
 | 8 | Onlayn server hali internetda emas: hozir faqat shu kompyuter va shu Wi-Fi’dagi qurilmalar birga o‘ynay oladi (telefon uchun Windows xavfsizlik devorida ruxsat kerak). O‘zbekistondagi serverga o‘rnatish to‘plami tayyor: [SERVER.md](SERVER.md) | Server va domenni egasi oladi, keyin `npm run deploy` |
 | 9 | Ob-havo har xaritada bitta: kun davomida o‘zgarmaydi | Kerak bo‘lsa keyin |
-| 10 | Saqlash faqat shu brauzerda: brauzer ma’lumoti tozalansa, tanga va mashinalar yo‘qoladi. Sayt buni ochiq aytadi | 6-bosqich (akkaunt, server bilan birga) |
+| 10 | Akkauntsiz o‘yinchining yutug‘i faqat shu brauzerda turadi. Akkaunt ochilsa, server ham saqlaydi. Parol unutilsa, tiklab bo‘lmaydi: telefon va email so‘ralmaydi, shuning uchun egasini tekshirish yo‘li yo‘q | Ataylab shunday; kerak bo‘lsa Telegram orqali tiklash qo‘shiladi |
 | 11 | Bir xillik testi Node, Chrome va WebKit’da o‘tdi, Firefox’da o‘tkazilmadi: Playwright’ning Firefox nusxasi bu Windows’da ishga tushmaydi | CI’da tekshiriladi |
 | 12 | Gamepad kodi yozilgan, haqiqiy pultda sinalmagan; menyu pult bilan boshqarilmaydi | 6-bosqich |
 | 13 | Pol aksi faqat mashina uchun; yo‘l keskin bukilgan joyda u biroz siljiydi | Kerak bo‘lsa 6-bosqich |
 | 14 | Do‘stga yuboriladigan kod fizika yangilanganda ishlamay qoladi, o‘yin buni aytadi. Claude sahifasi ichida ochilgan o‘yin havola emas, faqat kod beradi: do‘st uni “Kunlik trassa” oynasiga qo‘yadi | Sayt ochilgach havola ishlaydi |
 | 15 | Takrorda faqat o‘z mashinangiz ko‘rinadi, arvoh yo‘q. 20 daqiqadan uzun yurishning davomi yozilmaydi | Kerak bo‘lsa keyin |
 | 16 | Foto rejimida “Shom” va “Tun” yorug‘lik va osmonni almashtiradi; vodiyda chiroq ustunlari yo‘q, tun faqat oy yorug‘ida | Kerak bo‘lsa keyin |
-| 17 | Eng yuqori tezlikni dvigatel emas, fizika kutubxonasining g‘ildirak aylanishiga qo‘ygan chegarasi belgilaydi. Shuning uchun katta g‘ildirakli Kubik (267 km/soat) va Sharpa (261) sport mashinalardan (Bogatir 242, Mutlaq 235) tezroq chiqadi. Saytda eng yuqori tezlik ko‘rsatilmagan | Tuzatish fizika versiyasini o‘zgartiradi, eski arvoh kodlari ishlamay qoladi; 6-bosqich |
-| 18 | O‘yin menyusi faqat o‘zbekcha. Ruscha va inglizcha sahifalar buni aytadi va tugmalar lug‘atini beradi | Tarjima 6-bosqichda taklif qilinadi |
 | 19 | Sayt internetga joylanmagan. HTTPS, siqish va sarlavhalar faqat o‘zimizning lokal serverda tekshirilgan. Ochilish tezligi ham kompyuterdagi taqlidda o‘lchangan (4 barobar sekin protsessor, 1,6 Mbit/s) | Domen va hosting tanlangach qayta o‘lchanadi |
 | 20 | Maxfiylik va shartlar matnini dasturchi tomoni tayyorlagan, yurist ko‘rmagan | Ochilishdan oldin yuristga ko‘rsatish tavsiya qilinadi |
 | 21 | Ruscha va inglizcha matnlarni shu tilda so‘zlashuvchi odam o‘qib chiqmagan | Foydalanuvchi qarori |
 | 22 | `npm audit` 5 ta ogohlantirish beradi (3 o‘rta, 2 yuqori): hammasi Astro’ning sayt yig‘ishda ishlaydigan svgo zanjirida, o‘yinga ham, saytga ham kirmaydi | Astro yangilanganda |
-| 23 | 7 ta yangi mashina yuborilgan rasmlardagi bichim va nisbatga qarab chizilgan, lekin nomi, panjarasi, chirog‘i va belgisi o‘ziniki. Shuning uchun ular rasmdagi mashinaning aynan nusxasi emas | Ataylab shunday: begona brend belgisi ishlatilmaydi |
-| 24 | Tanga, vazifa va kunlik sovg‘a hisobi shu brauzerda turadi: ularni qo‘lda o‘zgartirsa bo‘ladi, sana ham qurilma soatidan olinadi. Reyting va poyga natijasini esa server tekshiradi, u yerda sana ham serverniki | Akkaunt qo‘shilsa |
+| 23 | 30 mashinaning hammasi foydalanuvchi yuborgan rasmlarga qarab Blender’da qayta yasalgan (`art/cars`), belgi va logotiplarsiz. Mayda joylari rasmdagidan soddaroq: masalan, Tahoe orqa oynasida kichik kulrang uchburchak, Revuelto yon havo teshigida notekis chiziq bor | Foydalanuvchi fikridan keyin |
+| 24 | Tanga, vazifa va sovg‘a hisobini brauzer yuritadi, akkaunt serveri esa kelganini saqlaydi: brauzer xotirasini qo‘lda o‘zgartirgan odam o‘ziga tanga yozib olishi mumkin. Reyting va tez poyga natijasini server qayta haydab tekshiradi, tanga ularga ta’sir qilmaydi | Kerak bo‘lsa keyin |
 | 25 | Onlayn poyga faqat bitta kompyuterdagi bir nechta brauzer bilan sinalgan. Haqiqiy telefon, mobil internet va sekin aloqada tekshirilmagan | Foydalanuvchi sinovi |
 | 26 | Yozuv qayta haydab tekshiriladi, lekin uni odam emas, dastur haydagan bo‘lsa, server bila olmaydi | Kerak bo‘lsa keyin |
 | 27 | Onlayn raqiblar bir-biriga urilmaydi va biroz yupqaroq chiziladi: aks holda olti mashina yo‘l eniga sig‘maydi | Ataylab shunday |
-| 28 | Mashinalar hayotdagilardan ilhomlangan: “O‘yin haqida” oynasi va sayt buni ochiq aytadi. O‘xshashlik huquqiy tomondan tekshirilmagan | Pul ishlashdan oldin yurist bilan kelishish tavsiya qilinadi |
-| 29 | Mashina nomlari internet qidiruvida haqiqiy avtomobil ishlab chiqaruvchi nomiga to‘g‘ri kelmadi, lekin tovar belgilari reyestri tekshirilmagan | Pul ishlashdan oldin mutaxassisga ko‘rsatish tavsiya qilinadi |
+| 28 | Mashinalar hayotdagilarga juda o‘xshaydi: “O‘yin haqida” oynasi va sayt ilhom manbaini ochiq aytadi. Nom oxiridagi “JGU” va logotip yo‘qligi kuzov dizayniga bo‘lgan huquqni hal qilmaydi, o‘xshashlik huquqiy tomondan tekshirilmagan | Pul ishlashdan oldin yurist bilan kelishish tavsiya qilinadi |
+| 29 | Foydalanuvchi qarori bilan (2026-12-23) mashinalar hayotdagi nomi va oxirida “JGU” bilan yoziladi (“Chevrolet Spark JGU”). Bu nomlar ishlab chiqaruvchilarning ro‘yxatdan o‘tgan tovar belgilari, “JGU” qo‘shimchasi ulardan foydalanish huquqini bermaydi | O‘yinni ochiq joylash yoki pul ishlashdan oldin yurist bilan kelishish yoki nomlarni almashtirish kerak. Nomlar faqat `packages/content/src/cars.ts` da va sayt matnlarida |
 | 30 | Kompyuter raqiblar soni butun serverda 12 ta bilan cheklangan. Ko‘p xona ochilsa, ayrimlarida kompyuter kamroq bo‘ladi | Kuchliroq serverda `MAX_BOTS` oshiriladi |
-| 31 | Do‘stlar ro‘yxati bitta brauzerga bog‘langan: telefon va kompyuterda ikki xil kod bo‘ladi, brauzer tozalansa ro‘yxat qaytmaydi. Telefon qulflangan yoki o‘yin yopiq bo‘lsa, chaqiruv yetib bormaydi (bildirishnoma yo‘q) | Akkaunt va Android ilovasi bilan |
-| 32 | Sovg‘a tangasi brauzerda qo‘shiladi, uni ham qo‘lda o‘zgartirsa bo‘ladi. Reytingga ta’sir qilmaydi | Akkaunt qo‘shilsa |
+| 31 | Do‘stlar ro‘yxati akkaunt bilan boshqa qurilmaga ham o‘tadi, akkauntsiz esa bitta brauzerga bog‘langan. Telefon qulflangan yoki o‘yin yopiq bo‘lsa, chaqiruv yetib bormaydi (bildirishnoma yo‘q) | Android ilovasi bilan |
+| 32 | Akkaunt ikki qurilmada bir vaqtda o‘ynalsa, tangalar qo‘shiladi, mashina va yaxshilashlarning ko‘pi qoladi. Bitta mashina ikkala qurilmada internetsiz sotib olinsa, puli ikki marta yechiladi | Kam uchraydi, qabul qilingan |
 | 33 | Orqa fon endi rasm: 12 fayl, 1,9 MB, har xaritada ikkitasi yuklanadi. Rasm kelguncha bir zum sodda tog‘lar ko‘rinadi | Ataylab shunday |
 | 34 | Serverga o‘rnatish skripti haqiqiy Linux’da sinalmagan, faqat soxta tizim buyruqlari bilan. HTTPS sertifikat olish, systemd cheklovlari va mobil operator orqali javob vaqti noma’lum | Birinchi haqiqiy o‘rnatishda |
 | 35 | Android ilovasi yozilgan, lekin APK hali yig‘ilmagan va telefonda ochilmagan: Java va Android SDK o‘rnatilmagan. Qobiq brauzerda, telefon javoblari taqlidi bilan sinalgan | APK yig‘ilgach haqiqiy telefonda tekshiriladi ([ANDROID.md](ANDROID.md)) |
+| 36 | Fizika versiyasi 9 ga ko‘tarildi (tezliklar hayotdagidek, turbo, chuqur jarliklar): eski arvohlar, do‘st kodlari va kunlik natijalar endi mos kelmaydi. Tanga, mashina, yaxshilash va rekordlar joyida qoladi | Ataylab shunday |
+| 37 | Yo‘l bo‘yidagi daraxt va toshlar batafsilroq bo‘ldi. Shu kompyuterda oltala xaritada 144 kadr/s (monitor chegarasi, 1366×768), eng sekin 1 foiz kadr ham 137 dan past emas. Kuchsiz telefonda qayta o‘lchanmagan | Haqiqiy telefonda tekshiriladi |
+| 38 | Telefon qulayliklari (to‘liq ekran, yotiq holatga qulflash, titrash, ekran o‘chmasligi) brauzerdagi taqlidda ko‘rilgan, haqiqiy telefonda emas. iPhone brauzeri to‘liq ekran, qulflash va titrashni bermaydi: u yerda o‘yinni “Bosh ekranga qo‘shish” orqali to‘liq ekranda ochish mumkin | Foydalanuvchi sinovi |
+| 39 | Akkaunt serveri bitta kompyuterdagi bir nechta brauzer bilan sinalgan, yuzlab odam bir vaqtda kirgandagi yuk o‘lchanmagan. Zaxira nusxasi qo‘lda olinadi: [SERVER.md](SERVER.md) | Internetga chiqqanda |
+| 40 | Reklama tarmog‘i ulanmagan: ikkinchi ag‘darilishdan keyingi joy bo‘sh, «Reklama» tugmasi ishlamaydi. Ulanadigan joyi `apps/game/src/ads.ts`, tushuntirishi README’da | Foydalanuvchi reklama beruvchi topganda |
+| 41 | Hayotdagi tezlikka yo‘lda har doim ham chiqib bo‘lmaydi: tepalik, qum va qor ushlab qoladi. Dasturiy haydovchi ham ehtiyotkor, 76 km/soatdan keyin gazni qo‘yib yuboradi, shuning uchun qo‘llanmadagi vaqtlar tez mashinalarning haqiqiy imkonini ko‘rsatmaydi | Ataylab shunday |

@@ -3,7 +3,12 @@ import { SURFACES, type CarSpec, type SurfaceId } from '@sr/content'
 import { clamp, dcos, dsin } from './dmath.ts'
 import type { Track } from './track.ts'
 
-export interface Input { gas: boolean; brake: boolean }
+export interface Input {
+  gas: boolean
+  brake: boolean
+  /** Turbo o'zi ham gaz beradi: telefonda bitta bosh barmoq yetadi. */
+  turbo?: boolean
+}
 
 /** Prototipdagi sozlash paneli o'zgartiradigan ko'paytirgichlar. 1 = asl qiymat. */
 export interface Tuning {
@@ -23,7 +28,11 @@ const GROUND_GROUPS = (0x0001 << 16) | 0x0002
 const CAR_GROUPS = (0x0002 << 16) | 0x0001
 /** Dvigatel gazsiz, turgan joyida ham yoqadigan ulush. */
 const IDLE_BURN = 0.34
-const SHIFT_TIME = 0.22
+const SHIFT_TIME = 0.14
+/** Turbo: benzin necha barobar ko'p ketadi va mashinani qo'shimcha itarish, m/s². */
+export const TURBO = { burn: 2.5, push: 4.5 }
+/** Eng yuqori tezlikdan oshgan har m/s uchun tormozlanish, m/s²: tik tushishda ham mashina belgilangan tezlikda qoladi. */
+const OVERSPEED = 4
 
 export interface WheelState {
   x: number; y: number; angle: number
@@ -52,6 +61,8 @@ export class Vehicle {
   gear = 1
   rpm: number
   throttle = 0
+  /** Turboning kuchi, 0…1. */
+  boost = 0
   speed = 0
   airborne = 0
   braking = false
@@ -142,8 +153,9 @@ export class Vehicle {
   }
 
   /** Fizika qadamidan OLDIN chaqiriladi: kuchlarni qo'yadi. */
-  control(input: Input, dt: number): void {
+  control({ gas, brake, turbo = false }: Input, dt: number): void {
     const { car, chassis, tuning } = this
+    const input = { gas: gas || turbo, brake }
     const { front, rear } = this.wheels
     const angle = chassis.rotation()
     const fx = dcos(angle)
@@ -158,7 +170,11 @@ export class Vehicle {
     this.braking = wantsBrake
     const target = this.fuel <= 0 || (wantsBrake && input.brake) ? 0 : input.gas || wantsReverse ? 1 : 0
     this.throttle += clamp(target - this.throttle, -dt / 0.08, dt / 0.14)
-    this.fuel = Math.max(0, this.fuel - ((IDLE_BURN + (1 - IDLE_BURN) * this.throttle) * dt) / car.tank)
+    // Turbo faqat g'ildirak yerda bo'lganda ishlaydi: havoda benzin bekorga ketmaydi.
+    const blow = turbo && grounded && !brake && this.fuel > 0 && this.speed > -0.6
+    this.boost = clamp(this.boost + (blow ? dt / 0.12 : -dt / 0.25), 0, 1)
+    const burn = (IDLE_BURN + (1 - IDLE_BURN) * this.throttle) * (1 + (TURBO.burn - 1) * this.boost)
+    this.fuel = Math.max(0, this.fuel - (burn * dt) / car.tank)
     if (wantsReverse && this.gear !== -1) { this.gear = -1; this.shift = 0 }
     else if (!wantsReverse && this.gear === -1 && !(input.gas && this.speed < -0.6)) this.gear = 1
 
@@ -173,7 +189,7 @@ export class Vehicle {
     this.hold = Math.max(0, this.hold - dt)
     if (this.gear > 0 && this.hold === 0 && grounded) {
       if (roadRpm > car.engine.redline * 0.93 && this.gear < car.gears.length) this.setGear(this.gear + 1)
-      else if (this.gear > 1 && roadRpm < car.engine.redline * 0.4) this.setGear(this.gear - 1)
+      else if (this.gear > 1 && (roadRpm * car.gears[this.gear - 2]) / car.gears[this.gear - 1] < car.engine.redline * 0.7) this.setGear(this.gear - 1)
     }
 
     let engine = 0
@@ -184,6 +200,8 @@ export class Vehicle {
       const spin = Math.abs(driven.body.angvel()) * car.wheel.radius - Math.abs(this.speed)
       engine *= clamp(1.6 - spin / car.slipLimit, 0.12, 1)
     }
+    // Eng yuqori tezlikka yetganda dvigatel tortmay qo'yadi.
+    engine *= clamp((car.top * 1.003 - this.speed) / (car.top * 0.008), 0, 1)
     const axleTorque = engine * ratio
     if (axleTorque !== 0) {
       for (const [w, share] of [[front, car.drive.front], [rear, car.drive.rear]] as const) {
@@ -210,7 +228,9 @@ export class Vehicle {
     const speedAbs = Math.sqrt(v2)
     const drag = 0.5 * 1.2 * car.dragArea * speedAbs * dt
     const down = 0.5 * 1.2 * car.downforceArea * v2 * dt
-    chassis.applyImpulse({ x: -v.x * drag + fy * down, y: -v.y * drag - fx * down }, true)
+    const over = grounded ? Math.max(0, this.speed - car.top) * OVERSPEED * car.mass * dt : 0
+    const push = grounded ? this.boost * TURBO.push * clamp((car.top - this.speed) / (car.top * 0.05), 0, 1) * car.mass * dt : 0
+    chassis.applyImpulse({ x: -v.x * drag + fy * down + fx * (push - over), y: -v.y * drag - fx * down + fy * (push - over) }, true)
 
     // Havodagi boshqaruv: gaz — old qism yuqoriga, tormoz — pastga.
     this.airborne = grounded ? 0 : this.airborne + dt

@@ -12,10 +12,11 @@ function wheel({ style, count }: Wheels): string {
     if (style === 'twin') return `M${polar(2, a - 0.3)}L${polar(9, a - 0.13)}M${polar(2, a + 0.3)}L${polar(9, a + 0.13)}`
     if (style === 'mesh') return `M${polar(2, a)}L${polar(9, a + 0.3)}M${polar(2, a)}L${polar(9, a - 0.3)}`
     if (style === 'blade' || style === 'turbine') return `M${polar(2, a)}L${polar(9, a + 0.35)}`
+    if (style === 'facet') return `M${polar(2, a)}L${polar(6, a - 0.36)}L${polar(9, a)}L${polar(6, a + 0.36)}Z`
     if (style === 'star') return `M${polar(2, a)}L${polar(9, a - 0.17)}L${polar(9, a + 0.17)}Z`
     return `M${polar(6.4, a)}L${polar(6.5, a)}`
   }).join('')
-  const thick = { fork: 1.3, twin: 1, mesh: 0.8, blade: 1.3, turbine: 2.6, star: 1.2, disc: 3 }[style]
+  const thick = { fork: 1.3, twin: 1, mesh: 0.8, blade: 1.3, turbine: 2.6, star: 1.2, disc: 3, facet: 1.1 }[style]
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" stroke-width="1.6"/><path d="${lines}" stroke-width="${thick}"/></svg>`
 }
 
@@ -69,6 +70,9 @@ const SWATCH: Record<string, string> = {
   tog: 'linear-gradient(135deg, #4c535c 50%, #f0f1f2 50%) 0 100% / 50% 60% no-repeat, linear-gradient(225deg, #4c535c 50%, #f0f1f2 50%) 100% 100% / 50% 60% no-repeat, #4c535c',
   olov: 'linear-gradient(90deg, #4c535c 18%, #d8200c 40%, #ff8a14 65%, #ffd23c)',
   adras: 'radial-gradient(ellipse 34% 46%, #14305c 0 18%, #efac1e 20% 40%, #b3152c 42% 66%, #14305c 68% 96%, #f4ead4 100%)',
+  qirra: 'conic-gradient(from 20deg at 38% 42%, #fff 0 14%, #1d55c8 0 31%, #0a1c44 0 47%, #7fb4ff 0 66%, #1d55c8 0 82%, #cfe4ff 0)',
+  suzani: 'radial-gradient(circle, #e9a820 0 9%, #b3152c 10% 22%, #f3e7cf 23% 30%, #1d3f7a 31% 44%, #f3e7cf 45% 54%, #8f1024 55% 68%, #4c535c 70%)',
+  yulduz: 'radial-gradient(circle at 24% 30%, #fff 0 5%, transparent 8%), radial-gradient(circle at 70% 24%, #fff 0 3%, transparent 6%), radial-gradient(circle at 56% 70%, #fff 0 6%, transparent 9%), radial-gradient(circle at 86% 78%, #bfe9ff 0 4%, transparent 7%), linear-gradient(120deg, #24107a, #b02fa8 55%, #1590c8)',
 }
 
 const dot = (background: string, cls = '') => `<i class="dot ${cls}" style="background:${background}"></i>`
@@ -79,7 +83,8 @@ export const DICE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h1
 /** Tayyor to'plam: bo'yoq, ustida naqshi va disk rangi. */
 export function kitSample({ paint, stripe, rim, neon }: Partial<Style>): string {
   const tone = (list: Tone[], id = '') => hex(list.find((t) => t.id === id)?.color ?? 0x8d9299)
-  const band = stripe === 'adras' ? '#f4ead4, #b3152c, #efac1e, #14305c' : stripe === 'olov' ? '#d8200c, #ff8a14, #ffd23c' : stripe ? '#c4121c, #c4121c' : ''
+  const rare = stripe && ({ qirra: '#fff, #1d55c8, #0a1c44, #7fb4ff', suzani: '#15161a, #d99a2b, #15161a, #d99a2b, #15161a', yulduz: '#24107a, #e03cbe, #fff, #28beff' } as Record<string, string>)[stripe]
+  const band = rare || stripe === 'adras' ? rare || '#f4ead4, #b3152c, #efac1e, #14305c' : stripe === 'olov' ? '#d8200c, #ff8a14, #ffd23c' : stripe ? '#c4121c, #c4121c' : ''
   return `<i class="kit" style="background:${band ? `linear-gradient(90deg, ${band}) 50% 62% / 100% 26% no-repeat, ` : ''}${tone(PAINTS, paint)};--rim:${tone(RIMS, rim)};--glow:${neon ? tone(NEONS, neon) : 'transparent'}"></i>`
 }
 
@@ -92,7 +97,7 @@ export function sample(slot: Slot, part: Part | null, stock: string): string {
   if (slot === 'tyre') return `<svg viewBox="0 0 24 24" aria-hidden="true">${TYRE[part?.id ?? '']}</svg>`
   if (slot === 'spoiler') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAILS[part?.id ?? '']}"/>${part?.id === 'yoq' ? '<path d="M3 4l6 6M9 4l-6 6"/>' : part ? '' : '<path d="M3 7l2.500 2.500L10 4"/>'}</svg>`
   if (slot === 'stripe') return part ? `<i class="swatch" style="background:${SWATCH[part.id]}"></i>` : '<i class="swatch" style="background:#4c535c"></i>'
-  if (slot === 'plate') return `<i class="tag">${part?.name ?? ''}</i>`
+  if (slot === 'plate') return `<i class="tag${part?.gems ? ' rare' : ''}">${part?.name ?? ''}</i>`
   if (!part) return ['neon', 'smoke'].includes(slot) ? dot('none', 'empty') : dot(slot === 'tint' ? '#0a0b0d' : slot === 'ink' ? 'linear-gradient(135deg, #f0f1f2 50%, #121316 50%)' : slot === 'helmet' ? '#ff8a14' : stock)
   if (slot === 'paint') {
     const p = PAINTS.find((x) => x.id === part.id)!
@@ -104,6 +109,7 @@ export function sample(slot: Slot, part: Part | null, stock: string): string {
   }
   if (part.id === 'kamalak') return dot('conic-gradient(#f33, #fc3, #3f6, #3cf, #83f, #f3a, #f33)')
   const color = hex((part as Tone).color)
-  if (slot === 'smoke') return dot(`radial-gradient(circle at 40% 45%, ${color}, transparent 72%)`, 'puff')
-  return slot === 'neon' || slot === 'lamps' ? `<i class="dot lit" style="background:${color};--glow:${color}"></i>` : dot(color, slot === 'rim' ? 'metal' : 'gloss')
+  const { to } = part as Tone
+  if (slot === 'smoke') return dot(`radial-gradient(circle at 40% 45%, ${color}, ${to === undefined ? '' : `${hex(to)} 45%, `}transparent 72%)`, 'puff')
+  return slot === 'neon' || slot === 'lamps' ? `<i class="dot lit" style="background:${to === undefined ? color : `linear-gradient(90deg, ${color}, ${hex(to)}, ${color})`};--glow:${color}"></i>` : dot(color, slot === 'rim' ? 'metal' : 'gloss')
 }

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bitta mashinani tez ko'rish: sh run.sh hyper [--tez] ...
+"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup --python-exit-code 1 -P make.py -- "$@" 2>&1 | grep -vE "^Fra|Saved|^$|Time:|^Blender"

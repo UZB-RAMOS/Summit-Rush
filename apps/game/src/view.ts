@@ -1,9 +1,12 @@
 import { FACTORY, SURFACES, type CarKey, type CarSpec, type Slot, type Style } from '@sr/content'
 import { deckLine, type SimEvent, type SimState, type Track } from '@sr/sim'
 import * as THREE from 'three'
+import { ContactShadow } from './car/contact.ts'
 import { StripLights } from './car/strips.ts'
+import { loadModel, modelOf } from './car/model.ts'
 import { buildKey, createCar, INSIDE, type CarModel } from './carModel.ts'
 import { Dust } from './dust.ts'
+import { Flame } from './flame.ts'
 import type { GhostCar } from './ghostCar.ts'
 import { Items } from './items.ts'
 import { NeonPool } from './neon.ts'
@@ -33,6 +36,8 @@ const TAU = Math.PI * 2
 const isAngle = (i: number) => i % 3 === 2
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
+/** Mashina tagidagi soyaning kuchi. */
+const SHADE = 0.86
 /** Chiroq ustunlari va yon panellar oralig'i, metr. */
 const GANTRY = 26
 export const INTRO_S = 5.6
@@ -68,12 +73,18 @@ export class View {
   private theme: Theme | null = null
   private weather: WeatherField[] = []
   private dusts: THREE.Color[] = []
-  private readonly blob: THREE.Mesh
+  private readonly air = new THREE.Color(1, 1, 1)
+  private readonly contact = new ContactShadow()
   private readonly dust = new Dust()
+  private readonly flame = new Flame()
+  /** Ko'prik ustida kamera pastlab, tagidagi bo'shliqni ko'rsatadi: 0…1. */
+  private under = 0
   private readonly lights = new StripLights()
   private car: CarModel
   private spec: CarSpec
   private readonly models = new Map<string, CarModel>()
+  private coming: Promise<unknown> | null = null
+  private asked = 0
   private readonly pool = new NeonPool()
   readonly party = new Party()
   private readonly hue = new THREE.Color()
@@ -90,6 +101,8 @@ export class View {
   private readonly mirror = new THREE.Matrix4()
   private terrain: Terrain
   private quality: Quality = 'medium'
+  /** O'lcham o'zgardi. Yangisi kadr chizilishidan oldin qo'yiladi: avvalroq qo'yilsa, rasm tozalanib, bir lahza qora ekran chiqadi. */
+  private stale = false
   private readonly now = new Float64Array(9)
   private readonly look = { x: 0, y: 1, ahead: 4, dist: 17 }
   private readonly eye = new THREE.Vector3()
@@ -99,7 +112,7 @@ export class View {
   private clock = 0
   private mood: Mood = { hour: null, air: null }
   private ghost: GhostCar | null = null
-  private rivals: { car: RivalCar; blob: THREE.Mesh }[] = []
+  private rivals: { car: RivalCar; contact: ContactShadow }[] = []
   /** Takror va foto rejimi: berilsa, kamera mashina atrofida shu joyda turadi. */
   orbit: Orbit | null = null
 
@@ -115,7 +128,7 @@ export class View {
 
     this.scene.background = new THREE.Color(0x030304)
     this.scene.fog = this.fog
-    this.scene.add(this.hemi, this.key, this.key.target, this.dust.points)
+    this.scene.add(this.hemi, this.key, this.key.target, this.dust.points, this.flame.group)
     this.mirrorScene.add(new THREE.HemisphereLight(0x0c0a09, 0x9fb0c4, 0.5))
     this.mirrorScene.matrixWorldAutoUpdate = false
     this.key.shadow.camera.left = this.key.shadow.camera.bottom = -7
@@ -129,13 +142,13 @@ export class View {
     this.scene.add(this.car.root)
     this.items = new Items(track)
     this.scene.add(this.items.group)
-    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.blobTexture(), transparent: true, depthWrite: false, fog: false }))
-    this.scene.add(this.blob, this.pool.mesh, this.party.group)
-    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 })
+    this.scene.add(this.contact.mesh, this.pool.mesh, this.party.group)
+    // Kichraytirilgan nusxalari bilan: poldagi aks donador emas, silliq xiralashadi.
+    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
 
     this.camera.layers.enable(INSIDE)
     this.terrain = this.build(track, studio)
-    this.ro = new ResizeObserver(() => this.resize())
+    this.ro = new ResizeObserver(() => { this.stale = true })
     this.ro.observe(canvas)
     this.resize()
   }
@@ -149,18 +162,24 @@ export class View {
     let sky = this.skies.get(name)
     if (!sky) this.skies.set(name, (sky = theme ? skyEnvironment(this.renderer, theme) : studioEnvironment(this.renderer)))
     scene.environment = mirrorScene.environment = sky
-    scene.environmentIntensity = mirrorScene.environmentIntensity = theme?.env ?? 0.6
+    scene.environmentIntensity = mirrorScene.environmentIntensity = theme?.env ?? 0.95
     fog.color.set(theme?.sky.horizon ?? 0x030304)
     ;[fog.near, fog.far] = theme?.fog ?? [26, 88]
     key.color.set(theme?.key.color ?? 0xf3f6ff)
-    key.intensity = theme?.key.power ?? 0.9
+    key.intensity = theme?.key.power ?? 1.5
     hemi.color.set(theme?.hemi.sky ?? 0xb4b6ba)
-    hemi.groundColor.set(theme?.hemi.ground ?? 0x0c0b0a)
-    hemi.intensity = theme?.hemi.power ?? 0.42
-    if (theme) this.lights.setSky(theme.sky.top, theme.sky.horizon, new THREE.Color(theme.verge[0]).lerp(new THREE.Color(0x3a3c3f), 0.65), theme.day ? 0.7 : 1.2)
-    else this.lights.setSky(0, 0, 0, 0)
+    hemi.groundColor.set(theme?.hemi.ground ?? 0x3a3b3e)
+    hemi.intensity = theme?.hemi.power ?? 0.7
+    if (theme) this.lights.setSky(theme.sky.top, theme.sky.horizon, new THREE.Color(theme.verge[0]).lerp(new THREE.Color(0x3a3c3f), 0.65), theme.day ? 0.7 : 1.9)
+    else this.lights.setSky(0x050506, 0x1a1c1f, 0x4a4d52, 1)
     const t = new Terrain(track, this.lights, theme, this.quality !== 'low')
     t.uniforms.carReflection.value = this.target.texture
+    this.items.light(theme?.day ?? true)
+    // Chang va sachratqi o'zi nur sochmaydi: tunda atrof qanday yorug' bo'lsa, u ham shunday.
+    this.air.setScalar(1)
+    if (theme) this.air.copy(hemi.color).multiplyScalar(hemi.intensity).add(new THREE.Color().copy(key.color).multiplyScalar(key.intensity * 0.3))
+    for (const c of ['r', 'g', 'b'] as const) this.air[c] = Math.min(1, this.air[c])
+    this.dust.setLight(this.air)
     this.dusts = t.looks.map((l) => new THREE.Color(l.dust))
     scene.add(t.group)
     this.setWeather()
@@ -188,11 +207,12 @@ export class View {
     this.party.stop()
     this.terrain = this.build(track, studio)
     this.items.setTrack(track)
-    this.resize()
+    this.stale = true
   }
 
   /** Yangi xaritaning shaderlari tayyor bo'lguncha kutadi: parda ochilganda tasvir qotib qolmaydi. */
   async ready(): Promise<void> {
+    while (this.coming) await this.coming
     const { renderer, scene, mirrorScene, camera, car } = this
     this.terrain.update(this.look.x, this.clock)
     const jobs = [renderer.compileAsync(scene, camera)]
@@ -232,7 +252,20 @@ export class View {
     this.wantedTurn = to + TAU * Math.round((this.turn - to) / TAU)
   }
 
+  /** Shu ish tugaguncha `ready` kutadi (raqiblar modeli va hokazo). */
+  wait(job: Promise<unknown>): void {
+    const all = Promise.all([this.coming, job]).then(() => { if (this.coming === all) this.coming = null }, console.error)
+    this.coming = all
+  }
+
+  /** Modeli hali yuklanmagan mashina kelguncha oldingisi turadi. */
   setCar(key: CarKey, spec: CarSpec, style: Style): void {
+    const turn = ++this.asked
+    if (!modelOf(key)) return this.wait(loadModel(key).then(() => { if (turn === this.asked) this.put(key, spec, style) }))
+    this.put(key, spec, style)
+  }
+
+  private put(key: CarKey, spec: CarSpec, style: Style): void {
     this.spec = spec
     const next = this.model(key, style)
     if (next === this.car) return
@@ -256,22 +289,23 @@ export class View {
 
   /** Onlayn poygadagi raqiblar; bo'sh ro'yxat hammasini olib tashlaydi. */
   setRivals(cars: RivalCar[]): void {
-    for (const { car, blob } of this.rivals) {
-      this.scene.remove(car.root, blob)
+    for (const { car, contact } of this.rivals) {
+      this.scene.remove(car.root, contact.mesh)
       car.dispose()
-      ;(blob.material as THREE.Material).dispose()
+      contact.dispose()
     }
     this.rivals = cars.map((car) => {
-      const blob = new THREE.Mesh(this.blob.geometry, (this.blob.material as THREE.MeshBasicMaterial).clone())
-      this.scene.add(car.root, blob)
-      return { car, blob }
+      const contact = new ContactShadow()
+      contact.fit(car.foot)
+      this.scene.add(car.root, contact.mesh)
+      return { car, contact }
     })
   }
 
   moveRivals(dt: number): void {
     // Yaqin turganlar alohida qatorlarga ajraladi; ajralgani ancha uzoqlashgandagina qaytadi, chegarada titramaydi.
     const placed: { x: number; level: number }[] = []
-    for (const { car, blob } of this.rivals) {
+    for (const { car, contact } of this.rivals) {
       const [x, y] = car.rival.at
       let level = 0
       while (placed.some((p) => p.level === level && Math.abs(p.x - x) < (car.level > level ? 7 : 5.2))) level++
@@ -280,12 +314,10 @@ export class View {
       car.level = level
       car.row += (level - car.row) * (1 - Math.exp(-5 * dt))
       car.move(Math.abs(x - this.look.x) < 70, 1.25)
-      blob.visible = car.root.visible
+      if (!car.root.visible) { contact.mesh.visible = false; continue }
       const span = this.track.spans.find((d) => x > d.x0 && x < d.x1 && y > deckLine(d, x))
-      const ground = span ? deckLine(span, x) : this.track.heightAt(x)
-      blob.position.set(x, ground + 0.015, car.lane)
-      blob.rotation.z = span ? 0 : Math.atan(this.track.slopeAt(x))
-      ;(blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - car.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.5 : 0.85)
+      const floor = (at: number) => (span && at > span.x0 && at < span.x1 ? deckLine(span, at) : this.track.heightAt(at))
+      contact.update(x, car.lane, floor, y - floor(x) - car.radius, SHADE)
     }
   }
 
@@ -320,9 +352,9 @@ export class View {
     this.frame = { x: lerp(f.x, to.x, k), y: lerp(f.y, to.y, k), w: lerp(f.w, to.w, k), h: lerp(f.h, to.h, k) }
   }
 
-  /** Tanga, kanistr va ko'priklar uchun ko'rinish. */
+  /** Tanga, olmos, kanistr va ko'priklar uchun ko'rinish. */
   event(e: SimEvent): void {
-    if (e.kind === 'coin' || e.kind === 'fuel') this.items.pop(e.kind, e.x, e.y, e.value)
+    if (e.kind === 'coin' || e.kind === 'fuel' || e.kind === 'gem') this.items.pop(e.kind, e.x, e.y, e.value)
     else if (e.kind === 'crack') for (let i = 0; i < 5; i++) this.dust.emit(e.x + (Math.random() - 0.5) * 3, e.y - 0.1, 0, 0.3, SPLINTER)
     else if (e.kind === 'break') for (let i = 0; i < 34; i++) this.dust.emit(e.x + (Math.random() - 0.5) * 9, e.y - Math.random() * 1.6, (Math.random() - 0.5) * 2, 0.8 + Math.random(), SPLINTER)
   }
@@ -344,16 +376,18 @@ export class View {
       this.key.shadow.map?.dispose()
       this.key.shadow.map = null
     }
-    this.resize()
+    this.stale = true
   }
 
   /** Yangi yurish: kamera darhol startga keladi. */
   snap(pose: Pose): void {
     Object.assign(this.look, { x: pose.v[0], y: pose.v[1], ahead: 4, dist: 17 })
+    this.under = 0
   }
 
   /** intro: 0…1 — garajdagi ochilish sahnasi; garage: 1 — menyu, 0 — o'yin, oralig'i — kamera ko'chishi. */
   render(prev: Pose, next: Pose, alpha: number, stage: Stage, dt: number, intro: number, garage: number): void {
+    if (this.stale) this.resize()
     const { state } = stage
     this.garage = garage
     const n = this.now
@@ -384,11 +418,15 @@ export class View {
     const lit = smoothstep(intro, 0.2, 0.27)
     car.headLamp.emissiveIntensity = lit * 4.5
     car.tailLamp.emissiveIntensity = lit * (state.braking ? 6 : 1.7)
+    for (const o of car.crew) o.visible = garage < 0.5 || car.capped
     const lean = clamp((state.front.travel - state.rear.travel) * 2.2, -0.25, 0.25)
     car.head.rotation.z += (lean - car.head.rotation.z) * Math.min(1, dt * 10)
 
     this.emitDust(state, Math.min(1, dt * 60), garage > 0.5)
     this.dust.update(dt)
+    const [px, py, pz] = car.pipe
+    const [ca, sa] = [Math.cos(angle), Math.sin(angle)]
+    this.flame.set(garage > 0.5 ? 0 : state.boost, this.clock, car.body.position.x + px * ca - py * sa, car.body.position.y + px * sa + py * ca, pz, angle)
     this.party.update(dt, state.chassis.x, state.chassis.y)
     this.items.update(stage, x, dt)
     this.terrain.spans?.update(stage.bridges, x, state.tick, [{ x: n[3], contact: state.front.contact }, { x: n[6], contact: state.rear.contact }], this.clock)
@@ -404,10 +442,13 @@ export class View {
     const near = portrait ? clamp(12 / this.camera.aspect, 12.5, 20) : 11.5
     look.dist += (near + speed * 0.27 + Math.min(height, 12) * 0.6 - look.dist) * k(1.8)
     const cx = look.x + look.ahead
-    this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1, look.dist)
+    const over = this.track.spans.some((s) => x > s.x0 - 9 - speed * 0.5 && x < s.x1 - 5) ? 1 : 0
+    this.under += (over - this.under) * k(2.4)
+    const dist = look.dist + this.under * 3.5
+    this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1 - this.under * 2.1, dist)
     const drop = this.touch && !portrait ? 0.09 : 0
     this.eye.y -= look.dist * drop * 0.5
-    this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop), 0)
+    this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop) - this.under * 2, 0)
     let fov = portrait ? 44 : 32
     if (garage > 0) {
       this.garageCamera(intro, x, y, 1 - (1 - garage) ** 2 * (1 + 2 * garage))
@@ -435,16 +476,15 @@ export class View {
     const deck = stage.deckBelow(x, y)
     const ground = deck ? deckLine(deck, x) : this.track.heightAt(x)
     const tilt = deck ? (deck.y1 - deck.y0) / (deck.x1 - deck.x0) : this.track.slopeAt(x)
+    const lift = y - ground - this.spec.wheel.radius
     this.key.target.position.set(x, y, 0)
     const [kx, ky, kz] = this.theme?.key.from ?? [-4, 26, 7]
     this.key.position.set(x + kx, y + ky, kz)
-    this.blob.position.set(x, ground + 0.02, 0)
-    this.blob.rotation.z = Math.atan(tilt)
-    ;(this.blob.material as THREE.MeshBasicMaterial).opacity = clamp(1 - (y - ground - this.spec.wheel.radius) * 0.43, 0, 1) * (this.theme?.day ? 0.62 : 0.92)
-    this.blob.scale.set(car.half / 2.05, 1, 1.05)
-    this.blob.rotation.y = swing
+    this.contact.fit(car.foot)
+    this.contact.update(x, 0, (at) => (deck && at > deck.x0 && at < deck.x1 ? deckLine(deck, at) : this.track.heightAt(at)), lift, SHADE, swing)
     if (car.rainbow) car.neon!.setHSL((this.clock * 0.09) % 1, 1, 0.55)
-    this.pool.set(car.neon && this.hue.copy(car.neon), lit * clamp(1.05 - (y - ground - this.spec.wheel.radius) * 0.4, 0, 1) * (this.theme?.day ? 0.75 : 0.95), car.half)
+    else if (car.wave) car.neon!.lerpColors(...car.wave, 0.5 - 0.5 * Math.cos(this.clock * 1.5))
+    this.pool.set(car.neon && this.hue.copy(car.neon), lit * clamp(1.05 - lift * 0.4, 0, 1) * (this.theme?.day ? 0.6 : 0.55), car.half)
     this.pool.mesh.position.set(x, ground + 0.03, 0)
     this.pool.mesh.rotation.set(0, swing, Math.atan(tilt))
     this.terrain.update(cx, this.clock)
@@ -589,6 +629,7 @@ export class View {
   private emitDust(s: SimState, share: number, parked: boolean): void {
     const { smoke } = this.car
     if (smoke === 'rainbow') this.puff.setHSL((this.clock * 0.35) % 1, 1, 0.6)
+    else if (Array.isArray(smoke)) this.puff.lerpColors(...smoke, Math.random())
     else if (smoke) this.puff.copy(smoke)
     if (parked) {
       // Garajda tutun faqat uni tanlayotganda ko'rinadi.
@@ -613,6 +654,7 @@ export class View {
   }
 
   private resize(): void {
+    this.stale = false
     const w = this.canvas.clientWidth || 1
     const h = this.canvas.clientHeight || 1
     const q = QUALITY[this.quality]
@@ -630,20 +672,5 @@ export class View {
     this.terrain.uniforms.resolution.value.copy(size)
     if (reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * reflection)), Math.max(4, Math.round(size.y * reflection)))
     this.dust.setScale(size.y, this.camera.aspect < 1 ? 44 : 32)
-  }
-
-  private blobTexture(): THREE.Texture {
-    const c = document.createElement('canvas')
-    c.width = 128
-    c.height = 64
-    const ctx = c.getContext('2d')!
-    ctx.scale(2, 1)
-    const g = ctx.createRadialGradient(32, 32, 6, 32, 32, 31)
-    g.addColorStop(0, 'rgba(0,0,0,1)')
-    g.addColorStop(0.62, 'rgba(0,0,0,.75)')
-    g.addColorStop(1, 'rgba(0,0,0,0)')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 64, 64)
-    return new THREE.CanvasTexture(c)
   }
 }

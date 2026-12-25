@@ -1,15 +1,15 @@
 import type { Air, Hour, Mood } from './world/theme.ts'
 import { RATE, type Tape } from './tape.ts'
 import { clock } from './hud.ts'
+import { decimal, t } from './lang/index.ts'
 import { IN_APP } from './place.ts'
+import { icon, PLAY } from './symbols.ts'
 
 const SPEEDS = [1, 0.5, 0.25, 2, 4]
 const HOURS: [Hour | '', string][] = [['', 'Oʻzi'], ['day', 'Kunduz'], ['gold', 'Shom'], ['night', 'Tun']]
 const AIRS: [Air | '', string][] = [['', 'Oʻzi'], ['clear', 'Ochiq'], ['rain', 'Yomgʻir'], ['snow', 'Qor'], ['sand', 'Chang']]
 
-const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
-const PLAY = icon('M8 5l11 7-11 7z')
-const PAUSE = icon('M8 5v14M16 5v14')
+const PAUSE = icon('pause')
 
 export interface FilmEvents {
   close(): void
@@ -35,27 +35,27 @@ export class Film {
   constructor(parent: HTMLElement, canvas: HTMLCanvasElement, private readonly name: string, private readonly events: FilmEvents) {
     this.root.className = 'film'
     this.root.hidden = true
-    this.root.setAttribute('aria-label', 'Takror koʻrish')
-    const chips = (list: [string, string][], key: string) => list.map(([v, t]) => `<button role="radio" data-${key}="${v}" aria-checked="${v === ''}">${t}</button>`).join('')
+    this.root.setAttribute('aria-label', t('Takror koʻrish'))
+    const chips = (list: [string, string][], key: string) => list.map(([v, name]) => `<button role="radio" data-${key}="${v}" aria-checked="${v === ''}">${t(name)}</button>`).join('')
     this.root.innerHTML = `
-      <button data-film="close" class="back">${icon('M15 5l-7 7 7 7')}<span>Orqaga</span></button>
-      <p class="tip">Kamerani aylantirish uchun ekranni suring</p>
+      <button data-film="close" class="back">${icon('back')}<span>${t('Orqaga')}</span></button>
+      <p class="tip">${icon('hand')}${t('Kamerani aylantirish uchun ekranni suring')}</p>
       <div class="desk">
         <div class="scenes" hidden>
-          <div role="radiogroup" aria-label="Soat"><b>Soat</b>${chips(HOURS, 'hour')}</div>
-          <div role="radiogroup" aria-label="Ob-havo"><b>Ob-havo</b>${chips(AIRS, 'air')}</div>
+          <div role="radiogroup" aria-label="${t('Soat')}"><b>${t('Soat')}</b>${chips(HOURS, 'hour')}</div>
+          <div role="radiogroup" aria-label="${t('Ob-havo')}"><b>${t('Ob-havo')}</b>${chips(AIRS, 'air')}</div>
         </div>
         <div class="reel">
-          <button data-film="play" aria-label="Yurgizish">${PLAY}</button>
-          <input type="range" min="0" step="1" aria-label="Lentadagi vaqt" />
+          <button data-film="play" aria-label="${t('Yurgizish')}">${PLAY}</button>
+          <input type="range" min="0" step="1" aria-label="${t('Lentadagi vaqt')}" />
           <output></output>
-          <button data-film="speed" class="speed" aria-label="Tezlik">1×</button>
-          <button data-film="follow" aria-label="Oddiy kamera">${icon('M4 8h11v9H4zM15 11l5-3v9l-5-3')}</button>
-          <button data-film="scenes" aria-label="Soat va ob-havo" aria-expanded="false">${icon('M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5')}</button>
-          <button data-film="photo" class="shot">Rasmga olish</button>
+          <button data-film="speed" class="speed" aria-label="${t('Tezlik')}">1×</button>
+          <button data-film="follow" aria-label="${t('Oddiy kamera')}">${icon('film')}</button>
+          <button data-film="scenes" aria-label="${t('Soat va ob-havo')}" aria-expanded="false">${icon('sun')}</button>
+          <button data-film="photo" class="shot">${icon('photo')}<span>${t('Rasmga olish')}</span></button>
         </div>
       </div>
-      <div class="print" hidden role="dialog" aria-label="Olingan rasm"><img alt="Olingan rasm" /><div class="row"><a class="main" download>Saqlash</a><button data-film="share" hidden>Ulashish</button><button data-film="drop">Yopish</button></div></div>`
+      <div class="print" hidden role="dialog" aria-label="${t('Olingan rasm')}"><img alt="${t('Olingan rasm')}" /><div class="row"><a class="main" download>${t('Saqlash')}</a><button data-film="share" hidden>${icon('send')}${t('Ulashish')}</button><button data-film="drop">${icon('cross')}${t('Yopish')}</button></div></div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')
@@ -141,12 +141,12 @@ export class Film {
     if (on && this.at >= this.tape!.length - 1) this.at = 0
     this.playing = on
     this.$('[data-film="play"]').innerHTML = on ? PAUSE : PLAY
-    this.$('[data-film="play"]').setAttribute('aria-label', on ? 'Toʻxtatish' : 'Yurgizish')
+    this.$('[data-film="play"]').setAttribute('aria-label', t(on ? 'Toʻxtatish' : 'Yurgizish'))
   }
 
   private pace(speed: number): void {
     this.speed = speed
-    this.$('.speed').textContent = `${String(speed).replace('.', ',')}×`
+    this.$('.speed').textContent = `${decimal(speed, speed % 1 ? (speed * 10) % 1 ? 2 : 1 : 0)}×`
   }
 
   private scenes(open: boolean): void {

@@ -47,6 +47,8 @@ export class WeatherField {
           p += centre;
           ${k.line ? 'p -= v * size * seed.w; a *= 1. - seed.w * .85;' : ''}
           vec4 m = viewMatrix * vec4(p, 1.);
+          // Kameraga tegib turgan zarra yirik oq dog' bo'lib chiqmasin.
+          a *= smoothstep(2., 5., -m.z);
           gl_Position = projectionMatrix * m;
           gl_PointSize = max(1.5, size * scale / -m.z);
         }`,

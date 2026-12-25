@@ -4,7 +4,7 @@ import { generateTrack, type Track } from './track.ts'
 import type { Input } from './vehicle.ts'
 
 /** Fizika o'zgarsa oshiriladi: eski yozuvlar yangi fizikada boshqa natija beradi. */
-export const PHYSICS_VERSION = 6
+export const PHYSICS_VERSION = 9
 
 /** Yurish yozuvi: faqat tugma holati o'zgargan qadamlar saqlanadi. */
 export interface Replay {
@@ -17,10 +17,10 @@ export interface Replay {
   car: string
   levels: Levels
   ticks: number
-  /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz)] */
+  /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz, 4 turbo)] */
   changes: number[]
-  /** Nazorat nuqtasidan davom etilgan qadam. */
-  resumed?: number
+  /** Nazorat nuqtasidan davom etilgan qadamlar. */
+  resumed?: number[]
 }
 
 export class Recorder {
@@ -28,11 +28,11 @@ export class Recorder {
   private last = 0
   private since = 0
   private ticks = 0
-  private resumed: number | undefined
+  private readonly resumed: number[] = []
   constructor(private readonly track: { seed: number; length: number; hard: number; map: MapId }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES) {}
 
   push(input: Input): void {
-    const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0)
+    const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0) | (input.turbo ? 4 : 0)
     if (mask !== this.last) {
       this.changes.push(this.since, mask)
       this.since = 0
@@ -44,12 +44,12 @@ export class Recorder {
 
   /** Mashina nazorat nuqtasidan davom ettirildi. */
   resume(): void {
-    this.resumed = this.ticks
+    this.resumed.push(this.ticks)
   }
 
   finish(): Replay {
     const { seed, length, hard, map } = this.track
-    return { version: PHYSICS_VERSION, seed, length, hard, map, car: this.car.id, levels: [...this.levels], ticks: this.ticks, changes: [...this.changes], ...(this.resumed === undefined ? {} : { resumed: this.resumed }) }
+    return { version: PHYSICS_VERSION, seed, length, hard, map, car: this.car.id, levels: [...this.levels], ticks: this.ticks, changes: [...this.changes], ...(this.resumed.length ? { resumed: [...this.resumed] } : {}) }
   }
 }
 
@@ -64,7 +64,7 @@ export function* replayInputs(replay: Replay): Generator<Input> {
       wait = replay.changes[i] ?? Infinity
     }
     wait--
-    yield { gas: (mask & 1) !== 0, brake: (mask & 2) !== 0 }
+    yield { gas: (mask & 1) !== 0, brake: (mask & 2) !== 0, turbo: (mask & 4) !== 0 }
   }
 }
 
@@ -86,7 +86,7 @@ export class ReplayRun {
   step(): boolean {
     const next = this.inputs.next()
     if (next.done) return false
-    if (this.tick++ === this.replay.resumed) {
+    if (this.replay.resumed?.includes(this.tick++)) {
       const old = this.sim
       this.sim = old.resume()
       old.free()

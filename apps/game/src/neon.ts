@@ -12,7 +12,7 @@ export class NeonPool {
         vec2 q = abs(at) - reach + .4;
         float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .4;
         // Eng yorug' joyi — ostona chizig'i; ichkarida sal xiraroq.
-        float glow = d < 0. ? mix(.5, 1., exp(d * 2.4)) : exp(-d * 2.1);
+        float glow = d < 0. ? mix(.35, 1., exp(d * 3.)) : exp(-d * 2.3);
         float edge = 1. - smoothstep(1.1, 1.7, d);
         gl_FragColor = vec4(tone * glow * edge * power, 1.);
       }`,

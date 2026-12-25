@@ -1,5 +1,7 @@
-import { nameText, shortName, type Frame, type NetCourse, type Ride, type Row, type ServerMessage } from '@sr/net'
+import { type Frame, type NetCourse, type Ride, type Row, type ServerMessage } from '@sr/net'
 import { DT } from '@sr/sim'
+import { t } from '../lang/index.ts'
+import { nameText, shortName } from '../lang/names.ts'
 
 type Go = Extract<ServerMessage, { t: 'go' }>
 type Entry = Go['cars'][number]
@@ -53,19 +55,19 @@ export class Rival {
     if (!frames.length) return
     // Oraliq keskin o'zgarsa, mashina sakraydi: kechikish asta moslanadi.
     this.delay += (Math.min(0.9, this.late + 0.06) - this.delay) * (1 - Math.exp(-3 * dt))
-    const t = (time - this.delay) / DT
+    const at0 = (time - this.delay) / DT
     let i = frames.length - 1
-    while (i > 0 && frames[i].tick > t) i--
+    while (i > 0 && frames[i].tick > at0) i--
     const a = frames[i]
     const b = frames[i + 1]
     if (!b) {
       // Yangi joy kechikdi: oxirgi tezlikda yana chorak soniya yuradi, keyin kutadi.
       const p = frames[i - 1]
-      const k = p && a.state === 'running' ? Math.min(0.25 / DT, Math.max(0, t - a.tick)) / (a.tick - p.tick) : 0
+      const k = p && a.state === 'running' ? Math.min(0.25 / DT, Math.max(0, at0 - a.tick)) / (a.tick - p.tick) : 0
       for (let j = 0; j < 7; j++) at[j] = a.v[j] + (p ? wrap(a.v[j] - p.v[j], j) : 0) * k
       return
     }
-    const k = Math.min(1, Math.max(0, (t - a.tick) / (b.tick - a.tick)))
+    const k = Math.min(1, Math.max(0, (at0 - a.tick) / (b.tick - a.tick)))
     for (let j = 0; j < 7; j++) at[j] = a.v[j] + wrap(b.v[j] - a.v[j], j) * k
   }
 }
@@ -90,7 +92,7 @@ export class NetRace {
     this.me = go.cars.find((c) => c.id === id)!
     let bots = 0
     this.rivals = go.cars.filter((c) => c !== this.me).map((c) => {
-      const bot = c.bot ? `Kompyuter ${++bots}` : ''
+      const bot = c.bot ? t('Kompyuter {n}', { n: ++bots }) : ''
       return new Rival(c, bot || nameText(c.name), bot || shortName(c.name))
     })
   }
@@ -115,9 +117,9 @@ export class NetRace {
   /** Startdan o'tgan vaqt, s; startgacha manfiy. Start berilgach soat o'zgarmaydi: tuzatishlar mashinani sakratmasin. */
   get time(): number {
     if (this.zero !== null) return (performance.now() - this.zero) / 1000
-    const t = this.now() - this.go.at
-    if (t >= 0) this.zero = performance.now() - t
-    return t / 1000
+    const since = this.now() - this.go.at
+    if (since >= 0) this.zero = performance.now() - since
+    return since / 1000
   }
 
   frames(list: { slot: number; frame: Frame }[]): void {
@@ -135,7 +137,7 @@ export class NetRace {
   }
 
   label(id: number): string {
-    return id === this.me.id ? 'Siz' : (this.rivals.find((r) => r.entry.id === id)?.label ?? '')
+    return id === this.me.id ? t('Siz') : (this.rivals.find((r) => r.entry.id === id)?.label ?? '')
   }
 
   /** Yurish paytidagi o'rin va eng yaqin raqobatchi: birinchi bo'lsa — ortidagisi, aks holda — oldidagisi. */

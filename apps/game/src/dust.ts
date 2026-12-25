@@ -21,9 +21,9 @@ export class Dust {
     g.setAttribute('tint', new THREE.BufferAttribute(this.tint, 3).setUsage(THREE.DynamicDrawUsage))
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { scale: { value: 900 } },
-      vertexShader: `attribute vec2 look; attribute vec3 tint; uniform float scale; varying float a; varying vec3 c;
-        void main(){ a=look.x; c=tint; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=look.y*scale/-p.z; }`,
+      uniforms: { scale: { value: 900 }, light: { value: new THREE.Color(1, 1, 1) } },
+      vertexShader: `attribute vec2 look; attribute vec3 tint; uniform float scale; uniform vec3 light; varying float a; varying vec3 c;
+        void main(){ a=look.x; c=tint*light; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=look.y*scale/-p.z; }`,
       fragmentShader: `varying float a; varying vec3 c;
         void main(){ float d=length(gl_PointCoord-.5)*2.; float k=pow(max(0.,1.-d),1.6)*a; if(k<.01) discard; gl_FragColor=vec4(c,k);
         #include <colorspace_fragment>
@@ -37,6 +37,10 @@ export class Dust {
   setScale(viewportHeight: number, fovDeg: number): void {
     this.scale = viewportHeight / (2 * Math.tan((fovDeg * Math.PI) / 360))
     ;(this.points.material as THREE.ShaderMaterial).uniforms.scale.value = this.scale
+  }
+
+  setLight(light: THREE.Color): void {
+    ;(this.points.material as THREE.ShaderMaterial).uniforms.light.value.copy(light)
   }
 
   emit(x: number, y: number, vx: number, vy: number, color: THREE.Color, body = 1): void {

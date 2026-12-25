@@ -45,8 +45,9 @@ export class Board {
     if (day > this.today || day <= this.today - KEEP_DAYS) return list
     try {
       if (existsSync(this.file(day))) {
+        // Fizika yangilangan bo'lsa, eski yozuvni hech qaysi o'yin ocholmaydi va u bilan bellashib ham bo'lmaydi: reytingdan tushadi.
         const raw: unknown = JSON.parse(readFileSync(this.file(day), 'utf8'))
-        if (Array.isArray(raw)) list = (raw as Entry[]).filter((e) => e && typeof e.who === 'string' && isName(e.name) && Number.isInteger(e.metres) && Number.isInteger(e.ticks) && typeof e.code === 'string')
+        if (Array.isArray(raw)) list = (raw as Entry[]).filter((e) => e && typeof e.who === 'string' && isName(e.name) && Number.isInteger(e.metres) && Number.isInteger(e.ticks) && typeof e.code === 'string' && decodeReplay(e.code) !== null)
       }
     } catch (e) {
       console.error(`reyting fayli oʻqilmadi (${day}):`, e)

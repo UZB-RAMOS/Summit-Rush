@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { dailyCourse } from '@sr/content'
 import { expect, test, type Page } from '@playwright/test'
-import { crash, open, openMenu, saved } from './helpers.ts'
+import { crash, more, open, openMenu, saved } from './helpers.ts'
 
 const drive = { name: 'Haydash', exact: true } as const
 
@@ -26,29 +26,72 @@ async function friend(page: Page, seconds: number): Promise<{ code: string; metr
   }, { root, seconds })
 }
 
-test('nazorat nuqtasidan bir marta davom etiladi, tanga ikki marta yozilmaydi', async ({ page }) => {
+/** Mashinani yo'lning shu metriga ko'chiradi: butun yo'lni haydash uzoq davom etardi. */
+const moveTo = (page: Page, metres: number) => page.evaluate((metres) => {
+  const { sim } = window.__game
+  const from = sim.state.chassis.x
+  const to = sim.track.startX + metres
+  // Hamma qismi birga ko'chadi: gupchagi joyida qolsa, prujina mashinani orqaga otadi.
+  sim.world.bodies.forEach((body) => {
+    if (!body.isDynamic()) return
+    const p = body.translation()
+    body.setTranslation({ x: p.x + to - from, y: p.y + sim.track.heightAt(to) - sim.track.heightAt(from) + 0.5 }, true)
+  })
+}, metres)
+
+for (const again of [false, true]) test(`marraga yetgan yurish rekord boʻladi: ${again ? 'nazorat nuqtasidan davom etib' : 'boshidan'}`, async ({ page }) => {
+  const problems = await openMenu(page, { best: { vodiy: 1700 } })
+  await page.getByRole('button', drive).click()
+  await page.waitForFunction(() => window.__game.garage === 0)
+  const metres = page.locator('[data-t="distance"]')
+  const best = page.locator('[data-t="best"]')
+  await expect(best).toHaveText(/^1\s700$/)
+  if (again) {
+    await moveTo(page, 1900)
+    await page.waitForFunction(() => window.__game.sim.checkpointAt === 1500)
+    // Eski rekorddan o'tib ketgan yurishda yonidagi son ham birga o'sadi.
+    await expect(best).toHaveText(/^1\s9\d\d$/)
+    await crash(page)
+    expect((await saved(page)).best.vodiy).toBeGreaterThanOrEqual(1900)
+    await page.getByRole('button', { name: /^1\s500 m dan davom etish$/ }).click()
+    await page.waitForFunction(() => window.__game.state.status === 'running')
+    // Hisob mashina turgan joydan ketadi, yiqilgan joyidan emas.
+    await expect(metres).toHaveText(/^1\s?5\d\d$/)
+    await expect(best).toHaveText(/^1\s9\d\d$/)
+  }
+  await moveTo(page, 3001)
+  await page.getByRole('heading', { name: 'Marraga yetdingiz' }).waitFor()
+  await expect(page.getByText('Yangi rekord.')).toBeVisible()
+  await expect(best).toHaveText(/^3\s000$/)
+  expect((await saved(page)).best.vodiy).toBe(3000)
+  await page.getByRole('button', { name: 'Garaj' }).click()
+  await page.waitForFunction(() => window.__game.inMenu)
+  await expect(page.locator('.ticket small')).toHaveText(/^Rekord 3\s000 \/ 3\s000 m$/)
+  expect(problems).toEqual([])
+})
+
+test('agʻdarilsa bir marta tekin davom etiladi, keyin reklama joyi chiqadi, tanga ikki marta yozilmaydi', async ({ page }) => {
   const problems = await openMenu(page, { coins: 100 })
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0)
-  // Mashina 500 m chizig'idan o'tkaziladi: butun yo'lni haydash uzoq davom etardi.
-  await page.evaluate(() => {
-    const { sim } = window.__game
-    const x = sim.track.startX + 520
-    for (const body of [sim.vehicle.chassis, sim.vehicle.wheels.front.body, sim.vehicle.wheels.rear.body]) {
-      const p = body.translation()
-      body.setTranslation({ x: p.x + x, y: p.y + sim.track.heightAt(x) - sim.track.heightAt(0) + 1.5 }, true)
-    }
-  })
+  await moveTo(page, 520)
   await page.waitForFunction(() => window.__game.state.distance > 510)
   await crash(page)
   const first = await page.evaluate(() => window.__game.state.coins)
   expect((await saved(page)).coins).toBe(100 + first)
   await page.getByRole('button', { name: '500 m dan davom etish' }).click()
   await page.waitForFunction(() => window.__game.state.status === 'running' && window.__game.state.cabin === 100)
-  expect(await page.evaluate(() => window.__game.state.distance)).toBeGreaterThan(510)
   await crash(page)
-  await expect(page.getByRole('button', { name: /dan davom etish/ })).toBeHidden()
-  await expect(page.getByText('rekord birinchi toʻxtashgacha hisoblandi')).toBeVisible()
+  await expect(page.getByRole('button', { name: /avom etish/ })).toBeHidden()
+  // Reklama beruvchi yo'q: joy bo'sh, tugma sababini aytadi, yurish davom etmaydi. «Yo'q, rahmat» tugmasi yo'q.
+  const slot = page.getByRole('region', { name: 'Reklama' })
+  await expect(slot).toBeVisible()
+  await expect(slot).toHaveText('')
+  await page.getByRole('button', { name: 'Reklama' }).click()
+  await expect(slot).toHaveText('Hozircha reklama yoʻq')
+  await expect(page.getByRole('button', { name: 'Garaj' })).toBeVisible()
+  await expect(page.getByText(/rahmat/)).toHaveCount(0)
+  expect(await page.evaluate(() => window.__game.state.status)).toBe('crashed')
   const second = await page.evaluate(() => window.__game.state.coins)
   expect((await saved(page)).coins).toBe(100 + second)
   expect(problems).toEqual([])
@@ -64,8 +107,9 @@ test('rekorddan keyin arvoh yuradi, sozlashda oʻchiriladi', async ({ page }) =>
   await expect(page.getByText('Yangi rekord')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Qayta start' }).click()
   await page.waitForFunction(() => (window.__game.ghost?.next.v[0] ?? 0) > 8)
-  await expect(page.getByText(/arvohdan \d+ m orqada/)).toBeVisible()
-  await page.getByRole('button', { name: 'Sozlash' }).first().click()
+  await expect(page.locator('.gap')).toHaveText(/\d/)
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Sozlash' }).click()
   await page.getByRole('checkbox', { name: 'Arvoh mashina' }).uncheck()
   expect(await page.evaluate(() => window.__game.ghost)).toBeNull()
   expect(await page.evaluate(() => localStorage.getItem('sr:ghost'))).toBe('off')
@@ -76,7 +120,7 @@ test('doʻst havolasi: taklif chiqadi, uning arvohi yuradi, natija solishtirilad
   const { code, metres } = await friend(page, 12)
   await page.goto('/?intro=0#arvoh=' + code)
   await expect(page.getByRole('heading', { name: 'Doʻstingiz sizni chaqirdi' })).toBeVisible()
-  await expect(page.getByText(`Toychoq Burgut bilan ${metres} m yurgan`)).toBeVisible()
+  await expect(page.getByText(`Toyota Hilux JGU bilan ${metres} m yurgan`)).toBeVisible()
   expect(page.url()).not.toContain('arvoh')
   await page.getByRole('button', { name: 'Bellashish', exact: true }).click()
   await page.waitForFunction(() => (window.__game.ghost?.next.v[0] ?? 0) > 3)
@@ -87,7 +131,7 @@ test('doʻst havolasi: taklif chiqadi, uning arvohi yuradi, natija solishtirilad
 test('notoʻgʻri kod sababini aytadi, toʻgʻrisi havolasiz ham ochiladi', async ({ page }) => {
   const { code } = await friend(page, 4)
   await openMenu(page)
-  await page.getByRole('button', { name: /Kunlik trassa/ }).click()
+  await more(page, /Kunlik trassa/)
   const field = page.getByLabel('Doʻstingiz yuborgan havola yoki kod')
   await field.fill(code.slice(0, -4))
   await page.getByRole('button', { name: 'Ochish' }).click()
@@ -100,16 +144,64 @@ test('notoʻgʻri kod sababini aytadi, toʻgʻrisi havolasiz ham ochiladi', asyn
 test('kunlik trassa: hammaga bir xil mashina, garajga qaytganda oʻz mashinasi', async ({ page }) => {
   const today = dailyCourse(Date.now())
   await openMenu(page)
-  await page.getByRole('button', { name: /Kunlik trassa/ }).click()
+  await more(page, /Kunlik trassa/)
   await page.getByRole('button', { name: 'Trassaga chiqish' }).click()
   await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 5)
   expect(await page.evaluate(() => { const g = window.__game; return { id: g.course.id, car: g.car, map: g.sim.track.map, seed: g.sim.track.seed } }))
     .toEqual({ id: `kun:${today.day}`, car: today.car, map: today.map, seed: today.seed })
   await page.keyboard.press('Escape')
   await page.getByRole('dialog', { name: '' }).getByRole('button', { name: 'Garaj' }).click()
-  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chevrolet Spark JGU' })).toBeVisible()
   expect(await page.evaluate(() => window.__game.car)).toBe('cityCoupe')
   expect((await saved(page)).cars ?? {}).not.toHaveProperty(today.car === 'cityCoupe' ? 'yoq' : today.car)
+})
+
+test('kunlik trassa kuniga besh marta: qayta start ham sanaladi, tugagach ertagacha yopiladi', async ({ page }) => {
+  const { day } = dailyCourse(Date.now())
+  const { code } = await friend(page, 4)
+  const problems = await openMenu(page, { daily: { day, runs: 3 } })
+  const runs = async () => (await saved(page)).daily.runs
+  const tick = () => page.evaluate(() => window.__game.state.tick)
+  await page.locator('.burger').click()
+  await expect(page.locator('.today .on')).toHaveCount(2)
+  await more(page, /Kunlik trassa.*2\/5/)
+  await expect(page.getByRole('dialog').getByText('2/5')).toBeVisible()
+  await page.getByRole('button', { name: 'Trassaga chiqish' }).click()
+  await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 60)
+  expect(await runs()).toBe(4)
+  // Tasodifan bosilgan R urinishni yemaydi: avval pauza, qolgani o'sha yerda yozilgan.
+  await page.keyboard.press('KeyR')
+  await expect(page.getByRole('button', { name: 'Qayta start 1/5' })).toBeVisible()
+  expect(await runs()).toBe(4)
+  const before = await tick()
+  await page.keyboard.press('KeyR')
+  await expect.poll(tick).toBeLessThan(before)
+  expect(await runs()).toBe(5)
+  await crash(page)
+  await expect(page.getByText('Bugungi urinishlar tugadi, yangi trassa ertaga.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Qayta start' })).toHaveCount(0)
+  // Ag'darilgandan keyin davom etish — o'sha urinishning o'zi.
+  await page.getByRole('button', { name: /avom etish/ }).click()
+  await page.waitForFunction(() => window.__game.state.status === 'running')
+  expect(await runs()).toBe(5)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Qayta start' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Garaj' }).click()
+  await page.waitForFunction(() => window.__game.inMenu)
+  await more(page, /Kunlik trassa.*0\/5/)
+  await expect(page.getByRole('button', { name: 'Ertaga ochiladi' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Trassaga chiqish' })).toHaveCount(0)
+  // Boshqa yo'ldagi do'st bilan bellashish va oddiy yurish yopilmaydi.
+  await page.getByLabel('Doʻstingiz yuborgan havola yoki kod').fill(code)
+  await page.getByRole('button', { name: 'Ochish' }).click()
+  await expect(page.getByRole('button', { name: 'Bellashish', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Bellashish', exact: true }).click()
+  await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 60)
+  const free = await tick()
+  await page.keyboard.press('KeyR')
+  await expect.poll(tick).toBeLessThan(free)
+  expect(await runs()).toBe(5)
+  expect(problems).toEqual([])
 })
 
 test('takror: lenta haqiqiy yurish bilan bir xil, surilganda toʻxtaydi, orqaga qaytsa natija turadi', async ({ page }) => {
@@ -124,11 +216,13 @@ test('takror: lenta haqiqiy yurish bilan bir xil, surilganda toʻxtaydi, orqaga 
   const slider = page.getByRole('slider', { name: 'Lentadagi vaqt' })
   await slider.fill(String(mid.at))
   await expect(page.getByRole('button', { name: 'Yurgizish' })).toBeVisible()
+  // Lenta keyingi chizilgan kadrda suriladi.
+  await page.waitForFunction((at) => Math.abs(window.__game.tape.state.tick - at) <= 2, mid.tick, { timeout: 5000 }).catch(() => {})
   const seen = await page.evaluate(() => ({ x: window.__game.tape.state.chassis.x, tick: window.__game.tape.state.tick }))
   expect(Math.abs(seen.tick - mid.tick)).toBeLessThanOrEqual(2)
   expect(Math.abs(seen.x - mid.x)).toBeLessThan(0.4)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: 'Kabina sindi' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Agʻdarildingiz' })).toBeVisible()
   expect(problems).toEqual([])
 })
 

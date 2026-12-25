@@ -1,8 +1,7 @@
 import type { CarKey, CarSpec } from '@sr/content'
 import * as THREE from 'three'
-import { buildBody, lofts } from './car/body.ts'
-import { SHAPES } from './car/shapes.ts'
-import { merge, toGeometry } from './carModel.ts'
+import { modelOf } from './car/model.ts'
+import { merge, mirrored } from './carModel.ts'
 import type { Pose } from './view.ts'
 
 /** Arvoh yo'lning orqa qatorida yuradi: o'yinchi mashinasini to'smaydi. */
@@ -25,11 +24,10 @@ export class GhostCar {
   })
 
   constructor(key: CarKey, spec: CarSpec) {
-    const shape = SHAPES[key]
-    const s = buildBody(shape, lofts(shape), 0.32)
-    this.add(this.body, toGeometry([s.whole, s.cabin, ...(s.roof ? [s.roof] : []), ...s.windows.map((w) => w.patch)]))
+    const { parts, fit } = modelOf(key)!
+    this.add(this.body, mirrored(parts.filter((p) => p.group === 'lod')))
     const r = spec.wheel.radius
-    const rim = shape.wheels.rim
+    const rim = fit.meta.wheels.rim
     const profile = [[rim, -0.1], [r, -0.09], [r, 0.09], [rim, 0.1]].map(([x, y]) => new THREE.Vector2(x, y))
     const wheel = merge([-0.74, 0.74].flatMap((z) => [
       new THREE.LatheGeometry(profile, 28).rotateX(Math.PI / 2).translate(0, 0, z),

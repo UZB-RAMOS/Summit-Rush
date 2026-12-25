@@ -1,7 +1,7 @@
 /**
  * Saytdagi qo'llanma raqamlari: har mashina har xaritada dasturiy haydovchi bilan yuriladi.
  * Ishga tushirish: npm run guide  (apps/site/src/data/guide.json ni qayta yozadi)
- * Bitta mashina o'zgargan bo'lsa: npm run guide -- qadam  (qolganlari joyida qoladi)
+ * Bitta mashina o'zgargan bo'lsa: npm run guide -- sedan  (qolganlari joyida qoladi)
  */
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'

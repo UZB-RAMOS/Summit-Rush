@@ -1,3 +1,4 @@
+import { t } from '../lang/index.ts'
 import { DECK_THICKNESS, deckLine, NOSE, type Deck } from '@sr/sim'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -54,7 +55,7 @@ function sign(speed: number): THREE.Mesh {
   x.font = '700 118px Bahnschrift, "Roboto Condensed", sans-serif'
   x.fillText(String(speed), 272, 142)
   x.font = '600 38px Bahnschrift, "Roboto Condensed", sans-serif'
-  x.fillText('km/soat', 272, 198)
+  x.fillText(t('km/soat'), 272, 198)
   const map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 4
@@ -97,20 +98,16 @@ export function createBridge(deck: Deck, height: (x: number, z: number) => numbe
   yellow.wrapS = THREE.RepeatWrapping
   add([lip], new THREE.MeshStandardMaterial({ map: yellow, roughness: 0.7, emissive: 0xffffff, emissiveMap: yellow, emissiveIntensity: 0.15 }))
 
-  // Po'lat: ikki bo'ylama to'sin, ustunlar va orqa tomondagi tirgaklar.
+  // Po'lat: ikki bo'ylama to'sin va siyrak ustunlar. Tagi ochiq: mashina bemalol o'tadi.
   const steel: THREE.BufferGeometry[] = []
   const under = DECK_THICKNESS - 0.05
   for (const z of [-HALF + 0.12, HALF - 0.12]) steel.push(beam([x0, top(x0) - 0.07 - under / 2, z], [x1, top(x1) - 0.07 - under / 2, z], under, 0.1))
-  const legs = Math.max(2, Math.round((x1 - x0) / 9))
+  const legs = Math.max(2, Math.round((x1 - x0) / 15))
   for (let i = 0; i <= legs; i++) {
     const x = x0 + 0.3 + ((x1 - x0 - 0.6) * i) / legs
     const y = top(x) - 0.3
     for (const z of [-HALF + 0.12, HALF - 0.12]) steel.push(beam([x, height(x, z) - 0.6, z], [x, y, z], 0.13))
     steel.push(beam([x, y, -HALF], [x, y, HALF], 0.12))
-    if (i === legs) continue
-    const next = x + (x1 - x0 - 0.6) / legs
-    const back = -HALF + 0.12
-    steel.push(beam([x, height(x, back) + 0.2, back], [next, top(next) - 0.35, back], 0.06), beam([x, y, back], [next, height(next, back) + 0.2, back], 0.06))
   }
   // Panjara: faqat orqada.
   const rail = -HALF + 0.05

@@ -2,9 +2,9 @@
 
 Foydalanuvchi so‘rovi (2026-12-23): mashinalar nomi hayotdagini eslatsin, lekin litsenziya talab qilmasin; o‘yinni boshqa odamlar bilan onlayn o‘ynash uchun server; o‘yin ustida ishlashda davom etish. Savol berilmadi: qarorlar quyida, foydalanuvchi natijani ko‘rib o‘zgartirishi mumkin.
 
-## 1. Nomlar
+## 1. Nomlar (bekor qilingan)
 
-- Har nom — zavod nomi va model: “Shevar Nikel”, “Feruza 90”. Hammasi lug‘atdagi oddiy so‘z yoki o‘zimiz to‘qigan so‘z.
+- (2026-12-23 da bekor qilindi: foydalanuvchi hayotdagi nom va oxirida “JGU” ni tanladi, masalan “Chevrolet Spark JGU”.) Avvalgi qoida: har nom — o‘zimiz to‘qigan zavod nomi va model.
 - Hayotdagi mashinaga ishora **ma’noda yoki ohangda**, harflarda emas. Bitta harfi almashtirilgan brend (“Ferrani”) baribir adashtiradigan darajada o‘xshash hisoblanadi, shuning uchun bunday nom yo‘q.
 - Haqiqiy brend va model nomi kodda ham, saytda ham yozilmaydi.
 - Mashinaning ichki kaliti (`qadam`, `bekat`) o‘zgarmaydi: saqlangan garaj buzilmaydi. `id` yangi nomdan olinadi, eski `id` lar arvoh kodlari uchun `carById` da tan olinadi.

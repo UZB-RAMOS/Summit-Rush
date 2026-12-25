@@ -1,17 +1,18 @@
 ---
 import { Image } from 'astro:assets'
-import { SURFACES } from '@sr/content'
+import { GEM_COINS, isRare, KITS, LEVEL_MAPS, levelCost, SURFACES } from '@sr/content'
 import Crumbs from '../../components/Crumbs.astro'
 import Layout from '../../components/Layout.astro'
 import { GUIDE } from '../../lib/guide.ts'
-import { GAME, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
+import { gameHref, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
 import { uiImage } from '../../lib/images.ts'
 import { GUIDE_TEXT as T } from '../../text/guide.ts'
 import { GROUND, UI } from '../../text/ui.ts'
 export function getStaticPaths() { return langPaths() }
 const lang = Astro.params.lang as Lang
 const trail: [string, string][] = [[UI.how[lang], 'how-to-play']]
-const parts = [['controls', T.controls], ['air', T.air], ['rewards', T.rewards], ['fuel', T.fuel], ['crash', T.crash], ['bridges', T.bridges], ['parts', T.parts], ['physics', T.physics]] as const
+const parts = [['controls', T.controls], ['air', T.air], ['rewards', T.rewards], ['fuel', T.fuel], ['crash', T.crash], ['bridges', T.bridges], ['levels', T.levels], ['parts', T.parts], ['physics', T.physics]] as const
+const opening = Object.values(LEVEL_MAPS).join(', ')
 const rows = [...SURFACES].sort((a, b) => b.grip - a.grip)
 const label = { uz: 'Shu sahifada', ru: 'На этой странице', en: 'On this page' }
 ---
@@ -53,6 +54,9 @@ const label = { uz: 'Shu sahifada', ru: 'На этой странице', en: 'O
       <h2 id="bridges">{T.bridges[lang]}</h2>
       <p>{T.bridgesText[lang].replace('{n}', String(Math.max(...Object.values(GUIDE.maps).map((m) => m.spans.length))))}</p>
 
+      <h2 id="levels">{T.levels[lang]}</h2>
+      {T.levelsText[lang].map((p) => <p>{p.replace('{first}', String(levelCost(1))).replace('{maps}', opening).replace('{rate}', String(GEM_COINS)).replace('{kits}', String(KITS.filter(isRare).length))}</p>)}
+
       <h2 id="parts">{T.parts[lang]}</h2>
       <p>{T.partsText[lang]}</p>
       <table>
@@ -68,7 +72,7 @@ const label = { uz: 'Shu sahifada', ru: 'На этой странице', en: 'O
         <tbody>{rows.map((s) => <tr><th scope="row">{GROUND[s.key][lang]}</th><td class="n">{num(lang, s.grip, 2)}</td><td class="n">{num(lang, s.rolling, 3)}</td></tr>)}</tbody>
       </table>
       <p class="small">{T.how[lang]}</p>
-      <p class="row"><a class="sign" href={GAME}>{UI.play[lang]}</a><a href={href(lang, 'cars')}>{UI.cars[lang]}</a><a href={href(lang, 'maps')}>{UI.maps[lang]}</a></p>
+      <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a><a href={href(lang, 'cars')}>{UI.cars[lang]}</a><a href={href(lang, 'maps')}>{UI.maps[lang]}</a></p>
     </div>
   </div>
 </Layout>

@@ -1,22 +1,23 @@
 /**
  * Garajdagi kichik rasmlar: mashinalar va xaritalar. O'yinning o'zidan olinadi.
- * Ishga tushirish: npm run portraits [-- maps]  (`maps` — faqat xaritalar; apps/game/src/assets/cars va maps ni qayta yozadi)
+ * Ishga tushirish: npm run portraits [-- maps | cars]  (faqat xaritalar yoki faqat mashinalar; apps/game/src/assets/cars va maps ni qayta yozadi)
  */
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from '@playwright/test'
 import { createServer } from 'vite'
 import { CAR_KEYS, CARS, type CarKey } from '../packages/content/src/cars.ts'
 import { ROUTES, type Route } from '../packages/content/src/routes.ts'
-import { SHAPES } from '../apps/game/src/car/shapes.ts'
 
-/** Shakl o'zgarsa, belgi ham o'zgaradi: eskirgan rasmni test shundan topadi. */
+/** Model o'zgarsa, belgi ham o'zgaradi: eskirgan rasmni test shundan topadi. */
 export const stamp = (key: CarKey): string =>
-  createHash('sha256').update(JSON.stringify([SHAPES[key], CARS[key].wheel.radius, CARS[key].axle])).digest('hex').slice(0, 12)
+  createHash('sha256').update(readFileSync(new URL(`../apps/game/src/assets/models/${key}.bin`, import.meta.url))).update(JSON.stringify([CARS[key].wheel.radius, CARS[key].axle])).digest('hex').slice(0, 12)
 
 /** Xaritaning ikkala yer turi ham ko'rinadigan joyi, mashina va yozuvlarsiz. */
 async function landscape(page: Page, origin: string, r: Route): Promise<Buffer> {
+  // Kirish oynasi chiqmasin.
+  await page.addInitScript(() => { localStorage.setItem('sr:guest', '1'); localStorage.setItem('sr:lang', 'uz') })
   await page.goto(`${origin}?drive&q=high&map=${r.id}&seed=${r.seed}`)
   await page.waitForFunction('window.__game?.state.tick > 5')
   await page.addStyleTag({ content: '#ui { display: none }' })
@@ -76,11 +77,15 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     }
     // Xaritalar o'yinning o'zida suratga olinadi, menyuga esa hamma mashinaning rasmi kerak: avval ular yoziladi.
     for (const [name, bytes] of files) writeFileSync(new URL(name, dir), bytes)
-    if (!only) writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
+    if (!only) {
+      writeFileSync(new URL('index.json', dir), JSON.stringify(index, null, 2) + '\n')
+      // Garajdan chiqarilgan mashinaning rasmi qolib ketmasin.
+      for (const f of readdirSync(dir)) if (f.endsWith('.webp') && !(f.slice(0, -5) in index)) rmSync(new URL(f, dir))
+    }
     const scenes: [string, Buffer][] = []
     const maps = new URL('../maps/', dir)
     mkdirSync(maps, { recursive: true })
-    for (const r of ROUTES) {
+    for (const r of process.argv[2] === 'cars' ? [] : ROUTES) {
       const bytes = await landscape(page, origin, r)
       scenes.push([`../maps/${r.id}.webp`, bytes])
       console.log(r.name, `${(bytes.length / 1024).toFixed(1)} KB`)

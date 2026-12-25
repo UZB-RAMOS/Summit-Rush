@@ -1,5 +1,6 @@
 /**
- * Tuning: faqat ko'rinish. Tezlik, tishlashish va benzinga ta'sir qilmaydi, faqat o'yin tangasiga olinadi.
+ * Tuning: faqat ko'rinish. Tezlik, tishlashish va benzinga ta'sir qilmaydi.
+ * Oddiy qismlar o'yin tangasiga, noyoblari (`gems`) yo'ldan yig'ilgan olmosga olinadi.
  * Bo'sh id ('') — mashinaning zavod holati.
  */
 export const SLOTS = [
@@ -15,14 +16,18 @@ export const FACTORY = Object.fromEntries(SLOTS.map((s) => [s, ''])) as Style
 export interface Part {
   id: string
   name: string
+  /** Tangadagi narxi; noyob qismda 0. */
   price: number
+  /** Noyob qism: faqat olmosga sotiladi. */
+  gems?: number
 }
 export interface Paint extends Part {
   /** sRGB. */
   color: number
   /** Qiya qaraganda ko'rinadigan ikkinchi rang (sadaf bo'yoq). */
   shift?: number
-  finish: 'gloss' | 'metal' | 'matte' | 'pearl'
+  /** chrome — ko'zgudek metall, stars — ichida yulduzdek yaltiroq donalar. */
+  finish: 'gloss' | 'metal' | 'matte' | 'pearl' | 'chrome' | 'stars'
 }
 export interface Tint extends Part {
   color: number
@@ -30,8 +35,9 @@ export interface Tint extends Part {
   /** Ko'zguli parda: aks kuchi. */
   mirror?: number
 }
-export interface Wheels extends Part { style: 'fork' | 'blade' | 'twin' | 'disc' | 'star' | 'mesh' | 'turbine'; count: number }
-export interface Tone extends Part { color: number }
+export interface Wheels extends Part { style: 'fork' | 'blade' | 'twin' | 'disc' | 'star' | 'mesh' | 'turbine' | 'facet'; count: number }
+/** to — ikkinchi rang: neon va tutun ikkalasi orasida sekin almashadi. */
+export interface Tone extends Part { color: number; to?: number }
 
 export const PAINTS: Paint[] = [
   { id: 'qor', name: 'Qor', price: 400, color: 0xeceef0, finish: 'gloss' },
@@ -54,6 +60,9 @@ export const PAINTS: Paint[] = [
   { id: 'tovus', name: 'Tovus, sadaf', price: 2000, color: 0x0b6f8f, shift: 0x7a2fb8, finish: 'pearl' },
   { id: 'shafaq', name: 'Shafaq, sadaf', price: 2000, color: 0xb4245c, shift: 0xf0a030, finish: 'pearl' },
   { id: 'oqshom', name: 'Oqshom, sadaf', price: 2000, color: 0x3a2a9a, shift: 0x16b38a, finish: 'pearl' },
+  { id: 'xrom', name: 'Xrom', price: 0, gems: 25, color: 0xe9eef4, finish: 'chrome' },
+  { id: 'tilla', name: 'Tilla', price: 0, gems: 30, color: 0xf0b23a, finish: 'chrome' },
+  { id: 'kahkashon', name: 'Kahkashon', price: 0, gems: 35, color: 0x24107a, shift: 0x0fb7d8, finish: 'stars' },
 ]
 
 /** Zavod oynasi — to'q parda. */
@@ -74,6 +83,7 @@ export const WHEELS: Wheels[] = [
   { id: 'tig', name: 'Tigʻ', price: 900, style: 'blade', count: 11 },
   { id: 'parrak', name: 'Parrak', price: 1100, style: 'turbine', count: 11 },
   { id: 'likop', name: 'Likop', price: 500, style: 'disc', count: 8 },
+  { id: 'qirra', name: 'Qirrali', price: 0, gems: 20, style: 'facet', count: 7 },
 ]
 
 export const RIMS: Tone[] = [
@@ -84,6 +94,8 @@ export const RIMS: Tone[] = [
   { id: 'oq', name: 'Oq', price: 300, color: 0xe6e8ea },
   { id: 'qizil', name: 'Qizil', price: 400, color: 0xb51220 },
   { id: 'kok', name: 'Koʻk', price: 400, color: 0x1f52b8 },
+  { id: 'muz', name: 'Muz', price: 0, gems: 10, color: 0x9fd6f5 },
+  { id: 'pushti', name: 'Pushti tilla', price: 0, gems: 10, color: 0xffd6d0 },
 ]
 
 export const SPOILERS: Part[] = [
@@ -102,6 +114,9 @@ export const NEONS: Tone[] = [
   { id: 'zumrad', name: 'Zumrad', price: 1200, color: 0x22ff88 },
   { id: 'oq', name: 'Oq', price: 1200, color: 0xdfe9ff },
   { id: 'kamalak', name: 'Kamalak', price: 3000, color: 0xffffff },
+  { id: 'billur', name: 'Billur', price: 0, gems: 15, color: 0xbff0ff, to: 0x1f7dff },
+  { id: 'tilla', name: 'Tilla', price: 0, gems: 15, color: 0xffd070, to: 0xff7a08 },
+  { id: 'kahkashon', name: 'Kahkashon', price: 0, gems: 15, color: 0xa02cff, to: 0x10d8ff },
 ]
 
 export const LAMPS: Tone[] = [
@@ -130,6 +145,9 @@ export const STRIPES: Part[] = [
   { id: 'tog', name: 'Togʻlar', price: 1200 },
   { id: 'olov', name: 'Alanga', price: 1500 },
   { id: 'adras', name: 'Adras', price: 1800 },
+  { id: 'qirra', name: 'Qirralar', price: 0, gems: 20 },
+  { id: 'suzani', name: 'Suzani', price: 0, gems: 20 },
+  { id: 'yulduz', name: 'Yulduzlar', price: 0, gems: 25 },
 ]
 
 export const INKS: Tone[] = [
@@ -201,6 +219,7 @@ export const STANCES: Stance[] = [
 /** Raqam belgisi: faqat tayyor so'zlar, shuning uchun hech kim yomon so'z yoza olmaydi. */
 export const PLATES: Part[] = ['LOCHIN', 'BURGUT', 'SHER', 'QOPLON', 'POLVON', 'CHAQMOQ', 'BOʻRON', 'SHAMOL', 'YULDUZ', 'DOʻST']
   .map((name) => ({ id: name.toLowerCase().replace('ʻ', ''), name, price: 300 }))
+for (const name of ['OLMOS', 'SHOH', 'AFSONA']) PLATES.push({ id: name.toLowerCase(), name, price: 0, gems: 5 })
 
 /** k — gardish radiusiga ko'paytirgich. Shina tashqi o'lchami o'zgarmaydi. */
 export interface Size extends Part { k: number }
@@ -225,6 +244,9 @@ export const SMOKES: Tone[] = [
   { id: 'binafsha', name: 'Binafsha', price: 900, color: 0xa45aff },
   { id: 'atirgul', name: 'Atirgul', price: 900, color: 0xff6ab0 },
   { id: 'kamalak', name: 'Kamalak', price: 2500, color: 0xffffff },
+  { id: 'billur', name: 'Billur', price: 0, gems: 10, color: 0xe6fbff, to: 0x58b8ff },
+  { id: 'tilla', name: 'Tilla', price: 0, gems: 10, color: 0xffe08a, to: 0xf09a18 },
+  { id: 'kahkashon', name: 'Kahkashon', price: 0, gems: 10, color: 0xa040ff, to: 0x20c8ff },
 ]
 export const HELMETS: Tone[] = [
   { id: 'doppi', name: 'Doʻppi', price: 800, color: 0x101114 },
@@ -265,8 +287,15 @@ export const TUNING: { slot: Slot; group: Group; name: string; stock: string; pa
   { slot: 'helmet', group: 'nur', name: 'Haydovchi', stock: 'Zavod rangi', parts: HELMETS },
 ]
 
-/** Tayyor to'plamlar: bir bosishda butun ko'rinish. Narxi — hali olinmagan qismlarniki. */
-export const KITS: { id: string; name: string; style: Partial<Style> }[] = [
+export interface Kit { id: string; name: string; style: Partial<Style> }
+/**
+ * Tayyor to'plamlar: bir bosishda butun ko'rinish. Narxi — hali olinmagan qismlarniki.
+ * Noyob to'plamda (isRare) faqat olmosli qismlar hisoblanadi, oddiylari sovg'a.
+ */
+export const KITS: Kit[] = [
+  { id: 'billur', name: 'Billur', style: { paint: 'xrom', stripe: 'qirra', ink: 'kok', tint: 'kok', front: 'lab', skirts: 'lab', rear: 'diffuzor', spoiler: 'dum', stance: 'past', wheels: 'qirra', rim: 'muz', size: 'katta', caliper: 'kok', lamps: 'muz', neon: 'billur', smoke: 'billur', plate: 'olmos' } },
+  { id: 'shoh', name: 'Shoh', style: { paint: 'tilla', stripe: 'suzani', ink: 'qora', tint: 'qora', hood: 'karbon', front: 'lab', skirts: 'lab', rear: 'diffuzor', stance: 'past', rim: 'oltin', size: 'katta', caliper: 'oq', neon: 'tilla', smoke: 'tilla', plate: 'shoh', helmet: 'oltin' } },
+  { id: 'kahkashon', name: 'Kahkashon', style: { paint: 'kahkashon', stripe: 'yulduz', tint: 'qora', front: 'poyga', skirts: 'poyga', rear: 'poyga', arches: 'keng', spoiler: 'baland', stance: 'yer', wheels: 'parrak', rim: 'pushti', size: 'ulkan', exhaust: 'tort', lamps: 'binafsha', neon: 'kahkashon', smoke: 'kahkashon', plate: 'afsona' } },
   { id: 'kocha', name: 'Koʻcha', style: { paint: 'lojuvard', stance: 'past', skirts: 'lab', front: 'lab', spoiler: 'dum', wheels: 'tig', size: 'katta', tint: 'yengil', neon: 'feruza' } },
   { id: 'poyga', name: 'Poyga', style: { paint: 'qor', stripe: 'poyga', ink: 'qizil', front: 'poyga', skirts: 'poyga', rear: 'poyga', arches: 'keng', spoiler: 'baland', hood: 'panjara', tyre: 'silliq', size: 'katta', rim: 'qizil', helmet: 'qizil' } },
   { id: 'dala', name: 'Dala', style: { paint: 'mat-qum', front: 'temir', skirts: 'quvur', arches: 'himoya', roof: 'yuk', rear: 'loy', stance: 'baland', tyre: 'dala', size: 'kichik', rim: 'qora', lamps: 'kehribar', spoiler: 'yoq' } },
@@ -294,4 +323,24 @@ export const helmetOf = (s: Style) => find(HELMETS, s.helmet)
 export function partPrice(slot: Slot, id: string): number | null {
   if (id === '') return 0
   return find(TUNING.find((t) => t.slot === slot)!.parts, id)?.price ?? null
+}
+/** Noyob qismning olmosdagi narxi; oddiy va noma'lum qismda 0. */
+export const partGems = (slot: Slot, id: string): number => find(TUNING.find((t) => t.slot === slot)!.parts, id)?.gems ?? 0
+
+const partsIn = (style: Partial<Style>) => Object.entries(style) as [Slot, string][]
+/** Olmosga sotiladigan to'plam. */
+export const isRare = (kit: Kit): boolean => partsIn(kit.style).some(([slot, id]) => partGems(slot, id) > 0)
+
+/** Tanga va olmosdagi narx. */
+export interface Cost { coins: number; gems: number }
+/** Tanlangan qismlarning narxi: olinganlari bepul, ichida noyob to'plam to'liq bo'lsa, uning oddiy qismlari sovg'a. */
+export function styleCost(wish: Partial<Style>, has: (slot: Slot, id: string) => boolean): Cost {
+  const gifts = new Set(KITS.filter((k) => isRare(k) && partsIn(k.style).every(([slot, id]) => wish[slot] === id)).flatMap((k) => Object.keys(k.style)))
+  const cost = { coins: 0, gems: 0 }
+  for (const [slot, id] of partsIn(wish)) {
+    if (has(slot, id)) continue
+    cost.gems += partGems(slot, id)
+    if (!gifts.has(slot)) cost.coins += partPrice(slot, id) ?? 0
+  }
+  return cost
 }

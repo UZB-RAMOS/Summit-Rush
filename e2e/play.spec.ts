@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { game, open } from './helpers.ts'
+import { crash, game, open } from './helpers.ts'
 
 test('klaviatura: gaz yurgizadi, R boshidan boshlaydi, Esc pauza qiladi', async ({ page }) => {
   const problems = await open(page)
@@ -45,11 +45,14 @@ test('uzoq qotishdan keyin mashina sakrab ketmaydi', async ({ page }) => {
 
 test('tomda qolsa natija oynasi chiqadi, qayta start ishlaydi', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Sozlash' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Sozlash' }).click()
+  await page.getByText('Sinov sozlamasi').click()
   await page.locator('[data-k="power"]').evaluate((el) => {
     ;(el as HTMLInputElement).value = '1.5'
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
+  await page.keyboard.press('Escape')
   // Mashina tomiga ag'dariladi: haydab ag'darish kompyuter tezligiga bog'liq bo'lib qolardi.
   await page.evaluate(() => {
     const { sim } = window.__game
@@ -62,6 +65,8 @@ test('tomda qolsa natija oynasi chiqadi, qayta start ishlaydi', async ({ page })
   })
   await expect(page.getByRole('heading', { name: 'Agʻdarildingiz' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('tanga va rekord yozilmadi')).toBeVisible()
+  // Tomda yotgan vaqt parvozga qo'shilmaydi: mashina 1,6 m dan tushgan, xolos.
+  expect(parseFloat((await page.locator('.modal dl > div').filter({ hasText: 'Eng uzun parvoz' }).locator('dd').textContent())!.replace(',', '.'))).toBeLessThan(1.2)
   await page.getByRole('dialog').getByRole('button', { name: 'Qayta start' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   expect((await game(page)).status).toBe('running')
@@ -103,4 +108,41 @@ test('WebGL2 boʻlmasa tushunarli xabar chiqadi', async ({ page }) => {
   })
   await page.goto('/')
   await expect(page.getByText('WebGL2')).toBeVisible()
+})
+
+test('turbo boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi va benzinni koʻp yoqadi', async ({ page }) => {
+  await open(page)
+  /** Joyidan 3 soniya: necha metr va qancha benzin. Vaqt o'yin hisobida, kompyuter tezligiga bog'liq emas. */
+  const go = async (k: string) => {
+    await page.keyboard.press('KeyR')
+    await page.waitForFunction(() => window.__game.state.tick < 30)
+    await page.keyboard.down(k)
+    const got = await page.waitForFunction(() => { const s = window.__game.state; return s.time > 3 && { x: s.distance / s.time, burnt: (1 - s.fuel) / s.time, boost: s.boost } })
+    await page.keyboard.up(k)
+    return (await got.jsonValue()) as { x: number; burnt: number; boost: number }
+  }
+  const plain = await go('ArrowRight')
+  const turbo = await go('Space')
+  expect(plain.boost).toBe(0)
+  expect(turbo.boost).toBeGreaterThan(0.5)
+  expect(turbo.x).toBeGreaterThan(plain.x * 1.1)
+  expect(turbo.burnt / plain.burnt).toBeGreaterThan(1.8)
+  await page.waitForFunction(() => window.__game.state.boost < 0.05 && !window.__game.input.gas)
+})
+
+test('boʻshliq bosilib turganda agʻdarilsa, davom etish oʻzi bosilib ketmaydi; keyin esa tugmani bosadi', async ({ page }) => {
+  await open(page)
+  await page.keyboard.down('Space')
+  await page.waitForFunction(() => window.__game.state.boost > 0.3)
+  await crash(page)
+  const go = page.getByRole('button', { name: /^Davom etish/ })
+  await expect(go).toBeVisible()
+  await go.focus()
+  for (let i = 0; i < 5; i++) await page.keyboard.down('Space') // brauzer bosib turilgan tugmani takrorlaydi
+  await page.keyboard.up('Space')
+  await page.waitForTimeout(300)
+  await expect(go).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(go).toBeHidden()
+  await page.waitForFunction(() => window.__game.state.status === 'running')
 })

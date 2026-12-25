@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { dailyCourse, dayOf, dayStart } from '@sr/content'
+import { decodeReplay, encodeReplay, PHYSICS_VERSION } from '@sr/sim'
 import { expect, test } from 'vitest'
 import { Board, KEEP_DAYS } from '../src/board.ts'
 import { Fake, judge, run, START, world } from './fake.ts'
@@ -50,6 +51,17 @@ test('eski kunlar oʻchadi, buzilgan fayl serverni toʻxtatmaydi', () => {
   const board = new Board(dir, judge, () => clock.now)
   expect(readdirSync(dir).sort()).toEqual([`board-${day}.json`, 'boshqa.txt'].sort())
   expect(board.top(day)).toEqual({ total: 0, rows: [], mine: null })
+})
+
+test('fizika yangilangach eski yozuvlar reytingdan tushadi: arvohini hech kim ocholmaydi', () => {
+  const { dir, clock } = world()
+  const { replay, metres } = decodeReplay(slow.code)!
+  const old = encodeReplay({ ...replay, version: PHYSICS_VERSION - 1 }, metres)
+  const row = (who: string, code: string, ticks: number) => ({ who, name: [0, 0, 10], metres, ticks, code })
+  writeFileSync(join(dir, `board-${day}.json`), JSON.stringify([row('eski', old, 1), row('yangi', slow.code, replay.ticks)]))
+  const board = new Board(dir, judge, () => clock.now)
+  expect(board.top(day).total).toBe(1)
+  expect(board.ghost(day, 1)?.code).toBe(slow.code)
 })
 
 test('hub orqali: natija yuboriladi va arvohi olinadi', async () => {

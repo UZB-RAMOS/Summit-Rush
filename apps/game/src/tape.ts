@@ -15,7 +15,7 @@ export interface Stage {
 const EVERY = 2
 export const RATE = 60
 /** Bir kadrdagi sonlar. */
-const SIZE = 26
+const SIZE = 27
 /** 20 daqiqadan keyin yozilmaydi: xotira ~7,5 MB dan oshmaydi. */
 const LIMIT = 20 * 60 * RATE
 
@@ -74,7 +74,7 @@ export class Tape implements Stage {
     this.data.set([
       s.speed, s.rpm, s.throttle, s.airborne, s.front.travel, s.rear.travel, s.front.slip, s.rear.slip,
       (s.braking ? 1 : 0) + (s.front.contact ? 2 : 0) + (s.rear.contact ? 4 : 0), s.gear, s.front.surface, s.rear.surface,
-      s.tick, s.distance, s.fuel, s.coins, ['running', 'crashed', 'empty', 'finished'].indexOf(s.status),
+      s.tick, s.distance, s.fuel, s.coins, ['running', 'crashed', 'empty', 'finished'].indexOf(s.status), s.boost,
     ], at + 9)
     sim.bridges.forEach(({ strain, broke, at }, i) => {
       const last = this.changes[i].at(-1)!
@@ -103,7 +103,7 @@ export class Tape implements Stage {
     wheel(s.rear, 6, v[5], v[7], 4, v[11])
     Object.assign(s, {
       speed: v[0], rpm: v[1], throttle: v[2], airborne: v[3], braking: (flags & 1) !== 0, gear: v[9],
-      tick: v[12], distance: v[13], fuel: v[14], coins: v[15], status: (['running', 'crashed', 'empty', 'finished'] as const)[v[16]],
+      tick: v[12], distance: v[13], fuel: v[14], coins: v[15], status: (['running', 'crashed', 'empty', 'finished'] as const)[v[16]], boost: v[17],
     })
     this.tick = v[12]
     this.bridges.forEach((b, n) => {

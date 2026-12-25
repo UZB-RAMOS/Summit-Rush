@@ -33,7 +33,7 @@ export interface Layer {
 export interface Stream { color: number; rough: number; opacity: number; /** Oqish tezligi; muz va neft joyida turadi. */ flow: number }
 
 export type Weather = 'snow' | 'rain' | 'sand' | 'fireflies' | 'pollen'
-export type Prop = 'broadleaf' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'saxaul' | 'snowPole'
+export type Prop = 'broadleaf' | 'poplar' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'saxaul' | 'snowPole'
   | 'deadTree' | 'lantern' | 'streetLamp' | 'pipe' | 'tank' | 'container' | 'flag' | 'saltHeap'
 /** Bezak: turi, oralig'i (m), z oralig'i, o'lcham oralig'i. */
 export type Scatter = [prop: Prop, every: number, z: [number, number], scale: [number, number]]
@@ -71,7 +71,7 @@ export const THEMES: Record<MapId, Theme> = {
     day: true,
     sky: { top: 0x3f7fbe, horizon: 0xc9dfe9, sun: [1.0, 0.9, 0.7], sunDir: [-0.55, 0.42, -0.72], disc: 0.02, clouds: 0.75, stars: 0, aurora: 0, flares: 0 },
     fog: [55, 260],
-    key: { color: 0xfff1d6, power: 2.7, from: [-9, 22, 12] },
+    key: { color: 0xfff1d6, power: 2.9, from: [-11, 21, 8] },
     hemi: { sky: 0xbfdcf5, ground: 0x59603f, power: 1.0 },
     env: 1, lamps: 0, spill: 0, beam: 0,
     ground: {
@@ -85,7 +85,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'hills', distance: 190, height: 14, base: 1, color: 0x5d7f55, haze: 0.32 },
       { kind: 'grove', distance: 96, height: 6.5, base: -3, color: 0x40613a, haze: 0.14 },
     ],
-    scatter: [['broadleaf', 11, [-42, -11], [0.85, 1.5]], ['pine', 19, [-44, -14], [0.9, 1.5]], ['fence', 4, [-5.6, -5.6], [1, 1]], ['bush', 9, [-20, -6.6], [0.6, 1.2]], ['tuft', 1.6, [-9, -4.1], [0.7, 1.3]], ['tuft', 1.5, [3.8, 7], [0.7, 1.3]], ['flower', 3.1, [-13, -4.3], [0.9, 1.5]], ['flower', 4.3, [3.9, 7], [0.9, 1.4]], ['rock', 23, [-16, -6.4], [0.5, 1.1]]],
+    scatter: [['broadleaf', 14, [-46, -13], [0.7, 1.25]], ['poplar', 31, [-48, -19], [0.75, 1.15]], ['pine', 23, [-48, -17], [0.7, 1.25]], ['fence', 4, [-5.6, -5.6], [1, 1]], ['bush', 9, [-20, -6.6], [0.6, 1.2]], ['tuft', 1.6, [-9, -4.1], [0.7, 1.3]], ['tuft', 1.5, [3.8, 7], [0.7, 1.3]], ['flower', 5.2, [-13, -4.6], [0.6, 1]], ['flower', 8.5, [4.2, 7], [0.6, 0.95]], ['rock', 23, [-16, -6.4], [0.5, 1.1]]],
     weather: [{ kind: 'pollen', count: 50 }],
     gate: 0x23272c,
   },
@@ -94,7 +94,7 @@ export const THEMES: Record<MapId, Theme> = {
     day: true,
     sky: { top: 0x3f7fae, horizon: 0xf0c690, sun: [1.0, 0.82, 0.55], sunDir: [0.5, 0.5, -0.7], disc: 0.024, clouds: 0.18, stars: 0, aurora: 0, flares: 0 },
     fog: [34, 175],
-    key: { color: 0xffe6bf, power: 2.8, from: [8, 23, 10] },
+    key: { color: 0xffe6bf, power: 2.9, from: [11, 21, 7] },
     hemi: { sky: 0xf0d7b4, ground: 0x9a5a35, power: 1.05 },
     env: 1, lamps: 0, spill: 0, beam: 0,
     ground: {
@@ -117,9 +117,9 @@ export const THEMES: Record<MapId, Theme> = {
     day: false,
     sky: { top: 0x050a18, horizon: 0x33476a, sun: [0.75, 0.85, 1.0], sunDir: [0.3, 0.115, -0.94], disc: 0.024, clouds: 0, stars: 1, aurora: 1, flares: 0 },
     fog: [30, 170],
-    key: { color: 0xc3d3f2, power: 1.45, from: [-8, 22, 6] },
-    hemi: { sky: 0x6b80a8, ground: 0x333d50, power: 0.95 },
-    env: 0.8, lamps: 0.75, spill: 0.6, beam: 0.45,
+    key: { color: 0xc3d3f2, power: 1.6, from: [-10, 21, 6] },
+    hemi: { sky: 0x6b80a8, ground: 0x4a566c, power: 1.1 },
+    env: 1.1, lamps: 0.62, spill: 0.6, beam: 0.45,
     ground: {
       snow: { color: 0xa9b6cb, gloss: 0, pattern: 'plain', edge: [0.25, 0.8, 1.3], dust: 0xc9dcf5 },
       ice: { color: 0x2c4a6a, gloss: 1, pattern: 'ice', edge: [0.7, 1.6, 2.1], dust: 0xbfdcf5 },
@@ -131,7 +131,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'ridge', distance: 200, height: 19, base: -1, color: 0x1a263d, cap: [0x7388ad, 0.42], haze: 0.14 },
       { kind: 'pines', distance: 92, height: 9, base: -3, color: 0x0f1826, haze: 0.08 },
     ],
-    scatter: [['snowPine', 9, [-42, -9], [0.8, 1.7]], ['snowPole', 26, [-4.6, -4.6], [1, 1]], ['snowRock', 17, [-20, -5.6], [0.5, 1.6]], ['snowRock', 24, [4.4, 7], [0.3, 0.6]]],
+    scatter: [['snowPine', 9, [-44, -11], [0.6, 1.3]], ['snowPole', 26, [-4.6, -4.6], [1, 1]], ['snowRock', 17, [-20, -5.6], [0.5, 1.6]], ['snowRock', 24, [4.4, 7], [0.3, 0.6]]],
     weather: [{ kind: 'snow', count: 900 }],
     gate: null,
   },
@@ -141,8 +141,8 @@ export const THEMES: Record<MapId, Theme> = {
     sky: { top: 0x070d0c, horizon: 0x2c4036, sun: [0.5, 0.75, 0.6], sunDir: [0.3, 0.36, -0.88], disc: 0.022, clouds: 0.3, stars: 0, aurora: 0, flares: 0 },
     fog: [16, 92],
     key: { color: 0xbcd6c4, power: 1.25, from: [6, 22, 6] },
-    hemi: { sky: 0x5f7a6b, ground: 0x23281d, power: 1.15 },
-    env: 0.7, lamps: 0.7, spill: 0.55, beam: 1,
+    hemi: { sky: 0x7d9284, ground: 0x3a4232, power: 1.35 },
+    env: 1.15, lamps: 0.55, spill: 0.55, beam: 1,
     ground: {
       mud: { color: 0x463725, gloss: 0.4, pattern: 'plain', edge: [0.3, 1.05, 0.42], dust: 0x3a2d1e },
       boards: { color: 0x6b4a2a, gloss: 0.1, pattern: 'boards', edge: [1.9, 1.0, 0.32], dust: 0x6d5a44 },
@@ -164,8 +164,8 @@ export const THEMES: Record<MapId, Theme> = {
     sky: { top: 0x0b0d15, horizon: 0x53321f, sun: [1, 0.6, 0.3], sunDir: [0, -1, 0], disc: 0, clouds: 0.5, stars: 0, aurora: 0, flares: 1 },
     fog: [30, 170],
     key: { color: 0xffcf9c, power: 1.7, from: [-6, 20, 6] },
-    hemi: { sky: 0x7d7884, ground: 0x33271e, power: 1.15 },
-    env: 0.7, lamps: 1, spill: 1, beam: 0.9,
+    hemi: { sky: 0x8a8692, ground: 0x4a3a2e, power: 1.35 },
+    env: 1.15, lamps: 0.72, spill: 1, beam: 0.9,
     ground: {
       wet: { color: 0x15181c, gloss: 1, pattern: 'tarmac', edge: [1.9, 1.84, 1.72], dust: 0x8a97a6 },
       steel: { color: 0x2e3338, gloss: 0.7, pattern: 'steel', edge: [2.0, 0.92, 0.26], dust: 0x8a97a6 },

@@ -1,6 +1,6 @@
 # Onlayn poyga serveri
 
-Bitta Node dasturi (`apps/server`) uch ishni qiladi: saytni va o‘yinni beradi, onlayn poygalarni yurgizadi, kunlik trassa reytingini saqlaydi. Alohida ma’lumotlar bazasi kerak emas. Kunlik trassa va kunlik sovg‘a Toshkent vaqti bilan yarim tunda almashadi.
+Bitta Node dasturi (`apps/server`) to‘rt ishni qiladi: saytni va o‘yinni beradi, akkauntlarni saqlaydi, onlayn poygalarni yurgizadi, kunlik trassa reytingini yuritadi. Alohida ma’lumotlar bazasi kerak emas. Kunlik trassa va kunlik sovg‘a Toshkent vaqti bilan yarim tunda almashadi.
 
 ## Ishga tushirish
 
@@ -24,7 +24,7 @@ npm run site
 | `HOST` | hamma manzil | Faqat shu manzilda tinglaydi. Oldida proksi tursa `127.0.0.1` |
 | `PLACE` | bo‘sh | Server turgan joy, masalan `Toshkent, Oʻzbekiston`: “Onlayn” oynasida javob vaqti yonida ko‘rinadi |
 | `SITE_DIR` | `apps/site/dist` | Beriladigan sayt papkasi |
-| `DATA_DIR` | `apps/server/data` | Kunlik reyting (`board-<kun>.json`, 7 kundan keyin o‘zi o‘chadi) va do‘stlar bo‘limi (`friends-<belgi>.json`). Server ko‘chirilsa, shu papkani ham olib o‘ting |
+| `DATA_DIR` | `apps/server/data` | Kunlik reyting (`board-<kun>.json`, 7 kundan keyin o‘zi o‘chadi) do‘stlar bo‘limi (`friends-<belgi>.json`) va akkauntlar (`accounts/<belgi>.json`). Server ko‘chirilsa, shu papkani ham olib o‘ting |
 | `MAX_BOTS` | `12` | Butun serverdagi kompyuter raqiblar chegarasi: ular protsessorni eng ko‘p ishlatadi |
 | `RACE_M` | xaritaga qarab | Hamma poyga uchun bir xil uzunlik. Faqat sinov uchun |
 | `TRUST_PROXY` | o‘chiq | `1` bo‘lsa, o‘yinchi manzili `X-Forwarded-For` ning oxirgi qiymatidan olinadi. Faqat oldida o‘z proksingiz turganda yoqing |
@@ -39,15 +39,26 @@ npm run site
 - Aloqa uzilsa, o‘rin 20 soniya saqlanadi.
 - Ism tayyor so‘zlardan, yozishma tayyor iboralardan iborat. Erkin matn serverda umuman qabul qilinmaydi.
 
+## Akkauntlar
+
+- So‘rovlar `POST /api` ga boradi (`packages/net/src/account.ts`): ochish, kirish, saqlash, chiqish, parol almashtirish, o‘chirish. Boshqa saytdan kelgan so‘rov rad etiladi.
+- Parol qurilmadan chiqmaydi: brauzer undan iz hisoblaydi, server esa izni tuzlab (scrypt) saqlaydi. Parolni tiklash yo‘q.
+- Qurilma tasodifiy belgili cookie bilan taniladi (`sr_device`, faqat `/api` uchun). Brauzer xotirasi tozalansa ham, server shu qurilmadagi akkauntlarni qaytaradi va o‘yin eng boyini o‘zi ochadi. “Chiqish” bosilsa, bu bog‘lanish uziladi.
+- “Eng zo‘r” akkaunt garajining umumiy qiymati bilan tanlanadi: tanga, mashinalar, yaxshilashlar.
+- Ikki qurilma bir vaqtda yozsa, server ikkinchisiga ziddiyatni aytadi, brauzer ikkala o‘zgarishni qo‘shib qayta yuboradi. Tanga farqlari qo‘shiladi, mashina va rekordlarning ko‘pi qoladi.
+- Internet yo‘q bo‘lsa, akkaunt shu qurilmada ochiladi va ulanish paydo bo‘lgach serverga yoziladi.
+- Chegaralar: bitta manzildan soatiga 60 ta yangi akkaunt, bitta loginga 15 daqiqada 10 ta parol, akkauntga 12 ta qurilma. Ikki yil kirilmagan akkaunt o‘chiriladi.
+- Buzilgan fayl `.bad` nomi bilan chetga olinadi, qolganlari ishlayveradi.
+
 ## Do‘stlar bo‘limi
 
-- O‘yinchi bo‘limni o‘zi yoqadi. Shunda brauzer tasodifiy kalit yaratadi, server esa 6 belgili kod beradi. Akkaunt, parol va telefon raqami yo‘q.
+- O‘yinchi bo‘limni o‘zi yoqadi. Shunda brauzer tasodifiy kalit yaratadi, server esa 6 belgili kod beradi. Telefon raqami so‘ralmaydi.
 - Do‘st kod, havola (`#dost=KOD`) yoki bitta xonada turganda “Do‘st bo‘lish” tugmasi bilan taklif qilinadi. Ro‘yxatga faqat ikkinchi tomon qabul qilsa tushadi. Rad etilgan odamga bu aytilmaydi va u qayta so‘rasa ham ko‘rinmaydi.
 - Holatlar: garajda, yakka yuryapti, xonada, poygada, necha kun oldin kirgan. “Chaqirish” xona ochadi va do‘stning ekraniga taklif chiqaradi: garajda ham, yakka yurishda ham. Bitta do‘stni 8 soniyada bir marta chaqirsa bo‘ladi.
-- Har do‘stga kuniga bitta sovg‘a (100 tanga) yuboriladi. Tangalar brauzerda turgani uchun bu hisobni buzish mumkin; foydasi yo‘q, chunki tanga reytingga ta’sir qilmaydi.
+- Har do‘stga kuniga bitta sovg‘a (50 tanga) yuboriladi. Tangalar brauzerda turgani uchun bu hisobni buzish mumkin; foydasi yo‘q, chunki tanga reytingga ta’sir qilmaydi.
 - Chegaralar: 50 do‘st, 20 javobsiz so‘rov, 10 yig‘ilgan sovg‘a. Kodni taxmin qilib chiqishga yo‘l yo‘q: ketma-ket 12 ta so‘rovdan keyin 10 soniyada bitta.
 - Saqlash: `DATA_DIR` ichida, kalitning o‘zi emas, izi (sha256) yoziladi. 180 kun kirmagan o‘yinchi o‘chiriladi. “Bo‘limni o‘chirish” hammasini darrov o‘chiradi. Buzilgan fayl `.bad` nomi bilan chetga olinadi, qolganlari ishlayveradi.
-- Kalit bitta brauzerda turadi: telefon va kompyuterda ikki xil kod bo‘ladi, brauzer tozalansa eski kod qaytmaydi. Buni hal qilish uchun akkaunt kerak bo‘lardi.
+- Kalit brauzerda turadi, akkaunt ochilgan bo‘lsa u bilan birga ko‘chadi: telefon va kompyuterda bitta kod bo‘ladi. Akkauntsiz o‘ynalsa va brauzer tozalansa, eski kod qaytmaydi.
 
 Xabarlar shakli `packages/net/src/protocol.ts` da. Uni o‘zgartirsangiz, `PROTOCOL` ni oshiring. Fizika o‘zgarsa, `PHYSICS_VERSION` ni oshirish yetarli: eski sahifa ochiq qolgan o‘yinchidan sahifani yangilash so‘raladi. Server va o‘yin doim bitta yig‘ishdan chiqishi kerak.
 

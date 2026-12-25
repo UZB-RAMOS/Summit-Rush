@@ -1,11 +1,11 @@
 ---
 import { Image } from 'astro:assets'
-import { CARS, ROUTES, type MapId } from '@sr/content'
+import { CARS, LEVEL_MAPS, ROUTES, type MapId } from '@sr/content'
 import Crumbs from '../../../components/Crumbs.astro'
 import Layout from '../../../components/Layout.astro'
 import Profile from '../../../components/Profile.astro'
 import { GUIDE, quickest } from '../../../lib/guide.ts'
-import { carHref, clock, GAME, MAP_SLUG, mapHref, mapPaths, num, type Lang } from '../../../lib/i18n.ts'
+import { gameHref, carHref, clock, MAP_SLUG, mapHref, mapPaths, num, type Lang } from '../../../lib/i18n.ts'
 import { mapImage } from '../../../lib/images.ts'
 import { MAP_PAGE as T } from '../../../text/catalog.ts'
 import { MAP_TEXT } from '../../../text/maps.ts'
@@ -29,7 +29,7 @@ const facts = [
   [T.bridges[lang], String(g.decks.length)],
   [T.cans[lang], String(g.fuel.length)],
   [T.bonus[lang], `×${num(lang, route.bonus, route.bonus % 1 ? 1 : 0)}`],
-  [T.unlock[lang], before ? T.after[lang].replace('{map}', MAP_TEXT[before.id].name[lang]).replace('{m}', num(lang, route.unlock)) : T.open[lang]],
+  [T.unlock[lang], before ? T.after[lang].replace('{map}', MAP_TEXT[before.id].name[lang]).replace('{m}', num(lang, route.unlock)).replace('{level}', String(LEVEL_MAPS[route.id])) : T.open[lang]],
 ]
 ---
 <Layout lang={lang} page={page} title={T.title[lang].replace('{map}', name)} description={text.about[lang]} card={`map-${id}`} trail={trail} type="article">
@@ -52,7 +52,7 @@ const facts = [
     <section>
       <h2>{T.tips[lang]}</h2>
       <ul>{text.tips[lang].map((t) => <li>{t}</li>)}</ul>
-      <p class="row"><a class="sign" href={GAME}>{UI.play[lang]}</a></p>
+      <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a></p>
     </section>
     <section>
       <h2>{T.facts[lang]}</h2>

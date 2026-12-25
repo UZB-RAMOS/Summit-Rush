@@ -1,0 +1,119 @@
+import { t } from '../lang/index.ts'
+import { apiPlace, IN_APP, noServer } from '../place.ts'
+import { icon, type Sign } from '../symbols.ts'
+import { changePassword, create, enter, erase, leave, ranked, relogin, resume, signedIn, summary, type Entered } from './accounts.ts'
+import { fields, langRow, onEntry, onLang } from './form.ts'
+import { card } from './gate.ts'
+import type { Sync, SyncState } from './sync.ts'
+
+const STATE: Record<SyncState, [string, Sign]> = {
+  saved: ['Serverda saqlangan', 'check'], saving: ['Saqlanmoqda…', 'up'], waiting: ['Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi', 'phone'],
+  local: ['Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi', 'phone'], taken: ['Bu login serverda band ekan. Yangi login tanlang, yutugʻingiz oʻzgarmaydi.', 'person'], stranger: ['Parol boshqa qurilmada almashgan. Qaytadan kiring.', 'key'],
+}
+type Page = 'home' | 'new' | 'in' | 'pass' | 'erase' | 'again' | 'rename'
+
+/** Akkaunt oynasi: kim o'ynayapti, almashtirish, parol, chiqish va til. */
+export class AccountSheet {
+  private readonly root = document.createElement('section')
+  private page: Page = 'home'
+  private painted = ''
+
+  constructor(parent: HTMLElement, private readonly sync: () => Sync | null, private readonly toggle: (open: boolean) => void, private readonly forget: () => void) {
+    this.root.className = 'sheet account'
+    this.root.hidden = true
+    this.root.setAttribute('role', 'dialog')
+    this.root.setAttribute('aria-modal', 'true')
+    this.root.setAttribute('aria-label', t('Akkaunt'))
+    parent.append(this.root)
+    onLang(this.root)
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) return this.close()
+      const b = (e.target as Element).closest<HTMLElement>('[data-acc]')
+      const a = b?.dataset.acc
+      if (!a) return
+      if (a === 'close') this.close()
+      else if (a === 'out') void this.out()
+      else if (a === 'pick') { if (resume(b!.dataset.id!)) location.reload(); else this.open('in', b!.dataset.login) }
+      else this.open(a as Page)
+    })
+    onEntry(this.root, ({ login, password, old }) => this.send(login, password, old), () => (this.page === 'pass' ? this.open('home') : location.reload()))
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close() })
+  }
+
+  private async send(login: string, password: string, old: string): Promise<Entered> {
+    const me = signedIn()
+    if (this.page === 'new') return create(login, password)
+    if (this.page === 'pass') return changePassword(me!.id, old, password)
+    if (this.page === 'rename') return relogin(me!.id, login, password)
+    if (this.page === 'erase') {
+      const r = await erase(me!.id, password)
+      if (r.ok) this.forget() // do'stlar bo'limidagi yozuv ham serverda qolmaydi
+      return r
+    }
+    return enter(login, password)
+  }
+
+  /** Chiqishdan oldin oxirgi yutuq serverga yuboriladi. */
+  private async out(): Promise<void> {
+    const me = signedIn()
+    if (!me) return
+    await Promise.race([this.sync()?.push(), new Promise((ok) => setTimeout(ok, 3000))])
+    leave(me.id)
+    location.reload()
+  }
+
+  show(): void {
+    this.root.hidden = false
+    this.toggle(true)
+    this.open('home')
+  }
+
+  close(): void {
+    if (this.root.hidden) return
+    this.root.hidden = true
+    this.toggle(false)
+  }
+
+  /** Saqlash holati o'zgardi: yozilayotgan maydonlarga tegilmaydi. */
+  paint(): void {
+    if (this.root.hidden || this.page !== 'home') return
+    const html = this.home()
+    if (html === this.painted) return
+    this.painted = html
+    this.root.innerHTML = html
+  }
+
+  private open(page: Page, login = ''): void {
+    this.page = page
+    this.painted = ''
+    if (page === 'home') { this.paint(); this.root.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); return }
+    const me = signedIn()
+    const back = `<div class="row"><button data-acc="home">${icon('back')}${t('Orqaga')}</button></div>`
+    const box = (title: string, body: string) => `<div><h1>${title}</h1>${body}${back}</div>`
+    this.root.innerHTML = page === 'new' ? box(t('Yangi akkaunt'), fields({ fresh: true, go: t('Ochish va oʻynash'), note: t('Parolni eslab qoling: uni tiklab boʻlmaydi.') }))
+      : page === 'pass' ? box(t('Parolni almashtirish'), fields({ login: me!.login, fixed: true, fresh: true, old: true, go: t('Almashtirish'), note: t('Boshqa qurilmalarda yangi parol bilan qaytadan kiriladi.') }))
+      : page === 'rename' ? box(t('Yangi login'), fields({ fresh: true, go: t('Saqlash') }))
+      : page === 'erase' ? box(t('Akkauntni oʻchirish'), `<p>${t('{name}: tanga, mashinalar va rekordlar butunlay oʻchadi. Qaytarib boʻlmaydi.', { name: `<b>${me!.login}</b>` })}</p>${fields({ login: me!.login, fixed: true, go: t('Oʻchirish') })}`)
+      : box(t('Kirish'), fields({ login: page === 'again' ? me!.login : login, go: t('Kirish va oʻynash') }))
+    this.root.querySelector<HTMLInputElement>(login || page === 'again' || page === 'erase' ? '[name=password]' : page === 'pass' ? '[name=old]' : '[name=login]')!.focus()
+  }
+
+  private home(): string {
+    const me = signedIn()
+    const others = ranked().filter((a) => a.id !== me?.id).slice(0, 6)
+    const now = summary(me?.id ?? '')
+    const state = this.sync()?.state ?? 'local'
+    const act = (id: Page | 'out', sign: Sign, name: string) => `<button data-acc="${id}">${icon(sign)}<span>${name}</span></button>`
+    // Server yo'q joyda (boshqa sahifa ichida) login va parol so'ralmaydi.
+    const closed = !me && !IN_APP && !apiPlace()
+    const said = closed ? `<p>${noServer(t('Akkaunt'))}</p>` : me ? `<p class="kept ${state}">${icon(STATE[state][1])}<span>${t(STATE[state][0])}</span></p>` : `<p>${t('Akkaunt ochsangiz, tanga va mashinalaringiz boshqa telefon yoki kompyuterda ham chiqadi.')}</p>`
+    return `<div><h1>${icon('person')}<span>${me ? me.login : t('Akkauntsiz')}</span></h1>
+      <div class="me">${card(now, 'disabled', t('Mashinalar: {n}', { n: now.cars }))}</div>${said}
+      ${state === 'taken' && me ? `<div class="row">${act('rename', 'person', t('Yangi login'))}</div>` : state === 'stranger' && me ? `<div class="row">${act('again', 'key', t('Kirish'))}</div>` : ''}
+      ${others.length ? `<h2>${t('Shu qurilmadagi akkauntlar')}</h2><div class="faces">${others.map((a) => card(a, `data-acc="pick" data-id="${a.id}" data-login="${a.login}"`)).join('')}</div>` : ''}
+      <div class="row acts">${closed ? '' : act('new', 'plus', t('Yangi akkaunt'))}${closed ? '' : act('in', 'door', t('Boshqasiga kirish'))}${me ? act('pass', 'key', t('Parolni almashtirish')) + act('out', 'out', t('Chiqish')) : ''}</div>
+      <h2>${icon('globe')}${t('Til')}</h2>${langRow()}
+      <div class="row"><button class="main" data-acc="close">${icon('cross')}${t('Yopish')}</button></div>
+      ${me ? `<button class="erase" data-acc="erase">${icon('trash')}${t('Akkauntni oʻchirish')}</button>` : ''}</div>`
+  }
+}

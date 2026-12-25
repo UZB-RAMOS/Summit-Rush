@@ -172,8 +172,10 @@ export const EFFECTS = {
   scrub: () => normalize(grains(1.5, 900, 240, (r) => ({ hz: pick(r, 620, 1500), q: 2.2, decay: pick(r, 0.003, 0.008), gain: heavy(r) })), 0.12, 'rms'),
   wind: () => normalize(breeze(7, 90, 520, 0.75, 250), 0.09, 'rms'),
   gusts: () => normalize(breeze(9, 160, 1100, 0.95, 260), 0.09, 'rms'),
+  /** Turbo: yuqori bosimli havo shuvillashi. */
+  jet: () => normalize(add(breeze(3, 700, 5200, 0.12, 280), breeze(3, 120, 420, 0.3, 281), 0.8), 0.1, 'rms'),
   rain: () => normalize(add(breeze(4, 1800, 7000, 0.15, 270), grains(4, 520, 271, (r) => ({ hz: pick(r, 1500, 7000), q: 1.6, decay: pick(r, 0.0008, 0.003), gain: heavy(r) * 2.4 }))), 0.08, 'rms'),
 } satisfies Record<string, () => Float32Array>
 export type EffectName = keyof typeof EFFECTS
-export const LOOPS = ['smooth', 'gravel', 'powder', 'splash', 'scrub', 'wind', 'gusts', 'rain'] as const satisfies readonly EffectName[]
+export const LOOPS = ['smooth', 'gravel', 'powder', 'splash', 'scrub', 'wind', 'gusts', 'rain', 'jet'] as const satisfies readonly EffectName[]
 export type LoopName = (typeof LOOPS)[number]

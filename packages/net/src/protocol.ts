@@ -12,12 +12,12 @@ export const MAX_MESSAGE = 64 * 1024
 export const CODE_LETTERS = '23456789BCDFGHJKLMNPQRSTVWXZ'
 export const CODE_LENGTH = 4
 /** O'rin uchun tanga. Faqat kompyuter bilan poygada yarmi. */
-export const PRIZES = [1500, 900, 600, 400, 300, 200]
+export const PRIZES = [600, 400, 300, 200, 150, 100]
 /** Do'st kodi: xona kodidan uzunroq, shuning uchun taxmin qilib topib bo'lmaydi. */
 export const FRIEND_CODE_LENGTH = 6
 export const MAX_FRIENDS = 50
 /** Bitta do'stdan keladigan kunlik sovg'a, tanga. */
-export const FRIEND_GIFT = 100
+export const FRIEND_GIFT = 50
 /** O'rin raqamlari ranglari: nom, nuqta va mashina bir xil rangda. */
 export const SLOT_COLORS = [0xe0312a, 0x2f7de0, 0xf0b429, 0x29a35a, 0xa44ddb, 0xf07a2a]
 

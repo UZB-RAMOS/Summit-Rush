@@ -6,6 +6,7 @@ import { CARS, type CarKey } from '@sr/content'
 import * as THREE from 'three'
 import { createCar, INSIDE } from '../carModel.ts'
 import { studioEnvironment } from '../studio.ts'
+import { loadModel } from './model.ts'
 import { StripLights } from './strips.ts'
 
 /** Rasmdagi 1 metr, piksel. Hamma mashina bir masshtabda: pikap kupedan rostdan ham katta ko'rinadi. */
@@ -23,7 +24,7 @@ export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13 
   renderer.setClearColor(0, 0)
   const scene = new THREE.Scene()
   scene.environment = studioEnvironment(renderer)
-  scene.environmentIntensity = 0.9
+  scene.environmentIntensity = 1
   const key1 = new THREE.DirectionalLight(0xf3f6ff, 1.5)
   key1.position.set(3, 9, 9)
   // Orqa yorug'lik tom va g'ildirak chetini qora fondan ajratib turadi.
@@ -32,12 +33,10 @@ export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13 
   scene.add(new THREE.HemisphereLight(0xc6cad2, 0x3a3632, 1.1), key1, rim)
 
   const lights = new StripLights()
-  lights.set(0, [0, 6.2, 7.5], [10, 0, 0], [0, 0.42, -0.42], 1.3)
-  lights.set(1, [0, 6.5, -17], [15, 0, 0], [0, 0.5, 0], 1)
-  lights.set(2, [0.6, 8, -1.5], [7, 0, 0], [0, 0, 0.35], 1)
-  lights.set(3, [3.4, 5.2, 0], [0, 0, 7], [0.2, 0, 0], 0.6)
+  lights.set(0, [0, 6.2, 7.5], [10, 0, 0], [0, 0.3, -0.3], 0.9)
   lights.upload()
 
+  await loadModel(key)
   const car = createCar(key, CARS[key], lights, 1)
   const { front, rear } = CARS[key].axle
   for (const g of [car.front, car.frontHub]) g.position.x = front

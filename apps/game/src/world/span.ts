@@ -1,3 +1,4 @@
+import { t } from '../lang/index.ts'
 import { deckLine, DT, type BridgeState, type Span, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -160,7 +161,7 @@ export class Spans {
     x.font = '700 62px Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif'
     x.textAlign = 'center'
     x.textBaseline = 'middle'
-    x.fillText('Toʻxtamang', 340, 104, 300)
+    x.fillText(t('Toʻxtamang'), 340, 104, 300)
     const map = new THREE.CanvasTexture(c)
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 4

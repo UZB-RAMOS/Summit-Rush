@@ -1,5 +1,5 @@
 import { paintOf, type CarKey, type Style } from '@sr/content'
-import { SHAPES } from './car/shapes.ts'
+import { META } from './car/model.ts'
 
 type Rgb = [number, number, number]
 
@@ -29,7 +29,7 @@ export function accentOf(paint: Rgb): Rgb {
 export function paintColor(key: CarKey, style: Style): Rgb {
   const p = paintOf(style)
   if (p) return [(p.color >> 16) / 255, ((p.color >> 8) & 255) / 255, (p.color & 255) / 255]
-  return SHAPES[key].paint.color.map((v) => Math.min(1, toSrgb(v))) as Rgb
+  return META[key].paint.color.map((v) => Math.min(1, toSrgb(v))) as Rgb
 }
 
 export const css = (c: Rgb) => `rgb(${c.map((v) => Math.round(v * 255)).join(' ')})`

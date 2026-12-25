@@ -1,6 +1,9 @@
 import { CARS, ROUTES, type MapId } from '@sr/content'
-import { MAX_PLAYERS, nameText, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
+import { MAX_PLAYERS, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
+import { t } from '../lang/index.ts'
+import { nameText } from '../lang/names.ts'
 import { noServer } from '../place.ts'
+import { icon, PLAY } from '../symbols.ts'
 import type { Online } from './online.ts'
 
 export const slotColor = (slot: number) => `#${SLOT_COLORS[slot].toString(16).padStart(6, '0')}`
@@ -24,7 +27,7 @@ export class Lobby {
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
-    this.root.setAttribute('aria-label', 'Onlayn poyga')
+    this.root.setAttribute('aria-label', t('Onlayn poyga'))
     parent.append(this.root)
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('[data-net]')
@@ -108,10 +111,10 @@ export class Lobby {
     const { startsAt, place, link } = this.online
     const server = this.root.querySelector('[data-server]')
     if (server) {
-      const text = [place, link.rtt === null ? '' : `javob ${Math.max(1, Math.round(link.rtt))} ms`].filter(Boolean).join(', ')
-      server.textContent = text && `Server: ${text}`
+      const text = [place, link.rtt === null ? '' : t('javob {n} ms', { n: Math.max(1, Math.round(link.rtt)) })].filter(Boolean).join(', ')
+      server.textContent = text && `${t('Server:')} ${text}`
     }
-    if (el && startsAt !== null) el.textContent = `Poyga ${Math.max(1, Math.ceil((startsAt - performance.now()) / 1000))} soniyadan keyin`
+    if (el && startsAt !== null) el.textContent = t('Poyga {n} soniyadan keyin', { n: Math.max(1, Math.ceil((startsAt - performance.now()) / 1000)) })
     if (this.shared && performance.now() > this.shared) { this.shared = 0; this.paint() }
   }
 
@@ -122,7 +125,7 @@ export class Lobby {
   private async share(): Promise<void> {
     const text = this.address
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      try { return await navigator.share({ text: `Poygaga kel: ${text}` }) } catch (e) { if ((e as Error).name === 'AbortError') return }
+      try { return await navigator.share({ text: t('Poygaga kel: {link}', { link: text }) }) } catch (e) { if ((e as Error).name === 'AbortError') return }
     }
     try {
       await navigator.clipboard.writeText(text)
@@ -139,56 +142,56 @@ export class Lobby {
   private html(): string {
     const { online } = this
     const { link, room } = online
-    const box = (title: string, body: string) => `<div><h1>${title}</h1>${body}</div>`
-    const only = (text: string, button = '') => box('Onlayn poyga', `<p>${text}</p><div class="row">${button}<button data-net="close"${button ? '' : ' class="main"'}>Yopish</button></div>`)
-    if (online.refusal === 'old') return only('Oʻyin yangilangan, bu sahifa esa eski. Yangilasangiz, tanga va mashinalaringiz joyida qoladi.', '<button class="main" data-net="reload">Yangilash</button>')
-    if (link.state === 'none') return only(noServer('Onlayn poyga', 'Bu yerda'))
-    if (link.state === 'off') return only('Serverga ulanib boʻlmadi. Internetni tekshiring. Yakka yurish, kunlik trassa va doʻst arvohi serversiz ham ishlaydi.', '<button class="main" data-net="retry">Qayta urinish</button>')
-    if (link.state === 'idle' || link.state === 'connecting') return only('Ulanmoqda…')
+    const box = (title: string, body: string) => `<div><h1>${icon('globe')}<span>${title}</span></h1>${body}</div>`
+    const only = (text: string, button = '') => box(t('Onlayn poyga'), `<p>${text}</p><div class="row">${button}<button data-net="close"${button ? '' : ' class="main"'}>${icon('cross')}${t('Yopish')}</button></div>`)
+    if (online.refusal === 'old') return only(t('Oʻyin yangilangan, bu sahifa esa eski. Yangilasangiz, tanga va mashinalaringiz joyida qoladi.'), `<button class="main" data-net="reload">${icon('restart')}${t('Yangilash')}</button>`)
+    if (link.state === 'none') return only(noServer(t('Onlayn poyga')))
+    if (link.state === 'off') return only(t('Serverga ulanib boʻlmadi. Internetni tekshiring. Yakka yurish, kunlik trassa va doʻst arvohi serversiz ham ishlaydi.'), `<button class="main" data-net="retry">${icon('restart')}${t('Qayta urinish')}</button>`)
+    if (link.state === 'idle' || link.state === 'connecting') return only(t('Ulanmoqda…'))
     if (!room) {
       const n = online.count
-      return box('Onlayn poyga', `<p class="here"><i></i>${n > 1 ? `Hozir ${n} kishi onlayn` : 'Hozir onlaynda faqat siz'}<span data-server></span></p>
-        <div class="row two"><button class="main" data-net="quick">Tez poyga</button><button data-net="open">Xona ochish</button></div>
-        <p>Tez poygada raqib oʻzi topiladi, yoʻl va mashina hammaga bir xil. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz.</p>
-        <form><label for="room-code">Doʻstingiz bergan xona kodi</label>
-          <div class="row"><input id="room-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Masalan, K7MP" /><button>Kirish</button></div>
-          <p class="wrong" role="alert">${WHY[online.refusal!] ?? ''}</p></form>
-        <p class="alias"><span>Nomingiz: <b>${online.title}</b></span><button data-net="rename">Boshqa nom</button></p>
-        <div class="row"><button data-net="close">Yopish</button></div>`)
+      return box(t('Onlayn poyga'), `<p class="here"><i></i>${n > 1 ? t('Hozir onlayn: {n}', { n }) : t('Hozir onlaynda faqat siz')}<span data-server></span></p>
+        <div class="row two"><button class="main" data-net="quick">${PLAY}${t('Tez poyga')}</button><button data-net="open">${icon('people')}${t('Xona ochish')}</button></div>
+        <p>${t('Tez poygada raqib oʻzi topiladi, yoʻl va mashina hammaga bir xil. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz.')}</p>
+        <form><label for="room-code">${t('Doʻstingiz bergan xona kodi')}</label>
+          <div class="row"><input id="room-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Masalan, {code}', { code: 'K7MP' })}" /><button>${icon('door')}${t('Kirish')}</button></div>
+          <p class="wrong" role="alert">${t(WHY[online.refusal!] ?? '')}</p></form>
+        <p class="alias"><span>${t('Nomingiz:')} <b>${online.title}</b></span><button data-net="rename">${icon('dice')}${t('Boshqa nom')}</button></p>
+        <div class="row"><button data-net="close">${icon('cross')}${t('Yopish')}</button></div>`)
     }
     const me = room.members.find((m) => m.id === link.id)
     const members = room.members.map((m) => {
       const said = online.said.get(m.id)
-      const notes = [m.id === link.id ? 'siz' : '', m.host && !room.open ? 'xona egasi' : '', m.away ? 'aloqasi uzildi' : '', room.racing && m.racing ? 'poygada' : ''].filter(Boolean)
+      const notes = [m.id === link.id ? 'siz' : '', m.host && !room.open ? 'xona egasi' : '', m.away ? 'aloqasi uzildi' : '', room.racing && m.racing ? 'poygada' : ''].filter(Boolean).map((x) => t(x))
       const pal = online.pals?.list.some((f) => f.id === m.id)
-      const add = !online.pals || m.id === link.id || !m.pal || pal ? '' : this.asked.has(m.id) ? '<small class="far">soʻrov yuborildi</small>' : `<button class="act" data-net="pal" data-n="${m.id}">Doʻst boʻlish</button>`
-      if (pal) notes.unshift('doʻst')
-      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[room.same || room.open ? '' : CARS[m.car].name, ...notes].filter(Boolean).join(', ')}</small></span>${add}${said && said.until > performance.now() ? `<q>${PHRASES[said.n]}</q>` : ''}</li>`
+      const add = !online.pals || m.id === link.id || !m.pal || pal ? '' : this.asked.has(m.id) ? '<small class="far">' + t('soʻrov yuborildi') + '</small>' : `<button class="act" data-net="pal" data-n="${m.id}">${t('Doʻst boʻlish')}</button>`
+      if (pal) notes.unshift(t('doʻst'))
+      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[room.same || room.open ? '' : CARS[m.car].name, ...notes].filter(Boolean).join(', ')}</small></span>${add}${said && said.until > performance.now() ? `<q>${t(PHRASES[said.n])}</q>` : ''}</li>`
     }).join('')
     const list = `<ul class="crew">${members}</ul>`
-    const talk = room.members.length > 1 ? `<div class="talk" role="group" aria-label="Tayyor iboralar">${PHRASES.map((p, i) => `<button data-net="say" data-n="${i}">${p}</button>`).join('')}</div>` : ''
-    const wait = room.racing && !me?.racing ? '<p class="when">Poyga ketyapti, keyingisiga qoʻshilasiz.</p>' : room.racing ? '<p class="when">Qolganlar hali yoʻlda.</p>' : ''
-    const lost = link.state === 'lost' ? '<p class="wrong" role="alert">Aloqa uzildi, qayta ulanmoqda…</p>' : ''
+    const talk = room.members.length > 1 ? `<div class="talk" role="group" aria-label="${t('Tayyor iboralar')}">${PHRASES.map((p, i) => `<button data-net="say" data-n="${i}">${t(p)}</button>`).join('')}</div>` : ''
+    const wait = room.racing && !me?.racing ? `<p class="when">${t('Poyga ketyapti, keyingisiga qoʻshilasiz.')}</p>` : room.racing ? `<p class="when">${t('Qolganlar hali yoʻlda.')}</p>` : ''
+    const lost = link.state === 'lost' ? `<p class="wrong" role="alert">${t('Aloqa uzildi, qayta ulanmoqda…')}</p>` : ''
     if (room.open) {
       const alone = room.members.length < 2
-      return box(alone ? 'Raqib kutilmoqda' : 'Poyga yigʻildi', `${lost}${wait || (alone ? '<p>Ikkinchi oʻyinchi kelishi bilan sanoq boshlanadi. Kutgingiz kelmasa, hozir kompyuter raqiblar bilan yuring.</p>' : '<p class="when" data-left></p>')}
-        ${list}${talk}<div class="row">${online.mayStart ? '<button class="main" data-net="start">Kompyuter bilan boshlash</button>' : ''}<button data-net="leave">Chiqish</button></div>`)
+      return box(t(alone ? 'Raqib kutilmoqda' : 'Poyga yigʻildi'), `${lost}${wait || (alone ? `<p>${t('Ikkinchi oʻyinchi kelishi bilan sanoq boshlanadi. Kutgingiz kelmasa, hozir kompyuter raqiblar bilan yuring.')}</p>` : '<p class="when" data-left></p>')}
+        ${list}${talk}<div class="row">${online.mayStart ? `<button class="main" data-net="start">${icon('bot')}${t('Kompyuter bilan boshlash')}</button>` : ''}<button data-net="leave">${icon('out')}${t('Chiqish')}</button></div>`)
     }
     const host = me?.host
     // Onlayn do'stlar shu yerning o'zidan chaqiriladi.
     const near = room.members.length < MAX_PLAYERS ? (online.pals?.list ?? []).filter((f) => f.state !== 'off' && f.state !== 'race' && !room.members.some((m) => m.id === f.id)) : []
-    const pals = near.length ? `<div class="near"><h2>Onlayn doʻstlar</h2><div class="talk">${near.map((f) => `<button data-net="call" data-code="${f.code}"${online.calledTo.has(f.code) ? ' disabled' : ''}>${nameText(f.name)}<b>${online.calledTo.has(f.code) ? 'chaqirildi' : 'chaqirish'}</b></button>`).join('')}</div></div>` : ''
+    const pals = near.length ? `<div class="near"><h2>${t('Onlayn doʻstlar')}</h2><div class="talk">${near.map((f) => `<button data-net="call" data-code="${f.code}"${online.calledTo.has(f.code) ? ' disabled' : ''}>${nameText(f.name)}<b>${t(online.calledTo.has(f.code) ? 'chaqirildi' : 'chaqirish')}</b></button>`).join('')}</div></div>` : ''
     const heard = online.palNote ? `<p class="said" role="status">${online.palNote}</p>` : ''
-    const map = room.map === 'any' ? 'Tasodifiy xarita' : ROUTES.find((r) => r.id === room.map)!.name
+    const map = t(room.map === 'any' ? 'Tasodifiy xarita' : ROUTES.find((r) => r.id === room.map)!.name)
     const rules = host
-      ? `<div class="rules"><label>Xarita<select name="map"><option value="any">Tasodifiy</option>${ROUTES.map((r) => `<option value="${r.id}"${room.map === r.id ? ' selected' : ''}>${r.name}</option>`).join('')}</select></label>
-          <label>Mashina<select name="same"><option value="1">Hammaga bir xil</option><option value="0"${room.same ? '' : ' selected'}>Har kim oʻzinikida</option></select></label>
-          <label class="tick"><input type="checkbox" name="bots"${room.bots ? ' checked' : ''} />Boʻsh joylarga kompyuter raqib qoʻshilsin</label></div>`
-      : `<p>${map}. ${room.same ? 'Mashina hammaga bir xil.' : 'Har kim oʻz mashinasida.'}${room.bots ? ' Boʻsh joylarga kompyuter raqib qoʻshiladi.' : ''}</p>`
-    const start = host ? `<button class="main" data-net="start"${online.mayStart ? '' : ' disabled'}>Boshlash</button>` : ''
-    return box(`Xona <span class="code" aria-label="${[...room.code].join(' ')}">${room.code}</span>`, `${lost}${wait}
-      <div class="row invite"><button data-net="share">${this.shared ? 'Havola nusxalandi' : 'Havola yuborish'}</button></div><input class="link" readonly hidden value="${this.address}" aria-label="Xona havolasi" />
-      ${list}${pals}${heard}${rules}${talk}${host || room.racing ? '' : '<p>Poygani xona egasi boshlaydi.</p>'}
-      <div class="row">${start}<button data-net="leave">Chiqish</button></div>`)
+      ? `<div class="rules"><label>${t('Xarita')}<select name="map"><option value="any">${t('Tasodifiy')}</option>${ROUTES.map((r) => `<option value="${r.id}"${room.map === r.id ? ' selected' : ''}>${t(r.name)}</option>`).join('')}</select></label>
+          <label>${t('Mashina')}<select name="same"><option value="1">${t('Hammaga bir xil')}</option><option value="0"${room.same ? '' : ' selected'}>${t('Har kim oʻzinikida')}</option></select></label>
+          <label class="tick"><input type="checkbox" name="bots"${room.bots ? ' checked' : ''} />${t('Boʻsh joylarga kompyuter raqib qoʻshilsin')}</label></div>`
+      : `<p>${map}. ${t(room.same ? 'Mashina hammaga bir xil.' : 'Har kim oʻz mashinasida.')}${room.bots ? ` ${t('Boʻsh joylarga kompyuter raqib qoʻshiladi.')}` : ''}</p>`
+    const start = host ? `<button class="main" data-net="start"${online.mayStart ? '' : ' disabled'}>${PLAY}${t('Boshlash')}</button>` : ''
+    return box(`${t('Xona')} <span class="code" aria-label="${[...room.code].join(' ')}">${room.code}</span>`, `${lost}${wait}
+      <div class="row invite"><button data-net="share">${icon(this.shared ? 'check' : 'send')}${t(this.shared ? 'Havola nusxalandi' : 'Havola yuborish')}</button></div><input class="link" readonly hidden value="${this.address}" aria-label="${t('Xona havolasi')}" />
+      ${list}${pals}${heard}${rules}${talk}${host || room.racing ? '' : `<p>${t('Poygani xona egasi boshlaydi.')}</p>`}
+      <div class="row">${start}<button data-net="leave">${icon('out')}${t('Chiqish')}</button></div>`)
   }
 }

@@ -1,3 +1,4 @@
+import { t } from './lang/index.ts'
 import { SURFACES } from '@sr/content'
 import { TRACK_AFTER, TRACK_BEFORE, type Track } from '@sr/sim'
 import * as THREE from 'three'
@@ -7,6 +8,7 @@ import { createBridge } from './world/bridge.ts'
 import { EDGE, groundMaterial, ROAD, type GroundUniforms } from './world/ground.ts'
 import { Spans } from './world/span.ts'
 import { hash } from './world/noise.ts'
+import { foliageMaterial } from './world/foliage.ts'
 import { PROPS, type PropShape } from './world/props.ts'
 import { PATTERN, type Prop, type SurfaceLook, type Theme } from './world/theme.ts'
 
@@ -95,9 +97,10 @@ export class Terrain {
   private readonly backdrop: Backdrop | null = null
   readonly spans: Spans | null = null
   private readonly props = new Map<Prop, PropKit>()
+  private leaves: THREE.MeshStandardMaterial | null = null
   private readonly spot = spotTexture()
   private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
-  private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.68, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   private readonly pool = new THREE.MeshBasicMaterial({ map: this.spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   private readonly halo = new THREE.PointsMaterial({ map: this.spot, size: 2.6, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true })
   private readonly start = new THREE.Group()
@@ -128,9 +131,9 @@ export class Terrain {
       this.group.add(this.spans.group)
     }
 
-    this.gate(0, 'START', '#f4f1ea', this.start)
+    this.gate(0, t('START'), '#f4f1ea', this.start)
     this.group.add(this.start)
-    this.gate(track.length, 'MARRA', '#ff3b30')
+    this.gate(track.length, t('MARRA'), '#ff3b30')
     for (let d = 500; d < track.length; d += 500) {
       const sign = board(`${d} m`, 2, 0.62, '#f4f1ea')
       sign.position.set(d, track.heightAt(d) + 1.7, -4.4)
@@ -205,6 +208,7 @@ export class Terrain {
       m.map?.dispose()
       m.dispose()
     })
+    this.leaves?.map?.dispose()
     this.backdrop?.dispose()
     for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
     for (const m of [this.ground, this.led, this.tube, this.metal, this.soft, this.far, this.shade, this.pool, this.halo, this.spot, this.disc, this.panel, this.post, this.lamp]) m.dispose()
@@ -225,10 +229,12 @@ export class Terrain {
   private kit(prop: Prop): PropKit {
     let kit = this.props.get(prop)
     if (!kit) {
-      const smooth = prop === 'broadleaf' || prop === 'bush' || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe'
+      const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe'
+      const shape = PROPS[prop]()
+      if (shape.leafy) this.leaves ??= foliageMaterial()
       kit = {
-        shape: PROPS[prop](),
-        solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: prop === 'tuft' || prop === 'flower' || prop === 'reed' || prop === 'flag' ? THREE.DoubleSide : THREE.FrontSide }),
+        shape,
+        solid: shape.leafy ? this.leaves! : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: prop === 'tuft' || prop === 'flower' || prop === 'reed' || prop === 'flag' ? THREE.DoubleSide : THREE.FrontSide }),
         glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) }),
       }
       this.props.set(prop, kit)
@@ -260,9 +266,14 @@ export class Terrain {
         if (kit.shape.along) q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope))
         else q.setFromAxisAngle(up, fixed ? 0 : r(4) * 6.283)
         list.push(new THREE.Matrix4().compose(at.set(x, y - 0.04, z), q, size.setScalar(scale)))
-        if (theme.day && kit.shape.shade) {
+        if (kit.shape.shade) {
           normal.set(-slope, 1, -(height(x, z + 0.6) - height(x, z - 0.6)) / 1.2).normalize()
-          shades.push(new THREE.Matrix4().compose(at.set(x + 0.25 * scale, y + 0.05, z - 0.1), turn.setFromUnitVectors(up, normal), size.setScalar(kit.shape.shade * scale)))
+          // Soya quyoshga teskari tomonga suriladi.
+          const { shade } = kit.shape
+          const [rx, rz] = typeof shade === 'number' ? [shade, shade] : shade
+          const [sx, , sz] = theme.key.from
+          const away = (0.3 * Math.min(rx, rz) * scale) / Math.hypot(sx, sz)
+          shades.push(new THREE.Matrix4().compose(at.set(x - sx * away, y + 0.05, z - sz * away), turn.setFromUnitVectors(up, normal), size.set(rx * scale, 1, rz * scale)))
         }
         if (kit.shape.glow) {
           // Chiroqning o'zi va ostidagi yorug' dog'.
@@ -271,7 +282,7 @@ export class Terrain {
           halos.push(x + c.x * scale, y + c.y * scale, z + c.z * scale)
           if (c.y < 6.5) {
             const [px, pz] = [x + c.x, z + c.z + 0.6]
-            pools.push(new THREE.Matrix4().compose(at.set(px, height(px, pz) + 0.06, pz), turn.setFromAxisAngle(size.set(0, 0, 1), Math.atan(slope)), size.setScalar(c.y > 4 ? 4.6 : 2.2)))
+            pools.push(new THREE.Matrix4().compose(at.set(px, height(px, pz) + 0.06, pz), turn.setFromAxisAngle(size.set(0, 0, 1), Math.atan(slope)), size.setScalar(c.y > 4 ? 5.4 : 2.8)))
           }
         }
       }
@@ -280,7 +291,7 @@ export class Terrain {
     this.instances(g, this.disc, this.shade, shades, 2)
     if (!halos.length) return
     const lamp = new THREE.Color(1, 0.62, 0.28)
-    this.pool.color.copy(lamp).multiplyScalar(0.16)
+    this.pool.color.copy(lamp).multiplyScalar(0.3)
     this.instances(g, this.disc, this.pool, pools, 2)
     const points = new THREE.BufferGeometry()
     points.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3))

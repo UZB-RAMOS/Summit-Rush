@@ -2,25 +2,31 @@ import * as RAPIER from '@dimforge/rapier2d-deterministic'
 import type { CarSpec } from '@sr/content'
 import { bridgeBelow, deckLine, DECK_THICKNESS, FRAIL, NOSE, patience, SAFE_SPEED, type BridgeState, type Line } from './decks.ts'
 import { clamp, dcos, dsin } from './dmath.ts'
+import type { ItemKind } from './items.ts'
 import { BOARDS, type Track } from './track.ts'
 import { DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
 
 export const DT = 1 / 120
 /**
- * Rapier bir qadamda jismni π/4 dan ortiq burmaydi: 120 Hz da g'ildirak 94 rad/s da qotib, hamma mashina
- * ~110 km/soatda to'xtab qolardi. Yarim qadamlar chegarani ikki barobar ko'taradi.
+ * Rapier bir qadamda jismni π/4 dan ortiq burmaydi: 240 Hz da g'ildirak 188 rad/s (~240 km/soat) da qotib qolardi.
+ * Shuning uchun g'ildirak tezlashgani sari qadam mayda bo'laklarga bo'linadi: sekin yurishda telefon bekorga ishlamaydi.
  */
-const SUBSTEPS = 2
-export const ROOF_LIMIT_S = 2
+const substeps = (spin: number) => (spin < 140 ? 2 : spin < 280 ? 4 : 6)
+/** Tomi yerga tegsa yurish shu zahoti tugaydi. Yonboshlab yoki qisilib qolgan mashinaga shuncha soniya beriladi. */
+export const TIPPED_S = 0.5
+export const WEDGED_S = 2
+/** Singan ko'prikdan tushayotgan mashinani bosib turilgan gaz ag'darib yubormasin: ikkala o'q shuncha soniya yerda tursa, pedal qaytadi. */
+const FALL = { most: 3, settled: 0.15 }
+const IDLE: Input = { gas: false, brake: false }
 export const CHECKPOINT_M = 500
-export const REWARD = { bridge: 40, checkpoint: 150, checkpointFuel: 0.3, finish: 500, air: 25, flip: 200, nextFlip: 500, clean: 1.25 }
+export const REWARD = { bridge: 10, checkpoint: 40, checkpointFuel: 0.3, finish: 150, air: 5, flip: 50, nextFlip: 120, clean: 1.25 }
 const TAU = 6.283185307179586
 
 /** empty — benzin tugab to'xtadi. */
 export type Status = 'running' | 'crashed' | 'empty' | 'finished'
 
 export type SimEvent =
-  | { kind: 'coin' | 'fuel'; x: number; y: number; value: number }
+  | { kind: ItemKind; x: number; y: number; value: number }
   /** Ko'prik qirsilladi, sindi yoki undan eson-omon o'tildi. */
   | { kind: 'crack' | 'break' | 'crossed'; x: number; y: number; value: number }
   | { kind: 'checkpoint'; metres: number; value: number }
@@ -38,6 +44,8 @@ export interface SimState {
   /** Kabina mustahkamligi, 100 → 0. */
   cabin: number
   coins: number
+  /** Shu yurishda olingan olmoslar. */
+  gems: number
   flips: number
   chassis: { x: number; y: number; angle: number }
   front: WheelState
@@ -46,9 +54,11 @@ export interface SimState {
   rpm: number
   gear: number
   throttle: number
+  /** Turboning kuchi, 0…1. */
+  boost: number
   braking: boolean
   airborne: number
-  /** Tomda (yoki qimirlay olmay) yotgan vaqt, soniya. */
+  /** Yonboshda yoki qimirlay olmay yotgan vaqt, soniya. */
   stuck: number
 }
 
@@ -78,6 +88,9 @@ export class Simulation {
   private checkpoint = 1
   private dry = 0
   private still = 0
+  /** Ostidagi ko'prik singan: mashina yerga o'tirguncha shuncha qadam pedal ishlamaydi. */
+  private falling = 0
+  private landed = 0
   private readonly trick = { air: 0, turn: 0, settle: -1, clean: false }
   private digest = 0x811c9dc5
   private readonly view = new DataView(new ArrayBuffer(8))
@@ -86,7 +99,6 @@ export class Simulation {
     const { track, car } = options
     this.track = track
     this.world = new RAPIER.World({ x: 0, y: -9.81 })
-    this.world.timestep = DT / SUBSTEPS
     this.world.integrationParameters.numSolverIterations = 4
 
     // Bir tomonlama polilin: yer pastda, shuning uchun nuqtalar o'ngdan chapga beriladi.
@@ -123,10 +135,10 @@ export class Simulation {
     }
     const v = this.vehicle
     this.state = {
-      tick: 0, time: 0, status: 'running', distance: 0, fuel: 1, cabin: 100, coins: 0, flips: 0,
+      tick: 0, time: 0, status: 'running', distance: 0, fuel: 1, cabin: 100, coins: 0, gems: 0, flips: 0,
       chassis: { x: startX, y: v.chassis.translation().y, angle: 0 },
       front: v.wheels.front.state, rear: v.wheels.rear.state,
-      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, braking: false, airborne: 0, stuck: 0,
+      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, boost: 0, braking: false, airborne: 0, stuck: 0,
     }
   }
 
@@ -136,14 +148,15 @@ export class Simulation {
   }
 
   /**
-   * Oxirgi nazorat nuqtasidan davom etish: yangi dunyo, to'la bak, butun kabina; tanga, masofa va vaqt saqlanadi.
+   * Oxirgi nazorat nuqtasidan (u hali bo'lmasa — startdan) davom etish: yangi dunyo, to'la bak, butun kabina; tanga va vaqt saqlanadi,
+   * masofa shu nuqtadan qayta sanaladi: tepadagi son mashina turgan joyni ko'rsatadi.
    * Hammasi eski hisobdangina kelib chiqadi, shuning uchun yozuv qayta o'ynatilganda ham bir xil takrorlanadi.
    */
   resume(): Simulation {
     const { state: s, track, vehicle } = this
     const next = new Simulation({ track, car: vehicle.car, tuning: vehicle.tuning, startX: restartSpot(track, this.checkpointAt) })
     next.taken.set(this.taken)
-    Object.assign(next.state, { tick: Math.round(s.time / DT), time: s.time, distance: s.distance, coins: s.coins, flips: s.flips })
+    Object.assign(next.state, { tick: Math.round(s.time / DT), time: s.time, distance: this.checkpointAt, coins: s.coins, gems: s.gems, flips: s.flips })
     next.checkpoint = this.checkpoint
     next.digest = this.digest
     // Ko'priklar yangidan qurilgan, lekin o'tganlik mukofoti ikki marta berilmaydi.
@@ -165,11 +178,13 @@ export class Simulation {
     const { state: s, vehicle: v } = this
     // Tugaganidan keyin mashina o'zi to'xtaydi, tugmalar ishlamaydi.
     const running = s.status === 'running'
-    const active = running ? input : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
+    const active = running ? (this.falling ? IDLE : input) : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
     this.crossBridges()
     const before = { x: v.chassis.linvel().x, y: v.chassis.linvel().y }
-    for (let i = 0; i < SUBSTEPS; i++) {
-      v.control(active, DT / SUBSTEPS)
+    const parts = substeps(Math.max(Math.abs(v.wheels.front.body.angvel()), Math.abs(v.wheels.rear.body.angvel())))
+    this.world.timestep = DT / parts
+    for (let i = 0; i < parts; i++) {
+      v.control(active, DT / parts)
       this.world.step()
       v.read()
     }
@@ -186,6 +201,7 @@ export class Simulation {
     s.rpm = v.rpm
     s.gear = v.gear
     s.throttle = v.throttle
+    s.boost = v.boost
     s.braking = v.braking
     s.airborne = v.airborne
     s.fuel = v.fuel
@@ -203,13 +219,17 @@ export class Simulation {
       }
       const upsideDown = dcos(angle) < 0.15 && v.bodyContact
       const wedged = v.bodyContact && !s.front.contact && !s.rear.contact && vel.x * vel.x + vel.y * vel.y < 0.25
-      s.stuck = v.roofContact || upsideDown || wedged ? s.stuck + DT : 0
+      s.stuck = upsideDown || wedged ? s.stuck + DT : 0
+      if (this.falling) {
+        this.landed = s.front.contact && s.rear.contact ? this.landed + 1 : 0
+        this.falling = this.landed * DT >= FALL.settled ? 0 : this.falling - 1
+      }
       this.dry = s.fuel > 0 ? 0 : this.dry + DT
       this.still = s.fuel > 0 || Math.abs(s.speed) > 0.5 ? 0 : this.still + DT
       if (s.distance >= this.track.length) {
         s.status = 'finished'
         s.coins += REWARD.finish
-      } else if (s.stuck >= ROOF_LIMIT_S || s.cabin <= 0) s.status = 'crashed'
+      } else if (v.roofContact || s.stuck >= (upsideDown ? TIPPED_S : WEDGED_S)) s.status = 'crashed'
       else if (this.still > 1.2 || this.dry > 12) s.status = 'empty'
     }
     // Tugagandan keyingi g'ildirab to'xtash natijaga kirmaydi.
@@ -250,7 +270,11 @@ export class Simulation {
         const slow = clamp((SAFE_SPEED - Math.abs(v.speed)) / (SAFE_SPEED - 1), 0, 1)
         const before = b.strain
         b.strain = Math.min(1, before + (slow * slow * DT) / patience(v.car.mass))
-        if (b.strain >= 1) this.snap(b, at)
+        if (b.strain >= 1) {
+          this.snap(b, at)
+          this.falling = Math.round(FALL.most / DT)
+          this.landed = 0
+        }
         else if (Math.floor(b.strain * 5) > Math.floor(before * 5)) this.events.push({ kind: 'crack', x: at, y: deckLine(line, at), value: b.strain })
       } else if (!b.passed && x > line.x1 + 2) {
         b.passed = true
@@ -279,7 +303,7 @@ export class Simulation {
     this.events.push({ kind: 'damage', value: amount })
   }
 
-  /** Mashina to'rtburchagiga tekkan tanga va kanistrlar olinadi. */
+  /** Mashina to'rtburchagiga tekkan tanga, olmos va kanistrlar olinadi. */
   private collect(x: number, y: number, c: number, s: number): void {
     const { items } = this.track
     const { reach } = this
@@ -294,6 +318,7 @@ export class Simulation {
       if (lx < reach.x0 || lx > reach.x1 || ly < reach.y0 || ly > reach.y1) continue
       this.taken[i] = this.state.tick
       if (item.kind === 'coin') this.state.coins += item.value
+      else if (item.kind === 'gem') this.state.gems += item.value
       else this.state.fuel = this.vehicle.fuel = 1
       this.events.push({ kind: item.kind, x: item.x, y: item.y, value: item.value })
     }

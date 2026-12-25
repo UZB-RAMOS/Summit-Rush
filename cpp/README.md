@@ -48,6 +48,6 @@ Birinchi so'z — papka, keyingi son — sahna vaqti (0–6 soniya): kamera va c
 | "Strip Peak" hamma mashina uchun bitta havodagi nuqtada o'lchanardi | Har mashinaning o'z kuzovida o'lchanadi |
 | Faqat raqam chop etardi | Rasm (`.bmp`) va 3D fayl (`.obj`) ham yozadi, kuzov butunligini o'zi tekshiradi |
 
-O'yindagi shu nomli mashinalar bu jadvaldan faqat uzunlik, balandlik, o'qlar oralig'i, g'ildirak va rangni oladi; ularning kuzovi ancha batafsil va alohida chizilgan (`apps/game/src/car/shapes.ts`).
+O'yindagi shu nomli mashinalar bu jadvaldan faqat uzunlik, balandlik, o'qlar oralig'i, g'ildirak va rangni oladi; ularning kuzovi ancha batafsil va alohida chizilgan (`art/cars`).
 
-Mashina nomlari o'yinniki: haqiqiy marka nomi va shakli ishlatilmaydi. Jadvaldagi o'lchamlar o'zgartirilmagan.
+Jadvaldagi mashina nomlari o'ylab topilgan (o'yinning o'zida 2026-12-23 dan hayotdagi nomlar turadi). Jadvaldagi o'lchamlar o'zgartirilmagan.

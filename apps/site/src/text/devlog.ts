@@ -1,9 +1,150 @@
+import type { CarKey } from '@sr/content'
 import type { Text } from '../lib/i18n.ts'
 
-export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' | 'race' | 'gully' }
+export interface Post { slug: string; date: string; title: Text; lead: Text; body: Text<string[]>; picture: 'cars' | 'map' | 'photo' | 'drive' | 'tuning' | 'race' | 'gully'; /** picture: 'cars' bo'lsa, qaysi mashinalar ko'rsatiladi. */ cars?: CarKey[] }
 
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
+  {
+    slug: 'real-speed-turbo-diamonds', date: '2026-12-24', picture: 'gully',
+    title: { uz: 'Hayotdagi tezlik, turbo va olmoslar', ru: 'Настоящая скорость, турбо и алмазы', en: 'Real speeds, turbo and diamonds' },
+    lead: {
+      uz: 'Mashinalar endi hayotdagidek tez, ag‘darilish yurishni darrov tugatadi, ekrandagi yozuvlar esa ancha kamaydi.',
+      ru: 'Машины теперь едут с настоящей скоростью, переворот сразу заканчивает заезд, а текста на экране стало намного меньше.',
+      en: 'Cars now go as fast as the real ones, a rollover ends the run on the spot, and there is far less text on the screen.',
+    },
+    body: {
+      uz: [
+        'Spark soatiga 200, Chiron Super Sport 500 kilometrgacha chiqadi: spidometrdagi son endi hayotdagi bilan bir xil. Yo‘lda bunday tezlikka har doim ham yetib bo‘lmaydi, tepalik, qum va qor ushlab qoladi.',
+        '## Turbo',
+        'Kompyuterda bo‘shliq (Space) tugmasi, telefon va planshetda gaz yonidagi ko‘k tugma turboni yoqadi. U oddiy gazdan 2,5 barobar ko‘p benzin yeydi, shuning uchun hamma joyda emas, kerakli joyda bosiladi.',
+        '## Ko‘prik va ag‘darilish',
+        'Yog‘och ko‘priklarning tagi endi bo‘sh va chuqur. Sinovda bir kamchilik chiqdi: ko‘prik singan paytda gazni bosib turgan haydovchining 30 mashinasidan 17 tasi havoda aylanib, tomiga tushardi. Endi mashina yerga o‘tirguncha pedal ishlamaydi va o‘sha sinovda birortasi ham ag‘darilmaydi.',
+        'Tomi yerga tegsa, yurish darrov tugaydi. Birinchi marta bepul davom etasiz, keyingisi uchun reklama joyi qoldirilgan, lekin hozircha u bo‘sh.',
+        '## Olmos va darajalar',
+        'Yo‘ldagi olmoslar darajangizni oshiradi, har daraja tanga beradi, ayrimlari yangi xarita ham ochadi. Garajda ularni sarflash ham mumkin: Billur, Shoh va Kahkashon to‘plamlari faqat olmosga olinadi, tanga yetmay qolsa, har bir olmos 300 tanga o‘rnini bosadi. Vazifalar oynasi kichik kartalarga, garajdagi tugmalar esa bitta menyu belgisiga yig‘ildi.',
+      ],
+      ru: [
+        'Spark разгоняется до 200, Chiron Super Sport до 500 км/ч: цифра на спидометре теперь такая же, как в жизни. Набрать столько на дороге удаётся не всегда: мешают холмы, песок и снег.',
+        '## Турбо',
+        'На компьютере турбо включает пробел, на телефоне и планшете — синяя кнопка возле газа. Бензина оно жжёт в 2,5 раза больше обычного газа, поэтому нажимать его стоит там, где оно действительно нужно.',
+        '## Мосты и перевороты',
+        'Под деревянными мостами теперь пусто и глубоко. На проверке нашёлся недочёт: если держать газ, пока мост ломается, 17 машин из 30 переворачивались в воздухе и падали на крышу. Теперь педали не действуют, пока машина не встанет на землю, и в той же проверке не перевернулась ни одна.',
+        'Крыша коснулась земли — заезд сразу окончен. В первый раз можно продолжить бесплатно, для следующего оставлено место под рекламу, но пока оно пустое.',
+        '## Алмазы и уровни',
+        'Алмазы на дороге повышают ваш уровень. Каждый уровень приносит монеты, а некоторые открывают новую карту. Их можно и потратить в гараже: наборы «Хрусталь», «Царский» и «Галактика» продаются только за алмазы, а если не хватает монет, каждый алмаз заменяет 300. Окно заданий превратилось в небольшие карточки, а кнопки гаража собраны под одним значком меню.',
+      ],
+      en: [
+        'The Spark reaches 200 km/h and the Chiron Super Sport 500, so the number on the speedometer now matches real life. You will not always get there on the road: hills, sand and snow hold you back.',
+        '## Turbo',
+        'On a computer the space bar fires the turbo. On phones and tablets it is the blue button by the gas. It burns 2.5 times as much fuel as plain gas, so press it where it counts.',
+        '## Bridges and rollovers',
+        'There is now deep, empty space under the wooden bridges. Testing turned up a flaw: if you held the gas while the bridge gave way, 17 of the 30 cars spun in the air and landed on the roof. Now the pedals do nothing until the car is back on the ground, and in the same test not one of them rolls.',
+        'Once the roof touches the ground, the run is over. The first time you can carry on for free. After that there is a space for an ad, which is empty for now.',
+        '## Diamonds and levels',
+        'Diamonds on the road raise your level. Every level pays coins, and some open a new map too. You can also spend diamonds in the garage: the Crystal, Royal and Galaxy kits are sold only for diamonds, and when you are short of coins each diamond covers 300 of them. The task window has become a row of small cards, and the garage buttons now sit behind a single menu icon.',
+      ],
+    },
+  },
+  {
+    slug: 'accounts-and-three-languages', date: '2026-12-24', picture: 'drive',
+    title: { uz: 'Akkaunt, uch til va yangi narxlar', ru: 'Аккаунты, три языка и новые цены', en: 'Accounts, three languages and new prices' },
+    lead: {
+      uz: 'Endi garajingiz login va parol bilan har qurilmada ochiladi, menyular uch tilda, tanga esa qiyinroq yig‘iladi.',
+      ru: 'Гараж теперь открывается на любом устройстве по логину и паролю, меню переведено на три языка, а монеты достаются труднее.',
+      en: 'Your garage now opens on any device with a login and password, the menus speak three languages, and coins are harder to come by.',
+    },
+    body: {
+      uz: [
+        'Shu paytgacha hamma yutuq bitta brauzerda turardi: telefonni almashtirsangiz, garaj bo‘shab qolardi. Endi login va parol o‘ylab topasiz, shu yetadi, telefon raqami ham, email ham kerak emas. Akkauntsiz yig‘ilgan tanga va mashinalar yangi akkauntga o‘zi o‘tadi.',
+        '## Qurilma sizni taniydi',
+        'Bitta telefonda bir necha kishi o‘ynasa, har birining akkaunti alohida. O‘yin ochilganda qurilmadagi eng boy akkauntga o‘zi kiradi, boshqasiga o‘tish esa bitta bosish. Ikki qurilmada bir vaqtda o‘ynasangiz, tangalar qo‘shiladi, biri ikkinchisini o‘chirib yubormaydi.',
+        '## Harf tanimasa ham tushunadi',
+        'Menyu o‘zbek, rus va ingliz tilida. Har tugmaga belgi qo‘yildi, birinchi yurishda esa barmoq qaysi pedalni bosishni ko‘rsatadi. Telefon, planshet va kompyuterda tugmalar alohida joylashadi.',
+        '## Narxlar',
+        'Hayotdagi narx ham, tezlik ham hisobga olinib, narxlar qayta chiqarildi. Bitta yurish ko‘pi bilan 4 000 tanga beradi. Avval olingan mashinalar va tangalar joyida qoladi.',
+      ],
+      ru: [
+        'Раньше все достижения жили в одном браузере: сменили телефон — гараж пуст. Теперь достаточно придумать логин и пароль, ни телефона, ни почты не нужно. Всё, что собрано без аккаунта, само переходит в новый.',
+        '## Устройство вас узнаёт',
+        'Если на одном телефоне играют несколько человек, у каждого свой аккаунт. При запуске игра сама входит в самый богатый из них, а перейти в другой можно одним нажатием. Если играть на двух устройствах сразу, монеты складываются и не затирают друг друга.',
+        '## Понятно и без букв',
+        'Меню есть на узбекском, русском и английском. На каждой кнопке появился значок, а в первом заезде палец показывает, какую педаль нажать. На телефоне, планшете и компьютере кнопки расположены по-своему.',
+        '## Цены',
+        'Цены пересчитаны с учётом и настоящей стоимости, и скорости машины. Один заезд приносит не больше 4 000 монет. Купленные раньше машины и монеты остаются на месте.',
+      ],
+      en: [
+        'Until now all your progress lived in one browser: change your phone and the garage was empty. Now you make up a login and password and that is all. No phone number, no email. Whatever you collected without an account moves into the new one by itself.',
+        '## The device knows you',
+        'If several people play on one phone, each has their own account. When the game opens it signs in to the richest one on that device, and switching to another takes one tap. Play on two devices at once and the coins add up. Neither side overwrites the other.',
+        '## Clear without reading',
+        'The menus are in Uzbek, Russian and English. Every button now has an icon, and on the first run a finger shows which pedal to press. Phones, tablets and computers each have their own layout.',
+        '## Prices',
+        'Prices were worked out again from both the real cost and the speed of each car. A single run pays at most 4,000 coins. Cars and coins you already had stay where they are.',
+      ],
+    },
+  },
+  {
+    slug: 'thirty-cars-real-prices', date: '2026-12-24', picture: 'cars', cars: ['nexia', 'cobalt', 'gentra', 'malibu', 'camaro', 'supra', 'cruiser', 'escalade', 'm8', 'aventador'],
+    title: { uz: 'O‘nta yangi mashina va hayotdagi narxlar', ru: 'Десять новых машин и цены как в жизни', en: 'Ten new cars, and prices taken from life' },
+    lead: {
+      uz: 'Garajda endi 30 mashina bor. Ularning narxi o‘ylab topilmagan: har biri mashinaning hayotdagi narxi va tezligidan hisoblanadi.',
+      ru: 'В гараже теперь 30 машин. Цены не выдуманы: каждая считается из настоящей стоимости и скорости машины.',
+      en: 'The garage now holds 30 cars. The prices are not made up: each is worked out from what the real car costs and how fast it goes.',
+    },
+    body: {
+      uz: [
+        'Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition va Aventador SVJ qo‘shildi. Hammasi oldingi yigirmatasi kabi rasmlarga qarab Blender’da yasalgan, belgisiz.',
+        '## Arzoni arzon, qimmati juda qimmat',
+        'Nexia 2 birinchi yurishlardagi tangaga olinadi, Chiron Super Sport uchun esa eng saxiy xaritani uch yuz martadan ko‘proq bosib o‘tish kerak. Garajdagi tartib ham endi narx bo‘yicha: chapda arzoni, o‘ngda qimmati.',
+        'Narxning ikki qismi bor joyda (masalan, 30–35 ming dollar) o‘rtasini oldik. Avval mashina olganlar hech narsa yo‘qotmaydi: mashinasi ham, yaxshilashlari ham joyida qoladi.',
+      ],
+      ru: [
+        'Добавились Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition и Aventador SVJ. Как и прежние двадцать, они собраны в Blender по фотографиям и без эмблем.',
+        '## Дешёвые дёшевы, дорогие очень дороги',
+        'На Nexia 2 хватит монет с первых заездов, а ради Chiron Super Sport придётся больше трёхсот раз пройти самую щедрую карту. Порядок в гараже теперь тоже по цене: слева дешёвые, справа дорогие.',
+        'Если цена указана диапазоном, например 30–35 тысяч долларов, мы брали середину. Кто уже купил машины, ничего не теряет: и машины, и улучшения остаются на месте.',
+      ],
+      en: [
+        'The newcomers are the Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition and Aventador SVJ. Like the earlier twenty they were built in Blender from photographs, with no badges.',
+        '## Cheap cars are cheap, dear ones very dear',
+        'Coins from your first few runs will buy the Nexia 2. The Chiron Super Sport takes more than three hundred trips across the most generous map. The garage is now sorted by price too: cheap on the left, dear on the right.',
+        'Where the real price is a range, say 30 to 35 thousand dollars, we used the middle. If you already own cars you lose nothing: they stay, and so do their upgrades.',
+      ],
+    },
+  },
+  {
+    slug: 'twenty-new-bodies', date: '2026-12-23', picture: 'cars',
+    title: { uz: '20 mashina noldan yasaldi', ru: '20 машин собраны заново', en: 'Twenty cars, rebuilt from scratch' },
+    lead: {
+      uz: 'Oldingi kuzovlar bir qolipdan chiqqandek edi. Endi har mashinaning chirog‘i, panjarasi, oynasi va diski o‘ziniki, garajda esa eng yaxshi 20 tasi qoldi.',
+      ru: 'Прежние кузова выглядели так, будто вышли из одной формы. Теперь у каждой машины свои фары, решётка, стёкла и диски, а в гараже осталось 20 лучших.',
+      en: 'The old bodies looked as if they came out of one mould. Now every car has its own lamps, grille, glass and wheels, and the garage keeps the best 20.',
+    },
+    body: {
+      uz: [
+        'Modellar Blender’da, o‘z skriptlarimiz bilan yasaladi. Skript yon, old va orqa ko‘rinishdagi egri chiziqlardan yaxlit yuza tortadi, keyin unga eshik tirqishi, chiroq, panjara va oynalarni joylaydi.',
+        '## Logotip o‘rni bo‘sh emas, tekis',
+        'Mashinalar hayotdagilardan ilhomlangan va o‘shalarning nomi bilan yuradi, lekin ularda hech qanday belgi yo‘q. Belgi turadigan joy silliq yuza bo‘lib davom etadi: chuqurcha ham, iz ham qolmagan.',
+        '## Olingan mashinalar puli qaytadi',
+        'Garajdan sakkizta eski mashina chiqarildi. Sizda ulardan biri bo‘lsa, o‘yin ochilganda narxi, yaxshilashlari va bezaklariga ketgan tanga hamyoningizga qaytadi.',
+      ],
+      ru: [
+        'Модели собираются в Blender нашими собственными скриптами. Скрипт натягивает цельную поверхность на кривые вида сбоку, спереди и сзади, а потом врезает в неё швы дверей, фары, решётку и стёкла.',
+        '## На месте логотипа ровная поверхность',
+        'Машины вдохновлены настоящими и носят их названия, но никаких эмблем на них нет. Там, где обычно стоит значок, просто продолжается кузов: ни выемки, ни следа.',
+        '## Деньги за убранные машины возвращаются',
+        'Восемь старых машин покинули гараж. Если у вас была одна из них, при запуске игры монеты за неё, её улучшения и украшения вернутся в кошелёк.',
+      ],
+      en: [
+        'The models are built in Blender by our own scripts. A script stretches one continuous surface over side, front and rear curves, then cuts the door gaps, lamps, grille and glass into it.',
+        '## Where a badge would be, the surface just carries on',
+        'The cars are inspired by real ones and carry their names, but there are no emblems. Where a badge would normally sit the bodywork simply continues, with no dent and no mark.',
+        '## You get your coins back',
+        'Eight older cars have left the garage. If you owned one, the coins you spent on it, its upgrades and its styling return to your purse the next time the game opens.',
+      ],
+    },
+  },
   {
     slug: 'breaking-bridges-and-friends', date: '2026-12-23', picture: 'gully',
     title: { uz: 'Yo‘ldan qutilar ketdi, sinadigan ko‘priklar keldi', ru: 'Ящики с дороги убраны, вместо них — хрупкие мосты', en: 'The crates are gone, the bridges now break' },
@@ -96,25 +237,25 @@ export const POSTS: Post[] = [
     },
     body: {
       uz: [
-        'Yangi mashinalar asosan arzon va o‘rta narxda: ilgari Uchqundan keyin uzoq tanga yig‘ish kerak edi, endi birinchi yangi mashina 3 000 tangadan boshlanadi.',
+        'Yangi mashinalar asosan arzon va o‘rta narxda: ilgari birinchi mashinadan keyin uzoq tanga yig‘ish kerak edi, endi birinchi yangi mashina 3 000 tangadan boshlanadi.',
         '## Xoda',
-        'Har bir mashinani dasturiy haydovchi olti xaritaning hammasida marragacha haydaydi. Shevar Nekbin botqoq o‘rmonning 1 090-metrida yotgan xodaga tiqilib qoldi. G‘ildirak radiusini 31 dan 32 santimetrga oshirib, og‘irlik markazini 3 santimetr pasaytirdik. Shundan keyin u uch xil massa bilan olti xaritani to‘xtamay o‘tdi.',
+        'Har bir mashinani dasturiy haydovchi olti xaritaning hammasida marragacha haydaydi. Arzon sedan botqoq o‘rmonning 1 090-metrida yotgan xodaga tiqilib qoldi. G‘ildirak radiusini 31 dan 32 santimetrga oshirib, og‘irlik markazini 3 santimetr pasaytirdik. Shundan keyin u uch xil massa bilan olti xaritani to‘xtamay o‘tdi.',
         '## Tuning tezlik bermaydi',
         'Bo‘yoq, oyna, disk, spoyler, neon, chiroq va kaliper rangi tangaga olinadi, lekin fizikaga tegmaydi. Buni alohida sinov tekshiradi: baland qanotli mashina bilan qanotsizining hisobi bir xil bo‘lishi shart. Aks holda do‘stingiz bilan bellashuv adolatsiz bo‘lardi.',
         'Garaj ham yangilandi: tugma va chiziqlar rangini endi mashinangizning bo‘yog‘i belgilaydi.',
       ],
       ru: [
-        'Новые машины в основном недорогие: раньше после Uchqun приходилось долго копить, теперь первая новинка стоит 3 000 монет.',
+        'Новые машины в основном недорогие: раньше после первой машины приходилось долго копить, теперь первая новинка стоит 3 000 монет.',
         '## Бревно',
-        'Каждую машину тестовая программа доводит до финиша на всех шести картах. Shevar Nekbin застрял на бревне в болотном лесу, на 1 090-м метре. Мы увеличили радиус колеса с 31 до 32 сантиметров и опустили центр тяжести на 3 сантиметра. После этого он прошёл все шесть карт с тремя вариантами массы.',
+        'Каждую машину тестовая программа доводит до финиша на всех шести картах. Недорогой седан застрял на бревне в болотном лесу, на 1 090-м метре. Мы увеличили радиус колеса с 31 до 32 сантиметров и опустили центр тяжести на 3 сантиметра. После этого он прошёл все шесть карт с тремя вариантами массы.',
         '## Тюнинг не делает быстрее',
         'Краска, стёкла, диски, спойлер, неон, фары и цвет суппортов покупаются за монеты, но физику не трогают. За этим следит отдельная проверка: расчёт машины с высоким антикрылом и без него должен совпадать. Иначе гонка с другом была бы нечестной.',
         'Гараж тоже новый: цвет кнопок и линий теперь задаёт краска вашей машины.',
       ],
       en: [
-        'Most of the new cars are cheap or mid-priced. There used to be a long wait for coins after the Uchqun. Now the first new car costs 3,000.',
+        'Most of the new cars are cheap or mid-priced. There used to be a long wait for coins after the first car. Now the first new car costs 3,000.',
         '## The log',
-        'A test program drives every car to the finish on all six maps. The Shevar Nekbin got stuck on a log in the swamp forest, 1,090 metres in. We raised the wheel radius from 31 to 32 centimetres and lowered the centre of gravity by 3 centimetres. After that it finished all six maps with three different masses.',
+        'A test program drives every car to the finish on all six maps. A cheap saloon got stuck on a log in the swamp forest, 1,090 metres in. We raised the wheel radius from 31 to 32 centimetres and lowered the centre of gravity by 3 centimetres. After that it finished all six maps with three different masses.',
         '## Tuning does not make you faster',
         'Paint, glass, wheels, spoiler, neon, lamps and caliper colour cost coins but never touch the physics. A separate test checks it: the car with the tall wing and the car without one must be simulated identically. Otherwise racing a friend would not be fair.',
         'The garage is new as well. Your car’s paint now sets the colour of its buttons and lines.',
@@ -160,14 +301,14 @@ export const POSTS: Post[] = [
     slug: 'ghosts', date: '2026-12-23', picture: 'drive',
     title: { uz: 'Arvoh video emas, pedal yozuvi', ru: 'Призрак — это не видео, а запись педалей', en: 'A ghost is not a video, it is a pedal log' },
     lead: {
-      uz: 'Uch kilometrlik yurish 1 831 ta belgiga sig‘adi. Shuning uchun uni do‘stingizga oddiy havola qilib yuborish mumkin.',
-      ru: 'Заезд на три километра умещается в 1 831 символ. Поэтому его можно отправить другу обычной ссылкой.',
+      uz: 'Uch kilometrlik yurish 1 831 ta belgiga sig‘adi. Shuning uchun uni do‘stingizga oddiy havola qilib yuborish mumkin.',
+      ru: 'Заезд на три километра умещается в 1 831 символ. Поэтому его можно отправить другу обычной ссылкой.',
       en: 'A three-kilometre run fits into 1,831 characters. That is why you can send it to a friend as an ordinary link.',
     },
     body: {
       uz: [
         'O‘yin fizikasi har safar bir xil ishlaydi: bir xil mashina, bir xil yo‘l va bir xil pedal bosishlar har doim bir xil yurishni beradi. Demak, yurishni saqlash uchun mashinaning har lahzadagi joyini yozish shart emas. Pedal qachon bosilgani va qachon qo‘yib yuborilgani yetarli.',
-        'Sinov yurishida mashina 3 000 metrni 2 daqiqa 37 soniyada o‘tdi, pedallar holati 1 221 marta o‘zgardi. Hammasi siqilgach 1 831 belgi bo‘ldi.',
+        'Sinov yurishida mashina 3 000 metrni 2 daqiqa 37 soniyada o‘tdi, pedallar holati 1 221 marta o‘zgardi. Hammasi siqilgach 1 831 belgi bo‘ldi.',
         '## Nega bu qiyin',
         'Kompyuterlar kasr sonlarni har xil yaxlitlashi mumkin. Farq juda kichik, lekin soniyasiga 120 marta takrorlansa, yarim daqiqadan keyin arvoh boshqa joyda ag‘darilib yotadi. Shuning uchun fizika kutubxonasining hamma joyda bir xil hisoblaydigan nusxasini ishlatamiz va buni alohida sinov bilan tekshiramiz.',
         '## Cheklov',
@@ -175,7 +316,7 @@ export const POSTS: Post[] = [
       ],
       ru: [
         'Физика в игре всегда работает одинаково: та же машина, та же дорога и те же нажатия дают тот же заезд. Значит, чтобы его сохранить, не нужно записывать положение машины в каждый миг. Достаточно знать, когда нажали и отпустили педаль.',
-        'В тестовом заезде машина прошла 3 000 метров за 2 минуты 37 секунд, состояние педалей менялось 1 221 раз. После сжатия всё это заняло 1 831 символ.',
+        'В тестовом заезде машина прошла 3 000 метров за 2 минуты 37 секунд, состояние педалей менялось 1 221 раз. После сжатия всё это заняло 1 831 символ.',
         '## В чём трудность',
         'Компьютеры могут по-разному округлять дробные числа. Разница крошечная, но если повторять её 120 раз в секунду, через полминуты призрак будет лежать на крыше совсем в другом месте. Поэтому мы используем версию физической библиотеки, которая везде считает одинаково, и проверяем это отдельным тестом.',
         '## Ограничение',
@@ -235,21 +376,21 @@ export const POSTS: Post[] = [
       uz: [
         'Har mashina — bitta jadval: uzunligi, tomi qayerda ko‘tariladi, kapoti qancha egiladi, o‘qlari qayerda. Dastur shu raqamlardan yuza tortadi va o‘yin ochilganda kuzovni qurilmangizning o‘zida yasaydi.',
         '## Nega shunday',
-        'Birinchidan, huquq toza: birovning modeli, chizmasi yoki skani ishlatilmagan, brendlar ham o‘ylab topilgan. Ikkinchidan, hajm kichik. Tayyor model bir necha megabayt bo‘ladi, bizda esa bitta mashinaning jadvali ikki-uch kilobayt.',
+        'Birinchidan, huquq toza: birovning modeli, chizmasi yoki skani ishlatilmagan. Ikkinchidan, hajm kichik. Tayyor model bir necha megabayt bo‘ladi, bizda esa bitta mashinaning jadvali ikki-uch kilobayt.',
         '## Nimasi yomon',
         'Raqamni o‘zgartirib natijani darrov ko‘rmaysiz, shuning uchun xato yashirin qoladi. Kuzovdagi pachoqlar ham shundan chiqqan edi. Endi har kuzov silliqlik va g‘ildirak joyi bo‘yicha avtomatik tekshiriladi.',
       ],
       ru: [
         'Каждая машина — это таблица: длина, где поднимается крыша, как изгибается капот, где стоят оси. Программа натягивает по этим числам поверхность и собирает кузов прямо на вашем устройстве, когда открывается игра.',
         '## Почему так',
-        'Во-первых, чисто с правами: чужих моделей, чертежей и сканов здесь нет, марки тоже придуманы. Во-вторых, это мало весит. Готовая модель весит несколько мегабайт, а таблица одной машины — два-три килобайта.',
+        'Во-первых, чисто с правами: чужих моделей, чертежей и сканов здесь нет. Во-вторых, это мало весит. Готовая модель весит несколько мегабайт, а таблица одной машины — два-три килобайта.',
         '## Что в этом плохого',
         'Меняешь число и не сразу видишь результат, поэтому ошибки прячутся. Так появились и вмятины на кузовах. Теперь каждый кузов автоматически проверяется на гладкость и на место для колёс.',
       ],
       en: [
         'Each car is a table: how long it is, where the roof rises, how far the bonnet curves, where the axles sit. The program stretches a surface over those numbers and builds the body on your own device when the game opens.',
         '## Why do it this way',
-        'First, the rights are clean: nobody else’s models, drawings or scans are used, and the brands are invented too. Second, it is small. A ready-made model runs to several megabytes, while the table for one car is two or three kilobytes.',
+        'First, the rights are clean: nobody else’s models, drawings or scans are used. Second, it is small. A ready-made model runs to several megabytes, while the table for one car is two or three kilobytes.',
         '## The downside',
         'You change a number and do not see the result straight away, so mistakes stay hidden. That is how the dents in the bodywork came about. Every body is now checked automatically for smoothness and wheel clearance.',
       ],

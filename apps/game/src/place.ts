@@ -1,3 +1,5 @@
+import { t } from './lang/index.ts'
+
 /**
  * O'yin qayerda ochilgan va uni boshqalarga qanday havola bilan berish mumkin.
  * Android ilovasida sahifa telefonning o'zida turadi (https://localhost): bu manzil na havolaga, na serverga yaraydi.
@@ -13,15 +15,25 @@ export function publicPlace(): string | null {
   return window.top === window && location.protocol.startsWith('http') ? location.origin + location.pathname : null
 }
 
+/** Faqat fayl beradigan joy (GitHub Pages): u yerda onlayn server yo'q, VITE_ONLINE=off bilan yig'iladi. */
+const ALONE = import.meta.env.VITE_ONLINE === 'off'
+
 /** Onlayn server manzili. Boshqa joyda tursa, yig'ishda VITE_ONLINE beriladi. */
 export function serverPlace(): string | null {
+  if (ALONE) return null
   const set = import.meta.env.VITE_ONLINE as string | undefined
   if (set) return set
   const place = publicPlace()
   return place && `${new URL(place).origin.replace(/^http/, 'ws')}/ws`
 }
 
+/** Hisob xizmati manzili (akkauntlar); server yo'q joyda — null. */
+export function apiPlace(): string | null {
+  const ws = serverPlace()
+  return ws && ws.replace(/^ws/, 'http').replace(/\/ws$/, '/api')
+}
+
 /** Server yo'q joyda chiqadigan izoh. */
-export const noServer = (what: string, there: string): string => IN_APP
-  ? `${what} hozircha ishlamaydi: oʻyin serveri hali ochilmagan. Qolgan hamma narsa internetsiz ham ishlaydi.`
-  : `${there} ${what[0].toLowerCase() + what.slice(1)} ishlamaydi: oʻyin boshqa sahifa ichida ochilgan va serverga ulana olmaydi. Oʻyinni oʻz manzilida oching.`
+export const noServer = (what: string): string => t(IN_APP || ALONE
+  ? '{what} hozircha ishlamaydi: oʻyin serveri hali ochilmagan. Qolgan hamma narsa internetsiz ham ishlaydi.'
+  : '{what} bu yerda ishlamaydi: oʻyin boshqa sahifa ichida ochilgan va serverga ulana olmaydi. Oʻyinni oʻz manzilida oching.', { what })

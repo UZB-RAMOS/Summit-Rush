@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { DECAL_GLSL } from './decal.ts'
+import { PANEL_GLSL } from './panels.ts'
 
 export const LAMPS = 7
 
@@ -89,19 +90,13 @@ export interface Finish {
   broad: number
   /** Metall zarralar (lak ostida). */
   flake?: number
-  /** Eshik tirqishlari: yon ko'rinishdagi kesmalar (x1, y1, x2, y2). */
-  gaps?: THREE.Vector4[]
-  /** Kapot va qopqoq tirqishlari: tepadan ko'rinishda (x, |z|). */
-  seams?: THREE.Vector4[]
+  /** Eshik, kapot va qopqoq tirqishlari xaritasi (panels.ts). */
+  gaps?: THREE.Texture
   /** Osmon aksi kuchi. */
   sky?: number
   /** Shaffof material: aks tushgan joy xira bo'ladi. */
   glass?: boolean
 }
-
-/** Shaderdagi eshik chizig'i kesmalari soni. */
-export const GAP_SEGMENTS = 18
-export const SEAM_SEGMENTS = 18
 
 interface Dials {
   finA: { value: THREE.Vector4 }
@@ -141,28 +136,20 @@ export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, l
   dials.set(material, own)
   material.onBeforeCompile = (shader) => {
     // Raqamlar uniformda: hamma mashina bitta dasturni ishlatadi, garajda almashtirganda qotib qolmaydi.
-    Object.assign(shader.uniforms, lights.uniforms, own, {
-      seamSeg: { value: Array.from({ length: SEAM_SEGMENTS }, (_, i) => finish.seams?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
-      gapSeg: { value: Array.from({ length: GAP_SEGMENTS }, (_, i) => finish.gaps?.[i] ?? new THREE.Vector4(0, 9, 0, 9.1)) },
-    })
+    Object.assign(shader.uniforms, lights.uniforms, own, { panels: { value: finish.gaps ?? null } })
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal; varying float vUp; varying float vWide;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vUp = normal.y; vWide = abs(normal.z);')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal; varying float vUp;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform vec4 gapSeg[${GAP_SEGMENTS}]; uniform vec4 seamSeg[${SEAM_SEGMENTS}]; varying float vWide; uniform sampler2D decal; uniform float decalOn;${DECAL_GLSL}` : ''}\n${LAMP_GLSL}\n
-float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-float seg(vec2 p, vec2 a, vec2 b){ vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)); }`)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLocal, vLocalN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vLocalN = normal;')
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal, vLocalN;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform sampler2D panels, decal; uniform float decalOn;${DECAL_GLSL}${PANEL_GLSL}` : ''}\n${LAMP_GLSL}\n
+float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
     if (finish.gaps)
       fragment = fragment.replace('#include <color_fragment>', `#include <color_fragment>
   float gapLine = 0.;
   {
-    float d = 9.;
-    if (vUp > .62) { vec2 g = vec2(vLocal.x, abs(vLocal.z)); for (int i = 0; i < ${SEAM_SEGMENTS}; i++) d = min(d, seg(g, seamSeg[i].xy, seamSeg[i].zw)); }
-    else if (abs(vLocal.z) > .55) for (int i = 0; i < ${GAP_SEGMENTS}; i++) d = min(d, seg(vLocal.xy, gapSeg[i].xy, gapSeg[i].zw));
-    float aa = max(fwidth(d), .0008);
-    gapLine = (1. - smoothstep(.0028, .0028 + aa * 1.5, d)) * min(1., .0045 / aa);
+    gapLine = panelGap(panels, vLocal, vLocalN);
     float turned = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
     diffuseColor.rgb = mix(diffuseColor.rgb, finShift.rgb, finShift.a * smoothstep(.12, .72, turned));
-    if (decalOn > 0.) diffuseColor.rgb = withDecal(diffuseColor.rgb, decal, vLocal, vWide);
+    if (decalOn > 0.) diffuseColor.rgb = withDecal(diffuseColor.rgb, decal, vLocal, abs(vLocalN.z));
     diffuseColor.rgb *= 1. - .95 * gapLine;
   }`)
     fragment = fragment.replace('#include <opaque_fragment>', `

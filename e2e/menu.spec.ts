@@ -5,8 +5,8 @@ const drive = { name: 'Haydash', exact: true } as const
 
 test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', async ({ page }) => {
   const problems = await openMenu(page)
-  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(28)
+  await expect(page.getByRole('heading', { name: 'Chevrolet Spark JGU' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(30)
   expect(await page.evaluate(() => window.__game.state.tick)).toBe(0)
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 10)
@@ -17,13 +17,13 @@ test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', a
 })
 
 test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ page }) => {
-  await openMenu(page, { coins: 9000 })
-  await page.getByRole('radio', { name: /Toychoq Toj/ }).click()
+  await openMenu(page, { coins: 20_000 })
+  await page.getByRole('radio', { name: /Toyota Camry JGU/ }).click()
   await page.getByRole('button', { name: /Sotib olish/ }).click()
   await expect(page.getByRole('button', drive)).toBeVisible()
-  expect(await saved(page)).toMatchObject({ coins: 1000, car: 'sedan', cars: { sedan: [0, 0, 0, 0, 0] } })
+  expect(await saved(page)).toMatchObject({ coins: 600, car: 'sedan', cars: { sedan: [0, 0, 0, 0, 0] } })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Toychoq Toj' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Toyota Camry JGU' })).toBeVisible()
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.state.tick > 5)
   expect(await page.evaluate(() => window.__game.car)).toBe('sedan')
@@ -31,9 +31,9 @@ test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ pa
 
 test('tanga yetmasa mashina sotilmaydi va qancha kerakligi yoziladi', async ({ page }) => {
   await openMenu(page, { coins: 100 })
-  await page.getByRole('radio', { name: /Bogatir 16/ }).click()
+  await page.getByRole('radio', { name: /Bugatti Chiron/ }).click()
   await expect(page.getByRole('button', { name: /Sotib olish/ })).toBeDisabled()
-  await expect(page.getByText('Yana 399 900 tanga yigʻing')).toBeVisible()
+  await expect(page.locator('.short')).toHaveText('Yana 1 239 900 kerak')
   await page.keyboard.press('Enter')
   expect(await page.evaluate(() => window.__game.inMenu)).toBe(true)
 })
@@ -87,7 +87,7 @@ test('xaritalardan oldingi yozuv: ochilgan yoʻllar ochiqligicha qoladi', async 
 test('buzilgan yozuv oʻyinni toʻxtatmaydi', async ({ page }) => {
   const problems = await openMenu(page, '{"coins":-5,"cars":{"tovron":"x"},"car":"tovron","best":null,"route":7')
   await expect(page.getByRole('button', drive)).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chevrolet Spark JGU' })).toBeVisible()
   expect(problems).toEqual([])
 })
 
@@ -103,9 +103,9 @@ test('benzin tugasa natija oynasi sababini aytadi', async ({ page }) => {
 test('chap va oʻng strelka garajda mashinani almashtiradi', async ({ page }) => {
   await openMenu(page)
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('heading', { name: 'Shevar Nekbin' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chevrolet Nexia 2 JGU' })).toBeVisible()
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByRole('heading', { name: 'Shevar Uchqun' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chevrolet Spark JGU' })).toBeVisible()
 })
 
 test('boʻlimlar: strelka bilan ham, sichqoncha bilan ham almashadi', async ({ page }) => {
@@ -168,12 +168,12 @@ test('tuning fizikaga tegmaydi', async ({ page }) => {
 
 test('vazifa va kunlik sovgʻa mukofoti bir marta olinadi', async ({ page }) => {
   await openMenu(page, { coins: 0, stats: { flips: 1 } })
-  await expect(page.getByRole('tab', { name: /Vazifalar 2 ta mukofot tayyor/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Vazifalar 2 ?, tayyor mukofotlar/ })).toBeVisible()
   await tab(page, 'Vazifalar')
   await page.getByRole('button', { name: /^Olish/ }).first().click()
   await page.getByRole('button', { name: /^Olish/ }).click()
   await expect(page.getByRole('button', { name: /^Olish/ })).toHaveCount(0)
-  expect(await saved(page)).toMatchObject({ coins: 600, done: { flips: 1 } })
+  expect(await saved(page)).toMatchObject({ coins: 250, done: { flips: 1 } })
   await page.reload()
   await tab(page, 'Vazifalar')
   await expect(page.getByRole('button', { name: /^Olish/ })).toHaveCount(0)
@@ -204,4 +204,102 @@ test('garajda mashina sudrab aylantiriladi', async ({ page }) => {
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0)
   await expect.poll(async () => Math.abs(await turn())).toBeLessThan(0.02)
+})
+
+test('olmos yigʻiladi, daraja oshadi: tanga beradi va yangi xaritani ochadi', async ({ page }) => {
+  await openMenu(page, { coins: 0, gems: 9, level: 2 })
+  await tab(page, 'Xaritalar')
+  await expect(page.getByRole('radio', { name: /^Qizil qum/ })).toBeDisabled()
+  await tab(page, 'Vazifalar')
+  await expect(page.locator('.tasks .raise')).toHaveCount(0)
+  await page.getByRole('button', drive).click()
+  await page.waitForFunction(() => window.__game.garage === 0)
+  // Yurishda 6 olmos: 9 + 6 = 15, uchinchi darajaga yetadi.
+  await page.evaluate(() => { window.__game.sim.state.gems += 6 })
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Garaj' }).click()
+  await page.waitForFunction(() => window.__game.inMenu)
+  expect(await saved(page)).toMatchObject({ gems: 15, level: 2 })
+  await tab(page, 'Vazifalar')
+  await page.locator('.tasks .raise').click()
+  expect(await saved(page)).toMatchObject({ coins: 800, gems: 0, level: 3 })
+  await expect(page.locator('.rank b')).toHaveText('3')
+  await tab(page, 'Xaritalar')
+  await expect(page.getByRole('radio', { name: /^Qizil qum/ })).toBeEnabled()
+})
+
+test('tanga yetmasa olmos qoʻshib olinadi: avval soʻraladi, yopilsa hech narsa ketmaydi', async ({ page }) => {
+  // Nexia 3 700: 700 tanga yetmaydi, bu 3 olmos, 200 tanga qaytadi.
+  await openMenu(page, { v: 2, coins: 3000, gems: 5, best: { vodiy: 100 } })
+  await page.locator('[data-car="nexia"]').click()
+  await expect(page.locator('.short .sum')).toHaveText(/3.000\+3/)
+  const buy = page.locator('.drive')
+  const ask = page.getByRole('dialog', { name: 'Olmos qoʻshamizmi?' })
+  await buy.click()
+  await expect(ask.locator('.pay dd')).toHaveText(/3.000\+3/)
+  await page.keyboard.press('Escape')
+  await expect(ask).toBeHidden()
+  expect(await saved(page)).toMatchObject({ coins: 3000, gems: 5 })
+
+  // Ketma-ket ikki marta tez bosish xaridni tasdiqlab yubormaydi.
+  await buy.click()
+  await ask.locator('.main').dispatchEvent('click')
+  await expect(ask).toBeVisible()
+  await page.waitForTimeout(400)
+  await ask.getByRole('button', { name: 'Sotib olish' }).click()
+  await expect(ask).toBeHidden()
+  expect(await saved(page)).toMatchObject({ coins: 200, gems: 2, car: 'nexia' })
+  await expect(page.locator('.purse')).toHaveText(/200.*2/)
+
+  // Olmos ham yetmasa, tugma yopiq va nima kerakligi yozilgan.
+  await page.locator('[data-car="gentra"]').click()
+  await expect(buy).toBeDisabled()
+  await expect(page.locator('.short')).toHaveText(/Yana .*kerak/)
+  // Kuchaytirish: 200 tanga va 2 olmos bilan bitta daraja.
+  await page.locator('[data-car="nexia"]').click()
+  await tab(page, 'Kuchaytirish')
+  await page.locator('[data-part="0"]').click()
+  await page.waitForTimeout(400)
+  await ask.getByRole('button', { name: 'Sotib olish' }).click()
+  const after = await saved(page) as { coins: number; gems: number; cars: Record<string, number[]> }
+  expect(after.cars.nexia[0]).toBe(1)
+  expect(after.gems).toBeLessThan(2)
+})
+
+test('noyob toʻplam faqat olmosga: tanga oʻrnini bosmaydi, olinganda bir yoʻla oʻrnatiladi', async ({ page }) => {
+  await openMenu(page, { v: 2, coins: 500_000, gems: 80, best: { vodiy: 100 } })
+  await tab(page, 'Tuning')
+  await page.locator('[data-group="kits"]').click()
+  await expect(page.locator('.choices .rare')).toHaveCount(3)
+  const fit = page.locator('.fit')
+  await page.locator('[data-kit="billur"]').click()
+  await expect(fit).toBeDisabled()
+  await expect(fit).toHaveText(/Yana 25/)
+  await page.locator('[data-kit="shoh"]').click()
+  await expect(fit).toHaveText(/Oʻrnatish80/)
+  await fit.click()
+  const after = await saved(page) as { coins: number; gems: number; styles: Record<string, { on: Record<string, string> }> }
+  expect(after).toMatchObject({ coins: 500_000, gems: 0 })
+  expect(after.styles.cityCoupe.on).toMatchObject({ paint: 'tilla', stripe: 'suzani', neon: 'tilla', plate: 'shoh', hood: 'karbon' })
+  await expect(fit).toHaveText(/Oʻrnatilgan/)
+  // Tasodifiy tanlovda olmosli qism chiqmaydi.
+  for (let i = 0; i < 12; i++) { await page.locator('[data-kit="dice"]').click(); await expect(fit.locator('.gem')).toHaveCount(0) }
+})
+
+test('boshqa sahifa ichida ochilsa, login soʻralmaydi: server yoʻq, garaj darrov chiqadi', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const page = await context.newPage()
+  const sent: string[] = []
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/api') sent.push(r.url()) })
+  await page.route('**/tashqi', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><iframe src="/?intro=0" style="width:1200px;height:680px;border:0"></iframe>' }))
+  await page.goto('/tashqi')
+  const inside = page.frameLocator('iframe')
+  await expect(inside.locator('.menu .drive')).toBeVisible({ timeout: 20_000 })
+  await expect(inside.locator('#gate')).toHaveCount(0)
+  await inside.locator('.burger').click()
+  await inside.getByRole('button', { name: 'Akkaunt' }).click()
+  await expect(inside.locator('.sheet.account p').first()).toContainText('bu yerda ishlamaydi')
+  await expect(inside.locator('[data-acc=new], [data-acc=in]')).toHaveCount(0)
+  expect(sent).toEqual([])
+  await context.close()
 })

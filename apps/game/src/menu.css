@@ -14,38 +14,71 @@
 .menu h1 { flex: 1; white-space: nowrap; font-size: 27px; font-weight: 800; letter-spacing: 0; }
 .menu h1 a { display: inline-block; margin: -10px 0; padding: 10px 0; pointer-events: auto; color: inherit; text-decoration: none; }
 .menu h1 a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.purse { display: flex; align-items: center; gap: 8px; margin: 0 4px 0 10px; font-size: 34px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.purse.up { animation: up 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
-@keyframes up { 30% { transform: scale(1.22); } }
-.gear { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.purse { display: flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.purse .gem { margin-left: 10px; }
+/* Daraja: atrofidagi halqa olmos yig'ilgani sari to'ladi. */
+.rank { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--ice) calc(var(--v) * 360deg), var(--line) 0); }
+.rank::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #111417; }
+.rank b { position: relative; font: 800 24px/1 var(--head); color: var(--ice); font-variant-numeric: tabular-nums; }
+.rank.ready { box-shadow: 0 0 16px 1px color-mix(in srgb, var(--ice) 70%, transparent); }
+.rank.ready::before { background: var(--ice); }
+.rank.ready b { color: #06222f; }
+/* Hamma oyna bitta belgi ostida. */
+.burger { position: relative; margin-left: auto; background: rgb(242 244 246 / 0.1); }
+.burger em { position: absolute; top: 5px; right: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--flame); box-shadow: 0 0 0 2px #0a0b0c; }
+.menu .burger[aria-expanded='true'] { background: var(--cream); color: var(--ink); }
+.more { position: absolute; z-index: 3; top: calc(var(--t) + 52px); right: var(--r); width: min(372px, calc(100% - var(--l) - var(--r))); padding: 8px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; border-radius: 10px; background: var(--pane); box-shadow: 0 0 0 1px var(--edge), 0 18px 50px rgb(0 0 0 / 0.6); animation: unfold 0.18s ease-out; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-8px); } }
+.more button { position: relative; grid-column: span 3; min-width: 0; height: 74px; padding: 0 4px; display: grid; align-content: center; justify-items: center; gap: 6px; border-radius: 6px; background: rgb(242 244 246 / 0.06); font-size: 14px; line-height: 1; }
+.more button:nth-child(-n + 3) { grid-column: span 4; height: 88px; font-size: 16px; }
+.more button:hover { background: rgb(242 244 246 / 0.16); }
+.more .ico { width: 26px; }
+.more button:nth-child(-n + 3) .ico { width: 32px; }
+.more span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 0; }
+.more em { position: absolute; top: 6px; right: 6px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--flame); color: #fff; font: 700 13px/1 var(--font); }
+.more em.here { background: #46c67f; color: #0b0c0d; }
+.gear { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; }
 .gear svg { width: 24px; }
 .gear:hover { background: rgb(242 244 246 / 0.12); }
 .gear + .gear { margin-left: -10px; }
-.duel { height: 44px; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 7px; border-radius: 22px; font-size: 17px; white-space: nowrap; }
-.duel:hover { background: rgb(242 244 246 / 0.12); }
-.duel svg { width: 22px; flex: none; }
-.social { display: flex; align-items: center; gap: 4px; }
-.duel em { min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: #0b0c0d; font-style: normal; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.duel em[hidden] { display: none; }
-.duel em.here { background: #46c67f; }
+.hello { position: absolute; z-index: 3; top: calc(var(--t) + 58px); left: 50%; translate: -50% 0; padding: 11px 20px; display: flex; align-items: center; gap: 10px; border-radius: 8px; background: var(--cream); color: var(--ink); font-size: 18px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: greet 3.6s both; }
+@keyframes greet { 0% { transform: translateY(-14px); opacity: 0; } 9%, 88% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 .sound .cross, .sound[aria-pressed='false'] .wave { display: none; }
 .sound[aria-pressed='false'] .cross { display: inline; }
 
 .spec { position: absolute; left: var(--l); top: calc(var(--t) + 62px); width: clamp(250px, 34vw, 520px); pointer-events: none; }
-.spec h2 { font-size: clamp(46px, 7.2vw, 112px); line-height: 0.8; font-weight: 800; letter-spacing: -0.012em; text-wrap: balance; }
-.facts { margin-top: 16px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.spec h2 { font-size: clamp(42px, min(7.2vw, 10.4vh), 108px); line-height: 0.9; font-weight: 800; letter-spacing: -0.012em; text-wrap: balance; }
+.spec h2 span { white-space: nowrap; }
+.why { width: 40px; height: 40px; margin: 8px 0 0 -10px; display: grid; place-items: center; border-radius: 6px; color: var(--soft); pointer-events: auto; }
+.why:hover, .why[aria-expanded='true'] { color: #fff; }
+.why .ico { width: 20px; }
+.story { padding: 10px 14px 12px; width: max-content; max-width: min(340px, 100%); border-radius: 6px; background: rgb(8 9 11 / 0.82); }
+.facts {  font-size: 16px; font-variant-numeric: tabular-nums; }
 .about { margin-top: 3px; max-width: 34ch; font-size: 16px; line-height: 1.35; color: var(--soft); }
-.stats { margin-top: 18px; width: min(300px, 100%); display: grid; gap: 8px; }
-.stats div { display: grid; grid-template-columns: 96px 1fr; align-items: center; font-size: 15px; }
+.stats { margin-top: 18px; width: min(250px, 100%); display: grid; gap: 11px; }
+.stats div { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 0 12px; }
+.stats div:has(b) { grid-template-columns: 20px 1fr auto; }
+.stats dt { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.stats dt .ico { width: 20px; color: var(--soft); }
+.stats b { font: 800 21px/0.7 var(--head); font-variant-numeric: tabular-nums; }
+.stats small { margin-left: 3px; font: 500 13px/1 var(--font); color: var(--soft); }
 .stats dd { position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: var(--line); }
 .stats dd::before { content: ''; position: absolute; inset: 0; border-radius: 2px; background: #f2f4f6; transform-origin: left; transform: scaleX(var(--v)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Start tugmasi: haqiqiy mashinadagidek yumaloq, atrofida yorug' halqa. */
+.drive { position: relative; }
+.drive .ico { width: 1.25em; height: auto; }
+.menu:not(.mine) .drive .ico { width: 1.5em; }
+/* Yetmagan mashina: halqa yig'ilgan tangaga qarab to'ladi. */
+.drive:disabled::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--have) * 360deg), transparent 0); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+/* Birinchi marta kirgan odam: barmoq start tugmasini chapdan ko'rsatadi. */
+.go .finger { grid-column: 2; grid-row: 1; right: auto; left: -76px; bottom: 50%; margin-bottom: -28px; rotate: 90deg; }
+.fresh.mine .go .finger { display: block; }
 .go { position: absolute; z-index: 1; right: calc(var(--r) + 9px); bottom: calc(var(--b) + var(--panel)); display: grid; grid-template-columns: auto auto; grid-template-rows: auto var(--tabs); align-items: center; justify-items: end; gap: 20px; pointer-events: none; }
 /* Qayerga: start tugmasi ostida, bo'limlar qatorida. */
 .ticket { grid-column: 1 / -1; height: var(--tabs); margin-right: -9px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .ticket:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
-.ticket i { width: 58px; height: 36px; border-radius: 7px; background: #15171a center / cover; }
+.ticket i { width: 58px; height: 36px; border-radius: 4px; background: #15171a center / cover; }
 .ticket span { display: flex; align-items: baseline; gap: 10px; }
 .ticket b { font-size: 23px; font-weight: 800; line-height: 1; white-space: nowrap; }
 .ticket small { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -64,15 +97,15 @@
 /* Stol: tepasida bo'limlar, ostida tanlangan bo'lim. */
 .dock { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: var(--b); background: linear-gradient(transparent, rgb(0 0 0 / 0.66) 34%, rgb(0 0 0 / 0.86)); }
 .tabs { height: var(--tabs); padding: 0 var(--r) 0 var(--l); display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
-.tabs button { position: relative; padding: 0 14px; font-size: 23px; font-weight: 700; color: var(--soft); white-space: nowrap; }
+.tabs button { position: relative; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 700; color: var(--soft); white-space: nowrap; }
 .tabs button:first-child { margin-left: -14px; }
 .tabs button:hover { color: #fff; }
 .tabs [aria-selected='true'] { color: #fff; }
 .tabs [aria-selected='true']::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -2px; height: 4px; border-radius: 2px; background: var(--accent); }
-.tabs em { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 7px; padding: 0 6px; border-radius: 11px; background: #f0b429; color: #0c0d0f; font: 700 14px/1 var(--font); vertical-align: 3px; }
+.tabs em { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 4px; background: var(--accent); color: #0c0d0f; font: 700 14px/1 var(--font); vertical-align: 3px; }
 .panel { height: var(--panel); }
-.lane, .choices, .tasks, .parts { padding: 0 var(--r) 0 var(--l); display: flex; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; pointer-events: auto; }
-:is(.lane, .choices, .tasks, .slots, .parts)::-webkit-scrollbar { display: none; }
+.lane, .choices, .parts { padding: 0 var(--r) 0 var(--l); display: flex; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; pointer-events: auto; }
+:is(.lane, .choices, .slots, .parts)::-webkit-scrollbar { display: none; }
 
 /* Hamma mashina bitta yer chizig'ida, haqiqiy o'lcham nisbatida. */
 .cars .lane { height: 100%; align-items: stretch; gap: 4px; }
@@ -82,6 +115,7 @@
 .cars img { display: block; width: calc(var(--w) * var(--mini, 0.4) * 1px); height: auto; margin-bottom: -2px; transform-origin: 50% 100%; transition: transform 0.18s ease-out; }
 .cars button[aria-checked='true'] img { transform: scale(1.12); }
 .cars button > span { position: absolute; left: 0; right: 0; bottom: 6px; height: 22px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--soft); }
+.cars .mine > span .ico { width: 17px; stroke-width: 2.8; color: var(--accent); }
 .cars .near > span { font-weight: 700; color: #fff; }
 .cars button:not(.near) .coin { opacity: 0.6; }
 
@@ -89,19 +123,23 @@
 .parts button { flex: 1 1 0; max-width: 260px; height: 92px; display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 1px 10px; padding: 0 20px 0 0; margin-right: 20px; text-align: left; border-right: 1px solid var(--line); }
 .parts button:last-of-type { border: 0; }
 .parts span:not(.sr) { font-size: 25px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.parts small { grid-column: 1; font-size: 14px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.parts span .ico { margin-right: 8px; width: 1em; }
+.parts b .ico { width: 15px; stroke-width: 2.6; }
 .parts i { grid-column: 1 / -1; height: 10px; margin-top: 8px; background: linear-gradient(90deg, var(--accent) calc(var(--n) * 10%), rgb(242 244 246 / 0.2) 0); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%); }
 .parts b { grid-column: 2; grid-row: 1 / 3; align-self: center; display: flex; align-items: center; gap: 5px; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .parts button:disabled { cursor: default; }
+/* Joy tor: faqat qo'shiladigan olmos turadi, to'liq hisob tasdiq oynasida. */
+.parts .sum:has(.gem) :is(.c, i) { display: none; }
 .parts button:disabled :is(b, span) { color: var(--soft); }
 .parts button:disabled .coin { opacity: 0.5; }
 .parts button:not(:disabled):hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
 .empty { font-size: 17px; }
+.empty .ico { margin-right: 10px; width: 24px; vertical-align: -0.36em; }
 
 .looks { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 40px 1fr; padding-top: 4px; }
 .groups { padding-left: calc(var(--l) - 11px); display: flex; pointer-events: auto; }
 .groups::after { content: ''; width: 1px; height: 18px; align-self: center; margin: 0 6px; background: rgb(242 244 246 / 0.35); }
-.groups button { height: 40px; padding: 0 11px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.groups button { height: 40px; padding: 0 11px; display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 700; white-space: nowrap; }
 .groups button:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 .groups [aria-checked='true'] { color: var(--accent); }
 .slots { grid-column: 2 / -1; padding: 0 var(--r) 0 0; display: flex; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; pointer-events: auto; }
@@ -111,34 +149,48 @@
 .slots i { display: inline-block; width: 7px; height: 7px; margin: 0 0 9px 4px; border-radius: 50%; background: var(--accent); }
 .slots p { padding: 0 11px; line-height: 40px; font-size: 16px; color: var(--soft); white-space: nowrap; }
 .choices { grid-column: 1 / 3; align-items: center; gap: 2px; }
-.choices button { flex: none; min-width: 72px; height: 80px; padding: 5px 7px 0; display: grid; grid-template-rows: 36px 17px 16px; justify-items: center; align-items: center; border-radius: 12px; }
+.choices button { flex: none; min-width: 72px; height: 80px; padding: 5px 7px 0; display: grid; grid-template-rows: 36px 17px 16px; justify-items: center; align-items: center; border-radius: 6px; }
 .choices button:hover { background: rgb(242 244 246 / 0.08); }
 .choices [aria-checked='true'] { background: rgb(242 244 246 / 0.14); box-shadow: inset 0 0 0 2px var(--accent); }
 .choices span { font-size: 14px; white-space: nowrap; }
 .choices small { display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.choices svg:not(.coin) { width: 32px; height: 32px; }
-.dot { position: relative; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); }
-.dot:is(.gloss, .metal)::after { content: ''; position: absolute; inset: 3px 6px 15px; border-radius: 50%; background: linear-gradient(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0)); }
-.dot.metal::after { inset: 4px 5px 12px; opacity: 0.65; }
-.dot.empty { box-shadow: inset 0 0 0 2px var(--soft); background: linear-gradient(135deg, transparent 47%, rgb(242 244 246 / 0.72) 47% 53%, transparent 53%) !important; }
-.dot.lit { width: 24px; height: 24px; box-shadow: 0 0 12px 3px var(--glow); }
-.dot.pane { width: 42px; height: 26px; border-radius: 14px 5px 4px 4px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.4); }
-.swatch { width: 34px; height: 34px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+.choices svg:not(.coin, .gem) { width: 32px; height: 32px; }
+/* Noyob, olmosga sotiladigan qismlar: muz rangli hoshiya. */
+.choices .rare { background: linear-gradient(color-mix(in srgb, var(--ice) 15%, transparent), transparent 74%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ice) 42%, transparent); }
+.choices .rare[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ice); }
+.choices .rare small { color: #fff; }
+.choices button + .rare, .choices .rare + button { margin-left: 4px; }
+.fit .ico { width: 1em; stroke-width: 2.6; }
+/* Rang namunasi: bo'yalgan metall lavha, ustidan studiya chirog'i o'tgan. */
+.dot { position: relative; width: 46px; height: 28px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.dot:is(.gloss, .metal)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 30%, rgb(255 255 255 / 0.55) 31% 38%, transparent 39% 43%, rgb(255 255 255 / 0.22) 44% 47%, transparent 48%); }
+.dot.metal::after { background: linear-gradient(112deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.38) 42%, rgb(0 0 0 / 0.34)); }
+.dot.chrome::after { content: ''; position: absolute; inset: 0; background: linear-gradient(174deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.1) 44%, rgb(0 0 0 / 0.72) 50%, rgb(0 0 0 / 0.12) 68%, rgb(255 255 255 / 0.5)); }
+.dot.empty { box-shadow: inset 0 0 0 1.5px var(--soft); background: linear-gradient(149deg, transparent 48%, rgb(242 244 246 / 0.72) 48% 52%, transparent 52%) !important; }
+/* Neon va chiroq: yonib turgan naycha. */
+.dot.lit { width: 46px; height: 7px; border-radius: 4px; overflow: visible; box-shadow: 0 0 14px 2px var(--glow); }
+.dot.pane { border-radius: 14px 4px 4px 4px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.4); }
+.swatch { width: 46px; height: 32px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
 .tag { min-width: 60px; height: 20px; padding: 0 6px 0 11px; display: grid; place-items: center; border-radius: 3px; background: linear-gradient(90deg, #12a0a8 6px, #f3f3ee 6px); color: #15161a; font: 800 14px/1 var(--head); }
-.dot.puff { width: 38px; height: 38px; box-shadow: none; filter: blur(1.5px); }
-.kit { position: relative; width: 58px; height: 22px; margin-bottom: 4px; border-radius: 14px 18px 4px 4px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 12px 10px -5px var(--glow); }
-.kit::before, .kit::after { content: ''; position: absolute; bottom: -6px; left: 7px; width: 15px; height: 15px; border-radius: 50%; background: var(--rim); box-shadow: inset 0 0 0 3px #17181b, 0 0 0 1px #0b0c0e; }
-.kit::after { left: auto; right: 7px; }
+.tag.rare { background: linear-gradient(90deg, #12a0a8 6px, #101216 6px); color: #e6b04a; box-shadow: inset 0 0 0 1px rgb(230 176 74 / 0.55); }
+.dot.puff { width: 38px; height: 38px; border-radius: 50%; box-shadow: none; filter: blur(1.5px); }
+/* To'plam: bo'yoq, ustida chizig'i, o'ngda disk rangi, tagida neon. */
+.kit { position: relative; width: 62px; height: 30px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+.kit::before { content: ''; position: absolute; inset: 0 0 0 auto; width: 17px; background: linear-gradient(112deg, rgb(255 255 255 / 0.3), transparent 60%), var(--rim); box-shadow: -2px 0 #0b0c0e; }
+.kit::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--glow); }
 .till { align-self: center; margin: 0 var(--r) 0 14px; display: flex; gap: 8px; }
-.undo { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line); }
+.undo { flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 .undo[hidden] { display: none; }
 .undo:hover { background: rgb(242 244 246 / 0.12); }
 .undo svg { width: 22px; }
-.fit { flex: 1; min-width: 186px; height: 56px; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 28px; background: var(--accent); color: #0b0c0e; font-size: 25px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fit:disabled { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--soft); font-size: 21px; font-weight: 700; cursor: default; }
+.fit { flex: 1; min-width: 186px; height: 56px; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; background: var(--accent); color: #0b0c0e; font-size: 25px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fit .coin { fill: currentColor; }
+.fit:not(:disabled) .gem { fill: #06415a; }
+.fit:not(:disabled) .gem .cut { stroke: rgb(255 255 255 / 0.6); }
+.fit:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft); font-size: 21px; font-weight: 700; cursor: default; }
 
 .routes .lane { height: 100%; align-items: center; gap: 10px; }
-.routes button { position: relative; flex: 1 0 168px; max-width: 280px; height: 100px; padding: 0 12px 11px; display: grid; align-content: end; text-align: left; border-radius: 12px; background: #15171a center / cover; overflow: hidden; }
+.routes button { position: relative; flex: 1 0 168px; max-width: 280px; height: 100px; padding: 0 12px 11px; display: grid; align-content: end; text-align: left; border-radius: 6px; background: #15171a center / cover; overflow: hidden; }
 .routes button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.05) 20%, rgb(0 0 0 / 0.84)); }
 .routes button > * { position: relative; }
 .routes button > span { font-size: 25px; font-weight: 800; line-height: 1; white-space: nowrap; }
@@ -152,35 +204,56 @@
 .routes .lock { position: absolute; top: 9px; left: 12px; width: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .lock rect { fill: currentColor; stroke: none; }
 
-.tasks { align-items: center; gap: 26px; }
-.tasks > div { flex: none; width: 224px; height: 108px; display: grid; grid-template-rows: 1fr auto 46px; align-items: center; gap: 0; }
-.tasks .gift { width: 250px; }
-.tasks h3 { align-self: end; font-size: 22px; font-weight: 700; line-height: 1; text-wrap: balance; padding-bottom: 9px; }
-.tasks s { height: 6px; border-radius: 2px; overflow: hidden; background: var(--line); }
-.tasks s::before { content: ''; display: block; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: left; transform: scaleX(var(--v)); }
-.tasks p { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
-.tasks p b { display: flex; align-items: center; gap: 4px; color: #fff; }
-.tasks button { justify-self: start; height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 6px; border-radius: 18px; align-self: end; background: #f0b429; color: #0c0d0f; font: 800 20px/1 var(--head); font-variant-numeric: tabular-nums; }
-.tasks button:hover { background: #ffc744; }
-.tasks button .coin { stroke: #0c0d0f; fill: none; }
-.gift ol { padding: 0; list-style: none; display: flex; gap: 5px; }
-.gift li { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-.gift li.got { background: #f0b429; }
-.gift li.now { background: linear-gradient(90deg, #f0b429 50%, var(--line) 0); }
-.gift li:last-child { flex: 2; }
+/*
+ * Vazifalar: mashinalar qatori kabi bitta tasma. Har kartada katta belgi, son, chiziq va mukofot.
+ * Olmos ishlatiladigan joy muz rangida (--ice), qolgani mashina rangida.
+ */
+.tasks .lane { height: 100%; align-items: center; }
+.tasks ul { height: 104px; padding: 0; display: flex; gap: 8px; list-style: none; }
+.tasks li { flex: none; width: 172px; padding: 11px 12px 10px; display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 10px; border-radius: 6px; background: rgb(242 244 246 / 0.07); font-size: 14px; font-variant-numeric: tabular-nums; }
+.tasks li > :is(.ico, .star) { grid-row: 1 / 3; width: 34px; align-self: center; color: var(--accent); }
+.tasks h3 { font: 700 19px/1 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tasks p { margin-top: 3px; display: flex; align-items: center; gap: 4px; line-height: 1; color: var(--soft); white-space: nowrap; }
+.tasks p b { color: #fff; }
+.tasks s { grid-column: 1 / -1; align-self: center; height: 5px; display: flex; gap: 3px; text-decoration: none; }
+.tasks s i { flex: 1; border-radius: 3px; background: linear-gradient(90deg, var(--accent) calc(var(--v) * 100%), var(--line) 0); }
+.tasks li > div { grid-column: 1 / -1; min-height: 20px; display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.tasks li > div .ico { width: 18px; }
+.tasks .ready { background: rgb(242 244 246 / 0.15); box-shadow: inset 0 3px 0 var(--accent); }
+.tasks button { flex: 1; height: 30px; margin: -5px 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; background: var(--cream); color: var(--ink); font: 800 18px/1 var(--head); white-space: nowrap; }
+.tasks button:hover { background: #fff; }
+.tasks button .coin { fill: #7d5c12; }
+.tasks .sum { display: flex; align-items: center; gap: 4px; }
+.tasks .level { --accent: var(--ice); }
+.star { position: relative; }
+.star .ico { width: 34px; fill: color-mix(in srgb, var(--ice) 26%, transparent); }
+.tasks .all { width: auto; padding: 0; display: block; background: none; }
+.tasks .all button { height: 100%; margin: 0; padding: 0 10px; flex-direction: column; background: var(--accent); font-size: 19px; }
+.tasks .all .ico { width: 26px; stroke-width: 2.6; }
+.tasks .all span { max-width: 5em; white-space: normal; }
 
 /* Kichikroq oyna: hamma narsa bir pog'ona ixchamlashadi. */
 @media (max-width: 1080px) and (orientation: landscape) {
-  .tabs button { padding: 0 11px; font-size: 21px; }
+  .tabs button { padding: 0 11px; gap: 6px; font-size: 21px; }
   .tabs button:first-child { margin-left: -11px; }
   .tabs [aria-selected='true']::after { left: 11px; right: 11px; }
   .parts button { padding-right: 12px; margin-right: 12px; }
-  .parts small { display: none; }
   .parts b { grid-row: 1; }
   .parts span:not(.sr) { font-size: 21px; }
   .routes button { flex-basis: 146px; }
   .drive { width: 112px; height: 112px; font-size: 28px; }
   .menu:not(.mine) .drive { font-size: 21px; }
+}
+@media (max-width: 960px) and (min-height: 521px) and (orientation: landscape) { .ticket small { display: none; } .parts button { padding-right: 9px; margin-right: 9px; } }
+/* Past oyna (noutbukdagi brauzer): uch qatorli nomda ham ko'rsatkichlar bo'limlar ustida qoladi. */
+@media (max-height: 660px) and (orientation: landscape) {
+  .spec h2 { font-size: clamp(40px, min(6.6vw, 9.8vh), 64px); }
+  .stats { margin-top: 12px; gap: 8px; }
+}
+/* Past ekranda "i" ko'rsatkichlar yonida: uzun nomda ham bo'limlar ostida qolib ketmaydi, izoh esa o'ngga ochiladi. */
+@media (max-height: 760px) and (orientation: landscape) {
+  .why { position: absolute; left: calc(min(250px, 100%) + 6px); bottom: -10px; margin: 0; }
+  .story { position: absolute; z-index: 2; left: calc(min(250px, 100%) + 50px); bottom: -6px; width: 320px; max-width: none; background: rgb(8 9 11 / 0.94); }
 }
 /* Yotqizilgan telefon. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -188,13 +261,32 @@
   .menu header { height: 40px; }
   .menu h1 { font-size: 22px; }
   .purse { font-size: 26px; }
-  .duel { font-size: 15px; }
   .spec { top: calc(var(--t) + 42px); width: 236px; }
-  .spec h2 { font-size: 38px; line-height: 0.84; }
-  .facts { margin-top: 7px; font-size: 13px; }
-  .about { display: none; }
-  .stats { margin-top: 8px; width: 168px; gap: 3px; }
-  .stats div { grid-template-columns: 74px 1fr; font-size: 13px; }
+  .spec h2 { font-size: 38px; line-height: 0.92; }
+  .stats { margin-top: 8px; width: 176px; gap: 6px; }
+  .stats div { column-gap: 8px; }
+  .stats dt .ico { width: 16px; }
+  .why { left: 182px; bottom: -11px; }
+  .story { left: 226px; bottom: -6px; width: 260px; padding: 8px 12px 10px; font-size: 13px; }
+  .story > * { font-size: 13px; }
+  .rank { width: 38px; height: 38px; }
+  .rank b { font-size: 20px; }
+  .more { top: calc(var(--t) + 44px); }
+  .more button { height: 58px; font-size: 13px; gap: 4px; }
+  .more button:nth-child(-n + 3) { height: 66px; font-size: 14px; }
+  .more .ico { width: 22px; }
+  .more button:nth-child(-n + 3) .ico { width: 26px; }
+  .tasks ul { height: 80px; }
+  .tasks li { width: 150px; padding: 7px 9px 8px; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; font-size: 13px; }
+  .tasks li > :is(.ico, .star), .star .ico { width: 26px; }
+  .tasks h3 { font-size: 16px; }
+  .tasks p { margin-top: 1px; }
+  .tasks li > div { min-height: 16px; font-size: 14px; }
+  .tasks button { height: 25px; margin: -4px 0; font-size: 16px; }
+  .tasks .all button { font-size: 16px; padding: 0 12px; }
+  .stats b { font-size: 17px; }
+  .stats small { font-size: 11px; }
+  .hello { top: calc(var(--t) + 42px); padding: 8px 16px; font-size: 16px; }
   .stats dd { height: 3px; }
   .go { gap: 16px 14px; }
   .drive { width: 90px; height: 90px; font-size: 24px; }
@@ -223,12 +315,12 @@
   .choices button { height: 60px; min-width: 64px; padding-top: 1px; grid-template-rows: 28px 15px 14px; }
   .choices span { font-size: 13px; }
   .choices small { font-size: 12px; }
-  .choices svg:not(.coin) { width: 26px; height: 26px; }
-  .dot { width: 24px; height: 24px; }
-  .dot::after { scale: 0.8; }
-  .dot.pane { width: 34px; height: 20px; }
-  .swatch { width: 26px; height: 26px; }
-  .kit { scale: 0.86; }
+  .choices svg:not(.coin, .gem) { width: 26px; height: 26px; }
+  .dot { width: 40px; height: 22px; }
+  .dot.lit { width: 40px; }
+  .dot.puff { width: 28px; height: 28px; }
+  .swatch { width: 40px; height: 25px; }
+  .kit { width: 52px; height: 25px; }
   .undo { width: 44px; height: 44px; }
   .fit { min-width: 132px; height: 44px; padding: 0 14px; font-size: 20px; }
   .fit:disabled { font-size: 17px; }
@@ -237,35 +329,42 @@
   .routes small { font-size: 12px; margin-top: 1px; }
   .routes .lock { left: auto; right: 9px; top: 7px; width: 14px; }
   .routes button:disabled > b { display: none; }
-  .tasks { gap: 20px; }
-  .tasks > div { width: 184px; height: 84px; grid-template-rows: 1fr auto 38px; }
-  .tasks h3 { font-size: 18px; padding-bottom: 5px; }
-  .tasks button { height: 30px; font-size: 18px; }
-  .tasks p { font-size: 14px; }
+}
+@media (max-height: 520px) and (max-width: 900px) and (orientation: landscape) {
+  .tabs { gap: 0; }
+  .tabs button { padding: 0 8px; }
+  .tabs button:first-child { margin-left: -8px; }
+  .tabs [aria-selected='true']::after { left: 8px; right: 8px; }
+  .ticket small { display: none; }
 }
 @media (max-height: 520px) and (max-width: 790px) and (orientation: landscape) {
-  .duel { position: relative; width: 44px; padding: 0; justify-content: center; }
-  .duel em { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; font-size: 12px; }
-  .duel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .parts b .coin, .ticket small { display: none; }
+  .tabs button { font-size: 17px; gap: 4px; }
+  .ticket i { display: none; }
+  .ticket b { font-size: 17px; }
+  /* Tanlanmagan guruh faqat belgisi bilan turadi: qism turlariga joy qoladi. */
+  .groups [aria-checked='false'] { gap: 0; font-size: 0; }
+  .groups .ico { width: 19px; }
+  .parts b .coin, .parts b .ico, .ticket small { display: none; }
   .parts button { padding-right: 7px; margin-right: 7px; }
   .parts span:not(.sr) { font-size: 16px; }
 }
 /* Tik ekran: nom tepada, start o'ngda, stol ikki barobar baland. */
 @media (orientation: portrait) {
-  .menu { --tabs: 46px; --panel: 186px; }
-  .menu header { height: auto; flex-wrap: wrap; gap: 4px 6px; }
+  .menu { --tabs: 58px; --panel: 186px; }
+  .menu header { gap: 10px; }
   .menu h1 { min-width: 0; font-size: 21px; overflow: hidden; text-overflow: ellipsis; }
-  .social { order: 1; flex: 1 0 100%; margin: 0 -8px; justify-content: space-between; }
-  .purse { font-size: 25px; margin: 0 2px; }
-  .duel { padding: 0 8px; font-size: 16px; }
-  .spec { top: calc(var(--t) + 100px); right: var(--r); width: auto; }
+  .hello { top: calc(var(--t) + 56px); }
+  .purse { font-size: 25px; gap: 6px; }
+  .purse .gem { margin-left: 4px; }
+  .rank, .burger { flex: none; }
+  .spec { top: calc(var(--t) + 58px); right: var(--r); width: auto; }
+  .why { position: absolute; right: -10px; top: 100%; margin: 0; }
+  .story { position: absolute; z-index: 2; right: 0; top: calc(100% + 38px); background: rgb(8 9 11 / 0.94); }
   .spec h2 { font-size: clamp(46px, 14.5vw, 96px); }
-  .facts { margin-top: 12px; }
-  .stats { margin-top: 12px; width: auto; grid-template-columns: 1fr 1fr; gap: 8px 22px; }
-  .stats div { grid-template-columns: 78px 1fr; font-size: 14px; }
+  .stats { margin-top: 12px; width: auto; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 22px; }
   .go { left: var(--l); bottom: calc(var(--b) + var(--tabs) + var(--panel) + 20px); grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; justify-items: start; gap: 4px 16px; }
   .drive { grid-row: 1 / 3; }
+  .go .finger { grid-row: 1 / 3; rotate: none; left: auto; right: 24px; bottom: -48px; margin: 0; }
   .ticket { grid-column: 1; grid-row: 1; height: 58px; }
   .ticket i { width: 92px; height: 58px; border-radius: 9px; }
   .ticket span { display: grid; gap: 4px; }
@@ -274,21 +373,22 @@
   .drive { width: 112px; height: 112px; font-size: 29px; }
   .menu:not(.mine) .drive { font-size: 21px; }
   .tabs { justify-content: space-between; gap: 0; overflow: hidden; }
-  .tabs button { padding: 0 4px; font-size: clamp(17px, 4.9vw, 24px); }
-  .tabs button:first-child { margin-left: -4px; }
-  .tabs [aria-selected='true']::after { left: 4px; right: 4px; }
-  .tabs em { position: absolute; top: 0; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 12px; }
+  .tabs button { flex: 1 1 0; min-width: 0; padding: 0; flex-direction: column; justify-content: center; gap: 5px; font-size: clamp(15px, 4.3vw, 24px); line-height: 1; }
+  .tabs button .ico { width: 24px; }
+  .tabs button:first-child { margin-left: 0; }
+  .tabs [aria-selected='true']::after { left: 8%; right: 8%; }
+  .tabs em { position: absolute; top: 1px; left: calc(50% + 7px); min-width: 18px; height: 18px; padding: 0 4px; font-size: 12px; }
   .cars { --mini: 0.52; }
   .parts { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 4px 20px; }
   .parts button { max-width: none; height: 46px; margin: 0; padding: 0; border: 0; gap: 0 8px; }
   .parts span:not(.sr) { font-size: 20px; }
-  .parts small { display: none; }
   .parts b { grid-row: 1; font-size: 15px; }
   .parts i { height: 7px; margin-top: 4px; }
   .looks { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34px 32px 74px 46px; padding-top: 0; }
   .groups { justify-content: space-between; padding: 0 calc(var(--r) - 6px) 0 calc(var(--l) - 6px); border-bottom: 1px solid var(--line); }
   .groups::after { content: none; }
-  .groups button { height: 34px; padding: 0 6px; font-size: clamp(14px, 4.1vw, 19px); }
+  .groups button .ico { width: 1em; }
+  .groups button { height: 34px; padding: 0 5px; gap: 4px; font-size: clamp(14px, 4.1vw, 19px); }
   .slots { grid-column: 1; padding-left: calc(var(--l) - 11px); }
   .slots button { height: 32px; }
   .slots p { line-height: 32px; }
@@ -303,23 +403,61 @@
   .routes small { font-size: 12px; line-height: 1.1; margin-top: 1px; }
   .routes .lock { left: auto; right: 9px; top: 7px; width: 14px; }
   .routes button:disabled > b { display: none; }
+  /* Ikki qator: kartalar ko'proq ko'rinadi. */
+  .tasks ul { height: calc(var(--panel) - 10px); display: grid; grid-auto-flow: column; grid-template-rows: 1fr 1fr; }
+  .tasks li { width: 158px; padding: 8px 10px 9px; grid-template-columns: 28px minmax(0, 1fr); font-size: 13px; }
+  .tasks li > :is(.ico, .star), .star .ico { width: 28px; }
+  .tasks h3 { font-size: 17px; }
+  .tasks .all { grid-row: 1 / 3; }
+  .tasks button { height: 26px; font-size: 17px; }
   .routes button > b { top: 4px; right: 6px; font-size: 13px; }
-  .tasks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 72px); align-content: center; gap: 4px 20px; }
-  .tasks > div, .tasks .gift { width: 186px; height: 72px; grid-template-rows: 1fr auto 36px; }
-  .tasks h3 { font-size: 18px; white-space: nowrap; padding-bottom: 6px; }
-  .tasks button { height: 30px; font-size: 18px; }
+}
+/* Tik planshet: yuqori qator bitta, qolgani bir pog'ona yirik. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .menu { --tabs: 72px; --panel: 214px; }
+  .menu h1 { font-size: 25px; }
+  .purse { font-size: 32px; }
+  .spec { top: calc(var(--t) + 66px); }
+  .facts, .about { font-size: 19px; }
+  .stats div { font-size: 17px; }
+  .drive { width: 140px; height: 140px; font-size: 35px; }
+  .menu:not(.mine) .drive { font-size: 26px; }
+  .ticket i { width: 128px; height: 78px; }
+  .ticket { height: 78px; }
+  .ticket b { font-size: 32px; }
+  .ticket small { font-size: 17px; }
+  .tabs button .ico { width: 30px; }
+  .cars { --mini: 0.62; }
+  .cars button > span { font-size: 18px; }
+  .parts button { height: 62px; }
+  .parts span:not(.sr) { font-size: 26px; }
+  .parts b { font-size: 19px; }
+  .looks { grid-template-rows: 40px 38px 80px 52px; }
+  .groups button { font-size: 21px; }
+  .slots button { font-size: 18px; }
+  .fit, .undo { height: 48px; }
+  .routes button { height: 86px; }
+  .routes small { font-size: 15px; }
+  .hello { top: calc(var(--t) + 62px); }
+}
+/* Tor telefon: o'yin nomi o'rnini tanga va olmos oladi. */
+@media (orientation: portrait) and (max-width: 800px) {
+  .menu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (orientation: portrait) and (max-width: 420px) {
+  /* Tanga ham, olmos ham yozilganda tugma uzun: belgisi tushadi, harfi kichrayadi. */
+  .fit:has(.c + i) { padding: 0 8px; font-size: 18px; }
+  .fit:has(.c + i) > .ico { display: none; }
+  .groups button .ico { display: none; }
   .purse { font-size: 26px; }
   .ticket i { width: 60px; height: 46px; }
   .ticket b { font-size: 21px; }
   .ticket small { font-size: 13px; }
 }
 @media (orientation: portrait) and (max-height: 700px) {
-  .about { display: none; }
-  .spec { top: calc(var(--t) + 92px); }
+  .spec { top: calc(var(--t) + 50px); }
   .spec h2 { font-size: clamp(38px, 11.5vw, 72px); }
-  .facts, .stats { margin-top: 8px; }
+  .stats { margin-top: 8px; }
   .menu { --panel: 172px; }
   .looks { grid-template-rows: 30px 30px 68px 44px; }
   .groups button { height: 30px; }
@@ -328,4 +466,4 @@
   .menu:not(.mine) .drive { font-size: 19px; }
   .drive small { font-size: 15px; }
 }
-@media (prefers-reduced-motion: reduce) { .menu, .purse.up { animation: none; } .stats dd::before, .cars img, .drive { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } .stats dd::before, .cars img, .drive { transition: none; } }

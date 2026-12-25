@@ -1,5 +1,7 @@
-import { BRAND } from '@sr/content'
+import { BRAND, GEM_COINS, RUN_LIMIT } from '@sr/content'
+import { LANG, money, t } from './lang/index.ts'
 import { onSite } from './menu.ts'
+import { icon } from './symbols.ts'
 
 /** Ma'lumot oynasi: mashinalar haqida, boshqaruv va qoidalar. */
 export class Info {
@@ -10,26 +12,27 @@ export class Info {
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
-    this.root.setAttribute('aria-label', 'Oʻyin haqida')
-    this.root.innerHTML = `<div><h1>Oʻyin haqida</h1>
-      <p class="cars-note">Mashinalar hayotdagilardan ilhomlangan, nomi va shakli oʻzimizniki.</p>
-      <h2>Boshqarish</h2>
+    this.root.setAttribute('aria-label', t('Oʻyin haqida'))
+    this.root.innerHTML = `<div><h1>${t('{name} haqida', { name: BRAND.name })}</h1>
+      <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Belgi va logotiplari yoʻq.')}</p>
+      <h2>${t('Boshqarish')}</h2>
       <dl>
-        <div><dt>Gaz</dt><dd>→ yoki oʻng pedal</dd></div>
-        <div><dt>Tormoz, orqaga</dt><dd>← yoki chap pedal</dd></div>
-        <div><dt>Havoda burilish</dt><dd>shu tugmalarning oʻzi</dd></div>
-        <div><dt>Pauza, qayta start, ovoz</dt><dd>P, R, M</dd></div>
+        <div><dt>${icon('right')}${t('Gaz')}</dt><dd>→</dd></div>
+        <div><dt>${icon('left')}${t('Tormoz, orqaga')}</dt><dd>←</dd></div>
+        <div><dt>${icon('flame')}${t('Turbo')}</dt><dd>${t('Boʻshliq (Space)')}</dd></div>
+        <div><dt>${icon('pause')}${t('Pauza, qayta start, ovoz')}</dt><dd>P, R, M</dd></div>
       </dl>
-      <h2>Bilib qoʻying</h2>
+      <h2>${t('Bilib qoʻying')}</h2>
       <ul>
-        <li>Benzin mashina turganda ham kamayadi. Qizil kanistr bakni toʻldiradi.</li>
-        <li>Koʻprik ustida toʻxtamang: taxtalar yorilib, sinib tushadi.</li>
-        <li>Havoda aylanib gʻildirakka tushsangiz, tanga beriladi. Tomga tushsangiz, yurish tugaydi.</li>
-        <li>Tuning faqat koʻrinishni oʻzgartiradi, tezlikni emas. Tezlik “Kuchaytirish” boʻlimida.</li>
+        <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi, turboda 2,5 barobar tez ketadi.')}</span></li>
+        <li>${icon('broken')}<span>${t('Koʻprikda toʻxtamang: sinib tushadi.')}</span></li>
+        <li>${icon('roof')}<span>${t('Tomga tushsangiz, yurish tugaydi.')}</span></li>
+        <li>${icon('gem')}<span>${t('Olmos darajangizni oshiradi, yangi xaritalarni ochadi.')}</span></li>
+        <li>${icon('cart')}<span>${t('Noyob toʻplamlar olmosga olinadi. Tanga yetmasa ham olmos qoʻshiladi: 1 olmos = {n} tanga.', { n: GEM_COINS })}</span></li>
+        <li>${icon('wallet')}<span>${t('Bitta yurishda eng koʻpi bilan {n} tanga yigʻiladi.', { n: money(RUN_LIMIT) })}</span></li>
       </ul>
-      ${onSite ? '<p class="links"><a href="../uz/how-to-play/">Toʻliq qoʻllanma</a><a href="../uz/privacy/">Maxfiylik</a><a href="../uz/credits/">Kreditlar</a></p>' : ''}
-      <div class="row"><button class="main" data-info="close">Yopish</button></div></div>`
-    this.root.querySelector('h1')!.textContent = `${BRAND.name} haqida`
+      ${onSite ? `<p class="links"><a href="../${LANG}/how-to-play/">${t('Toʻliq qoʻllanma')}</a><a href="../${LANG}/privacy/">${t('Maxfiylik')}</a><a href="../${LANG}/credits/">${t('Kreditlar')}</a></p>` : ''}
+      <div class="row"><button class="main" data-info="close">${icon('cross')}${t('Yopish')}</button></div></div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => { if (e.target === this.root || (e.target as Element).closest('[data-info]')) this.close() })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close() })

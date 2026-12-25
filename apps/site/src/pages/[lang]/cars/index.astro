@@ -28,8 +28,8 @@ const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.
     <div class="scroll" role="region" aria-label={T.table[lang]} tabindex="0">
       <table>
         <thead>
-          <tr><th scope="col" rowspan="2">{cols[0]}</th><th scope="col" rowspan="2" class="n">{cols[1]}</th><th scope="col" rowspan="2">{cols[2]}</th><th scope="col" rowspan="2" class="n">{cols[3]}</th><th scope="col" rowspan="2" class="n">{cols[4]}</th><th scope="colgroup" colspan="3" class="n group">{T.climb[lang]}</th></tr>
-          <tr>{cols.slice(5).map((c) => <th scope="col" class="n">{c}</th>)}</tr>
+          <tr><th scope="col" rowspan="2">{cols[0]}</th><th scope="col" rowspan="2" class="n">{cols[1]}</th><th scope="col" rowspan="2">{cols[2]}</th><th scope="col" rowspan="2" class="n">{cols[3]}</th><th scope="col" rowspan="2" class="n">{cols[4]}</th><th scope="col" rowspan="2" class="n">{cols[5]}</th><th scope="colgroup" colspan="3" class="n group">{T.climb[lang]}</th></tr>
+          <tr>{cols.slice(6).map((c) => <th scope="col" class="n">{c}</th>)}</tr>
         </thead>
         <tbody>
           {CAR_KEYS.map((k) => (
@@ -37,8 +37,9 @@ const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.
               <th scope="row"><a href={carHref(lang, k)}>{CARS[k].name}</a></th>
               <td class="n">{num(lang, CARS[k].price)}</td>
               <td>{DRIVE_SHORT[driveOf(CARS[k].drive)][lang]}</td>
-              <td class="n">{num(lang, GUIDE.cars[k].stock.to100, 1)}</td>
-              <td class="n">{GUIDE.cars[k].stock.stop}</td>
+              <td class="n">{Math.round(CARS[k].top * 3.6)}</td>
+              <td class="n">{num(lang, GUIDE.cars[k].stock.to50, 1)}</td>
+              <td class="n">{num(lang, GUIDE.cars[k].stock.stop, 1)}</td>
               <td class="n">{GUIDE.cars[k].climb.asphalt}%</td><td class="n">{GUIDE.cars[k].climb.mud}%</td><td class="n">{GUIDE.cars[k].climb.snow}%</td>
             </tr>
           ))}
@@ -52,7 +53,7 @@ const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.
   .cars .lead { margin-bottom: clamp(36px, 5vw, 64px); }
   h2 { margin-bottom: 0.35em; }
   .scroll { margin-top: 24px; }
-  table { min-width: 700px; }
+  table { min-width: 800px; }
   tbody th, td { white-space: nowrap; }
   .group { border-bottom: 0; padding-bottom: 0; }
   tbody tr:hover { background: rgb(18 32 29 / 0.05); }

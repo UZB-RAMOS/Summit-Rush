@@ -1,0 +1,114 @@
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { ApiReply } from '@sr/net'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { Accounts, KEEP_DAYS } from '../src/accounts.ts'
+import { startServer } from '../src/server.ts'
+import { judge } from './fake.ts'
+
+const DAY = 86_400_000
+const proof = (n: number) => String(n).repeat(64).slice(0, 64)
+const id = (n: number) => String(n).repeat(16).slice(0, 16)
+const DEV = 'a'.repeat(64)
+let clock = 1.8e12
+const make = (dir = mkdtempSync(join(tmpdir(), 'sr-acc-'))) => ({ dir, a: new Accounts(dir, () => clock) })
+const save = (coins: number) => ({ save: JSON.stringify({ coins }) })
+
+test('akkaunt ochiladi, boshqa qurilmadan parol bilan kiriladi, server qayta ishga tushsa ham turadi', async () => {
+  const { dir, a } = make()
+  expect(await a.handle({ do: 'join', id: id(1), login: 'Ali_01', proof: proof(1), data: save(5) }, 'ip', DEV)).toEqual({ ok: true, rev: 1 })
+  const b = new Accounts(dir, () => clock)
+  const got = await b.handle({ do: 'enter', login: 'ALI_01', proof: proof(1) }, 'ip2', '')
+  expect(got).toMatchObject({ ok: true, account: { id: id(1), login: 'Ali_01', rev: 1, data: save(5) } })
+  expect(got.device).toMatch(/^[0-9a-f]{64}$/)
+  expect((await b.handle({ do: 'device' }, 'ip2', got.device!)).accounts).toHaveLength(1)
+  // Faylda na iz, na qurilma kaliti ochiq turadi.
+  const text = readdirSync(join(dir, 'accounts')).map((f) => readFileSync(join(dir, 'accounts', f), 'utf8')).join()
+  for (const secret of [proof(1), DEV, got.device!]) expect(text).not.toContain(secret)
+})
+
+test('band login, notoʻgʻri parol va terib koʻrish', async () => {
+  const { a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'vali', proof: proof(1), data: {} }, 'ip', DEV)
+  expect(await a.handle({ do: 'join', id: id(2), login: 'VALI', proof: proof(2), data: {} }, 'ip', '')).toMatchObject({ why: 'taken' })
+  expect(await a.handle({ do: 'enter', login: 'yoq_odam', proof: proof(2) }, 'ip', '')).toMatchObject({ why: 'wrong' })
+  for (let i = 0; i < 10; i++) expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(2) }, `ip${i}`, '')).toMatchObject({ why: 'wrong' })
+  expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(1) }, 'ipx', '')).toMatchObject({ why: 'busy' })
+  expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(1) }, 'ip', DEV)).toMatchObject({ ok: true })
+  clock += 16 * 60_000
+  expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(1) }, 'ipx', '')).toMatchObject({ ok: true })
+})
+
+test('saqlash: raqam mos kelmasa ustidan yozilmaydi, begona qurilma tegolmaydi', async () => {
+  const { a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'gani', proof: proof(1), data: save(1) }, 'ip', DEV)
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(2) }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(3) }, 'ip', DEV)).toMatchObject({ why: 'conflict', account: { rev: 2, data: save(2) } })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 2, data: {} }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  // Javobi yetib bormagan yuborish: belgisi bor, qayta ochish ham xato bermaydi.
+  await a.handle({ do: 'save', id: id(1), rev: 2, data: save(4), mark: id(7) }, 'ip', DEV)
+  expect(await a.handle({ do: 'save', id: id(1), rev: 2, data: save(5) }, 'ip', DEV)).toMatchObject({ why: 'conflict', account: { rev: 3, marks: [id(7)] } })
+  expect(await a.handle({ do: 'join', id: id(1), login: 'gani', proof: proof(1), data: {} }, 'ip', DEV)).toMatchObject({ ok: true, rev: 3 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 3, data: save(9) }, 'ip', 'b'.repeat(64))).toMatchObject({ why: 'stranger' })
+  for (const data of [{ yomon: 'x' }, { save: '{' }, { save: 'x'.repeat(70_000) }, { 'ghost:seed:5': 'x' }, []]) expect(await a.handle({ do: 'save', id: id(1), rev: 3, data }, 'ip', DEV)).toMatchObject({ why: 'bad' })
+})
+
+test('parol almashsa boshqa qurilma chiqadi; oʻchirilsa fayl qolmaydi; ikki yil kirilmagani tozalanadi', async () => {
+  const { dir, a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'soli', proof: proof(1), data: {} }, 'ip', DEV)
+  const other = (await a.handle({ do: 'enter', login: 'soli', proof: proof(1) }, 'ip', '')).device!
+  expect(await a.handle({ do: 'pass', id: id(1), old: proof(3), proof: proof(2) }, 'ip', DEV)).toMatchObject({ why: 'wrong' })
+  expect(await a.handle({ do: 'pass', id: id(1), old: proof(1), proof: proof(2) }, 'ip', DEV)).toEqual({ ok: true })
+  expect((await a.handle({ do: 'device' }, 'ip', other)).accounts).toEqual([])
+  expect(await a.handle({ do: 'enter', login: 'soli', proof: proof(1) }, 'ip', '')).toMatchObject({ why: 'wrong' })
+  expect(await a.handle({ do: 'erase', id: id(1), proof: proof(2) }, 'ip', DEV)).toEqual({ ok: true })
+  expect(readdirSync(join(dir, 'accounts'))).toEqual([])
+  await a.handle({ do: 'join', id: id(2), login: 'eski', proof: proof(1), data: {} }, 'ip', DEV)
+  clock += (KEEP_DAYS + 2) * DAY
+  a.sweep()
+  expect(a.size).toBe(0)
+})
+
+test('buzuq fayl chetga olinadi, qolgan akkauntlar ishlaydi', async () => {
+  const { dir, a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'butun', proof: proof(1), data: {} }, 'ip', DEV)
+  writeFileSync(join(dir, 'accounts', `${id(2)}.json`), '{"id"')
+  expect(new Accounts(dir, () => clock).size).toBe(1)
+  expect(readdirSync(join(dir, 'accounts')).sort()).toEqual([`${id(1)}.json`, `${id(2)}.json.bad`])
+})
+
+let server: Awaited<ReturnType<typeof startServer>>
+let place = ''
+beforeAll(async () => {
+  server = await startServer({ port: 0, site: 'yoq', data: mkdtempSync(join(tmpdir(), 'sr-data-')), judge, maxBots: 0, proxied: false, host: '127.0.0.1' })
+  place = `http://127.0.0.1:${(server.http.address() as AddressInfo).port}`
+})
+afterAll(() => server.close())
+const ask = async (body: unknown, headers: Record<string, string> = {}) => {
+  const res = await fetch(`${place}/api`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
+  return { status: res.status, cookie: res.headers.get('set-cookie') ?? '', cors: res.headers.get('access-control-allow-origin'), reply: (await res.json()) as ApiReply }
+}
+
+test('HTTP: qurilma cookie bilan taniladi, begona sayt va buzuq soʻrov rad etiladi', async () => {
+  const joined = await ask({ do: 'join', id: id(4), login: 'http_1', proof: proof(1), data: save(3) }, { origin: place })
+  expect(joined).toMatchObject({ status: 200, reply: { ok: true, rev: 1 } })
+  expect(joined.reply.device).toBeUndefined()
+  expect(joined.cookie).toMatch(/HttpOnly; SameSite=Lax/)
+  const cookie = joined.cookie.split(';')[0]
+  expect((await ask({ do: 'device' }, { cookie })).reply.accounts).toMatchObject([{ login: 'http_1', data: save(3) }])
+  expect((await ask({ do: 'device' })).reply.accounts).toEqual([])
+  expect((await ask({ do: 'device' }, { cookie, origin: 'https://yomon.example' })).status).toBe(403)
+  expect((await ask('{')).status).toBe(400)
+  expect((await ask('x'.repeat(400_000))).status).toBe(400)
+  expect((await ask({ do: 'enter', login: 'http_1', proof: proof(9) })).status).toBe(403)
+  expect((await fetch(`${place}/api`)).status).toBe(405)
+})
+
+test('ilova: cookie oʻrniga kalit javobda keladi', async () => {
+  const origin = 'https://localhost'
+  const joined = await ask({ do: 'join', id: id(5), login: 'ilova_1', proof: proof(1), data: {} }, { origin })
+  expect(joined).toMatchObject({ status: 200, cookie: '', cors: origin })
+  expect((await ask({ do: 'device', device: joined.reply.device }, { origin })).reply.accounts).toHaveLength(1)
+})

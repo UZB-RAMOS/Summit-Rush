@@ -33,7 +33,7 @@ const picture = post.picture === 'map' ? mapImage('vodiy') : post.picture === 'g
         <p class="by"><a href={href(lang, 'about')}>{OWNER.name}</a>, <time datetime={post.date}>{day(lang, post.date)}</time></p>
       </div>
     </div>
-    {post.picture === 'cars' ? <div class="cars"><CarRow lang={lang} keys={['cityCoupe', 'solenne', 'monolit', 'fiamma', 'zarba', 'libellula']} label={UI.cars[lang]} /></div>
+    {post.picture === 'cars' ? <div class="cars"><CarRow lang={lang} keys={post.cars ?? ['cityCoupe', 'solenne', 'monolit', 'vetta', 'zarba', 'libellula']} label={UI.cars[lang]} /></div>
       : <div class="wrap shot"><Image src={picture} alt={post.picture === 'tuning' ? PRESS.tuningAlt[lang] : post.picture === 'race' ? PRESS.raceAlt[lang] : UI.start[lang]} widths={[640, 1280]} sizes="(max-width: 1180px) 100vw, 1180px" quality={74} loading="eager" /></div>}
     <div class="wrap band"><div class="text">
       {post.body[lang].map((p) => (p.startsWith('## ') ? <h2>{p.slice(3)}</h2> : <p>{p}</p>))}

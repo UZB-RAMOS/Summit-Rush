@@ -7,16 +7,16 @@ export { PHYSICS_VERSION } from '@sr/sim'
 const FULL: Levels = [10, 10, 10, 10, 10]
 const round = (v: number, digits = 0) => Number(v.toFixed(digits))
 
-/** Tekis asfaltda to'liq gaz: 0–100 km/soat vaqti va shu tezlikdan tormoz yo'li. */
+/** Tekis asfaltda to'liq gaz: 0–50 km/soat vaqti va shu tezlikdan tormoz yo'li. Eng sekin mashina 60 km/soatga chiqadi, shuning uchun 50 hammasiga yetarli. */
 function sprint(car: CarSpec) {
   const sim = new Simulation({ track: flatTrack(2500), car })
-  while (sim.state.speed < 100 / 3.6 && sim.state.time < 40) sim.step({ gas: true, brake: false })
-  const to100 = sim.state.time
+  while (sim.state.speed < 50 / 3.6 && sim.state.time < 40) sim.step({ gas: true, brake: false })
+  const to50 = sim.state.time
   const from = sim.state.chassis.x
   while (sim.state.speed > 0.3 && sim.state.time < 60) sim.step({ gas: false, brake: true })
   const stop = sim.state.chassis.x - from
   sim.free()
-  return { to100: round(to100, 1), stop: round(stop) }
+  return { to50: round(to50, 1), stop: round(stop, 1) }
 }
 
 function ramp(slope: number, surface: number): Track {
@@ -45,8 +45,8 @@ function climb(car: CarSpec, key: SurfaceKey): number {
 
 export interface MapRun { time: number; fuel: number; low: number; coins: number; finished: boolean }
 export interface CarGuide {
-  stock: { to100: number; stop: number }
-  full: { to100: number; stop: number }
+  stock: { to50: number; stop: number }
+  full: { to50: number; stop: number }
   climb: Record<'asphalt' | 'mud' | 'snow', number>
   maps: Record<MapId, MapRun>
 }

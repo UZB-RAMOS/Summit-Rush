@@ -24,19 +24,18 @@ test('turgan mashina tinchlanadi, osma yoʻlning oʻrtasida turadi', () => {
   }
 })
 
-test('tekis asfaltda 0–100 va 100–0', () => {
+test('tekis asfaltda 0–50 va 50–0', () => {
   const sim = new Simulation({ track: flatTrack(3000), car })
   run(sim, IDLE, 1)
   let t = 0
-  while (sim.state.speed < 100 / 3.6 && t < 40) { sim.step(GAS); t += DT }
+  while (sim.state.speed < 50 / 3.6 && t < 40) { sim.step(GAS); t += DT }
   const from = sim.state.chassis.x
   while (sim.state.speed > 0.7) sim.step(BRAKE)
   const stop = sim.state.chassis.x - from
-  console.log(`0–100: ${t.toFixed(1)} s, 100–0: ${stop.toFixed(0)} m`)
-  expect(t).toBeGreaterThan(8)
-  expect(t).toBeLessThan(16)
-  expect(stop).toBeGreaterThan(35)
-  expect(stop).toBeLessThan(70)
+  expect(t).toBeGreaterThan(2)
+  expect(t).toBeLessThan(6)
+  expect(stop).toBeGreaterThan(8)
+  expect(stop).toBeLessThan(18)
 })
 
 test('toʻxtagach tormoz orqaga yurgizadi, gaz yana oldinga', () => {
@@ -60,7 +59,7 @@ test('havoda gaz old qismni koʻtaradi, tormoz tushiradi', () => {
   }
 })
 
-test('tomda 2 soniya yotish yurishni tugatadi', () => {
+test('agʻdarilgan mashinaning yurishi shu zahoti tugaydi', () => {
   const sim = new Simulation({ track: flatTrack(500), car })
   run(sim, IDLE, 0.5)
   const o = sim.vehicle.chassis.translation()
@@ -69,9 +68,8 @@ test('tomda 2 soniya yotish yurishni tugatadi', () => {
     b.setTranslation({ x: 2 * o.x - p.x, y: 2 * o.y - p.y + 1.6 }, true)
     b.setRotation(Math.PI, true)
   }
-  run(sim, IDLE, 1.5)
-  expect(sim.state.status).toBe('running')
-  run(sim, IDLE, 3)
+  for (let i = 0; i < 1.5 / DT && !sim.vehicle.roofContact; i++) sim.step(IDLE)
+  expect(sim.vehicle.roofContact).toBe(true)
   expect(sim.state.status).toBe('crashed')
 })
 

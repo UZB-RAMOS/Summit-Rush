@@ -1,0 +1,34 @@
+/** Akkaunt xizmati: POST /api, JSON. Parolning o'zi hech qachon yuborilmaydi, undan hisoblangan iz (proof) ketadi. */
+export const LOGIN = /^[A-Za-z0-9_]{3,16}$/
+export const PASSWORD_MIN = 6
+export const PASSWORD_MAX = 64
+/** Akkaunt yozuvlari: kalit va matn. */
+export type Entries = Record<string, string>
+export const ENTRY = /^(save|me|name|who|board|best:4|ghost:(?!seed)[\w:-]{1,30})$/
+export const MAX_ENTRY = 60_000
+/** Bitta akkauntning hamma yozuvi, belgi. */
+export const MAX_ENTRIES = 240_000
+
+export type ApiRequest = { device?: string } & (
+  | { do: 'join'; id: string; login: string; proof: string; data: Entries }
+  | { do: 'enter'; login: string; proof: string }
+  /** Shu qurilmaga bog'langan akkauntlar. */
+  | { do: 'device' }
+  /** `data` — faqat o'zgargan yozuvlar; bo'sh bo'lsa, yangilik bor-yo'qligi so'raladi. */
+  | { do: 'save'; id: string; rev: number; data: Entries; mark: string }
+  | { do: 'leave'; id: string }
+  | { do: 'pass'; id: string; old: string; proof: string }
+  | { do: 'erase'; id: string; proof: string }
+)
+export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger'
+/** `marks` — oxirgi qabul qilingan yuborishlar belgisi: javobi yo'lda yo'qolgan bo'lsa, qurilma shundan biladi. */
+export interface AccountView { id: string; login: string; rev: number; data: Entries; marks: string[] }
+export interface ApiReply {
+  ok: boolean
+  why?: ApiWhy
+  rev?: number
+  account?: AccountView
+  accounts?: AccountView[]
+  /** Yangi qurilma kaliti: faqat ilovaga beriladi, brauzerda u cookie'da turadi. */
+  device?: string
+}

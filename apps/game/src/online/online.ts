@@ -1,6 +1,8 @@
-import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, nameText, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
+import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
 import { IN_APP, publicPlace } from '../place.ts'
-import { store } from '../save.ts'
+import { t } from '../lang/index.ts'
+import { nameText } from '../lang/names.ts'
+import { store } from '../store.ts'
 import { Link, type LinkState } from './link.ts'
 import { NetRace } from './race.ts'
 
@@ -170,7 +172,7 @@ export class Online {
     this.asking = cleanFriendCode(code)
     if (this.asking.length !== FRIEND_CODE_LENGTH) {
       this.asking = ''
-      this.palNote = `Kod ${FRIEND_CODE_LENGTH} belgidan iborat, masalan K7M PQ4.`
+      this.palNote = t('Kod {n} belgidan iborat, masalan K7M PQ4.', { n: FRIEND_CODE_LENGTH })
       return this.onchange()
     }
     if (this.asking && this.link.send({ t: 'ask', code: this.asking })) this.asking = ''
@@ -184,7 +186,7 @@ export class Online {
 
   /** Bo'lim o'chiriladi: serverdagi yozuv ham, qurilmadagi kalit ham. */
   forget(): void {
-    if (!this.link.send({ t: 'forget' })) { this.palNote = 'Server bilan aloqa yoʻq, hali oʻchirilmadi. Ulangach qayta urinib koʻring.'; return this.onchange() }
+    if (!this.link.send({ t: 'forget' })) { this.palNote = t('Server bilan aloqa yoʻq, hali oʻchirilmadi. Ulangach qayta urinib koʻring.'); return this.onchange() }
     store.set('me', '')
     this.friendly = false
     this.pals = null
@@ -220,7 +222,7 @@ export class Online {
         done(text)
       }
       this.submitting?.done('')
-      this.submitting = { day, code, done: end, timer: window.setTimeout(() => end('Reytingga yuborilmadi: server javob bermadi.'), 20_000) }
+      this.submitting = { day, code, done: end, timer: window.setTimeout(() => end(t('Reytingga yuborilmadi: server javob bermadi.')), 20_000) }
       this.need('submit')
       if (this.link.state === 'open') this.sendRun()
     })
@@ -241,7 +243,7 @@ export class Online {
     if (s === 'off' || s === 'none' || s === 'idle') {
       this.room = this.startsAt = null
       if (this.race && !this.race.final) { this.race.dead = true; this.events.race() }
-      this.submitting?.done('Reytingga yuborilmadi: server javob bermadi.')
+      this.submitting?.done(t('Reytingga yuborilmadi: server javob bermadi.'))
       this.ghostAsk?.done(null)
       this.ghostAsk = null
     }
@@ -290,12 +292,12 @@ export class Online {
       case 'said': this.said.set(m.id, { n: m.n, until: performance.now() + 3500 }); setTimeout(() => this.onchange(), 3600); break
       case 'board':
         this.board = { day: m.day, total: m.total, rows: m.rows, mine: m.mine }
-        if (this.submitting?.day === m.day && m.mine) this.submitting.done(`Umumiy reytingda ${m.mine.place}-oʻrin, jami ${m.total} kishi.`)
+        if (this.submitting?.day === m.day && m.mine) this.submitting.done(t('Umumiy reytingda {n}-oʻrin, jami {all} kishi.', { n: m.mine.place, all: m.total }))
         break
       case 'ghost': this.ghostAsk?.done({ name: m.name, code: m.code }); this.ghostAsk = null; break
       case 'pals': this.pals = m.pals; break
       case 'asked':
-        this.palNote = m.friend ? `${nameText(m.name)} endi doʻstingiz.` : `Soʻrov yuborildi: ${nameText(m.name)}. Qabul qilsa, roʻyxatda koʻrinadi.`
+        this.palNote = t(m.friend ? '{name} endi doʻstingiz.' : 'Soʻrov yuborildi: {name}. Qabul qilsa, roʻyxatda koʻrinadi.', { name: nameText(m.name) })
         break
       case 'invitation': {
         this.calledTo.set(m.code, performance.now() + 8000)
@@ -305,9 +307,9 @@ export class Online {
       case 'invited': this.events.called(nameText(m.name), m.room); break
       case 'got': this.events.gifts(m.count); break
       case 'no':
-        if (PAL_WHY[m.why] && !(m.why === 'busy' && this.submitting)) this.palNote = PAL_WHY[m.why]!
+        if (PAL_WHY[m.why] && !(m.why === 'busy' && this.submitting)) this.palNote = t(PAL_WHY[m.why]!)
         else if (m.why === 'no-ghost') { this.ghostAsk?.done(null); this.ghostAsk = null }
-        else if (['bad-run', 'late', 'busy'].includes(m.why)) this.submitting?.done(m.why === 'late' ? 'Reytingga yuborilmadi: bu trassaning kuni tugagan.' : m.why === 'busy' ? 'Reyting hozir band, natija yuborilmadi.' : 'Reyting bu yurishni qabul qilmadi.')
+        else if (['bad-run', 'late', 'busy'].includes(m.why)) this.submitting?.done(t(m.why === 'late' ? 'Reytingga yuborilmadi: bu trassaning kuni tugagan.' : m.why === 'busy' ? 'Reyting hozir band, natija yuborilmadi.' : 'Reyting bu yurishni qabul qilmadi.'))
         else this.refusal = m.why
     }
     this.onchange()

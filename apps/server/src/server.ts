@@ -4,6 +4,8 @@ import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { FRAME_HZ, MAX_MESSAGE } from '@sr/net'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { Accounts } from './accounts.ts'
+import { serveApi } from './api.ts'
 import { Board } from './board.ts'
 import { Friends } from './friends.ts'
 import { Hub } from './hub.ts'
@@ -41,20 +43,24 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const now = () => performance.timeOrigin + performance.now()
   const board = new Board(o.data, o.judge, now)
   const friends = new Friends(o.data, now)
+  const accounts = new Accounts(o.data, now)
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
   const hub = new Hub({ now, judge: o.judge, board, friends, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
 
+  const from = (req: IncomingMessage) => (o.proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()) || req.socket.remoteAddress || ''
+  const api = serveApi(accounts, from)
+
   const http = createServer((req, res) => {
     if (req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting }))
-    } else if (site) site(req, res)
+    } else if (req.url?.split('?')[0] === '/api') void api(req, res)
+    else if (site) site(req, res)
     else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sayt yigʻilmagan: npm run site:build')
   })
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE, perMessageDeflate: false })
   const perAddress = new Map<string, number>()
-  const from = (req: IncomingMessage) => (o.proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()) || req.socket.remoteAddress || ''
   http.on('upgrade', (req, socket, head) => {
     socket.on('error', () => socket.destroy())
     const ip = from(req)
@@ -92,7 +98,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const timers = [
     setInterval(() => hub.tick(), 1000 / FRAME_HZ),
     setInterval(() => { board.flush(); friends.flush() }, 5000),
-    setInterval(() => { board.sweep(); friends.sweep() }, 3_600_000),
+    setInterval(() => { board.sweep(); friends.sweep(); accounts.sweep() }, 3_600_000),
     // Jim qolgan ulanish (telefon tarmoqdan chiqib ketgan) uziladi, o'yinchi esa o'zi qayta ulanadi.
     setInterval(() => {
       for (const ws of wss.clients) {

@@ -90,22 +90,22 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     go(46, -2.4)
     const foot = x
     go(KICK.width, (KICK.width * KICK.slope) / 2, 'kicker')
-    const deck = makeDeck(foot, x, y, 1.2 + 0.2 * hard, between(30, 44))
+    const deck = makeDeck(foot, x, y, 1 + 0.15 * hard, between(30, 44))
     decks.push(deck)
-    go(18, -4.2)
+    go(16.5, -4.4)
     go(deck.x1 - x - 4, 0)
     go(26, -2)
     go(30, 0)
   }
-  /** Jarlik: tik tushish, tekis tub va chiqsa bo'ladigan qiyalik. Ustida yo'l bilan bir tekis ko'prik. */
+  /** Jarlik: tik qirg'oq, chuqur tub va chiqsa bo'ladigan qiyalik. Ustida yo'l bilan bir tekis ko'prik, tagi bo'm-bo'sh. */
   const ravine = () => {
     const go = (width: number, dy: number) => { x += width; y += dy; nodes.push({ x, y, shape: 'smooth' }) }
     go(9, 0)
     const x0 = x
-    const depth = between(2.8, 4.2)
-    go(depth * 2.6, -depth)
+    const depth = between(4.8, 6.4)
+    go(depth * 2, -depth)
     const from = x
-    go(between(6, 20), 0)
+    go(between(6, 16), 0)
     const to = x
     go((depth * STEEPNESS.smooth) / (SURFACES[BANK].maxSlope * 0.94), depth)
     spans.push({ x0, y0: y, x1: x, y1: y, depth, low: [from, to] })

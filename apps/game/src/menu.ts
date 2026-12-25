@@ -1,8 +1,10 @@
-import { BRAND, CAR_KEYS, CARS, dayOf, FACTORY, GIFTS, GROUPS, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Group, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { DICE, kitSample, sample } from './icons.ts'
-import type { Save } from './save.ts'
+import { decimal, money, t } from './lang/index.ts'
+import type { Quote, Save } from './save.ts'
+import { icon, PLAY, type Sign } from './symbols.ts'
 import type { Frame } from './view.ts'
 
 /** Sayt ichida (/game/) ochilgan: nom bosh sahifaga olib boradi. */
@@ -23,24 +25,35 @@ export interface MenuEvents {
   pose(slot: Slot | null): void
   /** Yangi mashina olindi. */
   bought(): void
+  /** Tanga yetmadi, olmos bilan yetadi: o'yinchidan so'raladi. */
+  swap(cost: Cost, quote: Quote, done: (yes: boolean) => void): void
 }
 
-export const money = (n: number) => String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ' ')
-export const coin = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><circle cx="10" cy="10" r="5"/></svg>'
+export { money } from './lang/index.ts'
+/** Tanga belgisi: ichida cho'qqi o'yilgan doira. */
+export const coin = '<svg class="coin" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M10 .8a9.200 9.200 0 1 0 0 18.400A9.200 9.200 0 0 0 10 .8M4.300 13.800 10 5.600l5.700 8.200z"/></svg>'
 
+/** Olmos belgisi: qirralari o'yilgan tosh. */
+export const gem = '<svg class="gem" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 2.800h9L19.200 8 10 18 .8 8z"/><path class="cut" d="M1 8h18M6.700 8 10 17.500 13.300 8 10 2.900z"/></svg>'
+
+/** Tanga va son. */
+const price = (n: number) => `<span class="sum">${coin}${money(n)}</span>`
+/** Narx: tanga, olmos yoki ikkalasi. */
+export const sum = ({ coins, gems }: Cost) =>
+  `<span class="sum">${[coins || !gems ? `<span class="c">${coin}${money(coins)}</span>` : '', gems ? `${gem}${money(gems)}<span class="sr"> ${t('olmos')}</span>` : ''].filter(Boolean).join('<i>+</i>')}</span>`
 const lock = '<svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2"/><rect x="3" y="7" width="10" height="7" rx="1.5"/></svg>'
 
-const NAMES = ['Tezlik', 'Tezlanish', 'Tishlashish', 'Bak']
+const NAMES: [string, Sign][] = [['Tezlik', 'speed'], ['Tezlanish', 'bolt'], ['Tishlashish', 'tyre'], ['Bak', 'fuel']]
 function measure(car: CarSpec): number[] {
   const power = Math.max(...car.engine.curve.map(([rpm, nm]) => rpm * nm)) * 0.1047
-  return [Math.cbrt(power / (0.6 * car.dragArea)), Math.sqrt(power / car.mass), car.grip, car.tank]
+  return [car.top, Math.sqrt(power / (car.mass * car.top)), car.grip, car.tank * car.top]
 }
 const MEASURES = CAR_KEYS.map((k) => measure(CARS[k]))
 const RANGE = NAMES.map((_, i) => [Math.min(...MEASURES.map((m) => m[i])), Math.max(...MEASURES.map((m) => m[i]))])
 
 /** Solishtirish uchun ko'rsatkichlar, 0…1: eng kuchsiz mashina — 0,25, eng kuchlisi — 1. */
-const stats = (car: CarSpec): [string, number][] =>
-  measure(car).map((v, i) => [NAMES[i], 0.25 + (0.75 * (v - RANGE[i][0])) / (RANGE[i][1] - RANGE[i][0])])
+const stats = (car: CarSpec): number[] =>
+  measure(car).map((v, i) => 0.25 + (0.75 * (v - RANGE[i][0])) / (RANGE[i][1] - RANGE[i][0]))
 
 export const PICTURES = import.meta.glob<string>('./assets/{cars,maps}/*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -50,14 +63,32 @@ export function miniature(key: CarKey): string {
   return `<img src="${PICTURES[`./assets/cars/${key}.webp`]}" width="${width}" height="${height}" style="--w:${width}" alt="" draggable="false" />`
 }
 
+/** Tuning tokchalari: tayyor to'plamlar va qism guruhlari. */
+const SHELVES = [['kits', 'Toʻplam'], ...GROUPS] as const
 const TABS = [
-  ['cars', 'Mashinalar'], ['parts', 'Kuchaytirish'], ['looks', 'Tuning'], ['routes', 'Xaritalar'], ['tasks', 'Vazifalar'],
+  ['cars', 'Mashinalar', 'car'], ['parts', 'Kuchaytirish', 'wrench'], ['looks', 'Tuning', 'roller'], ['routes', 'Xaritalar', 'map'], ['tasks', 'Vazifalar', 'medal'],
 ] as const
+/** Harfsiz ham tanilsin: har yaxshilash va har vazifaning o'z belgisi bor. */
+const PART_SIGN: Sign[] = ['engine', 'tyre', 'spring', 'fuel', 'wind']
+const TASK_SIGN: Record<Stat, Sign> = {
+  metres: 'road', finishes: 'finish', flips: 'flip', clean: 'check', air: 'jump', speed: 'speed', cans: 'fuel', bridges: 'bridge',
+  coins: 'wallet', daily: 'calendar', cars: 'car', maps: 'map', upgrades: 'wrench', styled: 'roller', races: 'globe', wins: 'crown',
+}
+/** Kartadagi qisqa nom; to'liq maqsadi ekran o'quvchisiga va ustiga borilganda aytiladi. */
+const TASK_NAME: Record<Stat, string> = {
+  metres: 'Yurish', finishes: 'Marra', flips: 'Aylanish', clean: 'Toza qoʻnish', air: 'Parvoz', speed: 'Tezlik', cans: 'Benzin', bridges: 'Koʻprik',
+  coins: 'Tanga', daily: 'Kunlik trassa', cars: 'Mashina', maps: 'Xarita', upgrades: 'Kuchaytirish', styled: 'Tuning', races: 'Poyga', wins: 'Gʻalaba',
+}
+/** Birdan ko'rinadigan vazifalar: tayyorlari hammasi, qolgani eng yaqin turganlari. */
+const TASKS_SHOWN = 6
+const GROUP_SIGN: Record<Group | 'kits', Sign> = { kits: 'dice', rang: 'roller', kuzov: 'car', gildirak: 'tyre', nur: 'lamp' }
 export type Tab = (typeof TABS)[number][0]
 
 /** Vazifadagi son: 1000 km, 2,5 s. */
-const amount = (v: number) => (v < 100 && v % 1 ? (Math.floor(v * 10) / 10).toFixed(1).replace('.', ',') : money(v))
+const amount = (v: number) => (v < 100 && v % 1 ? decimal(Math.floor(v * 10) / 10, 1) : money(v))
 const today = () => dayOf(Date.now())
+/** Kunlik trassada qolgan urinishlar: beshta belgi, ishlatilgani xira. */
+export const pips = (left: number) => Array.from({ length: DAILY_TRIES }, (_, i) => `<i${i < left ? ' class="on"' : ''}></i>`).join('')
 
 /**
  * Garaj. Mashina butun ekranda turadi, pastda bitta stol: besh bo'lim shu yerda almashadi.
@@ -77,6 +108,7 @@ export class Menu {
   private kit = ''
   /** Ustida boshqa oyna ochiq: klaviatura menyuga tegmaydi. */
   covered = false
+  private pouring = 0
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
 
   constructor(parent: HTMLElement, private readonly save: Save, private readonly events: MenuEvents) {
@@ -84,34 +116,42 @@ export class Menu {
     this.root = document.createElement('section')
     this.root.className = 'menu'
     this.root.hidden = true
-    this.root.setAttribute('aria-label', 'Garaj')
+    this.root.setAttribute('aria-label', t('Garaj'))
     this.root.innerHTML = `
       <header><h1>${onSite ? `<a href="../">${BRAND.name}</a>` : BRAND.name}</h1>
-        <nav class="social" aria-label="Boshqalar bilan"><button data-a="friends" class="duel pal" aria-label="Doʻstlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M2.500 20c0-4 2.500-6 6.500-6s6.500 2 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M17.500 14.300c2.600.7 4 2.600 4 5.700"/></svg><span>Doʻstlar</span><em hidden></em></button>
-        <button data-a="online" class="duel" aria-label="Onlayn poyga"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></svg><span>Onlayn</span></button>
-        <button data-a="duel" class="duel" aria-label="Kunlik trassa va doʻst bilan bellashish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h13l-3 4 3 4H5"/></svg><span>Kunlik trassa</span></button></nav>
-        <p class="purse">${coin}<b></b><span class="sr">tanga</span></p>
-        <button data-a="mute" class="gear sound" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button>
-        <button data-a="tuning" class="gear" aria-label="Sozlash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9M13 4v6M6 14v6"/></svg></button>
-        <button data-a="info" class="gear" aria-label="Oʻyin haqida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button></header>
-      <div class="spec"><h2></h2><p class="facts"></p><p class="about"></p><dl class="stats"></dl></div>
+        <button class="rank"><b></b></button>
+        <p class="purse">${coin}<b></b><span class="sr">${t('tanga')}</span>${gem}<b class="gems"></b><span class="sr">${t('olmos')}</span></p>
+        <button class="gear burger" aria-label="${t('Menyu')}" aria-expanded="false" aria-controls="more">${icon('grid')}<em hidden></em></button></header>
+      <nav class="more" id="more" aria-label="${t('Menyu')}" hidden>
+        <button data-a="friends" class="pal" aria-label="${t('Doʻstlar')}">${icon('people')}<span>${t('Doʻstlar')}</span><em hidden></em></button>
+        <button data-a="online" aria-label="${t('Onlayn poyga')}">${icon('globe')}<span>${t('Onlayn')}</span></button>
+        <button data-a="duel" class="today">${icon('calendar')}<span>${t('Kunlik trassa')}</span><s class="tries" aria-hidden="true"></s></button>
+        <button data-a="account" class="who" aria-label="${t('Akkaunt va til')}">${icon('person')}<span>${t('Akkaunt')}</span><em hidden>!</em></button>
+        <button data-a="mute" class="sound" aria-label="${t('Ovoz')}" aria-pressed="true"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg><span>${t('Ovoz')}</span></button>
+        <button data-a="tuning" aria-label="${t('Sozlash')}">${icon('sliders')}<span>${t('Sozlash')}</span></button>
+        <button data-a="info" aria-label="${t('Oʻyin haqida')}">${icon('info')}<span>${t('Maʼlumot')}</span></button>
+      </nav>
+      <p class="hello" role="status" hidden></p>
+      <div class="spec"><h2></h2><dl class="stats"></dl><button class="why" aria-label="${t('Mashina haqida')}" aria-expanded="false">${icon('info')}</button><div class="story" hidden><p class="facts"></p><p class="about"></p></div></div>
       <div class="go">
         <p class="short"></p>
-        <button class="drive"></button>
+        <button class="drive"></button><i class="finger" aria-hidden="true">${icon('hand')}</i>
         <button class="ticket"><i></i><span><b></b><small></small></span></button>
       </div>
       <div class="dock">
-        <div class="tabs" role="tablist" aria-label="Garaj boʻlimlari">${TABS.map(([id, name]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}">${name}<em hidden></em></button>`).join('')}</div>
-        <div class="panel cars" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars"><div class="lane" role="radiogroup" aria-label="Mashinalar">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${miniature(k)}<span></span></button>`).join('')}</div></div>
+        <div class="tabs" role="tablist" aria-label="${t('Garaj boʻlimlari')}">${TABS.map(([id, name, sign]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}">${icon(sign)}<span>${t(name)}</span><em hidden></em></button>`).join('')}</div>
+        <div class="panel cars" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars"><div class="lane" role="radiogroup" aria-label="${t('Mashinalar')}">${CAR_KEYS.map((k) => `<button role="radio" data-car="${k}">${miniature(k)}<span></span></button>`).join('')}</div></div>
         <div class="panel parts" role="tabpanel" id="panel-parts" aria-labelledby="tab-parts"></div>
-        <div class="panel looks" role="tabpanel" id="panel-looks" aria-labelledby="tab-looks"><div class="groups" role="radiogroup" aria-label="Tuning guruhi">${[['kits', 'Toʻplam'], ...GROUPS].map(([id, name]) => `<button role="radio" data-group="${id}">${name}</button>`).join('')}</div><div class="slots" role="radiogroup" aria-label="Qaysi qism"></div><div class="choices" role="radiogroup" aria-label="Tanlov"></div><div class="till"><button class="undo" aria-label="Tanlanganlarni bekor qilish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="fit"></button></div></div>
-        <div class="panel routes" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes"><div class="lane" role="radiogroup" aria-label="Xarita"></div></div>
-        <div class="panel tasks" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks"></div>
+        <div class="panel looks" role="tabpanel" id="panel-looks" aria-labelledby="tab-looks"><div class="groups" role="radiogroup" aria-label="${t('Tuning guruhi')}">${SHELVES.map(([id, name]) => `<button role="radio" data-group="${id}">${icon(GROUP_SIGN[id])}<span>${t(name)}</span></button>`).join('')}</div><div class="slots" role="radiogroup" aria-label="${t('Qaysi qism')}"></div><div class="choices" role="radiogroup" aria-label="${t('Tanlov')}"></div><div class="till"><button class="undo" aria-label="${t('Tanlanganlarni bekor qilish')}">${icon('cross')}</button><button class="fit"></button></div></div>
+        <div class="panel routes" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes"><div class="lane" role="radiogroup" aria-label="${t('Xarita')}"></div></div>
+        <div class="panel tasks" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks"><div class="lane"></div></div>
       </div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')
-      if (!b) return
+      const burger = !!b?.classList.contains('burger')
+      if (b?.dataset.a !== 'mute') this.unfold(burger && !!this.$('.more').hidden)
+      if (!b || burger) return
       const { car, part, route, tab, group, slot, look, kit, claim } = b.dataset
       if (car) this.select(car as CarKey)
       else if (part) this.upgrade(Number(part))
@@ -125,11 +165,15 @@ export class Menu {
       else if (b.classList.contains('fit')) this.fit()
       else if (b.classList.contains('undo')) { this.untry(); this.events.sound('pick'); this.paint() }
       else if (b.classList.contains('ticket')) this.go('routes')
+      else if (b.classList.contains('rank')) { this.go('tasks'); this.$('.tasks .lane').scrollLeft = 0 }
+      else if (b.classList.contains('raise')) this.raise()
+      else if (b.classList.contains('why')) this.explain(!!this.$('.story').hidden)
       else if (b.classList.contains('drive')) this.act()
     })
     // Sichqoncha g'ildiragi qatorni yon tomonga suradi.
-    for (const lane of this.root.querySelectorAll<HTMLElement>('.lane, .slots, .choices, .tasks')) lane.addEventListener('wheel', (e) => { if (!e.deltaX) lane.scrollLeft += e.deltaY }, { passive: true })
+    for (const lane of this.root.querySelectorAll<HTMLElement>('.lane, .slots, .choices')) lane.addEventListener('wheel', (e) => { if (!e.deltaX) lane.scrollLeft += e.deltaY }, { passive: true })
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !this.$('.more').hidden) { this.unfold(false); this.$('.burger').focus({ preventScroll: true }) }
       if (!this.open || this.covered || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return
       if (e.code === 'Enter' && document.activeElement === document.body && this.save.owns(this.shown)) return this.events.drive()
       const step = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0
@@ -140,6 +184,39 @@ export class Menu {
         this.$(`[data-tab="${this.tab}"]`).focus()
       } else this.select(CAR_KEYS[Math.min(CAR_KEYS.length - 1, Math.max(0, CAR_KEYS.indexOf(this.shown) + step))])
     })
+  }
+
+  /** Bitta belgi ostidagi hamma oynalar. */
+  private unfold(on: boolean): void {
+    this.$('.more').hidden = !on
+    this.$('.burger').setAttribute('aria-expanded', String(on))
+    if (!on) return
+    const left = this.save.tries(today())
+    this.$('.today .tries').innerHTML = pips(left)
+    this.$('.today').setAttribute('aria-label', `${t('Kunlik trassa va doʻst bilan bellashish')}, ${t('Bugungi urinishlar')}: ${left}/${DAILY_TRIES}`)
+    this.$<HTMLButtonElement>('.more button').focus({ preventScroll: true })
+  }
+
+  /** Mashina haqidagi matn faqat so'ralganda ochiladi. */
+  private explain(on: boolean): void {
+    this.$('.story').hidden = !on
+    this.$('.why').setAttribute('aria-expanded', String(on))
+  }
+
+  /** Olmosga keyingi daraja. */
+  private raise(): void {
+    const before = this.save.data.coins
+    if (!this.save.levelUp()) return
+    this.events.sound('buy')
+    this.events.bought()
+    this.paint()
+    this.refocus('.raise')
+    this.pour(before)
+  }
+
+  /** Menyu belgisidagi nuqta: ichida e'tibor kutayotgan narsa bor. */
+  private alert(): void {
+    this.$('.burger em').hidden = [...this.root.querySelectorAll<HTMLElement>('.more em')].every((x) => x.hidden || x.classList.contains('here'))
   }
 
   show(): void {
@@ -157,7 +234,25 @@ export class Menu {
     badge.hidden = !(news || here)
     badge.textContent = String(news || here)
     badge.classList.toggle('here', !news)
-    this.$('.pal').setAttribute('aria-label', ['Doʻstlar', news ? `${news} ta yangilik` : '', here ? `${here} kishi onlayn` : ''].filter(Boolean).join(', '))
+    this.alert()
+    this.$('.pal').setAttribute('aria-label', [t('Doʻstlar'), news ? t('yangilik: {n}', { n: news }) : '', here ? t('onlayn: {n}', { n: here }) : ''].filter(Boolean).join(', '))
+  }
+
+  /** Kim o'ynayapti; `alert` — akkauntga e'tibor kerak (login band yoki parol almashgan). */
+  account(login: string, alert: boolean): void {
+    const b = this.$('.who')
+    b.querySelector('span')!.textContent = login || t('Akkaunt')
+    b.querySelector('em')!.hidden = !alert
+    this.alert()
+    b.setAttribute('aria-label', [t('Akkaunt va til'), login].filter(Boolean).join(': '))
+  }
+
+  /** Qisqa salom: qurilma o'zi tanlagan akkaunt. */
+  hello(text: string): void {
+    const el = this.$('.hello')
+    el.innerHTML = `${icon('person')}<span>${text}</span>`
+    el.hidden = false
+    setTimeout(() => { el.hidden = true }, 3600)
   }
 
   /** Tanga menyudan tashqarida qo'shildi. */
@@ -168,6 +263,8 @@ export class Menu {
   hide(): void {
     this.open = false
     this.root.hidden = true
+    this.unfold(false)
+    this.explain(false)
     this.untry()
   }
 
@@ -220,16 +317,35 @@ export class Menu {
   }
 
   private act(): void {
-    if (this.save.owns(this.shown)) this.events.drive()
-    else if (this.save.buy(this.shown)) { this.events.sound('buy'); this.events.bought(); this.paint() }
+    if (this.save.owns(this.shown)) return this.events.drive()
+    this.deal({ coins: CARS[this.shown].price, gems: 0 }, '.drive', (swap) => {
+      if (!this.save.buy(this.shown, swap)) return
+      this.events.sound('buy')
+      this.events.bought()
+      this.paint()
+    })
   }
 
   private upgrade(part: number): void {
-    if (!this.save.upgrade(this.shown, part)) return
-    this.events.sound('upgrade')
-    this.paint()
-    this.events.show(this.shown)
-    this.refocus(`[data-part="${part}"]`)
+    this.deal({ coins: upgradeCost(CARS[this.shown], this.save.levels(this.shown)[part]), gems: 0 }, `[data-part="${part}"]`, (swap) => {
+      if (!this.save.upgrade(this.shown, part, swap)) return
+      this.events.sound('upgrade')
+      this.paint()
+      this.events.show(this.shown)
+    })
+  }
+
+  /** Xarid. Tanga yetmay olmos qo'shiladigan bo'lsa, avval so'raladi: olmos bexosdan ketib qolmaydi. */
+  private deal(cost: Cost, focus: string, buy: (swap: boolean) => void): void {
+    const quote = this.save.quote(cost)
+    if (!quote.ok) return
+    if (quote.swap) return this.events.swap(cost, quote, (yes) => {
+      // Oyna ochiq turganda hamyon boshqa qurilmadan o'zgargan bo'lsa, ko'rsatilganidan ko'p olmos olinmaydi.
+      if (yes && this.save.quote(cost).gems <= quote.gems) buy(true)
+      this.refocus(focus)
+    })
+    buy(false)
+    this.refocus(focus)
   }
 
   private pickGroup(group: Group | 'kits'): void {
@@ -269,7 +385,7 @@ export class Menu {
     const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
     this.kit = id
     this.trying = id === 'dice'
-      ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts).id : ''])) as Style
+      ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts.filter((p) => !p.gems)).id : ''])) as Style
       : { ...FACTORY, ...KITS.find((k) => k.id === id)!.style }
     this.events.sound('pick')
     this.events.dress(this.look)
@@ -278,24 +394,38 @@ export class Menu {
   }
 
   private fit(): void {
-    if (!this.save.fitAll(this.shown, this.trying)) return
-    this.trying = {}
-    this.events.sound('upgrade')
-    this.events.dress(this.save.style(this.shown))
-    this.paint()
-    this.refocus(this.group === 'kits' ? '[data-kit][aria-checked="true"]' : '[data-look][aria-checked="true"]')
+    const cost = this.save.costOf(this.shown, this.trying)
+    this.deal(cost, this.group === 'kits' ? '[data-kit][aria-checked="true"]' : '[data-look][aria-checked="true"]', (swap) => {
+      if (!this.save.fitAll(this.shown, this.trying, swap)) return
+      this.trying = {}
+      this.events.sound(cost.gems ? 'buy' : 'upgrade')
+      this.events.dress(this.save.style(this.shown))
+      this.paint()
+    })
   }
 
   private claim(what: string): void {
-    const got = what === 'gift' ? this.save.takeGift(today()) : this.save.claim(what as Stat)
+    const before = this.save.data.coins
+    const got = what === 'all' ? this.save.claimAll(today()) : what === 'gift' ? this.save.takeGift(today()) : this.save.claim(what as Stat)
     if (!got) return
     this.events.sound('buy')
     this.paint()
-    const purse = this.$('.purse')
-    purse.classList.remove('up')
-    void purse.offsetWidth // animatsiya qayta boshlansin
-    purse.classList.add('up')
-    this.$('.tasks').scrollLeft = 0
+    this.refocus('.tasks :is([data-claim], .raise)')
+    this.pour(before)
+  }
+
+  /** Hamyondagi son eski qiymatdan yangisiga sanab chiqadi. */
+  private pour(from: number): void {
+    const purse = this.$('.purse b')
+    const start = performance.now()
+    const tick = (now: number) => {
+      const to = this.save.data.coins
+      const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - start) / 700)
+      purse.textContent = money(from + (to - from) * (1 - (1 - k) ** 3))
+      if (k < 1) this.pouring = requestAnimationFrame(tick)
+    }
+    cancelAnimationFrame(this.pouring)
+    this.pouring = requestAnimationFrame(tick)
   }
 
   /** Ekrandagi ko'rinish: o'rnatilgani, ustiga sinab ko'rilayotgan qismlar. */
@@ -317,13 +447,25 @@ export class Menu {
     const base = CARS[shown]
     const mine = save.owns(shown)
     this.root.classList.toggle('mine', mine)
+    this.root.classList.toggle('fresh', !Object.keys(save.data.best).length)
+    this.root.dataset.on = this.tab
+    cancelAnimationFrame(this.pouring)
     this.root.style.setProperty('--accent', css(accentOf(paintColor(shown, this.look))))
     this.$('.purse b').textContent = money(coins)
-    this.$('.spec h2').textContent = base.name
-    this.$('.about').textContent = base.about
+    this.$('.purse .gems').textContent = money(save.data.gems)
+    const next = save.next()
+    const rank = this.$('.rank')
+    rank.querySelector('b')!.textContent = String(save.data.level)
+    rank.style.setProperty('--v', String(next ? Math.min(1, save.data.gems / next.cost) : 1))
+    rank.classList.toggle('ready', !!next?.ready)
+    rank.setAttribute('aria-label', next ? t('{n}-daraja, olmos {have} / {need}', { n: save.data.level, have: save.data.gems, need: next.cost }) : t('{n}-daraja', { n: save.data.level }))
+    // Chiziqchali so'z (Mercedes-Benz, S-Class) ikki qatorga bo'linmasin.
+    this.$('.spec h2').innerHTML = base.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')
+    this.$('.about').textContent = t(base.about)
     const { front, rear } = base.drive
-    this.$('.facts').textContent = `${base.horsepower} ot kuchi, ${money(base.mass)} kg, ${front > 0 && rear > 0 ? 'toʻliq' : front > 0 ? 'old' : 'orqa'} yuritma`
-    this.$('.stats').innerHTML = stats(upgraded(base, save.levels(shown))).map(([name, v]) => `<div><dt>${name}</dt><dd style="--v:${v.toFixed(3)}"><span class="sr">${Math.round(v * 100)} / 100</span></dd></div>`).join('')
+    const now = upgraded(base, save.levels(shown))
+    this.$('.facts').textContent = [t('{n} ot kuchi', { n: money(now.horsepower) }), t('{n} kg', { n: money(base.mass) }), t(front > 0 && rear > 0 ? 'toʻliq yuritma' : front > 0 ? 'old yuritma' : 'orqa yuritma')].join(', ')
+    this.$('.stats').innerHTML = stats(now).map((v, i) => `<div title="${t(NAMES[i][0])}"><dt>${icon(NAMES[i][1])}<span class="sr">${t(NAMES[i][0])}</span></dt><dd style="--v:${v.toFixed(3)}"><span class="sr">${Math.round(v * 100)} / 100</span></dd>${i ? '' : `<b>${Math.round(now.top * 3.6)}<small>${t('km/soat')}</small></b>`}</div>`).join('')
 
     for (const [id] of TABS) {
       const b = this.$(`[data-tab="${id}"]`)
@@ -332,10 +474,10 @@ export class Menu {
       this.$(`#panel-${id}`).hidden = id !== this.tab
     }
     const tasks = save.tasks()
-    const waiting = tasks.filter((t) => t.ready).length + +save.gift(today()).ready
+    const waiting = tasks.filter((t) => t.ready).length + +save.gift(today()).ready + +!!next?.ready
     const badge = this.$('[data-tab="tasks"] em')
     badge.hidden = !waiting
-    badge.innerHTML = `${waiting}<span class="sr"> ta mukofot tayyor</span>`
+    badge.innerHTML = `${waiting}<span class="sr">, ${t('tayyor mukofotlar')}</span>`
 
     if (this.tab === 'cars') this.paintCars()
     else if (this.tab === 'parts') this.paintParts()
@@ -346,13 +488,15 @@ export class Menu {
     const { route } = save
     const best = save.best(route.id)
     this.$('.ticket i').style.backgroundImage = `url(${PICTURES[`./assets/maps/${route.id}.webp`]})`
-    this.$('.ticket b').textContent = route.name
-    this.$('.ticket small').textContent = best ? `Rekord ${money(best)} / ${money(route.length)} m` : `Uzunligi ${money(route.length)} m`
+    this.$('.ticket b').textContent = t(route.name)
+    this.$('.ticket small').textContent = best ? t('Rekord {n} / {all} m', { n: money(best), all: money(route.length) }) : t('Uzunligi {n} m', { n: money(route.length) })
     const drive = this.$<HTMLButtonElement>('.drive')
-    const missing = base.price - coins
-    drive.innerHTML = mine ? '<span>Haydash</span>' : `<span>Sotib olish</span><small>${coin}${money(base.price)}</small>`
-    drive.disabled = !mine && missing > 0
-    this.$('.short').textContent = !mine && missing > 0 ? `Yana ${money(missing)} tanga yigʻing` : ''
+    const quote = save.quote({ coins: base.price, gems: 0 })
+    drive.innerHTML = mine ? `${PLAY}<span>${t('Haydash')}</span>` : `${icon('cart')}<span>${t('Sotib olish')}</span><small>${coin}${money(base.price)}</small>`
+    drive.disabled = !mine && !quote.ok
+    drive.style.setProperty('--have', String(mine ? 1 : Math.min(1, (coins + save.data.gems * GEM_COINS) / base.price)))
+    // Olmos yetadigan bo'lsa, nechta olmos ketishi oldindan ko'rinib turadi.
+    this.$('.short').innerHTML = mine ? '' : !quote.ok ? t('Yana {n} kerak', { n: sum(quote.lack) }) : quote.swap ? sum(quote) : ''
   }
 
   private paintCars(): void {
@@ -362,19 +506,20 @@ export class Menu {
       const has = save.owns(k)
       b.setAttribute('aria-checked', String(k === shown))
       b.classList.toggle('mine', has)
-      b.classList.toggle('near', !has && save.data.coins >= CARS[k].price)
-      b.setAttribute('aria-label', `${CARS[k].name}, ${has ? 'sizniki' : money(CARS[k].price) + ' tanga'}`)
-      b.querySelector('span')!.innerHTML = has ? '' : coin + money(CARS[k].price)
+      b.classList.toggle('near', !has && save.quote({ coins: CARS[k].price, gems: 0 }).ok)
+      b.setAttribute('aria-label', `${CARS[k].name}, ${has ? t('sizniki') : t('{n} tanga', { n: money(CARS[k].price) })}`)
+      b.querySelector('span')!.innerHTML = has ? icon('check') : coin + money(CARS[k].price)
     }
   }
 
   private paintParts(): void {
     const { save, shown } = this
     const levels = save.levels(shown)
-    this.$('.parts').innerHTML = !save.owns(shown) ? '<p class="empty">Avval mashinani sotib oling, keyin uni kuchaytirasiz.</p>' : UPGRADES.map((u, i) => {
+    this.$('.parts').innerHTML = !save.owns(shown) ? `<p class="empty">${icon('cart')}${t('Avval mashinani sotib oling, keyin uni kuchaytirasiz.')}</p>` : UPGRADES.map((u, i) => {
       const full = levels[i] >= MAX_LEVEL
       const cost = upgradeCost(CARS[shown], levels[i])
-      return `<button data-part="${i}" ${full || save.data.coins < cost ? 'disabled' : ''}><span>${u.name}</span><small>${u.hint}</small><i style="--n:${levels[i]}"></i><b>${full ? 'toʻla' : coin + money(cost)}</b><span class="sr">${levels[i]} / ${MAX_LEVEL} daraja</span></button>`
+      const quote = save.quote({ coins: cost, gems: 0 })
+      return `<button data-part="${i}" ${full || !quote.ok ? 'disabled' : ''}><span>${icon(PART_SIGN[i])}${t(u.name)}</span><i style="--n:${levels[i]}"></i><b>${full ? icon('check') + t('toʻla') : icon('up') + (quote.ok && quote.swap ? sum(quote) : coin + money(cost))}</b><span class="sr">${t('{n} / {all} daraja', { n: levels[i], all: MAX_LEVEL })}</span></button>`
     }).join('')
   }
 
@@ -386,33 +531,33 @@ export class Menu {
     const slots = this.$('.slots')
     slots.classList.toggle('note', kits)
     const along = slots.scrollLeft
-    slots.innerHTML = kits ? '<p>Bir bosishda butun koʻrinish</p>' : TUNING.filter((t) => t.group === group).map((t) => `<button role="radio" data-slot="${t.slot}" aria-checked="${t.slot === slot}">${t.name}${trying[t.slot] === undefined ? '' : '<i><span class="sr">, sinab koʻrilyapti</span></i>'}</button>`).join('')
+    slots.innerHTML = kits ? `<p>${t('Bir bosishda butun koʻrinish')}</p>` : TUNING.filter((x) => x.group === group).map((x) => `<button role="radio" data-slot="${x.slot}" aria-checked="${x.slot === slot}">${t(x.name)}${trying[x.slot] === undefined ? '' : `<i><span class="sr">, ${t('sinab koʻrilyapti')}</span></i>`}</button>`).join('')
     slots.scrollLeft = along
     const stock = css(paintColor(shown, { ...save.style(shown), paint: '' }))
     const choices = this.$('.choices')
     const at = choices.scrollLeft
     if (kits) {
-      const card = (id: string, name: string, art: string, note: string) => `<button role="radio" data-kit="${id}" aria-checked="${id === this.kit}">${art}<span>${name}</span><small>${note}</small></button>`
-      choices.innerHTML = card('dice', 'Tasodifiy', DICE, '') + KITS.map((k) => {
-        const price = save.priceOf(shown, k.style)
-        return card(k.id, k.name, kitSample(k.style), mine && !price ? '' : coin + money(price))
+      const card = (id: string, name: string, art: string, note: string, rare = false) => `<button role="radio" data-kit="${id}" ${rare ? 'class="rare"' : ''} aria-checked="${id === this.kit}">${art}<span>${name}</span><small>${note}</small></button>`
+      choices.innerHTML = card('dice', t('Tasodifiy'), DICE, '') + KITS.map((k) => {
+        const cost = save.costOf(shown, k.style)
+        return card(k.id, t(k.name), kitSample(k.style), mine && !cost.coins && !cost.gems ? '' : sum(cost), isRare(k))
       }).join('')
     } else {
-      const { parts, stock: plain } = TUNING.find((t) => t.slot === slot)!
+      const { parts, stock: plain } = TUNING.find((x) => x.slot === slot)!
       const on = this.look[slot]
       choices.innerHTML = [null, ...parts].map((p) => {
         const id = p?.id ?? ''
         const has = mine && save.hasPart(shown, slot, id)
-        return `<button role="radio" data-look="${id}" aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${p?.name ?? plain}</span><small>${has || !p ? '' : coin + money(p.price)}</small></button>`
+        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${has || !p ? '' : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
       }).join('')
     }
     choices.scrollLeft = at
     const fit = this.$<HTMLButtonElement>('.fit')
     const count = Object.keys(trying).length
-    const price = save.priceOf(shown, trying)
-    const lack = price - save.data.coins
-    fit.disabled = !mine || !count || lack > 0
-    fit.innerHTML = !mine ? 'Avval mashinani oling' : !count ? 'Oʻrnatilgan' : lack > 0 ? `Yana ${coin}${money(lack)}` : price ? `Oʻrnatish ${coin}${money(price)}` : 'Oʻrnatish'
+    const cost = save.costOf(shown, trying)
+    const quote = save.quote(cost)
+    fit.disabled = !mine || !count || !quote.ok
+    fit.innerHTML = !mine ? icon('cart') + t('Avval mashinani oling') : !count ? icon('check') + t('Oʻrnatilgan') : !quote.ok ? t('Yana {n} kerak', { n: sum(quote.lack) }) : icon('check') + t('Oʻrnatish') + (cost.coins || cost.gems ? sum(quote) : '')
     this.$('.undo').hidden = !count
   }
 
@@ -422,17 +567,38 @@ export class Menu {
     this.$('.routes .lane').innerHTML = ROUTES.map((r, i) => {
       const need = save.locked(r)
       const best = save.best(r.id)
-      const note = need ? `<span class="sr">Yopiq. </span>${ROUTES[i - 1].name}da ${money(need).replace(/\s/g, '\u00a0')}\u00a0m` : best ? `${money(best)} / ${money(r.length)} m` : `${money(r.length)} m`
-      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : ''}<span>${r.name}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${String(r.bonus).replace('.', ',')}<span class="sr"> tanga</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
+      const note = need ? `<span class="sr">${t('Yopiq.')} </span>${t('{map}: {n} m yuring', { map: t(ROUTES[i - 1].name), n: money(need) }).replace(/(\d) /g, '$1\u00a0')}` : best ? `${money(best)} / ${money(r.length)} ${t('m')}` : `${money(r.length)} ${t('m')}`
+      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : ''}<span>${t(r.name)}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${decimal(r.bonus, r.bonus * 10 % 1 ? 2 : 1)}<span class="sr"> ${t('tanga')}</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
     }).join('')
   }
 
+  /** Vazifalar: bitta qatorda kichik kartalar. Daraja va kunlik sovg'a oldinda, keyin tayyorlari va eng yaqinlari. */
   private paintTasks(tasks: ReturnType<Save['tasks']>): void {
-    const { ready, step } = this.save.gift(today())
-    const gift = `<div class="gift ${ready ? 'ready' : ''}"><h3>Kunlik sovgʻa</h3><ol>${GIFTS.map((g, i) => `<li class="${i < step ? 'got' : i === step ? 'now' : ''}"><span class="sr">${i + 1}-kun: ${money(g)} tanga</span></li>`).join('')}</ol>${ready
-      ? `<button data-claim="gift">Olish ${coin}${money(GIFTS[step])}</button>` : `<p>Ertaga ${coin}${money(GIFTS[step])}</p>`}</div>`
-    const card = ({ ladder, goal, reward, now, ready: ok }: (typeof tasks)[number]) => `<div class="task ${ok ? 'ready' : ''}"><h3>${ladder.goal.replace('{n}', money(goal))}</h3><s style="--v:${Math.min(1, now / goal).toFixed(3)}"></s>${ok
-      ? `<button data-claim="${ladder.stat}">Olish ${coin}${money(reward)}</button>` : `<p>${amount(now)} / ${money(goal)}${ladder.unit && ` ${ladder.unit}`}<b>${coin}${money(reward)}</b></p>`}</div>`
-    this.$('.tasks').innerHTML = gift + tasks.map(card).join('')
+    const { save } = this
+    const { ready, step } = save.gift(today())
+    const waiting = tasks.filter((x) => x.ready).length
+    const next = save.next()
+    const { level, gems } = save.data
+    const card = (cls: string, sign: string, name: string, full: string, now: string, body: string, foot: string) =>
+      `<li class="${cls}" title="${full}">${sign}<h3>${name}<span class="sr">. ${full}</span></h3><p>${now}</p>${body}<div>${foot}</div></li>`
+    const bar = (v: number) => `<s aria-hidden="true"><i style="--v:${Math.min(1, v).toFixed(3)}"></i></s>`
+    const take = (what: string, n: number) => `<button data-claim="${what}">${t('Olish')} ${price(n)}</button>`
+    const prize = next && (next.map ? icon('map') + t(next.map.name) : coin + money(next.coins))
+    const list = tasks.slice(0, Math.max(TASKS_SHOWN, waiting)).map((x) => {
+      const { stat } = x.ladder
+      const unit = stat === 'speed' ? '' : x.ladder.unit // to'liq yozuvi title va ekran o'quvchisida bor
+      const goal = t(x.ladder.goal, { n: money(x.goal) })
+      return card(x.ready ? 'ready' : '', icon(TASK_SIGN[stat]), t(TASK_NAME[stat]), goal, `<b>${amount(Math.min(x.now, x.goal))}</b> / ${money(x.goal)}${unit && ` ${t(unit)}`}`, bar(x.now / x.goal), x.ready ? take(stat, x.reward) : coin + money(x.reward))
+    })
+    const lane = this.$('.tasks .lane')
+    const at = lane.scrollLeft
+    lane.innerHTML = `<ul>
+      ${waiting + +ready > 1 ? `<li class="all"><button data-claim="all">${icon('check')}<span>${t('Hammasini olish')}</span></button></li>` : ''}
+      ${next ? card(`level${next.ready ? ' ready' : ''}`, `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: next.level }), next.map ? t('{n} olmos yigʻing: {map} ochiladi va {coins} tanga', { n: next.cost, map: t(next.map.name), coins: money(next.coins) }) : t('{n} olmos yigʻing: {coins} tanga', { n: next.cost, coins: money(next.coins) }),
+        `${gem}<b>${Math.min(gems, next.cost)}</b> / ${next.cost}`, bar(gems / next.cost), next.ready ? `<button class="raise">${icon('up')}${prize}</button>` : prize!)
+        : card('level', `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: level }), t('Eng yuqori daraja'), icon('check'), bar(1), '')}
+      ${card(`gift${ready ? ' ready' : ''}`, icon('gift'), t('Sovgʻa'), t('Kunlik mukofot'), t(ready ? 'Bugun' : 'Ertaga'), `<s class="days" aria-hidden="true">${GIFTS.map((_, i) => `<i style="--v:${+(i < step || (i === step && ready))}"></i>`).join('')}</s>`, ready ? take('gift', GIFTS[step]) : coin + money(GIFTS[step]))}
+      ${list.join('')}</ul>`
+    lane.scrollLeft = at
   }
 }

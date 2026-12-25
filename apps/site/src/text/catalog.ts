@@ -1,17 +1,17 @@
 import type { Text } from '../lib/i18n.ts'
 
 export const CARS_PAGE = {
-  title: { uz: 'Mashinalar: 28 tasini solishtirish', ru: 'Машины: сравнение всех 28', en: 'Cars: all 28 compared' },
+  title: { uz: 'Mashinalar: 30 tasini solishtirish', ru: 'Машины: сравнение всех 30', en: 'Cars: all 30 compared' },
   description: {
     uz: 'Har mashinaning tezlanishi, tormoz yo‘li, qiyalikka chiqishi va narxi. Raqamlar o‘yin fizikasida o‘lchangan.',
     ru: 'Разгон, тормозной путь, крутизна подъёма и цена каждой машины. Цифры измерены в физике самой игры.',
     en: 'Acceleration, braking distance, climbing ability and price of every car, measured in the game’s own physics.',
   },
-  h1: { uz: '28 mashina', ru: '28 машин', en: '28 cars' },
+  h1: { uz: '30 mashina', ru: '30 машин', en: '30 cars' },
   lead: {
-    uz: 'Shevar Uchqun boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
-    ru: 'Shevar Uchqun ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
-    en: 'The Shevar Uchqun is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
+    uz: 'Chevrolet Spark JGU boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
+    ru: 'Chevrolet Spark JGU ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
+    en: 'The Chevrolet Spark JGU is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
   },
   table: { uz: 'Raqamlarda', ru: 'В цифрах', en: 'By the numbers' },
   note: {
@@ -20,9 +20,9 @@ export const CARS_PAGE = {
     en: 'Measured by a test program on cars without upgrades. Climb is the steepest grade the car can take for 60 metres from a standstill on asphalt, mud and snow.',
   },
   cols: {
-    uz: ['Mashina', 'Narxi', 'Yuritma', '0–100, s', '100–0, m', 'Asfaltda', 'Loyda', 'Qorda'],
-    ru: ['Машина', 'Цена', 'Привод', '0–100, с', '100–0, м', 'Асфальт', 'Грязь', 'Снег'],
-    en: ['Car', 'Price', 'Drive', '0–100, s', '100–0, m', 'Asphalt', 'Mud', 'Snow'],
+    uz: ['Mashina', 'Narxi', 'Yuritma', 'Tezligi, km/soat', '0–50, s', '50–0, m', 'Asfaltda', 'Loyda', 'Qorda'],
+    ru: ['Машина', 'Цена', 'Привод', 'Скорость, км/ч', '0–50, с', '50–0, м', 'Асфальт', 'Грязь', 'Снег'],
+    en: ['Car', 'Price', 'Drive', 'Top speed, km/h', '0–50, s', '50–0, m', 'Asphalt', 'Mud', 'Snow'],
   } as Text<string[]>,
   climb: { uz: 'Qiyalikka chiqishi', ru: 'Берёт подъём', en: 'Climbs grades of' },
 }
@@ -39,8 +39,9 @@ export const CAR_PAGE = {
   numbers: { uz: 'Raqamlarda', ru: 'В цифрах', en: 'By the numbers' },
   stock: { uz: 'Zavod holati', ru: 'Без улучшений', en: 'Stock' },
   full: { uz: 'Hamma qism 10-darajada', ru: 'Все узлы 10 уровня', en: 'All parts at level 10' },
-  to100: { uz: '0–100 km/soat', ru: 'Разгон 0–100 км/ч', en: '0–100 km/h' },
-  stop: { uz: '100 km/soatdan to‘xtash', ru: 'Торможение со 100 км/ч', en: 'Stopping from 100 km/h' },
+  to50: { uz: '0–50 km/soat', ru: 'Разгон 0–50 км/ч', en: '0–50 km/h' },
+  stop: { uz: '50 km/soatdan to‘xtash', ru: 'Торможение с 50 км/ч', en: 'Stopping from 50 km/h' },
+  top: { uz: 'Eng yuqori tezligi', ru: 'Наибольшая скорость', en: 'Top speed' },
   mass: { uz: 'Og‘irligi', ru: 'Масса', en: 'Mass' },
   power: { uz: 'Kuchi', ru: 'Мощность', en: 'Power' },
   drive: { uz: 'Yuritma', ru: 'Привод', en: 'Drivetrain' },
@@ -52,7 +53,7 @@ export const CAR_PAGE = {
     en: 'Driven without upgrades by a test program. It is cautious and lifts off above 76 km/h, so the times are close together. Coins are shown before the map bonus.',
   },
   source: { uz: 'Raqamlar qanday olingan', ru: 'Откуда эти цифры', en: 'Where these numbers come from' },
-  runCols: { uz: ['Xarita', 'Vaqt', '28 tadan o‘rni', 'Marrada benzin', 'Tanga'], ru: ['Карта', 'Время', 'Место из 28', 'Бензин на финише', 'Монеты'], en: ['Map', 'Time', 'Place of 28', 'Fuel at the finish', 'Coins'] } as Text<string[]>,
+  runCols: { uz: ['Xarita', 'Vaqt', '30 tadan o‘rni', 'Marrada benzin', 'Tanga'], ru: ['Карта', 'Время', 'Место из 30', 'Бензин на финише', 'Монеты'], en: ['Map', 'Time', 'Place of 30', 'Fuel at the finish', 'Coins'] } as Text<string[]>,
   others: { uz: 'Narxi yaqin mashinalar', ru: 'Машины близкой цены', en: 'Cars at a similar price' },
 }
 
@@ -65,9 +66,9 @@ export const MAPS_PAGE = {
   },
   h1: { uz: 'Olti xarita', ru: 'Шесть карт', en: 'Six maps' },
   lead: {
-    uz: 'Har biri oldingisidan uzunroq yoki qiyinroq va tangani ko‘proq ko‘paytiradi. Keyingisi oldingi xaritada yetarlicha uzoqqa borganingizda ochiladi.',
-    ru: 'Каждая длиннее или сложнее предыдущей и сильнее умножает монеты. Следующая открывается, когда вы проедете достаточно по предыдущей.',
-    en: 'Each is longer or harder than the last and multiplies your coins by more. The next one opens once you get far enough on the one before.',
+    uz: 'Har biri oldingisidan uzunroq yoki qiyinroq va tangani ko‘proq ko‘paytiradi. Keyingisi oldingi xaritada yetarlicha uzoqqa borganingizda yoki olmoslar bilan kerakli darajaga chiqqaningizda ochiladi.',
+    ru: 'Каждая длиннее или сложнее предыдущей и сильнее умножает монеты. Следующая открывается, когда вы проедете достаточно по предыдущей или доберётесь с алмазами до нужного уровня.',
+    en: 'Each is longer or harder than the last and multiplies your coins by more. The next one opens once you get far enough on the one before, or reach the right level with diamonds.',
   },
 }
 
@@ -90,13 +91,13 @@ export const MAP_PAGE = {
   bonus: { uz: 'Tanga ko‘paytirgichi', ru: 'Множитель монет', en: 'Coin multiplier' },
   unlock: { uz: 'Ochilishi', ru: 'Открывается', en: 'Unlocks' },
   open: { uz: 'boshidan ochiq', ru: 'сразу', en: 'open from the start' },
-  after: { uz: '{map}da {m} m yurilgach', ru: 'после {m} м на карте «{map}»', en: 'after {m} m on {map}' },
+  after: { uz: '{map}da {m} m yurilgach yoki {level}-darajada', ru: 'после {m} м на карте «{map}» или на уровне {level}', en: 'after {m} m on {map}, or at level {level}' },
   tips: { uz: 'Maslahatlar', ru: 'Советы', en: 'Tips' },
   best: { uz: 'Sinovda eng tez mashinalar', ru: 'Самые быстрые в тестах', en: 'Quickest in our test runs' },
   bestNote: {
-    uz: 'Yaxshilanmagan 28 mashinani dasturiy haydovchi haydagan. U ehtiyotkor yuradi, shuning uchun farqlar kichik.',
-    ru: 'Все 28 машин без улучшений вела тестовая программа. Она ездит осторожно, поэтому разница невелика.',
-    en: 'A test program drove all 28 cars without upgrades. It drives cautiously, so the gaps are small.',
+    uz: 'Yaxshilanmagan 30 mashinani dasturiy haydovchi haydagan. U ehtiyotkor yuradi, shuning uchun farqlar kichik.',
+    ru: 'Все 30 машин без улучшений вела тестовая программа. Она ездит осторожно, поэтому разница невелика.',
+    en: 'A test program drove all 30 cars without upgrades. It drives cautiously, so the gaps are small.',
   },
   next: { uz: 'Boshqa xaritalar', ru: 'Другие карты', en: 'Other maps' },
 }

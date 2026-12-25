@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Zarba va qo'nishda qisqa titrash; telefon buni odamdan so'ramaydi. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

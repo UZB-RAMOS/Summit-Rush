@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { DOWNLOAD_MB } from '../apps/site/src/owner.ts'
 
 const LANGS = ['uz', 'ru', 'en']
-const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/lambada-buqa/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/bridges/', 'devlog/online-races/', 'devlog/breaking-bridges-and-friends/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
+const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/ferrari-sf90/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/real-speed-turbo-diamonds/', 'devlog/bridges/', 'devlog/online-races/', 'devlog/breaking-bridges-and-friends/', 'devlog/accounts-and-three-languages/', 'devlog/thirty-cars-real-prices/', 'devlog/twenty-new-bodies/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
 const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1])
 
 test('hamma sahifa bor, havolalari ishlaydi va tillar bir-biriga ulangan', async ({ request }) => {
   const get = async (path: string) => { const r = await request.get(path); return { status: r.status(), html: await r.text() } }
   const urls = all((await get('/sitemap.xml')).html, /<loc>([^<]+)</g).map((u) => new URL(u).pathname)
-  expect(urls).toHaveLength(159)
+  expect(urls).toHaveLength(177)
   const seen = new Map<string, string>()
   const targets = new Set<string>()
   const pages = new Map(await Promise.all(urls.map(async (u) => [u, await get(u)] as const)))
@@ -74,7 +74,7 @@ test('JavaScriptʼsiz oʻqiladi, telefonda menyu ochiladi', async ({ browser }) 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.getByText('Menyu', { exact: true }).click()
   await page.locator('.sheet').getByRole('link', { name: 'Mashinalar' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('28 mashina')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('30 mashina')
   await page.close()
 })
 
@@ -113,7 +113,7 @@ async function slow(page: Page): Promise<void> {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 })
 }
 
-for (const path of ['/uz/', '/ru/', '/en/cars/marsela-kubik/', '/uz/maps/qor/'.replace('qor', 'oq-dovon'), '/ru/how-to-play/']) {
+for (const path of ['/uz/', '/ru/', '/en/cars/mercedes-amg-g-63/', '/uz/maps/qor/'.replace('qor', 'oq-dovon'), '/ru/how-to-play/']) {
   test(`tez ochiladi va siljimaydi: ${path}`, async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, baseURL: 'http://localhost:4321' })
     await slow(page)
@@ -145,7 +145,7 @@ test('oʻyin sayt ichida ishga tushadi: xavfsizlik qoidasi toʻsmaydi, begona so
   await page.goto('/uz/')
   await page.locator('.hero').getByRole('link', { name: 'O‘ynash' }).click()
   bytes = 0
-  await expect(page).toHaveURL(/\/game\/$/)
+  await expect(page).toHaveURL(/\/game\/\?lang=uz$/)
   await expect(page.locator('.menu .drive')).toBeVisible({ timeout: 20_000 })
   await page.locator('.menu .drive').click()
   await page.keyboard.down('ArrowRight')

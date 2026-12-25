@@ -30,7 +30,7 @@ const picture = async (name: string, page: Page) => save(name, await sharp(await
 
 /** Xaritadagi eng yaxshi kadr: mashina va joy. */
 const SCENES: Record<MapId, [car: CarKey, x: number]> = {
-  vodiy: ['cityCoupe', 474], qum: ['impuls', 1270], qor: ['fiamma', 922], botqoq: ['offroad', 1062], neft: ['hyper', 1012], tuz: ['vespero', 1300],
+  vodiy: ['cityCoupe', 474], qum: ['impuls', 1270], qor: ['piuma', 922], botqoq: ['offroad', 1062], neft: ['hyper', 1012], tuz: ['vespero', 1300],
 }
 
 const server = await createServer({
@@ -43,7 +43,7 @@ const browser: Browser = await chromium.launch({ channel: 'chrome', args: ['--en
 
 async function open(query: string, options: BrowserContextOptions, stored: Record<string, unknown> = {}): Promise<Page> {
   const context = await browser.newContext(options)
-  await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(`sr:${k}`, typeof v === 'string' ? v : JSON.stringify(v)) }, stored)
+  await context.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(`sr:${k}`, typeof v === 'string' ? v : JSON.stringify(v)) }, { guest: '1', lang: 'uz', ...stored })
   const page = await context.newPage()
   await page.goto(origin + query)
   await page.waitForFunction('window.__game?.view', null, { timeout: 60_000 })
@@ -88,23 +88,24 @@ const jobs: Record<string, () => Promise<void>> = {
   },
   /** Bosh sahifa: kamera past turib osmonga qaraydi, sarlavha o'sha yerga yoziladi. */
   async hero() {
-    const shoot = async (name: string, width: number, height: number, camera: object) => {
+    /** x — yozuv ortida baland daraxt bo'lmagan joy. */
+    const shoot = async (name: string, width: number, height: number, x: number, camera: object) => {
       const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width, height } })
       await bare(page)
-      await ride(page, 905)
+      await ride(page, x)
       await page.keyboard.press('Escape') // sahna shu holatda qotadi
       await page.evaluate((c) => {
         const { view } = (window as any).__game
         view.debugCamera = c
-        // Havodagi gul changi katta rasmda dog'ga o'xshaydi.
-        view.scene.traverse((o: any) => { if (o.isPoints) o.visible = false })
+        // Havodagi gul changi katta rasmda dog'ga o'xshaydi, tanga halqasi ham ortiqcha.
+        view.scene.traverse((o: any) => { if (o.isPoints || /Ring|Torus/.test(o.geometry?.type)) o.visible = false })
       }, camera)
       await page.waitForTimeout(600)
       await picture(name, page)
       await page.context().close()
     }
-    await shoot('hero.webp', 2400, 1350, { from: [7, 1, 12.2], to: [4.5, 3.1, 0], fov: 36 })
-    await shoot('hero-tall.webp', 1080, 1620, { from: [1.6, 1.3, 14], to: [0.4, 4.1, 0], fov: 41 })
+    await shoot('hero.webp', 2400, 1350, 712, { from: [7, 1, 12.2], to: [4.5, 3.1, 0], fov: 36 })
+    await shoot('hero-tall.webp', 1080, 1620, 663, { from: [1.6, 1.3, 14], to: [0.4, 4.1, 0], fov: 41 })
   },
   async ui() {
     const owned = { coins: 26_450, car: 'cityCoupe', route: 'vodiy', best: { vodiy: 2210 }, cars: { cityCoupe: [3, 2, 1, 2, 0], sedan: [1, 0, 0, 0, 0] } }
@@ -112,13 +113,14 @@ const jobs: Record<string, () => Promise<void>> = {
     const garage = await open('?intro=0&q=high', wide, { save: owned })
     await garage.waitForTimeout(1500)
     await picture('ui/garage.webp', garage)
+    await garage.click('.burger')
     await garage.click('[data-a="duel"]')
     await garage.waitForTimeout(400)
     await picture('ui/daily.webp', garage)
     await garage.context().close()
 
     const on = { paint: 'qor', stripe: 'poyga', ink: 'qizil', front: 'poyga', skirts: 'poyga', rear: 'poyga', arches: 'keng', spoiler: 'baland', hood: 'panjara', size: 'katta', rim: 'qizil', caliper: 'sariq', neon: 'qizil', lamps: 'muz' }
-    const tuned = { ...owned, car: 'chaqmoq', cars: { ...owned.cars, chaqmoq: [2, 2, 2, 2, 2] }, styles: { chaqmoq: { on, got: Object.entries(on).map(([slot, id]) => `${slot}:${id}`) } } }
+    const tuned = { ...owned, car: 'vetta', cars: { ...owned.cars, vetta: [2, 2, 2, 2, 2] }, styles: { vetta: { on, got: Object.entries(on).map(([slot, id]) => `${slot}:${id}`) } } }
     const looks = await open('?intro=0&q=high', { ...wide, deviceScaleFactor: 1.5 }, { save: tuned })
     await looks.click('[data-tab="looks"]')
     await looks.waitForTimeout(400)
@@ -145,7 +147,8 @@ const jobs: Record<string, () => Promise<void>> = {
   /** Onlayn poyga: server ishlab turishi kerak (npm run site). */
   async race() {
     const page = await open('?intro=0&q=high', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 }, { save: { coins: 26_450, car: 'cityCoupe', cars: { cityCoupe: [3, 2, 1, 2, 0] } } })
-    await page.getByRole('button', { name: 'Onlayn poyga' }).click()
+    await page.click('.burger')
+    await page.click('[data-a="online"]')
     await page.getByRole('button', { name: 'Xona ochish' }).click()
     await page.locator('[name=map]').selectOption('vodiy')
     await page.waitForTimeout(300)
@@ -160,6 +163,7 @@ const jobs: Record<string, () => Promise<void>> = {
   async friends() {
     const save = (car: CarKey, best: object) => ({ save: { coins: 26_450, car, best, cars: { [car]: [3, 2, 1, 2, 0] } } })
     const me = await open('?intro=0&q=high', { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 }, save('cityCoupe', { vodiy: 2210, qum: 940 }))
+    await me.click('.burger')
     await me.click('[data-a="friends"]')
     await me.click('[data-pal="on"]')
     await me.waitForSelector('.plate .code')

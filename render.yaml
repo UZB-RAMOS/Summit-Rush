@@ -1,0 +1,20 @@
+# Render.com uchun: sayt, o'yin va onlayn server bitta xizmatda. Hujjat: docs/RENDER.md
+services:
+  - type: web
+    name: summit-rush
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && SITE_URL="$RENDER_EXTERNAL_URL" npm run site:build && npm run server:build
+    startCommand: node apps/server/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 26.15.1
+      - key: TRUST_PROXY
+        value: '1'
+      - key: PLACE
+        value: Frankfurt
+      # Maxfiylik sahifasida server joyi to'g'ri yozilishi uchun (apps/site/src/owner.ts).
+      - key: SERVER_AT
+        value: frankfurt

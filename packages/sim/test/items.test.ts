@@ -1,8 +1,23 @@
-import { ROUTES } from '@sr/content'
+import { DAILY, DAILY_LENGTH, routeById, ROUTES, RUN_LIMIT, runCoins } from '@sr/content'
 import { describe, expect, test } from 'vitest'
-import { deckLine, generateTrack } from '../src/index.ts'
+import { CHECKPOINT_M, COINS, deckLine, generateTrack, REWARD } from '../src/index.ts'
 
 const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (i % 3) / 2, ROUTES[i % ROUTES.length].id))
+
+/** Yo'ldagi hamma narsa olinsa, xaritaning ko'paytirgichi bilan. */
+const most = (t: ReturnType<typeof generateTrack>, bonus: number) =>
+  (t.items.reduce((s, i) => s + (i.kind === 'coin' ? i.value : 0), 0) + t.spans.length * REWARD.bridge + Math.floor((t.length - 1) / CHECKPOINT_M) * REWARD.checkpoint + REWARD.finish) * bonus
+
+test('bitta yurishda 4000 tangadan oshmaydi, keyingi xarita esa koʻproq beradi', () => {
+  const all = ROUTES.map((r) => most(generateTrack(r.seed, r.length, r.hard, r.id), r.bonus))
+  for (let i = 1; i < all.length; i++) expect(all[i]).toBeGreaterThan(all[i - 1])
+  expect(all[0]).toBeGreaterThan(1500)
+  expect(all.at(-1)).toBeLessThan(RUN_LIMIT)
+  for (const [map, seed] of DAILY) expect(most(generateTrack(seed, DAILY_LENGTH, routeById(map).hard, map), 2)).toBeLessThan(RUN_LIMIT)
+  expect(RUN_LIMIT).toBe(4000)
+  expect(runCoins(9000, 1.45)).toBe(RUN_LIMIT)
+  expect(runCoins(101, 1.1)).toBe(111)
+})
 
 describe('yoʻldagi buyumlar', () => {
   test('bir urugʻ — bir xil buyumlar, x boʻyicha tartibli', () => {
@@ -17,8 +32,19 @@ describe('yoʻldagi buyumlar', () => {
     }
   })
 
-  test('yoʻlda faqat tanga va benzin bor: quti, tosh yoki doʻnglik yoʻq', () => {
-    for (const t of tracks) expect(new Set(t.items.map((i) => i.kind))).toEqual(new Set(['coin', 'fuel']))
+  test('yoʻlda faqat tanga, benzin va olmos bor: quti, tosh yoki doʻnglik yoʻq', () => {
+    for (const t of tracks) expect(new Set(t.items.map((i) => i.kind))).toEqual(new Set(['coin', 'fuel', 'gem']))
+  })
+
+  test('olmoslar har xaritada bor, oraligʻi 360 metrdan oshmaydi, jarga tushmaydi', () => {
+    for (const t of tracks) {
+      const gems = t.items.filter((i) => i.kind === 'gem')
+      expect(gems.length).toBeGreaterThanOrEqual(11)
+      gems.forEach((g, i) => {
+        expect(g.x - (gems[i - 1]?.x ?? 0)).toBeLessThan(360)
+        expect(t.spans.some((s) => g.x > s.x0 - 3 && g.x < s.x1 + 3)).toBe(false)
+      })
+    }
   })
 
   test('kanistr sinadigan koʻprik ustida yoki jarda turmaydi', () => {
@@ -34,7 +60,7 @@ describe('yoʻldagi buyumlar', () => {
         const up = c.y - (deck ? deckLine(deck, c.x) : t.heightAt(c.x))
         expect(up).toBeGreaterThan(0.5)
         expect(up).toBeLessThan(3.5)
-        expect([5, 25, 100]).toContain(c.value)
+        expect(COINS).toContain(c.value)
       }
     }
   })

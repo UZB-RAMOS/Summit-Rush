@@ -97,6 +97,9 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     // Tuproq donadorligi.
     float grit = fnoise(vWorld.xz * 5.) * .6 + fnoise(vWorld.xz * 17.) * .4;
     outgoingLight *= mix(.55 + .9 * grit, 1., max(gloss, 1. - road));
+    // Mashina tepasidagi chiroqning poldagi dog'i: soya shu yorug'likda ko'rinadi.
+    vec2 near = (vWorld.xz - vec2(car.x, .2)) / vec2(4.6, 3.1);
+    outgoingLight += vec3(.078, .08, .084) * exp(-dot(near, near)) * (1.15 - .15 * glow) * (1. - .6 * seam);
     // Orqa panellar ostidagi xira yorug'lik: pol va devor chuqurligi ko'rinsin.
     outgoingLight += vec3(.030, .0305, .032) * exp(-abs(vWorld.z + 17.) * .16) * step(vWorld.z, 0.) * (.75 + .25 * cos(vWorld.x * .2856));`}
     // Chet chiroqlarining yo'lga tushgan nuri.
@@ -128,7 +131,7 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       float puddle = is(6.) ? 1. : is(1.) ? .3 + .7 * smoothstep(.4, .58, texture2D(noise, vWorld.xz * .05).r) : .7;
       vec3 up = mix(skyHorizon, skyTop, 1. - exp(-max(bounce.y, 0.) * 5.5));
       float glint = max(dot(bounce, sunDir), 0.);
-      up += sunColor * (pow(glint, 14.) * .3 + pow(glint, 420.) * 5.);
+      up += sunColor * (pow(glint, 14.) * .3 + pow(glint, 420.) * (is(6.) || is(4.) ? 5. : 1.));
       outgoingLight = mix(outgoingLight, up, clamp(fres * (is(6.) ? 2.6 : 1.5) + (is(6.) ? .16 : 0.), 0., .92) * gloss * road * puddle);
     }` : ''}
     // Pol ostidagi ikkinchi kamera: uzoqlashgan sari xiralashgan mashina aksi.
@@ -137,11 +140,12 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       float away = max(0., vWorld.z - .4);
       float radius = .0012 + .0045 * away * mix(2.2, 1., gloss);
       vec4 sum = vec4(0.);
+      float blur = log2(max(1., radius * float(textureSize(carReflection, 0).y) * 1.1));
       float turn = fhash(gl_FragCoord.xy) * 6.283;
       for (int i = 0; i < 9; i++) {
         float a = turn + float(i) * 2.39996;
         float r = radius * sqrt((float(i) + .5) / 9.);
-        sum += min(texture2D(carReflection, uv + vec2(cos(a) * resolution.y / resolution.x, sin(a)) * r), vec4(1.5)); // fara nuqtalari uchqun bo'lib sochilmasin
+        sum += min(textureLod(carReflection, uv + vec2(cos(a) * resolution.y / resolution.x, sin(a)) * r, blur), vec4(.7)); // fara nuqtalari uchqun bo'lib sochilmasin
       }
       sum /= 9.;
       float fade = exp(-away * .55) * smoothstep(4.6, 2.2, abs(vWorld.x - car.x)) * mix(${theme ? '0.' : '.07'}, .42, gloss) * road * mirrorOn;

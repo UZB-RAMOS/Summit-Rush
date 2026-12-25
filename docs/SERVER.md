@@ -55,7 +55,15 @@ Serverda:
 | `curl -s localhost:4321/health` | nechta odam va xona bor |
 | `nano /etc/poyga.env`, keyin `systemctl restart poyga` | sozlamalar |
 
-Zaxira nusxa shart emas: serverda faqat 7 kunlik reyting turadi, o‘yinchilarning yutug‘i ularning brauzerida.
+### Zaxira nusxa
+
+Akkauntlar (login, parol izi, tanga va mashinalar) faqat serverda, `/var/lib/poyga/accounts` da turadi: disk buzilsa, qaytarib bo‘lmaydi. Haftada bir marta shu kompyuterga ko‘chirib oling:
+
+```powershell
+scp -r root@1.2.3.4:/var/lib/poyga zaxira-poyga
+```
+
+Yangilash (`npm run deploy`) bu papkaga tegmaydi. Boshqa serverga ko‘chganda uni birga olib o‘ting, egasi `poyga` bo‘lsin: `chown -R poyga:poyga /var/lib/poyga`. Nusxani hech kimga bermang.
 
 ## Server joyi
 

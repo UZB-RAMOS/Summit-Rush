@@ -65,6 +65,7 @@ thead th { color: var(--soft); font-size: 0.88em; vertical-align: bottom; }
 .dark thead th { color: #a9c0b8; }
 td.n, th.n { text-align: right; }
 td.n { white-space: nowrap; }
+@media (max-width: 380px) { th, td { padding-right: 0.4em; } }
 th:last-child, td:last-child { padding-right: 0; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-inline: calc(var(--side) * -1); padding-inline: var(--side); }
 

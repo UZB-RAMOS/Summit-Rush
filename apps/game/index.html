@@ -5,14 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#060607" />
     <meta name="robots" content="noindex" />
-    <title>Prototip</title>
+    <title>%BRAND%</title>
+    <link rel="manifest" href="./game.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="%BRAND%" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M2 27 13 8l6 9 3-4 8 14z' fill='%23d3121b'/></svg>" />
   </head>
   <body>
     <canvas id="view" aria-label="Oʻyin maydoni"></canvas>
     <div id="ui"></div>
     <div id="curtain" aria-hidden="true"></div>
-    <div id="boot" role="status">Yuklanmoqda…</div>
+    <div id="boot" role="status" aria-label="Yuklanmoqda…"><svg viewBox="0 0 120 60" aria-hidden="true"><path class="hill" d="M4 54L38 20l14 14 18-26 46 46"/></svg></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

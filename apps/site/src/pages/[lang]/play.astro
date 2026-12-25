@@ -3,7 +3,7 @@ import { getImage } from 'astro:assets'
 import ride from '../../assets/ride.mp4'
 import Crumbs from '../../components/Crumbs.astro'
 import Layout from '../../components/Layout.astro'
-import { GAME, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
+import { gameHref, href, langPaths, num, type Lang } from '../../lib/i18n.ts'
 import { mapImage } from '../../lib/images.ts'
 import { game } from '../../lib/schema.ts'
 import { DOWNLOAD_MB } from '../../owner.ts'
@@ -21,7 +21,7 @@ const poster = await getImage({ src: mapImage('vodiy'), width: 1280, format: 'we
       <Crumbs lang={lang} trail={trail} />
       <h1>{T.h1[lang]}</h1>
       <p class="lead">{T.lead[lang].replace('{mb}', num(lang, DOWNLOAD_MB, 1))}</p>
-      <div class="row"><a class="sign" href={GAME}>{T.open[lang]}</a><a href={href(lang, 'how-to-play')}>{UI.how[lang]}</a></div>
+      <div class="row"><a class="sign" href={gameHref(lang)}>{T.open[lang]}</a><a href={href(lang, 'how-to-play')}>{UI.how[lang]}</a></div>
     </div>
   </div>
   <div class="wrap band">
@@ -32,11 +32,7 @@ const poster = await getImage({ src: mapImage('vodiy'), width: 1280, format: 'we
     <div class="two">
       <section class="stack"><h2>{T.needTitle[lang]}</h2><ul>{T.need[lang].map((l) => <li>{l}</li>)}</ul></section>
       <section class="stack"><h2>{T.saveTitle[lang]}</h2><p>{T.saveText[lang]}</p><p><a href={href(lang, 'privacy')}>{UI.privacy[lang]}</a></p></section>
-      {T.words[lang].length > 0 && (
-        <section class="stack words"><h2>{T.wordsTitle[lang]}</h2><p class="text">{T.wordsText[lang]}</p>
-          <dl>{T.words[lang].map(([uz, other]) => <div><dt lang="uz">{uz}</dt><dd>{other}</dd></div>)}</dl>
-        </section>
-      )}
+      <section class="stack"><h2>{T.wordsTitle[lang]}</h2><p>{T.wordsText[lang]}</p></section>
     </div>
   </div>
 </Layout>
@@ -45,9 +41,4 @@ const poster = await getImage({ src: mapImage('vodiy'), width: 1280, format: 'we
   figcaption { margin-top: 10px; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px clamp(32px, 6vw, 88px); margin-top: var(--gap); }
   h2 { font-size: clamp(32px, 3.2vw, 44px); }
-  .words { grid-column: 1 / -1; }
-  dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0 40px; }
-  dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
-  dt { font-weight: 700; }
-  dd { margin: 0; }
 </style>

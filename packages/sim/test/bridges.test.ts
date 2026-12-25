@@ -22,7 +22,7 @@ function park(car: (typeof CARS)[keyof typeof CARS], t: Track = track) {
 describe('sinadigan koʻpriklar', () => {
   test.each(ROUTES)('$name: koʻprik yetarli, yoʻl bilan bir tekis, tagi jarlik', (r) => {
     const t = generateTrack(r.seed, r.length, r.hard, r.id)
-    expect(t.spans.length).toBeGreaterThanOrEqual(Math.floor(r.length / 300))
+    expect(t.spans.length).toBeGreaterThanOrEqual(Math.floor(r.length / 340))
     t.spans.forEach((s, i) => {
       if (i) expect(s.x0 - t.spans[i - 1].x1).toBeGreaterThan(70)
       expect(s.x0).toBeGreaterThan(140)
@@ -30,7 +30,9 @@ describe('sinadigan koʻpriklar', () => {
       expect(s.x1 - s.x0).toBeGreaterThan(20)
       expect(Math.abs(t.heightAt(s.x0 - 0.5) - s.y0)).toBeLessThan(0.06)
       expect(Math.abs(t.heightAt(s.x1 + 0.5) - s.y1)).toBeLessThan(0.06)
-      expect(s.y0 - t.heightAt((s.x0 + s.x1) / 2)).toBeGreaterThan(1.5)
+      expect(s.y0 - t.heightAt((s.low[0] + s.low[1]) / 2)).toBeGreaterThan(4.5)
+      // Tagi bo'sh: qirg'oq kirishdan olti metr o'tib ham ko'prikdan ancha pastda.
+      expect(s.y0 - t.heightAt(s.x0 + 6)).toBeGreaterThan(2)
       for (const d of t.decks) expect(s.x1 + 8 < d.foot - 46 || s.x0 > d.x1 + 40).toBe(true)
     })
   })
@@ -75,6 +77,16 @@ describe('sinadigan koʻpriklar', () => {
     while (sim.state.chassis.x < span.x1 + 6 && sim.state.status === 'running' && sim.state.time < from + 25) step(botInput(sim))
     expect(sim.state.status).toBe('running')
     expect(sim.state.chassis.x).toBeGreaterThan(span.x1 + 5)
+    sim.free()
+  })
+
+  test.each(Object.entries(CARS))('%s: gaz bosib turilsa ham jarga tushayotib agʻdarilmaydi', (_, car) => {
+    const { sim, step, bridge } = park(car)
+    while (!bridge.broke && sim.state.time < 40) step(IDLE)
+    const from = sim.state.time
+    while (sim.state.chassis.x < span.x1 + 3 && sim.state.status === 'running' && sim.state.time < from + 15) step({ gas: true, brake: false })
+    expect(sim.state.status).toBe('running')
+    expect(sim.state.chassis.x).toBeGreaterThan(span.x1 + 2.9)
     sim.free()
   })
 

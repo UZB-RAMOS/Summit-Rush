@@ -1,12 +1,12 @@
 ---
 import { Image } from 'astro:assets'
-import { CAR_KEYS, CARS, ROUTES, type CarKey } from '@sr/content'
+import { CAR_KEYS, CARS, ROUTES, type CarKey, upgraded } from '@sr/content'
 import CarRow from '../../../components/CarRow.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Grade from '../../../components/Grade.astro'
 import Layout from '../../../components/Layout.astro'
 import { GUIDE, place } from '../../../lib/guide.ts'
-import { carPaths, clock, GAME, href, mapHref, num, type Lang } from '../../../lib/i18n.ts'
+import { carPaths, clock, gameHref, href, mapHref, num, type Lang } from '../../../lib/i18n.ts'
 import { carImage } from '../../../lib/images.ts'
 import { CAR_TEXT } from '../../../text/cars.ts'
 import { CAR_PAGE as T } from '../../../text/catalog.ts'
@@ -59,8 +59,9 @@ const specs = [
       <table>
         <thead><tr><td></td><th scope="col" class="n">{T.stock[lang]}</th><th scope="col" class="n">{T.full[lang]}</th></tr></thead>
         <tbody>
-          <tr><th scope="row">{T.to100[lang]}</th><td class="n">{num(lang, g.stock.to100, 1)} {UI.seconds[lang]}</td><td class="n">{num(lang, g.full.to100, 1)} {UI.seconds[lang]}</td></tr>
-          <tr><th scope="row">{T.stop[lang]}</th><td class="n">{g.stock.stop} {UI.metres[lang]}</td><td class="n">{g.full.stop} {UI.metres[lang]}</td></tr>
+          <tr><th scope="row">{T.top[lang]}</th><td class="n">{Math.round(car.top * 3.6)} {UI.kmh[lang]}</td><td class="n">{Math.round(upgraded(car, [10, 10, 10, 10, 10]).top * 3.6)} {UI.kmh[lang]}</td></tr>
+          <tr><th scope="row">{T.to50[lang]}</th><td class="n">{num(lang, g.stock.to50, 1)} {UI.seconds[lang]}</td><td class="n">{num(lang, g.full.to50, 1)} {UI.seconds[lang]}</td></tr>
+          <tr><th scope="row">{T.stop[lang]}</th><td class="n">{num(lang, g.stock.stop, 1)} {UI.metres[lang]}</td><td class="n">{num(lang, g.full.stop, 1)} {UI.metres[lang]}</td></tr>
         </tbody>
       </table>
       <dl>{specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -73,7 +74,7 @@ const specs = [
       </table></div>
       <p class="small note">{T.runsNote[lang]} <a href={href(lang, 'about')}>{T.source[lang]}</a>.</p>
     </section>
-    <p class="row"><a class="sign" href={GAME}>{UI.play[lang]}</a></p>
+    <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a></p>
   </div>
   <section class="near">
     <div class="wrap"><h2>{T.others[lang]}</h2></div>

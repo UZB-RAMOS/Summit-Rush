@@ -6,7 +6,7 @@ test.each(ROUTES)('$name: kamida 3 ta ayri yoʻl, tagidan mashina bemalol oʻtad
   const t = generateTrack(r.seed, r.length, r.hard, r.id)
   expect(t.decks.length).toBeGreaterThanOrEqual(3)
   for (const d of t.decks) {
-    expect(d.speed * 3.6).toBeLessThan(65)
+    expect(d.speed * 1.04).toBeLessThan(CARS.cityCoupe.top) // eng sekin mashina ham chiqa oladi
     expect(d.x1).toBeLessThan(t.length - 40)
     for (let x = d.x0; x < d.x1; x += 1) expect(deckLine(d, x) - t.heightAt(x)).toBeGreaterThan(2.4)
     const above = t.items.filter((i) => i.kind === 'coin' && i.x > d.x0 && i.x < d.x1 && i.y > deckLine(d, i.x))
@@ -40,5 +40,5 @@ test('tez kelgan koʻprikdan, sekin kelgan pastdan oʻtadi; ikkalasi ham shikast
   const slow = cross(9)
   expect(fast).toMatchObject({ status: 'running', cabin: 100, under: 0 })
   expect(slow).toMatchObject({ status: 'running', cabin: 100, over: 0 })
-  expect(fast.coins).toBeGreaterThan(slow.coins + 200)
+  expect(fast.coins).toBeGreaterThan(slow.coins + 40)
 })

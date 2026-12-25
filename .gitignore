@@ -20,3 +20,7 @@ deploy/out/
 # Android ilovasi: yigʻilgan oʻyin va APK
 apps/mobile/www/
 apps/mobile/out/
+
+# Mashina modellari: skriptdan qayta yasaladigan Blender fayllari
+art/cars/blend/
+__pycache__/

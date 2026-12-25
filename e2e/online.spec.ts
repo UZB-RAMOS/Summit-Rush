@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { more, tip } from './helpers.ts'
 
 interface OnlineGame {
   inMenu: boolean
@@ -34,7 +35,7 @@ const until = (page: Page, test: (s: Seen) => boolean | null | undefined) => exp
 
 test('ikki oʻyinchi: havola bilan bitta xonaga kiradi, bitta yoʻlda poyga qiladi va bir xil jadvalni koʻradi', async ({ browser }) => {
   const host = await player(browser)
-  await host.page.getByRole('button', { name: 'Onlayn poyga' }).click()
+  await more(host.page, 'Onlayn poyga')
   await expect(lobby(host.page).getByText(/onlayn/i).first()).toBeVisible()
   await expect(lobby(host.page).getByText(/^Server: Sinov shahri, javob \d+ ms$/)).toBeVisible()
   await host.page.getByRole('button', { name: 'Xona ochish' }).click()
@@ -62,7 +63,7 @@ test('ikki oʻyinchi: havola bilan bitta xonaga kiradi, bitta yoʻlda poyga qila
   await until(host.page, (s) => s.races === 1)
   await until(guest.page, (s) => s.races === 1)
   const coins = [(await look(host.page)).coins, (await look(guest.page)).coins]
-  expect(coins.sort((a, b) => a - b)).toEqual([900, 1500])
+  expect(coins.sort((a, b) => a - b)).toEqual([400, 600])
   await guest.page.getByRole('button', { name: 'Xonaga qaytish' }).click()
   await expect(guest.page.locator('.crew li')).toHaveCount(2)
   expect([...host.problems, ...guest.problems]).toEqual([])
@@ -70,7 +71,7 @@ test('ikki oʻyinchi: havola bilan bitta xonaga kiradi, bitta yoʻlda poyga qila
 
 test('yolgʻiz odam kompyuterlar bilan yuradi; aloqa uzilsa tiklanadi; chiqsa ulanish yopiladi', async ({ browser }) => {
   const { page, problems } = await player(browser)
-  await page.getByRole('button', { name: 'Onlayn poyga' }).click()
+  await more(page, 'Onlayn poyga')
   await page.getByRole('button', { name: 'Tez poyga' }).click()
   await page.getByRole('button', { name: 'Kompyuter bilan boshlash' }).click()
   await until(page, (s) => s.race && !s.menu && s.race.time > 1)
@@ -119,7 +120,7 @@ test('kunlik reyting: rozilik bilan yuboriladi, boshqalar koʻradi va birinchi o
   const run = await today(browser)
   const store = { 'ghost:kun': run.code, save: JSON.stringify({ best: { [`kun:${run.day}`]: run.length } }), name: '[2,3,456]' }
   const first = await player(browser, { store })
-  await first.page.getByRole('button', { name: /Kunlik trassa/ }).click()
+  await more(first.page, /Kunlik trassa/)
   await expect(first.page.locator('.ladder')).toContainText(/hech kim natija yubormagan|Quvnoq Lochin 456/)
   const share = first.page.getByRole('checkbox', { name: 'Natijam reytingga yuborilsin' })
   await expect(share).not.toBeChecked()
@@ -128,11 +129,13 @@ test('kunlik reyting: rozilik bilan yuboriladi, boshqalar koʻradi va birinchi o
   await expect(first.page.locator('.ladder li.mine')).toContainText(/\d:\d\d,\d/)
 
   const second = await player(browser)
-  await second.page.getByRole('button', { name: /Kunlik trassa/ }).click()
+  await more(second.page, /Kunlik trassa/)
   await expect(second.page.locator('.ladder li').first()).toContainText('Quvnoq Lochin 456')
   await second.page.getByRole('button', { name: 'Birinchi oʻrin arvohi bilan bellashish' }).click()
   await second.page.waitForFunction(() => ((window as unknown as { __game: { ghost: { next: { v: Float64Array } } | null } }).__game.ghost?.next.v[0] ?? 0) > 3)
-  await second.page.evaluate(() => { (window as unknown as { __game: { sim: { state: { cabin: number } } } }).__game.sim.state.cabin = 0 })
+  await second.page.evaluate(tip)
+  // Arvoh bilan bellashish ham o'sha trassaga kirish: bitta urinish ketadi.
+  await expect(second.page.getByRole('button', { name: 'Qayta start 4/5' })).toBeVisible()
   await expect(second.page.getByText(/Quvnoq Lochin 456 sizdan [\d ]+ m uzoqroq yurgan/)).toBeVisible()
   expect([...first.problems, ...second.problems]).toEqual([])
 })
@@ -143,7 +146,7 @@ test('server yoʻq boʻlsa: sababi aytiladi, oʻyin esa ishlayveradi', async ({ 
   await page.routeWebSocket(/\/ws$/, (ws) => ws.close())
   await page.goto('/game/?intro=0')
   await page.waitForFunction(() => (window as unknown as { __game?: OnlineGame }).__game?.inMenu)
-  await page.getByRole('button', { name: 'Onlayn poyga' }).click()
+  await more(page, 'Onlayn poyga')
   await expect(page.getByText('Serverga ulanib boʻlmadi')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Qayta urinish' })).toBeVisible()
   await page.getByRole('button', { name: 'Yopish' }).click()
@@ -154,7 +157,7 @@ test('server yoʻq boʻlsa: sababi aytiladi, oʻyin esa ishlayveradi', async ({ 
 test('telefonda onlayn oynalar ekranga sigʻadi, tugmalar bosiladigan kattalikda', async ({ browser }) => {
   for (const size of [[740, 360], [844, 390], [390, 844], [360, 640]]) {
     const { page } = await player(browser, { size })
-    await page.getByRole('button', { name: 'Onlayn poyga' }).click()
+    await more(page, 'Onlayn poyga')
     const check = async (what: string) => {
       const bad = await lobby(page).evaluate((root) => {
         const box = root.firstElementChild!
@@ -174,7 +177,7 @@ test('telefonda onlayn oynalar ekranga sigʻadi, tugmalar bosiladigan kattalikda
 test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchirish', async ({ browser }) => {
   const pals = (page: Page) => page.getByRole('dialog', { name: 'Doʻstlar' })
   const a = await player(browser, { store: { save: JSON.stringify({ coins: 500 }) } })
-  await a.page.getByRole('button', { name: 'Doʻstlar' }).click()
+  await more(a.page, 'Doʻstlar')
   // Rozilik berilmaguncha serverga ulanilmaydi va kalit yaratilmaydi.
   expect([(await look(a.page)).link, await a.page.evaluate(() => localStorage.getItem('sr:me'))]).toEqual(['idle', null])
   await pals(a.page).getByRole('button', { name: 'Yoqish' }).click()
@@ -185,13 +188,13 @@ test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchir
   const b = await player(browser, { hash: `#dost=${code}`, size: [844, 390] })
   await pals(b.page).getByRole('button', { name: 'Yoqish va soʻrov yuborish' }).click()
   await expect(pals(b.page).getByText('javobi kutilmoqda')).toBeVisible()
-  await a.page.getByRole('button', { name: 'Doʻstlar, 1 ta yangilik' }).click()
+  await more(a.page, 'Doʻstlar, yangilik: 1')
   await pals(a.page).getByRole('button', { name: 'Qabul qilish' }).click()
   for (const p of [a, b]) await expect(pals(p.page).getByText('garajda')).toBeVisible()
 
-  await pals(b.page).getByRole('button', { name: /100 tanga sovgʻa yuborish/ }).click()
+  await pals(b.page).getByRole('button', { name: /50 tanga sovgʻa yuborish/ }).click()
   await pals(a.page).getByRole('button', { name: /^Olish/ }).click()
-  await until(a.page, (s) => s.coins === 600)
+  await until(a.page, (s) => s.coins === 550)
   await expect(pals(a.page).getByRole('button', { name: /^Olish/ })).toHaveCount(0)
 
   // Do'st yakka yurayotgan paytda chaqiriladi va bitta bosishda xonaga kiradi.
@@ -206,7 +209,7 @@ test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchir
   for (const p of [a, b]) { await until(p.page, (s) => s.race && !s.menu); await drive(p.page) }
   for (const p of [a, b]) await until(p.page, (s) => s.race?.final)
   await a.page.getByRole('button', { name: 'Garaj' }).click()
-  await a.page.getByRole('button', { name: /^Doʻstlar/ }).click()
+  await more(a.page, /^Doʻstlar/)
   await expect(pals(a.page).getByText(/hisob (1:0|0:1)/)).toBeVisible()
 
   await pals(a.page).getByRole('button', { name: 'Boʻlimni oʻchirish' }).click()
@@ -214,7 +217,7 @@ test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchir
   await expect(pals(a.page).getByRole('button', { name: 'Yoqish' })).toBeVisible()
   expect((await look(a.page)).link).toBe('idle')
   await b.page.getByRole('button', { name: 'Garaj' }).click()
-  await b.page.getByRole('button', { name: 'Doʻstlar' }).click()
+  await more(b.page, 'Doʻstlar')
   await expect(pals(b.page).getByText(/Hali doʻst yoʻq/)).toBeVisible()
   expect([...a.problems, ...b.problems]).toEqual([])
 })

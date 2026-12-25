@@ -6,7 +6,7 @@ import heroTall from '../../assets/hero-tall.webp'
 import CarRow from '../../components/CarRow.astro'
 import Layout from '../../components/Layout.astro'
 import Profile from '../../components/Profile.astro'
-import { GAME, href, langPaths, mapHref, num, type Lang } from '../../lib/i18n.ts'
+import { gameHref, href, langPaths, mapHref, num, type Lang } from '../../lib/i18n.ts'
 import { mapImage, uiImage } from '../../lib/images.ts'
 import { game } from '../../lib/schema.ts'
 import { DOWNLOAD_MB } from '../../owner.ts'
@@ -19,7 +19,8 @@ export function getStaticPaths() { return langPaths() }
 const lang = Astro.params.lang as Lang
 const wide = await getImage({ src: heroWide, format: 'webp', quality: 78, widths: [1100, 1600, 2400] })
 const tall = await getImage({ src: heroTall, format: 'webp', quality: 74, widths: [540, 800, 1080] })
-const grips = [...SURFACES].sort((a, b) => b.grip - a.grip)
+/** Jar qirg'og'i yo'l emas: mashina undan chiqib ketsin deb tishlashishi ataylab katta. */
+const grips = SURFACES.filter((s) => s.key !== 'bank').sort((a, b) => b.grip - a.grip)
 const valley = ROUTES[0]
 ---
 <Layout lang={lang} page="" title={T.title[lang]} description={T.description[lang]} data={[game(lang, Astro.site, T.description[lang])]} over>
@@ -32,7 +33,7 @@ const valley = ROUTES[0]
       <h1>{T.h1[lang]}</h1>
       <p class="lead">{T.lead[lang]}</p>
       <div class="row">
-        <a class="sign" href={GAME}>{UI.play[lang]}</a>
+        <a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a>
         <p>{T.fact[lang].replace('{mb}', num(lang, DOWNLOAD_MB, 1))}</p>
       </div>
     </div>
@@ -113,7 +114,7 @@ const valley = ROUTES[0]
     <div class="wrap band">
       <h2>{T.honestTitle[lang]}</h2>
       <p class="lead">{T.honestText[lang]}</p>
-      <a class="sign" href={GAME}>{UI.play[lang]}</a>
+      <a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a>
     </div>
   </section>
 </Layout>

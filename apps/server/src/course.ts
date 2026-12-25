@@ -11,7 +11,7 @@ export interface Choice { course: NetCourse; /** Hammaga bir xil mashina; null â
 export function pickCourse(random: (n: number) => number, map: MapId | 'any', same: boolean, length?: number): Choice {
   if (!same) {
     const r = map === 'any' ? ROUTES[random(ROUTES.length)] : routeById(map)
-    return { course: { map: r.id, seed: r.seed, length: length ?? r.length, hard: r.hard, bonus: Math.max(2, r.bonus) }, ride: null }
+    return { course: { map: r.id, seed: r.seed, length: length ?? r.length, hard: r.hard, bonus: Math.max(1.4, r.bonus) }, ride: null }
   }
   const list = map === 'any' ? DAILY : DAILY.filter((d) => d[0] === map)
   const [id, seed, car] = list[random(list.length)]

@@ -9,7 +9,7 @@ export function drive(car: CarSpec, seed: number, length: number, hard = 0, map:
     sim.step(botInput(sim))
     lowFuel = Math.min(lowFuel, sim.state.fuel)
   }
-  const result = { status: sim.state.status, distance: Math.round(sim.state.distance), lowFuel, coins: sim.state.coins }
+  const result = { status: sim.state.status, time: Math.round(sim.state.time), distance: Math.round(sim.state.distance), lowFuel, coins: sim.state.coins }
   sim.free()
   return result
 }

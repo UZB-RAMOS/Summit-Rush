@@ -2,21 +2,24 @@ import { deckLine, type Deck, type Span } from './decks.ts'
 import { clamp } from './dmath.ts'
 import { createRng } from './rng.ts'
 
-/** Yo'lda faqat yig'iladigan narsa turadi: to'siq yo'q. */
-export type ItemKind = 'coin' | 'fuel'
+/** Yo'lda faqat yig'iladigan narsa turadi: to'siq yo'q. Olmos bilan keyingi darajaga chiqiladi. */
+export type ItemKind = 'coin' | 'fuel' | 'gem'
 
 export interface Item {
   kind: ItemKind
   x: number
   /** Markazining balandligi. */
   y: number
-  /** Tanga qiymati. */
+  /** Tanga yoki olmos soni. */
   value: number
 }
+/** Oddiy, qimmat va eng qimmat tanga. */
+export const COINS = [1, 5, 20] as const
+const [PLAIN, DEAR, BEST] = COINS
 interface Ground { length: number; decks: Deck[]; spans: Span[]; heightAt(x: number): number }
 
 /**
- * Yo'lga tanga va benzin joylaydi. O'z tasodif ketma-ketligi bor,
+ * Yo'lga tanga, benzin va olmos joylaydi. O'z tasodif ketma-ketligi bor,
  * shuning uchun buyumlar o'zgarsa ham trassa shakli o'zgarmaydi.
  */
 export function placeItems(track: Ground, seed: number, hard: number): Item[] {
@@ -48,14 +51,14 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
     const n = 5 + Math.floor(rng() * 5)
     const arc = rng() < 0.4 ? between(0.7, 1.7) : 0
     const far = x / length
-    const value = rng() < clamp(far * 0.55 - 0.08, 0, 0.4) ? 25 : 5
+    const value = rng() < clamp(far * 0.55 - 0.08, 0, 0.4) ? DEAR : PLAIN
     for (let i = 0; i < n; i++) {
       const px = x + i * 2.1
       const t = i / (n - 1)
       if (cans.every((c) => Math.abs(c - px) > 1.6) && !decks.some((d) => px > d.top && px < d.x1 + 3)) put('coin', px, 0.75 + arc * 4 * t * (1 - t), value)
     }
     const mid = x + ((n - 1) * 2.1) / 2
-    if (far > 0.3 && arc > 1.2 && rng() < 0.5 && !decks.some((d) => mid > d.foot - 6 && mid < d.x1 + 52)) put('coin', mid, 3.1, 100)
+    if (far > 0.3 && arc > 1.2 && rng() < 0.5 && !decks.some((d) => mid > d.foot - 6 && mid < d.x1 + 52)) put('coin', mid, 3.1, BEST)
     x += n * 2.1 + between(16, 46)
   }
 
@@ -64,15 +67,24 @@ export function placeItems(track: Ground, seed: number, hard: number): Item[] {
     const n = Math.floor((d.x1 - d.x0 - 8) / 2.1)
     for (let i = 0; i <= n; i++) {
       const x = d.x0 + 5 + i * 2.1
-      items.push({ kind: 'coin', x, y: deckLine(d, x) + 0.75, value: i === n ? 100 : 25 })
-      if (i % 2 === 0 && i < 12) put('coin', d.x0 + 8 + i * 2.1, 0.75, 5)
+      items.push({ kind: 'coin', x, y: deckLine(d, x) + 0.75, value: i === n ? BEST : DEAR })
+      if (i % 2 === 0 && i < 12) put('coin', d.x0 + 8 + i * 2.1, 0.75, PLAIN)
     }
   }
   // Ba'zi jarlarning tubida xazina: ko'prikni sindirgan ham quruq qolmaydi.
   for (const s of spans) {
     if (rng() > 0.4) continue
     const x = s.x0 + (s.x1 - s.x0) * 0.4
-    for (let i = -1; i <= 1; i++) items.push({ kind: 'coin', x: x + i * 1.6, y: track.heightAt(x + i * 1.6) + 0.75, value: i ? 25 : 100 })
+    for (let i = -1; i <= 1; i++) items.push({ kind: 'coin', x: x + i * 1.6, y: track.heightAt(x + i * 1.6) + 0.75, value: i ? DEAR : BEST })
   }
+  // Olmoslar: o'z tasodif ketma-ketligi bilan, tangalar joyi o'zgarmaydi. Yarmi yerda, yarmi sal sakraganda olinadi.
+  const luck = createRng((seed ^ 0x2f6e2b1) >>> 0)
+  const gem = (x: number, y: number) => items.push({ kind: 'gem', x, y, value: 1 })
+  for (let x = 130 + luck() * 60; x < length - 40; x += 190 + luck() * 90) {
+    let px = x
+    while (items.some((i) => Math.abs(i.x - px) < 1.7) || spans.some((s) => px > s.x0 - 3 && px < s.x1 + 3) || decks.some((d) => px > d.top - 2 && px < d.x1 + 3)) px += 1
+    gem(px, track.heightAt(px) + (luck() < 0.5 ? 0.95 : 2.1))
+  }
+  for (const d of decks) gem((d.x0 + d.x1) / 2, deckLine(d, (d.x0 + d.x1) / 2) + 2)
   return items.sort((a, b) => a.x - b.x)
 }

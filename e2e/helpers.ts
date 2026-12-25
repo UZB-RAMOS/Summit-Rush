@@ -5,7 +5,7 @@ export interface GameHandle {
   sim: Simulation
   state: Simulation['state']
   paused: boolean
-  input: { gas: boolean; brake: boolean }
+  input: { gas: boolean; brake: boolean; turbo: boolean }
   intro: number
   garage: number
   inMenu: boolean
@@ -45,13 +45,28 @@ export async function openMenu(page: Page, save: Record<string, unknown> | strin
   await page.waitForFunction(() => window.__game?.inMenu)
   return problems
 }
+/** Yuqoridagi bitta belgi ostidagi tugma: do'stlar, onlayn, kunlik trassa, akkaunt, ovoz, sozlash, ma'lumot. */
+export async function more(page: Page, name: string | RegExp): Promise<void> {
+  const button = page.locator('.more').getByRole('button', { name })
+  if (!(await button.isVisible())) await page.locator('.burger').click()
+  await button.click()
+}
 /** Garajdagi bo'limni ochadi. */
 export const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
-export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake }))
+export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake, turbo: window.__game.input.turbo }))
 export const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('sr:save') ?? '{}'))
 
-/** Kabina sinadi: natija oynasi chiqadi. */
+/** Mashina tomi bilan yerga tegadi (sahifada chaqiriladi). */
+export function tip(): void {
+  const { sim } = (window as unknown as { __game: GameHandle }).__game
+  const v = sim.vehicle as unknown as { read(): void; roofContact: boolean }
+  const read = v.read
+  v.read = () => { read.call(v); if (sim.state.status === 'running') v.roofContact = true }
+  const wait = () => { if (sim.state.status === 'running') requestAnimationFrame(wait); else Reflect.deleteProperty(v, 'read') }
+  wait()
+}
+/** Mashina ag'dariladi: natija oynasi darrov chiqadi. */
 export async function crash(page: Page): Promise<void> {
-  await page.evaluate(() => { window.__game.sim.state.cabin = 0 })
-  await page.getByRole('heading', { name: 'Kabina sindi' }).waitFor()
+  await page.evaluate(tip)
+  await page.getByRole('heading', { name: 'Agʻdarildingiz' }).waitFor()
 }

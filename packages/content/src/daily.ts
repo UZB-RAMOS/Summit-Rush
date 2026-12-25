@@ -26,6 +26,8 @@ export const dayOf = (now: number): number => Math.floor((now + TASHKENT_MS) / D
 export const dayStart = (day: number): number => day * DAY_MS - TASHKENT_MS
 
 export const DAILY_LENGTH = 2500
+/** Kunlik trassaga kuniga shuncha marta chiqish mumkin; qayta start ham sanaladi. */
+export const DAILY_TRIES = 5
 export const DAILY_LEVELS: Levels = [5, 5, 5, 5, 5]
 
 export function dailyCourse(now: number): Daily {

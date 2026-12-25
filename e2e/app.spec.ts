@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { more } from './helpers.ts'
 
 /**
  * Android ilovasi: ilova uchun yig'ilgan o'yin, Capacitor'ning haqiqiy native-bridge.js fayli va ilovadagi manzil (https://localhost).
@@ -68,7 +69,7 @@ test('ilova internetsiz ochiladi, «orqaga» tugmasi oynani yopadi, yurishni to�
   const problems = await launch(page)
   expect(await calls(page, 'SystemBars', 'hide')).toHaveLength(1)
 
-  await page.getByRole('button', { name: /haqida/ }).first().click()
+  await more(page, /haqida/)
   const info = page.locator('.sheet.info')
   await expect(info).toBeVisible()
   await back(page)
@@ -92,12 +93,12 @@ test('ilova internetsiz ochiladi, «orqaga» tugmasi oynani yopadi, yurishni to�
 
 test('server ochilmaguncha doʻstlar boʻlimi buni aytadi va hech qayerga ulanmaydi', async ({ page }) => {
   const problems = await launch(page)
-  await page.getByRole('button', { name: /Doʻstlar/ }).first().click()
+  await more(page, /Doʻstlar/)
   const friends = page.locator('.sheet.friends')
   await expect(friends).toContainText('oʻyin serveri hali ochilmagan')
   await expect(friends.getByRole('button', { name: 'Yoqish' })).toHaveCount(0)
   await back(page)
-  await page.getByRole('button', { name: 'Onlayn' }).first().click()
+  await more(page, /Onlayn/)
   await expect(page.locator('.sheet.online:not(.friends)').first()).toContainText('oʻyin serveri hali ochilmagan')
   expect(problems).toEqual([])
 })
