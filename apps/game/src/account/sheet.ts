@@ -4,6 +4,7 @@ import { icon, type Sign } from '../symbols.ts'
 import { changePassword, create, enter, erase, leave, ranked, relogin, resume, signedIn, summary, type Entered } from './accounts.ts'
 import { fields, langRow, onEntry, onLang } from './form.ts'
 import { card } from './gate.ts'
+import { goGoogle, googleButton, googleId, googleReady } from './google.ts'
 import type { Sync, SyncState } from './sync.ts'
 
 const STATE: Record<SyncState, [string, Sign]> = {
@@ -28,6 +29,7 @@ export class AccountSheet {
     onLang(this.root)
     this.root.addEventListener('click', (e) => {
       if (e.target === this.root) return this.close()
+      if ((e.target as Element).closest('[data-google]')) return void this.link()
       const b = (e.target as Element).closest<HTMLElement>('[data-acc]')
       const a = b?.dataset.acc
       if (!a) return
@@ -53,11 +55,16 @@ export class AccountSheet {
     return enter(login, password)
   }
 
-  /** Chiqishdan oldin oxirgi yutuq serverga yuboriladi. */
+  /** Sahifadan chiqib ketishdan oldin oxirgi yutuq serverga yuboriladi. */
+  private readonly push = () => Promise.race([this.sync()?.push(), new Promise((ok) => setTimeout(ok, 3000))])
+  private async link(): Promise<void> {
+    await this.push()
+    goGoogle(signedIn()?.id)
+  }
   private async out(): Promise<void> {
     const me = signedIn()
     if (!me) return
-    await Promise.race([this.sync()?.push(), new Promise((ok) => setTimeout(ok, 3000))])
+    await this.push()
     leave(me.id)
     location.reload()
   }
@@ -66,6 +73,7 @@ export class AccountSheet {
     this.root.hidden = false
     this.toggle(true)
     this.open('home')
+    void googleId().then(() => this.paint())
   }
 
   close(): void {
@@ -91,11 +99,11 @@ export class AccountSheet {
     const back = `<div class="row"><button data-acc="home">${icon('back')}${t('Orqaga')}</button></div>`
     const box = (title: string, body: string) => `<div><h1>${title}</h1>${body}${back}</div>`
     this.root.innerHTML = page === 'new' ? box(t('Yangi akkaunt'), fields({ fresh: true, go: t('Ochish va oʻynash'), note: t('Parolni eslab qoling: uni tiklab boʻlmaydi.') }))
-      : page === 'pass' ? box(t('Parolni almashtirish'), fields({ login: me!.login, fixed: true, fresh: true, old: true, go: t('Almashtirish'), note: t('Boshqa qurilmalarda yangi parol bilan qaytadan kiriladi.') }))
+      : page === 'pass' ? box(t(me!.bare ? 'Parol qoʻyish' : 'Parolni almashtirish'), fields({ login: me!.login, fixed: true, fresh: true, old: !me!.bare, go: t(me!.bare ? 'Saqlash' : 'Almashtirish'), note: t(me!.bare ? 'Parolni eslab qoling: uni tiklab boʻlmaydi.' : 'Boshqa qurilmalarda yangi parol bilan qaytadan kiriladi.') }))
       : page === 'rename' ? box(t('Yangi login'), fields({ fresh: true, go: t('Saqlash') }))
-      : page === 'erase' ? box(t('Akkauntni oʻchirish'), `<p>${t('{name}: tanga, mashinalar va rekordlar butunlay oʻchadi. Qaytarib boʻlmaydi.', { name: `<b>${me!.login}</b>` })}</p>${fields({ login: me!.login, fixed: true, go: t('Oʻchirish') })}`)
+      : page === 'erase' ? box(t('Akkauntni oʻchirish'), `<p>${t('{name}: tanga, mashinalar va rekordlar butunlay oʻchadi. Qaytarib boʻlmaydi.', { name: `<b>${me!.login}</b>` })}</p>${fields({ login: me!.login, fixed: true, only: me!.bare, go: t('Oʻchirish') })}`)
       : box(t('Kirish'), fields({ login: page === 'again' ? me!.login : login, go: t('Kirish va oʻynash') }))
-    this.root.querySelector<HTMLInputElement>(login || page === 'again' || page === 'erase' ? '[name=password]' : page === 'pass' ? '[name=old]' : '[name=login]')!.focus()
+    this.root.querySelector<HTMLElement>(page === 'erase' && me!.bare ? '[data-acc=home]' : login || page === 'again' || page === 'erase' || (page === 'pass' && me!.bare) ? '[name=password]' : page === 'pass' ? '[name=old]' : '[name=login]')!.focus()
   }
 
   private home(): string {
@@ -106,12 +114,14 @@ export class AccountSheet {
     const act = (id: Page | 'out', sign: Sign, name: string) => `<button data-acc="${id}">${icon(sign)}<span>${name}</span></button>`
     // Server yo'q joyda (boshqa sahifa ichida) login va parol so'ralmaydi.
     const closed = !me && !IN_APP && !apiPlace()
-    const said = closed ? `<p>${noServer(t('Akkaunt'))}</p>` : me ? `<p class="kept ${state}">${icon(STATE[state][1])}<span>${t(STATE[state][0])}</span></p>` : `<p>${t('Akkaunt ochsangiz, tanga va mashinalaringiz boshqa telefon yoki kompyuterda ham chiqadi.')}</p>`
+    const lost = state === 'stranger' && !!me
+    const said = closed ? `<p>${noServer(t('Akkaunt'))}</p>` : me ? `<p class="kept ${state}">${icon(STATE[state][1])}<span>${t(lost && me.bare ? 'Server bu qurilmani tanimadi. Google bilan qayta kiring.' : STATE[state][0])}</span></p>${me.google && !lost ? `<p class="kept saved">${icon('check')}<span>${t('Google ulangan')}</span></p>` : ''}` : `<p>${t('Akkaunt ochsangiz, tanga va mashinalaringiz boshqa telefon yoki kompyuterda ham chiqadi.')}</p>`
     return `<div><h1>${icon('person')}<span>${me ? me.login : t('Akkauntsiz')}</span></h1>
       <div class="me">${card(now, 'disabled', t('Mashinalar: {n}', { n: now.cars }))}</div>${said}
-      ${state === 'taken' && me ? `<div class="row">${act('rename', 'person', t('Yangi login'))}</div>` : state === 'stranger' && me ? `<div class="row">${act('again', 'key', t('Kirish'))}</div>` : ''}
+      ${state === 'taken' && me ? `<div class="row">${act('rename', 'person', t('Yangi login'))}</div>` : lost && !me.bare ? `<div class="row">${act('again', 'key', t('Kirish'))}</div>` : ''}
+      ${googleReady() && !closed && (lost || (state !== 'taken' && !me?.google)) ? googleButton(me && !lost ? t('Google’ga ulash') : undefined) : ''}
       ${others.length ? `<h2>${t('Shu qurilmadagi akkauntlar')}</h2><div class="faces">${others.map((a) => card(a, `data-acc="pick" data-id="${a.id}" data-login="${a.login}"`)).join('')}</div>` : ''}
-      <div class="row acts">${closed ? '' : act('new', 'plus', t('Yangi akkaunt'))}${closed ? '' : act('in', 'door', t('Boshqasiga kirish'))}${me ? act('pass', 'key', t('Parolni almashtirish')) + act('out', 'out', t('Chiqish')) : ''}</div>
+      <div class="row acts">${closed ? '' : act('new', 'plus', t('Yangi akkaunt'))}${closed ? '' : act('in', 'door', t('Boshqasiga kirish'))}${me ? act('pass', 'key', t(me.bare ? 'Parol qoʻyish' : 'Parolni almashtirish')) + act('out', 'out', t('Chiqish')) : ''}</div>
       <h2>${icon('globe')}${t('Til')}</h2>${langRow()}
       <div class="row"><button class="main" data-acc="close">${icon('cross')}${t('Yopish')}</button></div>
       ${me ? `<button class="erase" data-acc="erase">${icon('trash')}${t('Akkauntni oʻchirish')}</button>` : ''}</div>`

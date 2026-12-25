@@ -7,7 +7,7 @@ O‘yin [Capacitor 9](https://capacitorjs.com) bilan ilovaga o‘raladi: hamma f
 | `npm run android` | Sinash uchun APK: `apps/mobile/out/poyga-sinov.apk` |
 | `npm run android -- www` | Faqat o‘yin qismini yig‘adi, Android vositalari kerak emas |
 | `npx playwright test --project=app` | Ilova qobig‘ining sinovi: “orqaga” tugmasi, ulashish, serversiz holat |
-| `node tools/icon.ts korish.png` | Ilova belgisini qayta chizadi |
+| `npm run icon -- korish.png` | Ilova belgisini `art/start` dagi rasmdan qayta yigʻadi |
 
 ## Nima kerak
 

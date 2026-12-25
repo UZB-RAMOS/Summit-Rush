@@ -4,7 +4,7 @@ Foydalanuvchi so‘rovi (2026-12-23): mashinalar nomi hayotdagini eslatsin, leki
 
 ## 1. Nomlar (bekor qilingan)
 
-- (2026-12-23 da bekor qilindi: foydalanuvchi hayotdagi nom va oxirida “JGU” ni tanladi, masalan “Chevrolet Spark JGU”.) Avvalgi qoida: har nom — o‘zimiz to‘qigan zavod nomi va model.
+- (2026-12-23 da foydalanuvchi hayotdagi nomlarni tanlagan edi, 2026-12-25 da o‘zimizning nomlarga qaytildi: Uchqur, Sayyoh, …) Qoida: har nom — o‘zimiz to‘qigan zavod nomi va model.
 - Hayotdagi mashinaga ishora **ma’noda yoki ohangda**, harflarda emas. Bitta harfi almashtirilgan brend (“Ferrani”) baribir adashtiradigan darajada o‘xshash hisoblanadi, shuning uchun bunday nom yo‘q.
 - Haqiqiy brend va model nomi kodda ham, saytda ham yozilmaydi.
 - Mashinaning ichki kaliti (`qadam`, `bekat`) o‘zgarmaydi: saqlangan garaj buzilmaydi. `id` yangi nomdan olinadi, eski `id` lar arvoh kodlari uchun `carById` da tan olinadi.

@@ -1,8 +1,10 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { dayOf } from '@sr/content'
 import { ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, type AccountView, type ApiReply, type Entries } from '@sr/net'
+import { put, remove } from './disk.ts'
+import type { Google } from './google.ts'
 
 /** Shuncha kun kirilmagan akkaunt o'chiriladi. */
 export const KEEP_DAYS = 730
@@ -21,7 +23,9 @@ interface Account {
   salt: string
   /** Qurilmadan tiklangan akkaunt: parolning izi emas, sha256(iz + pre) yopilgan. */
   pre?: string
-  /** scrypt(iz): faylni o'qigan odam ham parolni bilolmaydi va iz bilan kira olmaydi. */
+  /** Google hisobining izi (google.ts). */
+  google?: string
+  /** scrypt(iz): faylni o'qigan odam ham parolni bilolmaydi va iz bilan kira olmaydi. Bo'sh — parol yo'q, faqat Google bilan kiriladi. */
   lock: string
   rev: number
   /** Shu nusxaning belgisi: akkaunt unutilib, qayta ochilsa, yangisi bo'ladi. */
@@ -34,7 +38,7 @@ interface Account {
   data: Entries
 }
 /** Xotirada faqat ro'yxat turadi, yozuvlar fayldan o'qiladi. */
-interface Entry { id: string; login: string; seen: number; devices: string[] }
+interface Entry { id: string; login: string; seen: number; devices: string[]; google?: string }
 
 const ID = /^[0-9a-f]{16}$/
 const HEX = /^[0-9a-f]{64}$/
@@ -59,14 +63,16 @@ const size = (d: Entries) => Object.entries(d).reduce((n, [k, v]) => n + k.lengt
 export class Accounts {
   private readonly dir: string
   /** Egasi o'chirgan akkauntlar: boshqa qurilmasidagi nusxa ularni qayta ochib yubormaydi. */
-  private readonly erased: Set<string>
+  private erased: Set<string>
   private readonly byId = new Map<string, Entry>()
   private readonly byLogin = new Map<string, Entry>()
+  private readonly byGoogle = new Map<string, Entry>()
   private readonly tries = new Map<string, { n: number; until: number }>()
   /** Yozilayotgan akkaunt: ikki so'rov bir vaqtda kelsa, navbat bilan bajariladi. */
   private queue: Promise<unknown> = Promise.resolve()
 
-  constructor(private readonly data: string, private readonly now: () => number) {
+  /** `news` — bazadan kelgan yangi fayllar nomi (vault.ts): har so'rovdan oldin so'raladi. */
+  constructor(private readonly data: string, private readonly now: () => number, private readonly news?: () => Promise<string[]>, private readonly google?: Google) {
     this.dir = join(data, 'accounts')
     mkdirSync(this.dir, { recursive: true })
     this.erased = this.loadErased()
@@ -99,15 +105,13 @@ export class Accounts {
   private bury(id: string): void {
     this.erased.add(id)
     for (const old of this.erased) { if (this.erased.size <= MAX_ERASED) break; this.erased.delete(old) }
-    const file = join(this.data, 'erased.json')
-    writeFileSync(`${file}.tmp`, JSON.stringify([...this.erased]))
-    renameSync(`${file}.tmp`, file)
+    put(join(this.data, 'erased.json'), JSON.stringify([...this.erased]))
   }
 
   private load(id: string): Account | null {
     try {
       const a = JSON.parse(readFileSync(this.path(id), 'utf8')) as Account
-      if (a.id === id && LOGIN.test(a.login) && HEX.test(a.lock) && isText(a.salt) && Number.isInteger(a.rev) && Array.isArray(a.devices) && a.data && typeof a.data === 'object') return a
+      if (a.id === id && LOGIN.test(a.login) && (HEX.test(a.lock) || (a.lock === '' && isText(a.google))) && isText(a.salt) && Number.isInteger(a.rev) && Array.isArray(a.devices) && a.data && typeof a.data === 'object') return a
       throw new Error('yozuv toʻliq emas')
     } catch (e) {
       console.error(`akkaunt fayli oʻqilmadi (${id}):`, e)
@@ -117,23 +121,42 @@ export class Accounts {
   }
 
   private index(a: Account): void {
-    const e = { id: a.id, login: a.login, seen: a.seen, devices: a.devices }
+    const old = this.byId.get(a.id)
+    if (old?.google && old.google !== a.google) this.byGoogle.delete(old.google)
+    const e = { id: a.id, login: a.login, seen: a.seen, devices: a.devices, google: a.google }
     this.byId.set(a.id, e)
     this.byLogin.set(a.login.toLowerCase(), e)
+    if (a.google) this.byGoogle.set(a.google, e)
   }
 
-  /** Avval yoniga yoziladi, keyin almashtiriladi: tok o'chsa ham eski yozuv butun qoladi. */
   private keep(a: Account): void {
     a.seen = dayOf(this.now())
-    writeFileSync(`${this.path(a.id)}.tmp`, JSON.stringify(a))
-    renameSync(`${this.path(a.id)}.tmp`, this.path(a.id))
+    put(this.path(a.id), JSON.stringify(a))
     this.index(a)
   }
 
   private drop(e: Entry): void {
-    rmSync(this.path(e.id), { force: true })
+    remove(this.path(e.id))
+    this.unlist(e)
+  }
+
+  private unlist(e: Entry): void {
     this.byId.delete(e.id)
-    this.byLogin.delete(e.login.toLowerCase())
+    if (this.byLogin.get(e.login.toLowerCase())?.id === e.id) this.byLogin.delete(e.login.toLowerCase())
+    if (e.google && this.byGoogle.get(e.google)?.id === e.id) this.byGoogle.delete(e.google)
+  }
+
+  /** Papkadagi fayllar yangilangan: ro'yxat ham shunga moslanadi. */
+  private renew(names: string[]): void {
+    for (const name of names) {
+      if (name === 'erased.json') { this.erased = new Set([...this.erased, ...this.loadErased()]); continue }
+      const id = /^accounts\/([0-9a-f]{16})\.json$/.exec(name)?.[1]
+      if (!id) continue
+      const e = this.byId.get(id)
+      if (e) this.unlist(e)
+      const a = existsSync(this.path(id)) ? this.load(id) : null
+      if (a) this.index(a)
+    }
   }
 
   private allowed(kind: keyof typeof LIMITS, who: string): boolean {
@@ -146,19 +169,22 @@ export class Accounts {
   }
 
   private view(a: Account): AccountView {
-    return { id: a.id, login: a.login, rev: a.rev, data: a.data, marks: a.marks ?? [], line: a.line }
+    return { id: a.id, login: a.login, rev: a.rev, data: a.data, marks: a.marks ?? [], line: a.line, ...(a.google ? { google: true } : {}), ...(a.lock ? {} : { bare: true }) }
   }
 
-  private async open(id: string, login: string, key: string, data: Entries, mark: string, more: Pick<Account, 'pre' | 'marks'> = { marks: [] }): Promise<ApiReply> {
+  private async open(id: string, login: string, key: string, data: Entries, mark: string, more: Pick<Account, 'pre' | 'marks' | 'google'> = { marks: [] }): Promise<ApiReply> {
     const salt = randomBytes(16).toString('hex')
-    const a: Account = { id, login, salt, lock: await lockOf(key, salt), rev: 1, line: randomBytes(8).toString('hex'), devices: [mark], seen: 0, data, ...more }
+    const a: Account = { id, login, salt, lock: key && (await lockOf(key, salt)), rev: 1, line: randomBytes(8).toString('hex'), devices: [mark], seen: 0, data, ...more }
     this.keep(a)
     return { ok: true, rev: 1, line: a.line }
   }
 
   /** `device` — so'rov bilan kelgan qurilma kaliti; javobda yangisi qaytsa, qurilmaga beriladi. */
   handle(raw: unknown, ip: string, device: string): Promise<ApiReply> {
-    const next = this.queue.then(() => this.answer(raw, ip, device))
+    const next = this.queue.then(async () => {
+      if (this.news) this.renew(await this.news())
+      return this.answer(raw, ip, device)
+    })
     this.queue = next.catch(() => {})
     return next
   }
@@ -177,6 +203,33 @@ export class Accounts {
       if (device !== key) return { ok: true, accounts: [] }
       const list = [...this.byId.values()].filter((e) => e.devices.includes(mark)).flatMap((e) => this.load(e.id) ?? [])
       return { ok: true, accounts: list.map((a) => this.view(a)) }
+    }
+
+    if (m.do === 'hello') return { ok: true, ...(this.google ? { google: this.google.id } : {}) }
+
+    if (m.do === 'google') {
+      if (!this.google || !isText(m.token) || m.token.length > 4096 || !isText(m.nonce) || !HEX.test(m.nonce)) return no('google')
+      if (!this.allowed('enter', ip)) return no('busy')
+      const who = await this.google.check(m.token, m.nonce)
+      if (!who) return no('google')
+      const own = this.byGoogle.get(who)
+      const here = isText(m.to) ? this.byId.get(m.to) : undefined
+      const a = own ? this.load(own.id) : here?.devices.includes(mark) ? this.load(here.id) : null
+      if (a) {
+        this.google.spend(m.nonce)
+        a.google = who
+        link(a)
+        this.keep(a)
+        return { ok: true, account: this.view(a), ...given }
+      }
+      if (!m.make) return no('fresh')
+      const { id, login, data: sent } = m.make as Record<string, unknown>
+      const data = entries(sent)
+      if (!isText(login) || !LOGIN.test(login) || !isText(id) || !ID.test(id) || !data || size(data) > MAX_ENTRIES || this.byId.has(id) || this.erased.has(id)) return no('bad')
+      if (this.byLogin.has(login.toLowerCase())) return no('taken')
+      if (!this.allowed('join', ip) || this.byId.size >= MAX_ACCOUNTS) return no('busy')
+      this.google.spend(m.nonce)
+      return { ...(await this.open(id, login, '', data, mark, { marks: [], google: who })), ...given }
     }
 
     if (m.do === 'join') {
@@ -247,9 +300,10 @@ export class Accounts {
     }
     if (m.do === 'pass' || m.do === 'erase') {
       const old = m.do === 'pass' ? m.old : m.proof
-      if (!isText(old) || !HEX.test(old) || (m.do === 'pass' && (!isText(m.proof) || !HEX.test(m.proof)))) return no('bad')
+      const bare = !a.lock // Google bilan ochilgan, paroli hali yo'q: qurilmaning o'zi tasdiq
+      if (!isText(old) || (!bare && !HEX.test(old)) || (m.do === 'pass' && (!isText(m.proof) || !HEX.test(m.proof)))) return no('bad')
       if (!this.allowed('login', a.login.toLowerCase())) return no('busy')
-      if (!(await right(old, a))) return no('wrong')
+      if (!bare && !(await right(old, a))) return no('wrong')
       this.tries.delete(`login:${a.login.toLowerCase()}`)
       if (m.do === 'erase') { this.bury(a.id); this.drop(a); return { ok: true } }
       a.salt = randomBytes(16).toString('hex')

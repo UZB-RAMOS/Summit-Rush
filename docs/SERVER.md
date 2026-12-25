@@ -55,6 +55,8 @@ Serverda:
 | `curl -s localhost:4321/health` | nechta odam va xona bor |
 | `nano /etc/poyga.env`, keyin `systemctl restart poyga` | sozlamalar |
 
+`/etc/poyga.env` ga qo‘shsa bo‘ladigan sozlamalar: `GOOGLE_CLIENT_ID` (Google bilan kirish, olish tartibi [RENDER.md](RENDER.md) da), `ALSO` (o‘yinning shu serverga ulanadigan boshqa manzili). `DATABASE_URL` bu yerda kerak emas: disk doimiy, yozuvlar o‘chmaydi.
+
 ### Zaxira nusxa
 
 Akkauntlar (login, parol izi, tanga va mashinalar) serverda, `/var/lib/poyga/accounts` da turadi. Disk buzilsa, har akkaunt faqat egasi o‘yinni o‘z qurilmasida ochgandagina tiklanadi, do‘stlar ro‘yxati esa qaytmaydi. Haftada bir marta shu kompyuterga ko‘chirib oling:

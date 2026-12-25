@@ -9,9 +9,9 @@ export const CARS_PAGE = {
   },
   h1: { uz: '30 mashina', ru: '30 машин', en: '30 cars' },
   lead: {
-    uz: 'Chevrolet Spark JGU boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
-    ru: 'Chevrolet Spark JGU ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
-    en: 'The Chevrolet Spark JGU is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
+    uz: 'Uchqur boshidan sizniki. Qolganlari tangaga olinadi, eng arzoni bilan eng qimmati orasida farq katta, lekin qimmati har doim ham tepaga yaxshiroq chiqmaydi.',
+    ru: 'Uchqur ваша с самого начала. Остальные покупаются за монеты, но дорогая машина не всегда лучше едет в гору.',
+    en: 'The Uchqur is yours from the start. The rest cost coins, though the dearer car is not always the better climber.',
   },
   table: { uz: 'Raqamlarda', ru: 'В цифрах', en: 'By the numbers' },
   note: {

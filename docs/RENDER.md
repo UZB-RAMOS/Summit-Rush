@@ -2,8 +2,35 @@
 
 | Qayerda | Nima ishlaydi | Yangilanishi |
 |---|---|---|
-| [uzb-ramos.github.io/Summit-Rush](https://uzb-ramos.github.io/Summit-Rush/) (GitHub Pages) | O‘yinning o‘zi: 30 mashina, 6 xarita, tuning, kunlik trassa. Akkaunt, do‘stlar, onlayn poyga va reyting **yo‘q**, chunki u yerda server yo‘q | `main` ga har push’dan keyin o‘zi (`.github/workflows/deploy.yml`) |
 | [summit-rush.onrender.com](https://summit-rush.onrender.com/) (Render, bepul tarif, Frankfurt) | Hammasi: sayt, o‘yin, akkaunt, do‘stlar, onlayn poyga | `main` ga har push’dan keyin o‘zi (`render.yaml`) |
+| [uzb-ramos.github.io/Summit-Rush](https://uzb-ramos.github.io/Summit-Rush/) (GitHub Pages) | O‘yin. Akkaunt, do‘stlar, onlayn poyga va reyting Render’dagi serverdan keladi, ya’ni akkaunt ikkala manzilda bitta | `main` ga har push’dan keyin o‘zi (`.github/workflows/deploy.yml`) |
+
+## Akkauntlar qayerda turadi
+
+Server har yozuvni diskka ham, bazaga ham yozadi (`apps/server/src/vault.ts`), yoqilganda esa hammasini bazadan qaytarib oladi. Shuning uchun server uxlasa yoki yangilansa ham akkaunt, do‘stlar va reyting o‘chmaydi, akkaunt istalgan qurilmada ochiladi. Baza ulanganini shu manzil ko‘rsatadi: [/health](https://summit-rush.onrender.com/health) dagi `"store":"db"`. Baza ishlamasa, `"store":"disk"` chiqadi va server fayllar bilan davom etadi.
+
+**Render’ning bepul bazasi ochilganidan 30 kun keyin to‘xtaydi**, yana 14 kundan keyin o‘chadi ([Render hujjati](https://render.com/docs/free), 2026-12-25 da o‘qilgan). Shu muddatdan oldin doimiysiga o‘tish kerak. Eng osoni [Neon](https://neon.com/pricing): bepul tarifi muddatsiz, karta so‘ramaydi.
+
+1. Neon’da hisob oching va Frankfurt’da loyiha yarating.
+2. Undagi ulanish qatorini (`postgresql://…`) nusxalang. Bu maxfiy qiymat: kodga, GitHub’ga va hech kimga berilmaydi.
+3. `render.yaml` da `databases:` bo‘limini va `DATABASE_URL` dagi `fromDatabase` ni olib tashlab, o‘rniga `sync: false` yozing, push qiling.
+4. Render’da **summit-rush → Environment** ga kirib, `DATABASE_URL` ga o‘sha qatorni qo‘ying.
+
+Yangi bazaga akkauntlar o‘zi ko‘chmaydi: eskisidan `pg_dump` bilan olinadi yoki har akkaunt egasi o‘yinni o‘z qurilmasida ochganda tiklanadi.
+
+## Google bilan kirish
+
+Tugma serverda `GOOGLE_CLIENT_ID` qo‘yilgach o‘zi chiqadi. Raqamni o‘yin egasi oladi:
+
+1. [Google Cloud Console](https://console.cloud.google.com/auth/clients) ga kiring, loyiha yarating va kirish oynasida ko‘rinadigan o‘yin nomini yozing.
+2. **Create client → Web application** ni tanlang.
+3. **Authorized redirect URIs** ga ikkala manzilni qo‘shing:
+   - `https://summit-rush.onrender.com/game/`
+   - `https://uzb-ramos.github.io/Summit-Rush/`
+4. Chiqqan **Client ID** (`….apps.googleusercontent.com`) maxfiy emas: uni `render.yaml` dagi `envVars` ga `GOOGLE_CLIENT_ID` nomi bilan yozing. **Client secret** kerak emas, uni hech qayerga qo‘ymang.
+5. **Audience** bo‘limida ilovani **In production** holatiga o‘tkazing: aks holda faqat siz kira olasiz.
+
+O‘yin Google’dan faqat `openid` so‘raydi: ism, email va rasm olinmaydi. Android ilovasida va Instagram kabi ilovalar ichidagi oynada tugma chiqmaydi, chunki Google u yerda kirishga ruxsat bermaydi.
 
 ## Render’ga ulash
 
@@ -15,23 +42,7 @@
 
 ## Bepul tarifning cheklovlari
 
-[Render hujjatida](https://render.com/docs/free) yozilgan (2026-12-25 da o‘qilgan):
-
-- 15 daqiqa hech kim kirmasa, server uxlaydi. Keyingi kirishda bir daqiqacha uyg‘onadi.
-- Server uxlasa yoki qayta yoqilsa, undagi fayllar **o‘chib ketadi**. Bu yerda ular akkauntlar, do‘stlar ro‘yxati va reyting.
-- Akkaunt o‘yinchi o‘yinni o‘sha qurilmada keyingi ochganida o‘zi tiklanadi (tanga, mashina, rekordlar bilan). Ungacha boshqa qurilmadan kirib bo‘lmaydi, bo‘sh qolgan loginni boshqa odam olib qo‘yishi mumkin. Do‘stlar va reyting tiklanmaydi.
-- Bepul tarifga doimiy disk ulab bo‘lmaydi.
-
-Hammasi doimiy saqlanishi uchun pullik tarif va disk kerak. Unda `render.yaml` da `plan` almashtiriladi va xizmatga shu qatorlar qo‘shiladi:
-
-```yaml
-    disk:
-      name: malumot
-      mountPath: /var/data
-      sizeGB: 1
-    # envVars ichiga:
-      - key: DATA_DIR
-        value: /var/data
-```
+- 15 daqiqa hech kim kirmasa, server uxlaydi. Keyingi kirishda bir daqiqacha uyg‘onadi. GitHub Pages’dagi o‘yin bu paytda ochilaveradi, faqat akkaunt va onlayn bo‘limlar kutadi.
+- Bepul tarifga doimiy disk ulab bo‘lmaydi, shuning uchun yozuvlar bazada turadi.
 
 O‘zbekistondagi o‘z serveringizga o‘rnatish: [SERVER.md](SERVER.md).

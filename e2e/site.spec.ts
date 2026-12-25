@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { DOWNLOAD_MB } from '../apps/site/src/owner.ts'
 
 const LANGS = ['uz', 'ru', 'en']
-const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/ferrari-sf90/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/real-speed-turbo-diamonds/', 'devlog/bridges/', 'devlog/online-races/', 'devlog/breaking-bridges-and-friends/', 'devlog/accounts-and-three-languages/', 'devlog/thirty-cars-real-prices/', 'devlog/twenty-new-bodies/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
+const KINDS = ['', 'play/', 'how-to-play/', 'cars/', 'cars/alanga/', 'maps/', 'maps/tuz-koli/', 'devlog/', 'devlog/real-speed-turbo-diamonds/', 'devlog/bridges/', 'devlog/online-races/', 'devlog/breaking-bridges-and-friends/', 'devlog/accounts-and-three-languages/', 'devlog/thirty-cars-real-prices/', 'devlog/twenty-new-bodies/', 'about/', 'contact/', 'press/', 'credits/', 'privacy/', 'terms/']
 const all = (html: string, re: RegExp) => [...html.matchAll(re)].map((m) => m[1])
 
 test('hamma sahifa bor, havolalari ishlaydi va tillar bir-biriga ulangan', async ({ request }) => {
@@ -113,7 +113,7 @@ async function slow(page: Page): Promise<void> {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 })
 }
 
-for (const path of ['/uz/', '/ru/', '/en/cars/mercedes-amg-g-63/', '/uz/maps/qor/'.replace('qor', 'oq-dovon'), '/ru/how-to-play/']) {
+for (const path of ['/uz/', '/ru/', '/en/cars/qoya/', '/uz/maps/qor/'.replace('qor', 'oq-dovon'), '/ru/how-to-play/']) {
   test(`tez ochiladi va siljimaydi: ${path}`, async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, baseURL: 'http://localhost:4321' })
     await slow(page)

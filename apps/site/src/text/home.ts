@@ -35,9 +35,9 @@ export const HOME = {
   gripLink: { uz: 'Fizika qanday ishlaydi', ru: 'Как работает физика', en: 'How the physics works' },
   carsTitle: { uz: '30 mashina, biri ikkinchisiga o‘xshamaydi', ru: '30 машин, и все ведут себя по-разному', en: '30 cars that all drive differently' },
   carsText: {
-    uz: 'Massasi, og‘irlik markazi, yuritmasi va osmasi har birida o‘ziniki. Nomi va ko‘rinishi hayotdagi mashinalardan olingan, logotiplari esa yo‘q.',
-    ru: 'У каждой своя масса, центр тяжести, привод и подвеска. Названия и облик взяты у настоящих автомобилей, а логотипов нет.',
-    en: 'Each has its own mass, centre of gravity, drivetrain and suspension. Their names and looks come from real cars, without the logos.',
+    uz: 'Massasi, og‘irlik markazi, yuritmasi va osmasi har birida o‘ziniki. Ko‘rinishi hayotdagi mashinalardan ilhomlangan, nomlari esa o‘zimizniki.',
+    ru: 'У каждой своя масса, центр тяжести, привод и подвеска. Облик вдохновлён настоящими автомобилями, а названия наши собственные.',
+    en: 'Each has its own mass, centre of gravity, drivetrain and suspension. Their looks are inspired by real cars, and the names are our own.',
   },
   carsLink: { uz: 'Hamma mashinalarni solishtirish', ru: 'Сравнить все машины', en: 'Compare all the cars' },
   mapsTitle: { uz: 'Olti xarita, olti xil ob-havo', ru: 'Шесть карт, шесть погод', en: 'Six maps, six kinds of weather' },
@@ -84,5 +84,5 @@ export const HOME = {
     ru: 'В игре нет покупок, рекламы пока тоже нет. Машины и детали покупаются только за монеты и алмазы, собранные на дороге. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
     en: 'There are no purchases, and for now no ads either. Cars and parts cost only the coins and diamonds you pick up on the road. You will not find invented ratings, reviews or player counts on this site either.',
   },
-  heroAlt: { uz: 'Havorang Chevrolet Spark yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Голубая Chevrolet Spark поднимается в гору, позади заснеженные горы', en: 'A light blue Chevrolet Spark climbing a hill road with snowy mountains behind' },
+  heroAlt: { uz: 'Havorang Uchqur yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Голубая Uchqur поднимается в гору, позади заснеженные горы', en: 'A light blue Uchqur climbing a hill road with snowy mountains behind' },
 }

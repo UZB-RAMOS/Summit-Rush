@@ -68,7 +68,7 @@ test('akkaunt ochiladi: akkauntsiz yigʻilgan tanga va mashina unga oʻtadi, bos
   await fill(two, login.toUpperCase(), password)
   await garage(two)
   expect(await coins(two)).toBe(4321)
-  await expect(two.locator('.spec h2')).toHaveText('Chevrolet Nexia 2 JGU')
+  await expect(two.locator('.spec h2')).toHaveText('Sayyoh')
   await Promise.all([phone.close(), laptop.close()])
 })
 

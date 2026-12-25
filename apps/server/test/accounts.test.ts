@@ -133,7 +133,7 @@ test('buzuq fayl chetga olinadi, qolgan akkauntlar ishlaydi', async () => {
 let server: Awaited<ReturnType<typeof startServer>>
 let place = ''
 beforeAll(async () => {
-  server = await startServer({ port: 0, site: 'yoq', data: mkdtempSync(join(tmpdir(), 'sr-data-')), judge, maxBots: 0, proxied: false, host: '127.0.0.1' })
+  server = await startServer({ port: 0, site: 'yoq', data: mkdtempSync(join(tmpdir(), 'sr-data-')), judge, maxBots: 0, proxied: false, host: '127.0.0.1', also: ['https://nusxa.example'] })
   place = `http://127.0.0.1:${(server.http.address() as AddressInfo).port}`
 })
 afterAll(() => server.close())
@@ -155,6 +155,15 @@ test('HTTP: qurilma cookie bilan taniladi, begona sayt va buzuq soʻrov rad etil
   expect((await ask('x'.repeat(400_000))).status).toBe(400)
   expect((await ask({ do: 'enter', login: 'http_1', proof: proof(9) })).status).toBe(403)
   expect((await fetch(`${place}/api`)).status).toBe(405)
+})
+
+test('oʻyinning boshqa manzildagi nusxasi ham shu akkaunt bilan ishlaydi, faqat roʻyxatdagisi', async () => {
+  const origin = 'https://nusxa.example'
+  const joined = await ask({ do: 'join', id: id(6), login: 'nusxa_1', proof: proof(1), data: save(7) }, { origin })
+  expect(joined).toMatchObject({ status: 200, cookie: '', cors: origin })
+  expect((await ask({ do: 'device', device: joined.reply.device }, { origin })).reply.accounts).toMatchObject([{ login: 'nusxa_1', data: save(7) }])
+  expect((await ask({ do: 'enter', login: 'nusxa_1', proof: proof(1) }, { origin: place })).reply.account).toMatchObject({ data: save(7) })
+  expect((await ask({ do: 'device' }, { origin: 'https://nusxa.example.yomon.uz' })).status).toBe(403)
 })
 
 test('ilova: cookie oʻrniga kalit javobda keladi', async () => {

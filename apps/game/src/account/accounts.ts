@@ -2,9 +2,10 @@ import type { CarKey } from '@sr/content'
 import { ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, PASSWORD_MAX, PASSWORD_MIN, type AccountView, type ApiReply, type ApiRequest, type Entries } from '@sr/net'
 import { proofOf, sha256 } from '../hash.ts'
 import { mergeEntries } from '../merge.ts'
-import { apiPlace, IN_APP } from '../place.ts'
+import { apiPlace, APART } from '../place.ts'
 import { parse, read, worth } from '../save.ts'
 import { currentOwner, dump, fill, peek, store, useOwner, wipe } from '../store.ts'
+import type { GoogleBack } from './google.ts'
 
 /** Shu qurilmada kirilgan akkaunt. Parolning o'zi ham, serverga ketadigan izi ham (`proof`) saqlanmaydi: faqat `lock`. */
 export interface Known {
@@ -19,10 +20,14 @@ export interface Known {
   line?: string
   /** new — serverga hali yetmagan, taken — login serverda band ekan, stranger — server qurilmani tanimadi, parol kerak. */
   state?: 'new' | 'taken' | 'stranger'
+  /** Google ulangan. */
+  google?: boolean
+  /** Parol hali qo'yilmagan: faqat Google bilan kiriladi. */
+  bare?: boolean
   /** Faqat server ochilguncha: akkaunt u yerda ro'yxatdan o'tgach o'chiriladi. */
   proof?: string
 }
-export type Why = 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full'
+export type Why = 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full' | 'fresh' | 'google'
 export type Entered = { ok: true; login: string } | { ok: false; why: Why }
 
 const NOW = 'sr:now'
@@ -59,16 +64,18 @@ export const ranked = (): Summary[] => accounts().map((a) => summary(a.id, a.log
 /** Akkauntsiz o'ynalgan yutuq bormi. */
 export const guestPlayed = (): boolean => peek('', 'save') !== null
 
+/** Bepul server uxlab qolgan bo'lsa, bir daqiqagacha uyg'onadi. Shu manzilning o'zida bo'lsa, sahifa ochilguncha u allaqachon uyg'oq. */
+const WAIT = APART ? 60_000 : 8000
 /** Serverga so'rov; server yo'q, javob bermagan yoki boshqa narsa qaytargan bo'lsa — null. */
-export async function ask(req: ApiRequest, wait = 8000, keepalive = false): Promise<ApiReply | null> {
+export async function ask(req: ApiRequest, wait = WAIT, keepalive = false): Promise<ApiReply | null> {
   const place = apiPlace()
   if (!place) return null
-  const device = IN_APP ? store.get('device') ?? undefined : undefined
+  const device = APART ? store.get('device') ?? undefined : undefined
   try {
-    const res = await fetch(place, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...req, device }), signal: AbortSignal.timeout(wait), keepalive, credentials: IN_APP ? 'omit' : 'same-origin' })
+    const res = await fetch(place, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...req, device }), signal: AbortSignal.timeout(wait), keepalive, credentials: APART ? 'omit' : 'same-origin' })
     const reply = (await res.json()) as ApiReply
     if (typeof reply?.ok !== 'boolean') return null
-    if (IN_APP && reply.device) store.set('device', reply.device)
+    if (APART && reply.device) store.set('device', reply.device)
     return reply
   } catch { return null }
 }
@@ -121,7 +128,7 @@ function land(view: AccountView, lock: { salt: string; lock: string }): boolean 
   const all = Object.keys(mine).length ? mergeEntries(sharedBase(view), mine, view.data) : view.data
   if (!fill(view.id, all)) return false
   setBase(view.id, view.data)
-  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line })
+  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare })
 }
 /** Server cookie orqali tanigan akkauntning paroli bu yerda noma'lum: uni faqat server tekshiradi. */
 const UNKNOWN = 'server'
@@ -146,12 +153,44 @@ export async function create(login: string, password: string): Promise<Entered> 
   const kept = fill(id, guest) && remember({ id, login, ...lockFor(proof), on: true, rev: reply?.rev ?? 0, line: reply?.line, ...(reply ? {} : { state: 'new', proof }) })
   if (!kept) { wipe(id); return { ok: false, why: 'full' } }
   if (reply) setBase(id, data)
-  if (guest.save) {
-    try { localStorage.setItem('sr:mehmon', guest.save) } catch { /* nusxa shart emas */ }
-    wipe('')
-  }
+  moved(guest)
   settle(id)
   return { ok: true, login }
+}
+/** Akkauntsiz yig'ilgan narsa akkauntga ko'chdi: eski joyida nusxasi qoladi, xolos. */
+function moved(guest: Record<string, string>): void {
+  if (!guest.save) return
+  try { localStorage.setItem('sr:mehmon', guest.save) } catch { /* nusxa shart emas */ }
+  wipe('')
+}
+
+/**
+ * Google'dan qaytgach. Akkaunt bor bo'lsa ochiladi, `back.to` berilgan bo'lsa Google shu akkauntga ulanadi.
+ * Hech biri bo'lmasa `fresh` qaytadi: odam nom tanlaydi va `login` bilan qayta chaqiriladi.
+ */
+export async function google(back: GoogleBack, login?: string): Promise<Entered> {
+  if (login !== undefined && !LOGIN.test(login)) return { ok: false, why: 'login' }
+  // Server unutgan akkaunt o'z raqami, nomi va yutug'i bilan qaytadi.
+  const lost = login === undefined && back.to ? known(back.to) : undefined
+  const id = lost?.state === 'stranger' ? lost.id : random(8)
+  const name = lost?.state === 'stranger' ? lost.login : login
+  const data = outgoing(lost?.state === 'stranger' ? id : '')
+  const reply = await ask({ do: 'google', token: back.token, nonce: back.nonce, to: back.to || undefined, make: name === undefined ? undefined : { id, login: name, data } })
+  if (!reply) return { ok: false, why: 'offline' }
+  if (reply.why === 'taken' && lost?.state === 'stranger') change(id, { state: 'taken' })
+  if (!reply.ok) return { ok: false, why: reply.why === 'taken' || reply.why === 'busy' || reply.why === 'fresh' ? reply.why : 'google' }
+  if (reply.account) {
+    const here = known(reply.account.id)
+    if (!land(reply.account, here ? { salt: here.salt, lock: here.lock } : { salt: random(8), lock: UNKNOWN })) return { ok: false, why: 'full' }
+    settle(reply.account.id)
+    return { ok: true, login: reply.account.login }
+  }
+  const guest = lost ? {} : dump('')
+  if (!fill(id, guest) || !remember({ id, login: name!, salt: random(8), lock: UNKNOWN, on: true, rev: reply.rev ?? 1, line: reply.line, google: true, bare: true })) { if (!lost) wipe(id); return { ok: false, why: 'full' } }
+  setBase(id, data)
+  moved(guest)
+  settle(id)
+  return { ok: true, login: name! }
 }
 
 /** Bor akkauntga kirish: serverda, server bo'lmasa — shu qurilmaning o'zida. */
@@ -208,10 +247,10 @@ export async function changePassword(id: string, old: string, fresh: string): Pr
   if (wrongFor(a, before)) return { ok: false, why: 'wrong' }
   if (a.state === 'new' || a.state === 'taken') change(id, { ...lockFor(after), proof: after })
   else {
-    const reply = await insist(id, { do: 'pass', id, old: before, proof: after })
+    const reply = await insist(id, { do: 'pass', id, old: a.bare ? '' : before, proof: after })
     if (!reply) return { ok: false, why: 'offline' }
     if (!reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'wrong' }
-    change(id, lockFor(after))
+    change(id, { ...lockFor(after), bare: undefined })
   }
   return { ok: true, login: a.login }
 }
@@ -226,7 +265,7 @@ export async function relogin(id: string, login: string, password: string): Prom
   const reply = await ask({ do: 'join', id, login, proof, data })
   if (!reply) return { ok: false, why: 'offline' }
   if (!reply.ok) return { ok: false, why: reply.why === 'taken' ? 'taken' : reply.why === 'busy' ? 'busy' : 'login' }
-  change(id, { login, ...lockFor(proof), rev: reply.rev ?? 1, line: reply.line, state: undefined, proof: undefined })
+  change(id, { login, ...lockFor(proof), rev: reply.rev ?? 1, line: reply.line, state: undefined, proof: undefined, google: undefined, bare: undefined })
   setBase(id, data)
   return { ok: true, login }
 }
@@ -238,7 +277,7 @@ export async function erase(id: string, password: string): Promise<Entered> {
   const proof = await proofOf(a.login, password)
   if (wrongFor(a, proof)) return { ok: false, why: 'wrong' }
   if (a.state !== 'new' && a.state !== 'taken') {
-    const reply = await insist(id, { do: 'erase', id, proof })
+    const reply = await insist(id, { do: 'erase', id, proof: a.bare ? '' : proof })
     if (!reply) return { ok: false, why: 'offline' }
     if (!reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'wrong' }
   }

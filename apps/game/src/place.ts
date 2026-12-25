@@ -15,8 +15,11 @@ export function publicPlace(): string | null {
   return window.top === window && location.protocol.startsWith('http') ? location.origin + location.pathname : null
 }
 
-/** Faqat fayl beradigan joy (GitHub Pages): u yerda onlayn server yo'q, VITE_ONLINE=off bilan yig'iladi. */
+/** Serversiz nusxa: VITE_ONLINE=off bilan yig'iladi. */
 const ALONE = import.meta.env.VITE_ONLINE === 'off'
+
+/** Server boshqa manzilda (ilova, GitHub Pages): u yerga cookie bormaydi, qurilma kaliti shu yerda saqlanadi. */
+export const APART = IN_APP || /^wss?:/.test((import.meta.env.VITE_ONLINE as string | undefined) ?? '')
 
 /** Onlayn server manzili. Boshqa joyda tursa, yig'ishda VITE_ONLINE beriladi. */
 export function serverPlace(): string | null {

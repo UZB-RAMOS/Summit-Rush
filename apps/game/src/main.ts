@@ -3,6 +3,8 @@ import './menu.css'
 import './online/online.css'
 import './account/account.css'
 import { loadWords, t } from './lang/index.ts'
+import type { Entered } from './account/accounts.ts'
+import type { GoogleBack } from './account/google.ts'
 import { apiPlace, IN_APP } from './place.ts'
 
 const boot = document.getElementById('boot')!
@@ -22,23 +24,34 @@ function hasWebGL2(): boolean {
   }
 }
 
-/** Kim o'ynaydi: qurilmadagi eng zo'r akkaunt o'zi ochiladi, yo'q bo'lsa kirish oynasi chiqadi. */
-async function player(): Promise<string> {
+/** Garajda chiqadigan salom: akkaunt nomi yoki Google bilan kirish chiqmaganining sababi. */
+interface Hello { greet?: string; said?: string }
+/** Kim o'ynaydi: Google'dan qaytgan odam, qurilmadagi eng zo'r akkaunt, bo'lmasa kirish oynasi chiqadi. */
+async function player(): Promise<Hello> {
   const query = new URLSearchParams(location.search)
-  const { find, accounts, settle } = await import('./account/accounts.ts')
-  if (['bot', 'drive'].some((k) => query.has(k))) return ''
+  const { find, accounts, settle, google } = await import('./account/accounts.ts')
+  if (['bot', 'drive'].some((k) => query.has(k))) return {}
   const { store } = await import('./store.ts')
-  if (!store.set('sinov', '1')) return '' // xotira yopiq: akkaunt ham, yozuv ham saqlanmaydi
+  if (!store.set('sinov', '1')) return {} // xotira yopiq: akkaunt ham, yozuv ham saqlanmaydi
   store.remove('sinov')
-  const who = await find()
-  if (who) return who.greet ? who.login : ''
+  const back = (await import('./account/google.ts')).returned()
+  let fresh: GoogleBack | null = null
+  let failed: Entered | null = null
+  if (back) {
+    const r: Entered = back === 'failed' ? { ok: false, why: 'google' } : await google(back)
+    if (r.ok) return { greet: r.login }
+    if (r.why === 'fresh' && back !== 'failed' && !back.to) fresh = back
+    else failed = r.why === 'fresh' ? { ok: false, why: 'google' } : r
+  }
+  const who = fresh ? null : await find()
+  if (who) return failed ? { said: (await import('./account/form.ts')).reason(failed) } : { greet: who.greet ? who.login : '' }
   // Boshqa sahifa ichida (yopiq havola) server yo'q: login va parol so'rash behuda, darrov akkauntsiz o'ynaladi.
-  if (!IN_APP && !apiPlace() && !accounts().length) { settle(''); return '' }
+  if (!IN_APP && !apiPlace() && !accounts().length) { settle(''); return {} }
   const { gate } = await import('./account/gate.ts')
   boot.hidden = true
-  const r = await gate()
+  const r = await gate(fresh, failed)
   boot.hidden = false
-  return r.ok ? r.login : ''
+  return { greet: r.ok ? r.login : '' }
 }
 
 async function run(): Promise<void> {
@@ -51,8 +64,8 @@ async function run(): Promise<void> {
   try {
     const game = import('./game.ts') // odam kirguncha o'yin fonda yuklanadi
     game.catch(() => {})
-    const greet = await player()
-    await (await game).startGame(greet)
+    const { greet, said } = await player()
+    await (await game).startGame(greet, said)
     boot.hidden = true
   } catch (e) {
     fail(t(IN_APP ? 'Oʻyin ochilmadi. Ilovani yopib, qayta oching.' : 'Oʻyin yuklanmadi. Internetni tekshirib, sahifani yangilang.'), e)

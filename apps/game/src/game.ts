@@ -65,8 +65,8 @@ const placeOf = ({ chassis: c, front: f, rear: r }: SimState): Frame['v'] => [c.
 /** Arvoh yo'li tugagach shuncha soniyada so'nadi. */
 const FADE_S = 1.2
 
-/** `greet` — qurilma o'zi tanlagan akkaunt: garajda qisqa salom chiqadi. */
-export async function startGame(greet = ''): Promise<void> {
+/** `greet` — ochilgan akkaunt: garajda qisqa salom chiqadi. `said` — salom o'rniga aytiladigan gap. */
+export async function startGame(greet = '', said = ''): Promise<void> {
   document.title = BRAND.name
   const params = new URLSearchParams(location.search)
   const save = new Save()
@@ -776,7 +776,7 @@ export async function startGame(greet = ''): Promise<void> {
   if (inMenu) menu.show()
   if (owner) keepStore()
   tell()
-  if (inMenu && greet) menu.hello(t('Xush kelibsiz, {name}!', { name: greet }))
+  if (inMenu && (said || greet)) menu.hello(said || t('Xush kelibsiz, {name}!', { name: greet }))
   // Do'st yuborgan havola (#arvoh=..., #xona=... yoki #dost=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
   const invited = () => {
     const { hash } = location

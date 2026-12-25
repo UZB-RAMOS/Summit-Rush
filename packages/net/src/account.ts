@@ -12,6 +12,10 @@ export const MAX_ENTRIES = 240_000
 export type ApiRequest = { device?: string } & (
   | { do: 'join'; id: string; login: string; proof: string; data: Entries }
   | { do: 'enter'; login: string; proof: string }
+  /** Serverda nimalar yoqilgan. */
+  | { do: 'hello' }
+  /** Google bilan kirish. `to` — shu qurilmadagi akkauntga ulash; `make` — hali akkaunt yo'q bo'lsa, ochiladigani. */
+  | { do: 'google'; token: string; nonce: string; to?: string; make?: { id: string; login: string; data: Entries } }
   /** Server akkauntni unutgan: qurilma uni o'zidagi nusxadan qayta ochadi. Parol kerak emas, `lock` = sha256(iz + salt). */
   | { do: 'back'; id: string; login: string; salt: string; lock: string; data: Entries; mark: string }
   /** Shu qurilmaga bog'langan akkauntlar. */
@@ -22,16 +26,20 @@ export type ApiRequest = { device?: string } & (
   | { do: 'pass'; id: string; old: string; proof: string }
   | { do: 'erase'; id: string; proof: string }
 )
-export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger'
+/** `fresh` — bu Google hisobida hali akkaunt yo'q; `google` — Google belgisi o'tmadi. */
+export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger' | 'fresh' | 'google'
 /** `line` — akkaunt serverda har ochilganda yangi belgi: u almashgan bo'lsa, qurilmadagi oxirgi umumiy holat yaramaydi. */
 /** `marks` — oxirgi qabul qilingan yuborishlar belgisi: javobi yo'lda yo'qolgan bo'lsa, qurilma shundan biladi. */
-export interface AccountView { id: string; login: string; rev: number; data: Entries; marks: string[]; line?: string }
+/** `google` — Google ulangan, `bare` — parol hali qo'yilmagan. */
+export interface AccountView { id: string; login: string; rev: number; data: Entries; marks: string[]; line?: string; google?: true; bare?: true }
 export interface ApiReply {
   ok: boolean
   why?: ApiWhy
   rev?: number
   line?: string
   account?: AccountView
+  /** Google'dagi ilova raqami (ochiq qiymat); sozlanmagan bo'lsa yo'q. */
+  google?: string
   accounts?: AccountView[]
   /** Yangi qurilma kaliti: faqat ilovaga beriladi, brauzerda u cookie'da turadi. */
   device?: string

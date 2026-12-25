@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "hulls": "node tools/hulls.ts",
+    "icon": "node tools/icon.ts",
     "portraits": "node tools/portraits.ts",
     "scenes": "node tools/scenes.ts",
     "guide": "node tools/guide.ts",
@@ -26,6 +27,8 @@
     "android": "node tools/android.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",

@@ -33,10 +33,10 @@ jobs:
         with: { node-version: 26, cache: npm }
       - run: npm ci
 
-      # GitHub Pages faqat fayl beradi: onlayn server yo'q, o'yin buni biladi va login so'ramaydi.
+      # GitHub Pages faqat fayl beradi: akkaunt, do'stlar va onlayn poyga Render'dagi serverdan keladi (render.yaml, ALSO).
       - name: Oʻyinni yigʻish
         run: npm run build
-        env: { VITE_ONLINE: 'off' }
+        env: { VITE_ONLINE: 'wss://summit-rush.onrender.com/ws' }
 
       - name: gh-pages tarmogʻiga joylash
         run: |

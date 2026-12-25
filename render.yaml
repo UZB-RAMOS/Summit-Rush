@@ -1,4 +1,11 @@
-# Render.com uchun: sayt, o'yin va onlayn server bitta xizmatda. Hujjat: docs/RENDER.md
+# Render.com uchun: sayt, o'yin va onlayn server bitta xizmatda, akkauntlar bazada. Hujjat: docs/RENDER.md
+databases:
+  # Bepul baza 30 kundan keyin o'chadi (docs/RENDER.md). Tashqaridan yopiq: unga faqat shu xizmat kiradi.
+  - name: summit-rush-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+
 services:
   - type: web
     name: summit-rush
@@ -15,6 +22,14 @@ services:
         value: '1'
       - key: PLACE
         value: Frankfurt
+      # Akkaunt, do'stlar va reyting shu bazada turadi: xizmat uxlasa yoki yangilansa ham o'chmaydi.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: summit-rush-db
+          property: connectionString
+      # O'yinning GitHub Pages'dagi nusxasi ham shu akkauntlar bilan ishlaydi.
+      - key: ALSO
+        value: https://uzb-ramos.github.io
       # Maxfiylik sahifasida server joyi to'g'ri yozilishi uchun (apps/site/src/owner.ts).
       - key: SERVER_AT
         value: frankfurt

@@ -8,9 +8,11 @@ import { Accounts } from './accounts.ts'
 import { serveApi } from './api.ts'
 import { Board } from './board.ts'
 import { Friends } from './friends.ts'
+import { Google } from './google.ts'
 import { Hub } from './hub.ts'
 import type { Judge } from './judge.ts'
 import { serveSite } from './static.ts'
+import { Vault } from './vault.ts'
 
 /** Bitta manzildan ulanishlar chegarasi. Mobil operatorda yuzlab telefon bitta umumiy manzil ortida turadi, shuning uchun keng. */
 const PER_ADDRESS = 200
@@ -25,6 +27,12 @@ export interface ServerOptions {
   place?: string
   site: string
   data: string
+  /** Postgres manzili: berilsa, `data` papkasi unda ham saqlanadi va bo'sh diskka o'sha yerdan tiklanadi. */
+  database?: string
+  /** O'yinning shu serverga ulanadigan boshqa manzillari, masalan https://nom.github.io. */
+  also?: string[]
+  /** Google Cloud'dagi ilova raqami (Client ID): berilsa, Google bilan kirish yoqiladi. `certs` — kalitlar manzili (sinovda almashtiriladi). */
+  google?: { id: string; certs?: string }
   judge: Judge
   maxBots: number
   length?: number
@@ -41,19 +49,20 @@ export function lanAddress(): string | null {
 
 export async function startServer(o: ServerOptions): Promise<{ http: Server; hub: Hub; close(): Promise<void> }> {
   const now = () => performance.timeOrigin + performance.now()
+  const vault = o.database ? await Vault.open(o.database, o.data) : null
   const board = new Board(o.data, o.judge, now)
   const friends = new Friends(o.data, now)
-  const accounts = new Accounts(o.data, now)
+  const accounts = new Accounts(o.data, now, vault ? () => vault.fresh() : undefined, o.google && new Google(o.google.id, now, o.google.certs))
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
   const hub = new Hub({ now, judge: o.judge, board, friends, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
 
   const from = (req: IncomingMessage) => (o.proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()) || req.socket.remoteAddress || ''
-  const api = serveApi(accounts, from)
+  const api = serveApi(accounts, from, o.also)
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting }))
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk' }))
     } else if (req.url?.split('?')[0] === '/api') void api(req, res)
     else if (site) site(req, res)
     else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sayt yigʻilmagan: npm run site:build')
@@ -122,6 +131,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
       wss.close()
       http.closeAllConnections()
       await new Promise((ok) => http.close(ok))
+      await vault?.close()
     },
   }
 }

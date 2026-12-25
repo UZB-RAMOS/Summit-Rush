@@ -459,7 +459,7 @@ export class Menu {
     rank.style.setProperty('--v', String(next ? Math.min(1, save.data.gems / next.cost) : 1))
     rank.classList.toggle('ready', !!next?.ready)
     rank.setAttribute('aria-label', next ? t('{n}-daraja, olmos {have} / {need}', { n: save.data.level, have: save.data.gems, need: next.cost }) : t('{n}-daraja', { n: save.data.level }))
-    // Chiziqchali so'z (Mercedes-Benz, S-Class) ikki qatorga bo'linmasin.
+    // Chiziqchali so'z (old-orqa kabi) ikki qatorga bo'linmasin.
     this.$('.spec h2').innerHTML = base.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')
     this.$('.about').textContent = t(base.about)
     const { front, rear } = base.drive

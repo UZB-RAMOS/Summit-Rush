@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { CAR_KEYS, dayOf, ROUTES, type CarKey } from '@sr/content'
 import { CODE_LETTERS, FRIEND_CODE_LENGTH, isName, MAX_FRIENDS, type Name, type Refusal } from '@sr/net'
+import { put, remove } from './disk.ts'
 
 /** Shuncha kun kirmagan odamning yozuvi o'chiriladi. */
 export const FORGET_DAYS = 180
@@ -206,16 +207,14 @@ export class Friends {
     this.touch(me)
   }
 
-  /** O'zgargan fayllarni yozadi: avval yonidagi faylga, shunda yozish paytida o'chib qolsa ham eskisi butun qoladi. */
+  /** O'zgargan fayllarni yozadi. */
   flush(): void {
     for (const letter of this.dirty) {
       const file = join(this.dir, `friends-${letter}.json`)
       const list = [...this.all.values()].filter((p) => p.code[0] === letter)
       try {
-        if (list.length) {
-          writeFileSync(`${file}.new`, JSON.stringify(list))
-          renameSync(`${file}.new`, file)
-        } else rmSync(file, { force: true })
+        if (list.length) put(file, JSON.stringify(list))
+        else remove(file)
         this.dirty.delete(letter)
       } catch (e) {
         console.error('doʻstlar yozilmadi:', e)

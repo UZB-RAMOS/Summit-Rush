@@ -15,7 +15,7 @@ export const POSTS: Post[] = [
     },
     body: {
       uz: [
-        'Spark soatiga 200, Chiron Super Sport 500 kilometrgacha chiqadi: spidometrdagi son endi hayotdagi bilan bir xil. Yo‘lda bunday tezlikka har doim ham yetib bo‘lmaydi, tepalik, qum va qor ushlab qoladi.',
+        'Uchqur soatiga 200, Jahongir 500 kilometrgacha chiqadi: spidometrdagi son endi hayotdagi bilan bir xil. Yo‘lda bunday tezlikka har doim ham yetib bo‘lmaydi, tepalik, qum va qor ushlab qoladi.',
         '## Turbo',
         'Kompyuterda bo‘shliq (Space) tugmasi, telefon va planshetda gaz yonidagi ko‘k tugma turboni yoqadi. U oddiy gazdan 2,5 barobar ko‘p benzin yeydi, shuning uchun hamma joyda emas, kerakli joyda bosiladi.',
         '## Ko‘prik va ag‘darilish',
@@ -25,7 +25,7 @@ export const POSTS: Post[] = [
         'Yo‘ldagi olmoslar darajangizni oshiradi, har daraja tanga beradi, ayrimlari yangi xarita ham ochadi. Garajda ularni sarflash ham mumkin: Billur, Shoh va Kahkashon to‘plamlari faqat olmosga olinadi, tanga yetmay qolsa, har bir olmos 300 tanga o‘rnini bosadi. Vazifalar oynasi kichik kartalarga, garajdagi tugmalar esa bitta menyu belgisiga yig‘ildi.',
       ],
       ru: [
-        'Spark разгоняется до 200, Chiron Super Sport до 500 км/ч: цифра на спидометре теперь такая же, как в жизни. Набрать столько на дороге удаётся не всегда: мешают холмы, песок и снег.',
+        'Uchqur разгоняется до 200, Jahongir до 500 км/ч: цифра на спидометре теперь такая же, как в жизни. Набрать столько на дороге удаётся не всегда: мешают холмы, песок и снег.',
         '## Турбо',
         'На компьютере турбо включает пробел, на телефоне и планшете — синяя кнопка возле газа. Бензина оно жжёт в 2,5 раза больше обычного газа, поэтому нажимать его стоит там, где оно действительно нужно.',
         '## Мосты и перевороты',
@@ -35,7 +35,7 @@ export const POSTS: Post[] = [
         'Алмазы на дороге повышают ваш уровень. Каждый уровень приносит монеты, а некоторые открывают новую карту. Их можно и потратить в гараже: наборы «Хрусталь», «Царский» и «Галактика» продаются только за алмазы, а если не хватает монет, каждый алмаз заменяет 300. Окно заданий превратилось в небольшие карточки, а кнопки гаража собраны под одним значком меню.',
       ],
       en: [
-        'The Spark reaches 200 km/h and the Chiron Super Sport 500, so the number on the speedometer now matches real life. You will not always get there on the road: hills, sand and snow hold you back.',
+        'The Uchqur reaches 200 km/h and the Jahongir 500, so the number on the speedometer now matches real life. You will not always get there on the road: hills, sand and snow hold you back.',
         '## Turbo',
         'On a computer the space bar fires the turbo. On phones and tablets it is the blue button by the gas. It burns 2.5 times as much fuel as plain gas, so press it where it counts.',
         '## Bridges and rollovers',
@@ -94,21 +94,21 @@ export const POSTS: Post[] = [
     },
     body: {
       uz: [
-        'Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition va Aventador SVJ qo‘shildi. Hammasi oldingi yigirmatasi kabi rasmlarga qarab Blender’da yasalgan, belgisiz.',
+        'Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor va Burgut qo‘shildi. Hammasi oldingi yigirmatasi kabi rasmlarga qarab Blender’da yasalgan, belgisiz.',
         '## Arzoni arzon, qimmati juda qimmat',
-        'Nexia 2 birinchi yurishlardagi tangaga olinadi, Chiron Super Sport uchun esa eng saxiy xaritani uch yuz martadan ko‘proq bosib o‘tish kerak. Garajdagi tartib ham endi narx bo‘yicha: chapda arzoni, o‘ngda qimmati.',
+        'Sayyoh birinchi yurishlardagi tangaga olinadi, Jahongir uchun esa eng saxiy xaritani uch yuz martadan ko‘proq bosib o‘tish kerak. Garajdagi tartib ham endi narx bo‘yicha: chapda arzoni, o‘ngda qimmati.',
         'Narxning ikki qismi bor joyda (masalan, 30–35 ming dollar) o‘rtasini oldik. Avval mashina olganlar hech narsa yo‘qotmaydi: mashinasi ham, yaxshilashlari ham joyida qoladi.',
       ],
       ru: [
-        'Добавились Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition и Aventador SVJ. Как и прежние двадцать, они собраны в Blender по фотографиям и без эмблем.',
+        'Добавились Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor и Burgut. Как и прежние двадцать, они собраны в Blender по фотографиям и без эмблем.',
         '## Дешёвые дёшевы, дорогие очень дороги',
-        'На Nexia 2 хватит монет с первых заездов, а ради Chiron Super Sport придётся больше трёхсот раз пройти самую щедрую карту. Порядок в гараже теперь тоже по цене: слева дешёвые, справа дорогие.',
+        'На Sayyoh хватит монет с первых заездов, а ради Jahongir придётся больше трёхсот раз пройти самую щедрую карту. Порядок в гараже теперь тоже по цене: слева дешёвые, справа дорогие.',
         'Если цена указана диапазоном, например 30–35 тысяч долларов, мы брали середину. Кто уже купил машины, ничего не теряет: и машины, и улучшения остаются на месте.',
       ],
       en: [
-        'The newcomers are the Nexia 2, Gentra, Cobalt, Malibu 2 Turbo, Camaro, Supra, Land Cruiser 300, Escalade, M8 Competition and Aventador SVJ. Like the earlier twenty they were built in Blender from photographs, with no badges.',
+        'The newcomers are the Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor and Burgut. Like the earlier twenty they were built in Blender from photographs, with no badges.',
         '## Cheap cars are cheap, dear ones very dear',
-        'Coins from your first few runs will buy the Nexia 2. The Chiron Super Sport takes more than three hundred trips across the most generous map. The garage is now sorted by price too: cheap on the left, dear on the right.',
+        'Coins from your first few runs will buy the Sayyoh. The Jahongir takes more than three hundred trips across the most generous map. The garage is now sorted by price too: cheap on the left, dear on the right.',
         'Where the real price is a range, say 30 to 35 thousand dollars, we used the middle. If you already own cars you lose nothing: they stay, and so do their upgrades.',
       ],
     },
@@ -125,21 +125,21 @@ export const POSTS: Post[] = [
       uz: [
         'Modellar Blender’da, o‘z skriptlarimiz bilan yasaladi. Skript yon, old va orqa ko‘rinishdagi egri chiziqlardan yaxlit yuza tortadi, keyin unga eshik tirqishi, chiroq, panjara va oynalarni joylaydi.',
         '## Logotip o‘rni bo‘sh emas, tekis',
-        'Mashinalar hayotdagilardan ilhomlangan va o‘shalarning nomi bilan yuradi, lekin ularda hech qanday belgi yo‘q. Belgi turadigan joy silliq yuza bo‘lib davom etadi: chuqurcha ham, iz ham qolmagan.',
+        'Mashinalar hayotdagilardan ilhomlangan, nomlari esa o‘zimizniki. Ularda hech qanday belgi yo‘q. Belgi turadigan joy silliq yuza bo‘lib davom etadi: chuqurcha ham, iz ham qolmagan.',
         '## Olingan mashinalar puli qaytadi',
         'Garajdan sakkizta eski mashina chiqarildi. Sizda ulardan biri bo‘lsa, o‘yin ochilganda narxi, yaxshilashlari va bezaklariga ketgan tanga hamyoningizga qaytadi.',
       ],
       ru: [
         'Модели собираются в Blender нашими собственными скриптами. Скрипт натягивает цельную поверхность на кривые вида сбоку, спереди и сзади, а потом врезает в неё швы дверей, фары, решётку и стёкла.',
         '## На месте логотипа ровная поверхность',
-        'Машины вдохновлены настоящими и носят их названия, но никаких эмблем на них нет. Там, где обычно стоит значок, просто продолжается кузов: ни выемки, ни следа.',
+        'Машины вдохновлены настоящими, но названия у них свои, и никаких эмблем на них нет. Там, где обычно стоит значок, просто продолжается кузов: ни выемки, ни следа.',
         '## Деньги за убранные машины возвращаются',
         'Восемь старых машин покинули гараж. Если у вас была одна из них, при запуске игры монеты за неё, её улучшения и украшения вернутся в кошелёк.',
       ],
       en: [
         'The models are built in Blender by our own scripts. A script stretches one continuous surface over side, front and rear curves, then cuts the door gaps, lamps, grille and glass into it.',
         '## Where a badge would be, the surface just carries on',
-        'The cars are inspired by real ones and carry their names, but there are no emblems. Where a badge would normally sit the bodywork simply continues, with no dent and no mark.',
+        'The cars are inspired by real ones, but the names are our own and there are no emblems. Where a badge would normally sit the bodywork simply continues, with no dent and no mark.',
         '## You get your coins back',
         'Eight older cars have left the garage. If you owned one, the coins you spent on it, its upgrades and its styling return to your purse the next time the game opens.',
       ],

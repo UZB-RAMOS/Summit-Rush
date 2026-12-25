@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CARS, dailyCourse, dayOf, dayStart } from '@sr/content'
 import { isName, type BoardRow, type Name, type Refusal } from '@sr/net'
 import { decodeReplay, DT } from '@sr/sim'
 import { belongs } from './course.ts'
 import type { Judge } from './judge.ts'
+import { put, remove } from './disk.ts'
 
 /** Natijalar shuncha kun saqlanadi. */
 export const KEEP_DAYS = 7
@@ -97,12 +98,11 @@ export class Board {
     return null
   }
 
-  /** O'zgargan kunlarni diskka yozadi. Avval yonidagi faylga: yozish paytida o'chib qolsa ham eskisi butun qoladi. */
+  /** O'zgargan kunlarni diskka yozadi. */
   flush(): void {
     for (const day of this.dirty) {
       try {
-        writeFileSync(`${this.file(day)}.new`, JSON.stringify(this.rows(day)))
-        renameSync(`${this.file(day)}.new`, this.file(day))
+        put(this.file(day), JSON.stringify(this.rows(day)))
         this.dirty.delete(day)
       } catch (e) {
         console.error('reyting yozilmadi:', e)
@@ -114,7 +114,7 @@ export class Board {
   sweep(): void {
     for (const f of readdirSync(this.dir)) {
       const day = Number(/^board-(\d+)\.json$/.exec(f)?.[1] ?? NaN)
-      if (day <= this.today - KEEP_DAYS) rmSync(join(this.dir, f))
+      if (day <= this.today - KEEP_DAYS) remove(join(this.dir, f))
     }
     for (const day of this.days.keys()) if (day <= this.today - KEEP_DAYS) this.days.delete(day)
   }

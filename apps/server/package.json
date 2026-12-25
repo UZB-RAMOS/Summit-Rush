@@ -1,1 +1,1 @@
-{ "name": "@sr/server", "private": true, "version": "0.0.0", "type": "module", "dependencies": { "@sr/content": "*", "@sr/net": "*", "@sr/sim": "*", "ws": "8.23.4" }, "devDependencies": { "@types/ws": "8.18.2" } }
+{"name":"@sr/server","private":true,"version":"0.0.0","type":"module","dependencies":{"@sr/content":"*","@sr/net":"*","@sr/sim":"*","postgres":"4.3.0","ws":"8.23.4"},"devDependencies":{"@types/ws":"8.18.2"}}

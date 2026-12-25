@@ -1,72 +1,67 @@
 /**
- * Ilova belgisi: bitta chizma, undan Android'ning vektor fayllari va ko'rib chiqish uchun rasm chiqadi.
- *   node tools/icon.ts [ko'rish.png]   — rasm so'ralsa, brauzer uchun PNG belgilar ham yangilanadi
- * Maydon 108×108, telefon chetini qirqadi: muhim narsa markazdan 33 birlik ichida turadi.
+ * Ilova belgisi: art/start dagi sahna va logotipdan yig'iladi (egasi bergan rasm).
+ *   npm run icon [-- ko'rish.png]
+ * Chiqadi: brauzer (bosh ekran) va sayt belgilari, Android'ning ikki qatlamli belgisi.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromium } from '@playwright/test'
 
-type Shape = [fill: string, path: string]
-const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
-const YELLOW = '#F6C40A', INK = '#12201D'
+const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url))
+const data = (p: string) => `data:image/png;base64,${readFileSync(at(p)).toString('base64')}`
+const SCENE = data('art/start/scene.png')
+const LOGO = data('art/start/logo.png')
+/** Sahnaning o'lchami va mashina o'rtasi, piksel. */
+const W = 1084, H = 822, CAR = 584
 
-/** Orqa fon: yo'l belgisining sarig'i, uzoqdagi tog' va oldingi qiyalik. */
-const back: Shape[] = [
-  [YELLOW, 'M0 0h108v108H0z'],
-  ['#E3A400', 'M0 78 26 42l12 15 20-31 22 33 9-11 19 25v35H0z'],
-  ['#FFF6D6', 'M58 26 48.600 40.600l5.400 3.400 4.600-4.500 5 5.500 4.300-3.900z'],
-  [INK, 'M0 108V88C30 90 52 78 72 66 86 57.500 96 54 108 53v55z'],
-]
-/** Mashina qiyalikka parallel turadi. */
-const CAR = { x: 54, y: 65.500, turn: -29 }
-const car: Shape[] = [
-  ['#D3121B', 'M-22-3.500c0-3 1.500-4.500 4.500-5l6-1.200 6-6.300c1.200-1.200 2.500-1.800 4.300-1.800H6c1.800 0 3.200.700 4.400 2l5.400 6 4 .900c2.300.600 3.200 1.900 3.200 4.200V.500c0 1.300-.700 2-2 2h-41c-1.300 0-2-.700-2-2z'],
-  [INK, 'M-8.500-9.800-3.800-14.700c.500-.500 1-.700 1.800-.700h1.500v5.600zM2-15.400h3.600c1 0 1.700.300 2.400 1l4 4.600H2z'],
-  ['#FFF6D6', 'M19.500-7.400l1.500.400c1.300.400 1.900 1.300 1.900 2.700h-3.400z'],
-  [INK, circle(-12.5, 2.5, 6.6)], [INK, circle(12.5, 2.5, 6.6)],
-  ['#FFF6D6', circle(-12.5, 2.5, 3)], ['#FFF6D6', circle(12.5, 2.5, 3)],
-]
+/** Kvadrat: sahnaning `side` pikselli bo'lagi (pastki chetidan) va ustida logotip (kengligi — kvadratning ulushi). */
+const square = (side: number, logo: { w: number; top: number } | null, scene = true) => {
+  const k = 100 / side
+  return `<div style="position:absolute;inset:0;overflow:hidden">${scene ? `<img src="${SCENE}" style="position:absolute;width:${W * k}%;left:${-(CAR - side / 2) * k}%;bottom:0">` : ''}
+    ${logo ? `<img src="${LOGO}" style="position:absolute;width:${logo.w * 100}%;left:${(1 - logo.w) * 50}%;top:${logo.top * 100}%">` : ''}</div>`
+}
+/** Kompyuter va brauzer uchun: burchagi yumaloq, sariq hoshiyali. */
+const framed = `<div style="position:absolute;inset:2.5%;border-radius:22%;overflow:hidden">${square(650, { w: 0.93, top: 0.035 })}<div style="position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.8vw #ffc414,inset 0 0 5vw 1.5vw rgb(255 170 0/.55)"></div></div>`
+/** Telefon chetini o'zi qirqadi: hoshiyasiz, muhim narsa markazda. */
+const whole = square(690, { w: 0.86, top: 0.07 })
+const masked = square(H, { w: 0.7, top: 0.17 })
+/** Brauzer varag'i: juda kichik, shuning uchun faqat cho'qqi. */
+const tab = `<div style="position:absolute;inset:0;border-radius:22%;overflow:hidden;background:#0b0c0f"><div style="position:absolute;left:0;right:0;top:19%;height:45%;overflow:hidden"><img src="${LOGO}" style="position:absolute;width:325%;left:-108%;top:0"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:28%;background:repeating-conic-gradient(#ffc414 0 25%,#0b0c0f 0 50%) 0 0/25% 100%"></div></div>`
 
-const res = fileURLToPath(new URL('../apps/mobile/android/app/src/main/res/', import.meta.url))
-const NOTE = '<!-- node tools/icon.ts chizadi -->'
-const paths = (list: Shape[], pad = '    ') => list.map(([fill, d]) => `${pad}<path android:fillColor="${fill}" android:pathData="${d}" />`).join('\n')
-const vector = (body: string) => `<?xml version="1.0" encoding="utf-8"?>\n${NOTE}
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n${body}\n</vector>\n`
-const placed = (list: Shape[]) => `    <group android:translateX="${CAR.x}" android:translateY="${CAR.y}" android:rotation="${CAR.turn}">\n${paths(list, '        ')}\n    </group>`
-/** Bir rangli belgi (Android 13+ mavzuli ekran): oynalar teshik bo'lib qoladi. */
-const mono: Shape[] = [['#FFFFFF', car[0][1] + car[1][1]], ['#FFFFFF', car[3][1] + car[5][1]], ['#FFFFFF', car[4][1] + car[6][1]]]
-const write = (name: string, text: string) => { mkdirSync(join(res, name, '..'), { recursive: true }); writeFileSync(join(res, name), text) }
-write('drawable/ic_launcher_background.xml', vector(paths(back)))
-write('drawable/ic_launcher_foreground.xml', vector(placed(car)))
-write('drawable/ic_launcher_mono.xml', vector(placed(mono).replaceAll('<path ', '<path android:fillType="evenOdd" ')))
-for (const name of ['ic_launcher', 'ic_launcher_round']) write(`mipmap-anydpi-v26/${name}.xml`, `<?xml version="1.0" encoding="utf-8"?>\n${NOTE}
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_mono" />
-</adaptive-icon>\n`)
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await browser.newPage()
+async function shot(size: number, body: string): Promise<Buffer> {
+  await page.setViewportSize({ width: size, height: size })
+  await page.setContent(`<body style="margin:0;background:none">${body}</body>`)
+  await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())))
+  return page.screenshot({ omitBackground: true })
+}
+const save = (path: string, png: Buffer) => { mkdirSync(dirname(at(path)), { recursive: true }); writeFileSync(at(path), png) }
+
+for (const size of [192, 512]) {
+  save(`apps/game/public/icon-${size}.png`, await shot(size, framed))
+  save(`apps/game/public/mask-${size}.png`, await shot(size, masked))
+}
+save('apps/game/public/icon-180.png', await shot(180, whole))
+for (const place of ['apps/game', 'apps/site']) save(`${place}/public/favicon.png`, await shot(96, tab))
+save('apps/site/public/logo.png', readFileSync(at('art/start/logo.png')))
+
+// Android: 108 birlik, telefon 72 tasini ko'rsatadi. Orqada sahna, oldinda logotip: belgi qimirlaganda ular bir-biridan siljiydi.
+const res = 'apps/mobile/android/app/src/main/res'
+save(`${res}/drawable-xxxhdpi/ic_launcher_background.png`, await shot(432, square(H, null)))
+save(`${res}/drawable-xxxhdpi/ic_launcher_foreground.png`, await shot(432, square(H, { w: 0.58, top: 0.215 }, false)))
 
 const look = process.argv[2]
 if (look) {
-  const { chromium } = await import('@playwright/test')
-  const svg = (list: Shape[]) => list.map(([fill, d]) => `<path fill="${fill}" fill-rule="evenodd" d="${d}"/>`).join('')
-  const lift = (list: Shape[]) => `<g transform="translate(${CAR.x} ${CAR.y}) rotate(${CAR.turn})">${svg(list)}</g>`
-  // Ko'rinadigan qism 72 birlik: doira, yumaloq kvadrat, kichik o'lcham, mavzuli va ochilish ekrani.
-  const icon = (size: number, round: string, body: string, bg = '') => `<svg width="${size}" height="${size}" viewBox="18 18 72 72" style="border-radius:${round};background:${bg}">${body}</svg>`
-  const full = svg(back) + lift(car)
-  const browser = await chromium.launch({ channel: 'chrome' })
-  const page = await browser.newPage({ viewport: { width: 1180, height: 300 } })
-  await page.setContent(`<body style="margin:0;background:#8a93a0;display:flex;gap:24px;align-items:center;padding:20px">${icon(240, '50%', full)}${icon(240, '24%', full)}${icon(56, '50%', full)}${icon(120, '50%', lift(mono.map(([, d]) => ['#d7e3ff', d])), '#22304a')}
-    <div style="width:180px;height:260px;background:#060607;display:grid;place-items:center">${icon(120, '50%', lift(car))}</div></body>`)
+  const png = (b: Buffer) => `data:image/png;base64,${b.toString('base64')}`
+  const cell = (size: number, src: string, round = '0') => `<img src="${src}" width="${size}" height="${size}" style="border-radius:${round}">`
+  const phone = (size: number, round: string) => `<div style="position:relative;width:${size}px;height:${size}px;overflow:hidden;border-radius:${round}"><div style="position:absolute;inset:-25%">${square(H, { w: 0.58, top: 0.215 })}</div></div>`
+  const [a, b, c, d] = [await shot(512, framed), await shot(180, whole), await shot(512, masked), await shot(96, tab)].map(png)
+  await page.setViewportSize({ width: 1500, height: 560 })
+  await page.setContent(`<body style="margin:0;background:#7d8794;display:flex;gap:22px;align-items:center;padding:20px">${cell(430, a)}${cell(180, b, '23%')}${cell(200, c, '50%')}${phone(200, '50%')}${phone(200, '28%')}<div style="display:grid;gap:14px">${cell(72, a)}${cell(48, a)}${cell(48, d)}${cell(32, d)}${cell(16, d)}</div></body>`)
+  await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())))
   await page.screenshot({ path: look })
-  // Brauzerdan bosh ekranga qo'yilganda chiqadigan belgi: chetigacha bo'yalgan, qirqishni telefon o'zi qiladi.
-  const out = fileURLToPath(new URL('../apps/game/public/', import.meta.url))
-  mkdirSync(out, { recursive: true })
-  for (const size of [180, 192, 512]) {
-    await page.setViewportSize({ width: size, height: size })
-    await page.setContent(`<body style="margin:0">${icon(size, '0', full).replace('<svg', '<svg display="block"').replace('18 18 72 72', '12 12 84 84')}</body>`)
-    await page.screenshot({ path: join(out, `icon-${size}.png`) })
-  }
-  await browser.close()
 }
+await browser.close()

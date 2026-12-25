@@ -5,9 +5,9 @@ import type { Accounts } from './accounts.ts'
 const MAX_BODY = 320 * 1024
 const COOKIE = 'sr_device'
 const YEAR = 365 * 24 * 3600
-/** Android va iOS ilovasida sahifa telefonning o'zida turadi: ularga cookie emas, kalitning o'zi beriladi. */
-const APPS = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost'])
-const STATUS: Record<string, number> = { taken: 409, conflict: 409, wrong: 403, stranger: 403, busy: 429, bad: 400 }
+/** Android va iOS ilovasida sahifa telefonning o'zida turadi: ularga cookie emas, kalitning o'zi beriladi. O'yinning boshqa manzildagi nusxalari ham shunday (`also`). */
+const APPS = ['https://localhost', 'http://localhost', 'capacitor://localhost']
+const STATUS: Record<string, number> = { taken: 409, conflict: 409, wrong: 403, stranger: 403, busy: 429, bad: 400, fresh: 404, google: 403 }
 
 async function body(req: IncomingMessage): Promise<unknown> {
   const parts: Buffer[] = []
@@ -21,10 +21,11 @@ async function body(req: IncomingMessage): Promise<unknown> {
 }
 
 /** POST /api. Boshqa saytlardan kelgan so'rov rad etiladi: qurilma cookie'si ularga ishlamaydi. */
-export function serveApi(accounts: Accounts, from: (req: IncomingMessage) => string) {
+export function serveApi(accounts: Accounts, from: (req: IncomingMessage) => string, also: string[] = []) {
+  const apart = new Set([...APPS, ...also])
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const { origin, host } = req.headers
-    const app = !!origin && APPS.has(origin) && new URL(origin).host !== host
+    const app = !!origin && apart.has(origin) && new URL(origin).host !== host
     const head: Record<string, string> = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
     if (app) Object.assign(head, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Max-Age': '86400', Vary: 'Origin' })
     const send = (status: number, reply: ApiReply) => void res.writeHead(status, head).end(JSON.stringify(reply))

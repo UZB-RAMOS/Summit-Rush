@@ -2,6 +2,7 @@ fayl,manba,muallif,litsenziya
 apps/game/src/assets/cars/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/maps/*,"npm run portraits: oʻyinning oʻz xaritalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/scenes/*,"npm run scenes: oʻyin uchun kod bilan chizilgan orqa fon rasmlari (tools/scenes.ts)",Summit Rush,loyihaniki
+apps/game/src/assets/start/*,"art/start: oʻyin egasi bergan rasm, undan tugmalar, avtomobil belgisi va raqami olib tashlangan",Summit Rush,oʻyin egasi bergan
 apps/game/src/assets/models/*,"art/cars: Blender'da oʻz skriptlarimiz bilan yasalgan mashina modellari, tayyor model va skansiz",Summit Rush,loyihaniki
 apps/game/src/car/*,"modelni yigʻuvchi, gʻildirak va tuning qismlarini chizuvchi kod",Summit Rush,loyihaniki
 apps/game/src/world/*,"kod bilan chizilgan osmon, togʻ, daraxt va buyumlar",Summit Rush,loyihaniki
@@ -9,10 +10,12 @@ apps/game/src/sound/*,"kod bilan hisoblangan ovozlar, yozuv ishlatilmagan",Summi
 npm:three@0.188.0,https://github.com/mrdoob/three.js,three.js authors,MIT
 npm:@dimforge/rapier2d-deterministic@0.21.0,https://github.com/dimforge/rapier.js,Dimforge,Apache-2.0
 apps/site/src/assets/**,"npm run shots: oʻyinning oʻzidan olingan rasm va video",Summit Rush,loyihaniki
-apps/site/public/favicon.svg,"qoʻlda yozilgan belgi",Summit Rush,loyihaniki
+apps/site/public/favicon.png,"npm run icon: art/start dagi logotip boʻlagi",Summit Rush,loyihaniki
+apps/site/public/logo.png,"art/start/logo.png: oʻyin egasi bergan rasmdan ajratilgan logotip",Summit Rush,oʻyin egasi bergan
 npm:@fontsource-variable/sofia-sans@5.3.1,https://github.com/lettersoup/Sofia-Sans,Lettersoup,OFL-1.1
 npm:@fontsource-variable/sofia-sans-extra-condensed@5.3.1,https://github.com/lettersoup/Sofia-Sans,Lettersoup,OFL-1.1
 npm:astro@7.5.3,https://github.com/withastro/astro,Astro contributors,MIT
 npm:@capacitor/*@9,https://github.com/ionic-team/capacitor,Ionic,MIT
-apps/mobile/android/app/src/main/res/drawable/*,"node tools/icon.ts: ilova belgisi kod bilan chizilgan",Summit Rush,loyihaniki
-apps/game/public/*,"node tools/icon.ts: ilova belgisi kod bilan chizilgan",Summit Rush,loyihaniki
+apps/mobile/android/app/src/main/res/drawable/*,"kod bilan chizilgan bir rangli belgi",Summit Rush,loyihaniki
+apps/mobile/android/app/src/main/res/drawable-xxxhdpi/*,"npm run icon: art/start dagi sahna va logotip",Summit Rush,oʻyin egasi bergan
+apps/game/public/*,"npm run icon: art/start dagi sahna va logotipdan yigʻilgan belgi",Summit Rush,oʻyin egasi bergan

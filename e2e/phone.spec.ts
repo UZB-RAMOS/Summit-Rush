@@ -51,7 +51,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     await page.setViewportSize(size)
     for (const coins of [1000, 0]) {
       await openMenu(page, { coins, stats: { metres: 18_400, finishes: 4, air: 2.4, speed: 163, flips: 12, cans: 31, coins: 34_000 }, done: { metres: 1, finishes: 1, coins: 1 }, gift: { day: 0, step: 2 } })
-      if (!coins) await page.getByRole('radio', { name: /Toyota Hilux JGU/ }).click()
+      if (!coins) await page.getByRole('radio', { name: /Polvon/ }).click()
       for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
         await tab(page, name)
         const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]

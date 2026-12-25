@@ -16,9 +16,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   sedan: {
     about: about('sedan', 'Экономная и устойчивая. На одном баке уезжает далеко.', 'Economical and steady. Goes a long way on one tank.'),
     tip: {
-      uz: 'Spark bilan bir xil tepalikka chiqadi, lekin undan ancha tez va baki kattaroq. Benzin yetmay to‘xtab qolayotgan bo‘lsangiz, shuni oling.',
-      ru: 'Берёт такие же подъёмы, что и Spark, зато заметно быстрее, и бак у неё больше. Если вы чаще всего останавливаетесь без бензина, берите её.',
-      en: 'It climbs the same grades as the Spark but is a good deal faster and carries a bigger tank. If running dry is what usually stops you, this is the one to buy.',
+      uz: 'Uchqur bilan bir xil tepalikka chiqadi, lekin undan ancha tez va baki kattaroq. Benzin yetmay to‘xtab qolayotgan bo‘lsangiz, shuni oling.',
+      ru: 'Берёт такие же подъёмы, что и Uchqur, зато заметно быстрее, и бак у неё больше. Если вы чаще всего останавливаетесь без бензина, берите её.',
+      en: 'It climbs the same grades as the Uchqur but is a good deal faster and carries a bigger tank. If running dry is what usually stops you, this is the one to buy.',
     },
   },
   offroad: {
@@ -168,9 +168,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   nexia: {
     about: about('nexia', 'Самая дешёвая покупка. Лёгкая, экономная, к ней легко привыкнуть.', 'The cheapest car to buy. Light, frugal and easy to get used to.'),
     tip: {
-      uz: 'Birinchi yurishlardan yig‘ilgan tanga shunga yetadi. Baki Spark nikidan kattaroq, lekin old yuritmali: tik joyga tezlik bilan kiring.',
-      ru: 'Монет с первых заездов на неё хватит. Бак больше, чем у Spark, но привод передний: в крутую гору заезжайте с разгона.',
-      en: 'The coins from your first few runs will buy it. The tank is bigger than the Spark’s, but it is front-wheel drive, so take steep hills with speed.',
+      uz: 'Birinchi yurishlardan yig‘ilgan tanga shunga yetadi. Baki Uchqurnikidan kattaroq, lekin old yuritmali: tik joyga tezlik bilan kiring.',
+      ru: 'Монет с первых заездов на неё хватит. Бак больше, чем у Uchqur, но привод передний: в крутую гору заезжайте с разгона.',
+      en: 'The coins from your first few runs will buy it. The tank is bigger than the Uchqur’s, but it is front-wheel drive, so take steep hills with speed.',
     },
   },
   gentra: {

@@ -1,5 +1,5 @@
 /** Qurilmadagi yozuvlar. Umumiylari (til, ovoz, grafika) hammaga bitta, qolgani har akkauntda alohida. */
-const SHARED = new Set(['lang', 'sound', 'engine', 'quality', 'ghost', 'accounts', 'guest', 'device'])
+const SHARED = new Set(['lang', 'sound', 'engine', 'quality', 'ghost', 'accounts', 'guest', 'device', 'gid'])
 /** Akkauntga tegishli yozuvlar: progress, onlayn kalitlar va arvohlar. */
 export const OWN = /^(save(:old)?|me|name|who|board|best:4|ghost:[\w:-]+)$/
 
