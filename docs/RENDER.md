@@ -3,9 +3,11 @@
 | Qayerda | Nima ishlaydi | Yangilanishi |
 |---|---|---|
 | [uzb-ramos.github.io/Summit-Rush](https://uzb-ramos.github.io/Summit-Rush/) (GitHub Pages) | O‘yinning o‘zi: 30 mashina, 6 xarita, tuning, kunlik trassa. Akkaunt, do‘stlar, onlayn poyga va reyting **yo‘q**, chunki u yerda server yo‘q | `main` ga har push’dan keyin o‘zi (`.github/workflows/deploy.yml`) |
-| Render.com | Hammasi: sayt, o‘yin, akkaunt, do‘stlar, onlayn poyga | `main` ga har push’dan keyin o‘zi (`render.yaml`) |
+| [summit-rush.onrender.com](https://summit-rush.onrender.com/) (Render, bepul tarif, Frankfurt) | Hammasi: sayt, o‘yin, akkaunt, do‘stlar, onlayn poyga | `main` ga har push’dan keyin o‘zi (`render.yaml`) |
 
 ## Render’ga ulash
+
+2026-12-25 da ulangan. Boshqa hisobga qayta joylash kerak bo‘lsa:
 
 1. [Deploy to Render](https://render.com/deploy?repo=https://github.com/UZB-RAMOS/Summit-Rush) havolasini oching va GitHub orqali kiring.
 2. **Apply** (yoki **Deploy**) tugmasini bosing. Sozlamalar `render.yaml` dan olinadi.

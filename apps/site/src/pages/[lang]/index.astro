@@ -126,9 +126,11 @@ const valley = ROUTES[0]
   .hero h1 { max-width: 11ch; font-size: clamp(54px, 9.2vw, 142px); line-height: 0.88; letter-spacing: -0.015em; }
   .hero .lead { margin-top: 0.9em; max-width: 44ch; font-weight: 500; }
   .hero .row { margin-top: 24px; gap: 14px 20px; }
-  .hero .row p { max-width: 34ch; font-size: 16px; line-height: 1.35; font-weight: 500; }
+  /* Ba'zi kengliklarda yozuv daraxt ustiga tushadi: ostidagi och taxtacha uni o'qiladigan qiladi. */
+  .hero .row p { max-width: 36ch; padding: 8px 14px; border-radius: 10px; background: rgb(242 246 245 / 0.88); font-size: 16px; line-height: 1.35; font-weight: 500; }
   @media (max-aspect-ratio: 1/1) { .hero img { object-position: 32% 100%; } }
   @media (min-aspect-ratio: 1/1) { .hero h1 { font-size: clamp(54px, min(9.2vw, 16.5vh), 142px); max-width: 15ch; } .hero .wrap { padding-bottom: 32vh; } }
+  @media (min-aspect-ratio: 7/4) { .hero .lead { width: fit-content; max-width: 50ch; padding: 8px 14px; border-radius: 10px; background: rgb(242 246 245 / 0.88); } .hero .row { margin-top: 16px; } }
   .intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px clamp(28px, 5vw, 72px); align-items: end; margin-bottom: clamp(32px, 4vw, 56px); }
   .route { padding-bottom: calc(var(--gap) * 0.8); }
   .route .intro { margin-bottom: 0; }
