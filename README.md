@@ -2,7 +2,7 @@
 
 **O‘ynash: https://summit-rush.onrender.com** (akkaunt, do‘stlar va onlayn poyga bilan; server uxlab qolgan bo‘lsa, birinchi ochilishi bir daqiqagacha kutdiradi). Darrov ochiladigan nusxa: https://uzb-ramos.github.io/Summit-Rush/ (akkauntlar bitta, ikkala manzilda ham ochiladi). Tuzilishi va cheklovlari: [docs/RENDER.md](docs/RENDER.md).
 
-Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda, onlayn server va O‘zbekistondagi serverga o‘rnatish to‘plami tayyor. O‘yin ham uch tilda (o‘zbek, rus, ingliz), belgilar bilan, telefon, planshet va kompyuter uchun alohida joylashadi. Login va parolli yoki Google bilan ochiladigan akkaunt, onlayn poyga (6 kishigacha), kunlik trassa reytingi, 30 mashina, garaj, yaxshilash va tuning (23 bo‘lim, tayyor to‘plamlar), do‘stlar bo‘limi (kod, chaqiruv, sovg‘a), vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, sinadigan va baland ko‘priklar, tanga, benzin, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
+Brauzerda o‘ynaladigan original tepalik poygasi. Hozir **6-bosqich**: sayt uch tilda, onlayn server va O‘zbekistondagi serverga o‘rnatish to‘plami tayyor. O‘yin ham uch tilda (o‘zbek, rus, ingliz), belgilar bilan, telefon, planshet va kompyuter uchun alohida joylashadi. Login va parolli akkaunt, onlayn poyga (6 kishigacha), kunlik trassa reytingi, 30 mashina, garaj, yaxshilash va tuning (23 bo‘lim, tayyor to‘plamlar), do‘stlar bo‘limi (kod, chaqiruv, sovg‘a), vazifalar va kunlik sovg‘a, ob-havosi har xil 6 xarita, sinadigan va baland ko‘priklar, tanga, benzin, ovoz, arvoh, kunlik trassa, takror ko‘rish va foto rejimi.
 
 ```powershell
 npm install

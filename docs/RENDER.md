@@ -20,7 +20,7 @@ Yangi bazaga akkauntlar o‘zi ko‘chmaydi: eskisidan `pg_dump` bilan olinadi y
 
 ## Google bilan kirish
 
-Tugma serverda `GOOGLE_CLIENT_ID` qo‘yilgach o‘zi chiqadi. Raqamni o‘yin egasi oladi:
+**Hozir o‘chiq:** o‘yin egasi 2026-12-25 da kerak emas dedi, tugma hech kimga ko‘rinmaydi. Kodi tayyor turibdi: serverda `GOOGLE_CLIENT_ID` qo‘yilsa, tugma o‘zi chiqadi. Shunda saytning maxfiylik sahifasiga ham Google haqida yozish shart (`apps/site/src/text/pages.ts`). Google Cloud faqat ikki bosqichli tasdiqlash yoqilgan hisobni kiritadi. Raqamni olish tartibi:
 
 1. [Google Cloud Console](https://console.cloud.google.com/auth/clients) ga kiring, loyiha yarating va kirish oynasida ko‘rinadigan o‘yin nomini yozing.
 2. **Create client → Web application** ni tanlang.
