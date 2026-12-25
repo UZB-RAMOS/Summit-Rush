@@ -57,7 +57,7 @@ Serverda:
 
 ### Zaxira nusxa
 
-Akkauntlar (login, parol izi, tanga va mashinalar) faqat serverda, `/var/lib/poyga/accounts` da turadi: disk buzilsa, qaytarib bo‘lmaydi. Haftada bir marta shu kompyuterga ko‘chirib oling:
+Akkauntlar (login, parol izi, tanga va mashinalar) serverda, `/var/lib/poyga/accounts` da turadi. Disk buzilsa, har akkaunt faqat egasi o‘yinni o‘z qurilmasida ochgandagina tiklanadi, do‘stlar ro‘yxati esa qaytmaydi. Haftada bir marta shu kompyuterga ko‘chirib oling:
 
 ```powershell
 scp -r root@1.2.3.4:/var/lib/poyga zaxira-poyga

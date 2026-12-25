@@ -15,7 +15,9 @@ export interface Known {
   /** Parolsiz kiriladi; chiqilgan akkauntda false. */
   on: boolean
   rev: number
-  /** new — serverga hali yetmagan, taken — login serverda band ekan, stranger — server parolni qayta so'rayapti. */
+  /** Serverdagi nusxaning belgisi: almashgan bo'lsa, server akkauntni unutib, qayta ochgan. */
+  line?: string
+  /** new — serverga hali yetmagan, taken — login serverda band ekan, stranger — server qurilmani tanimadi, parol kerak. */
   state?: 'new' | 'taken' | 'stranger'
   /** Faqat server ochilguncha: akkaunt u yerda ro'yxatdan o'tgach o'chiriladi. */
   proof?: string
@@ -85,6 +87,26 @@ export function setBase(id: string, data: Entries | null): void {
   try { localStorage.setItem(`sr:u:${id}:base`, JSON.stringify(data)) } catch { /* xotira to'lgan: keyingi safar birlashadi */ }
 }
 
+/** Qurilmadagi oxirgi umumiy holat. Server akkauntni unutib qayta ochgan bo'lsa, u eskirgan: ikkala yutuqning ko'pi olinadi. */
+export const sharedBase = (view: AccountView): Entries | null => (known(view.id)?.line === view.line ? baseOf(view.id) : null)
+
+/** Server akkauntni unutgan (yozuvlari o'chgan): u shu qurilmadagi nusxadan qayta ochiladi, parol so'ralmaydi. */
+export async function reopen(id: string, keys: { salt: string; lock: string } = known(id)!, mark = ''): Promise<ApiReply | null> {
+  if (keys.lock === UNKNOWN) return { ok: false, why: 'stranger' }
+  const data = outgoing(id)
+  const reply = await ask({ do: 'back', id, login: known(id)!.login, salt: keys.salt, lock: keys.lock, data, mark })
+  if (reply?.ok) {
+    setBase(id, data)
+    change(id, { salt: keys.salt, lock: keys.lock, rev: reply.rev ?? 1, line: reply.line, state: undefined })
+  } else if (reply?.why === 'taken') change(id, { state: 'taken' })
+  return reply
+}
+/** Server unutgan bo'lsa, akkaunt avval tiklanadi, keyin amal qaytariladi. */
+async function insist(id: string, req: ApiRequest): Promise<ApiReply | null> {
+  const reply = await ask(req)
+  return reply?.why === 'stranger' && (await reopen(id))?.ok ? ask(req) : reply
+}
+
 /** Akkaunt shu oynada ochiladi. */
 export function settle(id: string): void {
   useOwner(id)
@@ -96,10 +118,10 @@ export function settle(id: string): void {
 /** Serverdan kelgan akkaunt qurilmaga yoziladi; shu yerdagi yuborilmagan yutuq bo'lsa, qo'shiladi. */
 function land(view: AccountView, lock: { salt: string; lock: string }): boolean {
   const mine = outgoing(view.id)
-  const all = Object.keys(mine).length ? mergeEntries(baseOf(view.id), mine, view.data) : view.data
+  const all = Object.keys(mine).length ? mergeEntries(sharedBase(view), mine, view.data) : view.data
   if (!fill(view.id, all)) return false
   setBase(view.id, view.data)
-  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev })
+  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line })
 }
 /** Server cookie orqali tanigan akkauntning paroli bu yerda noma'lum: uni faqat server tekshiradi. */
 const UNKNOWN = 'server'
@@ -121,7 +143,7 @@ export async function create(login: string, password: string): Promise<Entered> 
   if (reply && !reply.ok) return { ok: false, why: reply.why === 'taken' ? 'taken' : reply.why === 'busy' ? 'busy' : 'login' }
   const guest = dump('')
   // Avval nusxasi olinadi, joyiga tushgani tekshiriladi, shundan keyingina eskisi o'chadi.
-  const kept = fill(id, guest) && remember({ id, login, ...lockFor(proof), on: true, rev: reply?.rev ?? 0, ...(reply ? {} : { state: 'new', proof }) })
+  const kept = fill(id, guest) && remember({ id, login, ...lockFor(proof), on: true, rev: reply?.rev ?? 0, line: reply?.line, ...(reply ? {} : { state: 'new', proof }) })
   if (!kept) { wipe(id); return { ok: false, why: 'full' } }
   if (reply) setBase(id, data)
   if (guest.save) {
@@ -141,17 +163,26 @@ export async function enter(login: string, password: string): Promise<Entered> {
   // Serverga hali yetmagan akkauntni server tanimaydi.
   const local = here?.state === 'new' || here?.state === 'taken'
   const reply = local && right ? null : await ask({ do: 'enter', login, proof })
+  const open = (a: Known): Entered => { settle(a.id); return { ok: true, login: a.login } }
   if (reply?.account) {
-    if (here && here.id !== reply.account.id && local) return { ok: false, why: 'wrong' }
+    if (here && here.id !== reply.account.id) {
+      // Login serverda boshqa akkauntga o'tgan: shu yerdagi yutuq ro'yxatdan tushib qolmaydi, unga yangi login so'raladi.
+      if (right) { change(here.id, { state: 'taken' }); return open(here) }
+      if (local) return { ok: false, why: 'wrong' }
+    }
     if (!land(reply.account, lockFor(proof))) return { ok: false, why: 'full' }
     settle(reply.account.id)
     return { ok: true, login: reply.account.login }
   }
-  if (reply && !reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'wrong' }
+  if (reply && !reply.ok) {
+    // Parol shu yerda to'g'ri, server esa tanimayapti: ehtimol, akkauntni unutgan.
+    const back = reply.why === 'wrong' && here && !local && (right || here.lock === UNKNOWN) ? await reopen(here.id, lockFor(proof)) : reply
+    if (here && (back?.ok || (back?.why === 'taken' && right))) return open(here)
+    if (back) return { ok: false, why: back.why === 'busy' ? 'busy' : 'wrong' }
+  }
   if (!here || here.lock === UNKNOWN) return { ok: false, why: 'offline' }
   if (!right) return { ok: false, why: 'wrong' }
-  settle(here.id)
-  return { ok: true, login: here.login }
+  return open(here)
 }
 
 /** Parolsiz: shu qurilmada chiqilmagan akkaunt. */
@@ -177,7 +208,7 @@ export async function changePassword(id: string, old: string, fresh: string): Pr
   if (wrongFor(a, before)) return { ok: false, why: 'wrong' }
   if (a.state === 'new' || a.state === 'taken') change(id, { ...lockFor(after), proof: after })
   else {
-    const reply = await ask({ do: 'pass', id, old: before, proof: after })
+    const reply = await insist(id, { do: 'pass', id, old: before, proof: after })
     if (!reply) return { ok: false, why: 'offline' }
     if (!reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'wrong' }
     change(id, lockFor(after))
@@ -195,7 +226,7 @@ export async function relogin(id: string, login: string, password: string): Prom
   const reply = await ask({ do: 'join', id, login, proof, data })
   if (!reply) return { ok: false, why: 'offline' }
   if (!reply.ok) return { ok: false, why: reply.why === 'taken' ? 'taken' : reply.why === 'busy' ? 'busy' : 'login' }
-  change(id, { login, ...lockFor(proof), rev: reply.rev ?? 1, state: undefined, proof: undefined })
+  change(id, { login, ...lockFor(proof), rev: reply.rev ?? 1, line: reply.line, state: undefined, proof: undefined })
   setBase(id, data)
   return { ok: true, login }
 }
@@ -207,7 +238,7 @@ export async function erase(id: string, password: string): Promise<Entered> {
   const proof = await proofOf(a.login, password)
   if (wrongFor(a, proof)) return { ok: false, why: 'wrong' }
   if (a.state !== 'new' && a.state !== 'taken') {
-    const reply = await ask({ do: 'erase', id, proof })
+    const reply = await insist(id, { do: 'erase', id, proof })
     if (!reply) return { ok: false, why: 'offline' }
     if (!reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'wrong' }
   }

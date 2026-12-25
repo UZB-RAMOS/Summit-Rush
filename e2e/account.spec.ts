@@ -1,4 +1,8 @@
+import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
 const EMPTY = { cookies: [], origins: [] }
@@ -179,6 +183,45 @@ test('parol almashtiriladi, akkaunt oʻchiriladi', async ({ browser }) => {
   await fill(page, login, fresh)
   await expect(gate(page).locator('.wrong')).toHaveText('Login yoki parol notoʻgʻri.')
   await phone.close()
+})
+
+test('server hamma akkauntni unutsa, qurilma uni parolsiz tiklaydi va boshqa qurilmadan yana kiriladi', async ({ browser }) => {
+  const [login, password, place] = ['f' + word(), word(6), 'http://localhost:4341']
+  const dirs: string[] = []
+  /** Bo'sh papkali yangi server: Render bepul tarifida uxlab turgandan keyingidek. */
+  const start = async (): Promise<ChildProcess> => {
+    dirs.push(mkdtempSync(join(tmpdir(), 'sr-unutgan-')))
+    const server = spawn(process.execPath, ['apps/server/dist/main.js'], { env: { ...process.env, PORT: '4341', DATA_DIR: dirs.at(-1) }, stdio: 'ignore' })
+    await expect.poll(() => fetch(`${place}/health`).then((r) => r.ok, () => false), { timeout: 15_000 }).toBe(true)
+    return server
+  }
+  const stop = (server: ChildProcess) => new Promise((done) => { server.once('exit', done); server.kill() })
+  let server = await start()
+  try {
+    const [phone, laptop] = [await device(browser, { coins: 640 }), await device(browser)]
+    const one = await phone.newPage()
+    await one.goto(`${place}/game/?intro=0`)
+    await create(one, login, password)
+    await sheet(one)
+    await expect(one.locator('.kept')).toHaveText('Serverda saqlangan')
+    await stop(server)
+    server = await start()
+    await one.reload()
+    await garage(one)
+    await sheet(one)
+    await expect(one.locator('.kept')).toHaveText('Serverda saqlangan')
+    expect(await coins(one)).toBe(640)
+    const two = await laptop.newPage()
+    await two.goto(`${place}/game/?intro=0`)
+    await gate(two).getByRole('tab', { name: 'Kirish' }).click()
+    await fill(two, login, password)
+    await garage(two)
+    expect(await coins(two)).toBe(640)
+    await Promise.all([phone.close(), laptop.close()])
+  } finally {
+    await stop(server)
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('til almashadi va eslab qolinadi, notoʻgʻri login tushuntiriladi, akkauntsiz ham oʻynaladi', async ({ browser }) => {

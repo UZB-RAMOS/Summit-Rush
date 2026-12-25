@@ -8,7 +8,7 @@ import type { Sync, SyncState } from './sync.ts'
 
 const STATE: Record<SyncState, [string, Sign]> = {
   saved: ['Serverda saqlangan', 'check'], saving: ['Saqlanmoqda…', 'up'], waiting: ['Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi', 'phone'],
-  local: ['Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi', 'phone'], taken: ['Bu login serverda band ekan. Yangi login tanlang, yutugʻingiz oʻzgarmaydi.', 'person'], stranger: ['Parol boshqa qurilmada almashgan. Qaytadan kiring.', 'key'],
+  local: ['Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi', 'phone'], taken: ['Bu login serverda band ekan. Yangi login tanlang, yutugʻingiz oʻzgarmaydi.', 'person'], stranger: ['Server bu qurilmani tanimadi. Parolni qayta kiriting.', 'key'],
 }
 type Page = 'home' | 'new' | 'in' | 'pass' | 'erase' | 'again' | 'rename'
 

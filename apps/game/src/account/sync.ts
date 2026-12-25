@@ -1,8 +1,8 @@
-import type { Entries } from '@sr/net'
+import type { ApiReply, Entries } from '@sr/net'
 import { mergeEntries } from '../merge.ts'
 import type { Save } from '../save.ts'
 import { fill, peek, store } from '../store.ts'
-import { ask, baseOf, change, known, outgoing, setBase } from './accounts.ts'
+import { ask, baseOf, change, known, outgoing, reopen, setBase, sharedBase } from './accounts.ts'
 
 export type SyncState = 'local' | 'saving' | 'saved' | 'waiting' | 'taken' | 'stranger'
 /** Shuncha kutib yuboriladi: yurishdagi ketma-ket yozuvlar bitta so'rovga yig'iladi. */
@@ -19,6 +19,8 @@ export class Sync {
   private timer = 0
   private busy = false
   private again = false
+  /** Server tiklashni rad etgan: sahifa qayta ochilguncha yana so'ralmaydi. */
+  private refused = false
 
   constructor(readonly id: string, private readonly save: Save, private readonly changed: () => void) {
     const a = known(id)
@@ -56,7 +58,8 @@ export class Sync {
   private async once(): Promise<boolean> {
     const { id } = this
     const a = known(id)
-    if (!a || a.state === 'taken' || a.state === 'stranger') { if (a) this.show(a.state as SyncState); return false }
+    if (!a || a.state === 'taken') { if (a) this.show('taken'); return false }
+    if (a.state === 'stranger') return this.back()
     const now = outgoing(id)
     if (a.state === 'new' && a.proof) {
       const reply = await ask({ do: 'join', id, login: a.login, proof: a.proof, data: now })
@@ -64,7 +67,7 @@ export class Sync {
       if (reply.why === 'taken') { change(id, { state: 'taken' }); this.show('taken'); return false }
       if (!reply.ok) return this.wait()
       setBase(id, reply.account?.data ?? now)
-      change(id, { state: undefined, proof: undefined, rev: reply.rev ?? 1 })
+      change(id, { state: undefined, proof: undefined, rev: reply.rev ?? 1, line: reply.line })
       return true
     }
     // Oldingi yuborishning javobi kelmagan bo'lsa, avval u yetib borgan-bormagani so'raladi.
@@ -82,21 +85,34 @@ export class Sync {
       this.show('saved')
       return false
     }
-    if (reply.why === 'stranger') { change(id, { state: 'stranger' }); this.show('stranger'); return false }
+    if (reply.why === 'stranger') return this.back()
     if (reply.why !== 'conflict' || !reply.account) return this.wait()
     // Boshqa qurilmada ham o'ynalgan: ikkalasi birlashadi va qayta yuboriladi.
     const { data: theirs, rev, marks } = reply.account
     const sent = this.sent()
-    const base = sent && marks.includes(sent.mark) ? sent.data : baseOf(id)
+    const base = sent && marks.includes(sent.mark) ? sent.data : sharedBase(reply.account)
     const mine = outgoing(id)
     const all = mergeEntries(base, mine, theirs)
     if (!fill(id, all)) return this.wait()
     if (all.save !== mine.save) this.save.adopt(all.save)
     setBase(id, theirs)
     store.remove('sent')
-    change(id, { rev })
+    change(id, { rev, line: reply.account.line })
     this.changed()
     return true
+  }
+
+  /** Server qurilmani tanimadi: akkauntni unutgan bo'lsa, u shu yerdagi nusxadan tiklanadi, bo'lmasa parol so'raladi. */
+  private async back(): Promise<boolean> {
+    const { id } = this
+    const reply: ApiReply | null = this.refused ? { ok: false, why: 'stranger' } : await reopen(id, undefined, this.mark(outgoing(id)))
+    if (!reply || reply.why === 'busy') return this.wait()
+    if (reply.ok) { store.remove('sent'); return true }
+    if (reply.why === 'taken') { this.show('taken'); return false }
+    this.refused = true
+    change(id, { state: 'stranger' })
+    this.show('stranger')
+    return false
   }
 
   private wait(): false {

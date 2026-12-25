@@ -24,7 +24,7 @@ npm run site
 | `HOST` | hamma manzil | Faqat shu manzilda tinglaydi. Oldida proksi tursa `127.0.0.1` |
 | `PLACE` | bo‘sh | Server turgan joy, masalan `Toshkent, Oʻzbekiston`: “Onlayn” oynasida javob vaqti yonida ko‘rinadi |
 | `SITE_DIR` | `apps/site/dist` | Beriladigan sayt papkasi |
-| `DATA_DIR` | `apps/server/data` | Kunlik reyting (`board-<kun>.json`, 7 kundan keyin o‘zi o‘chadi) do‘stlar bo‘limi (`friends-<belgi>.json`) va akkauntlar (`accounts/<belgi>.json`). Server ko‘chirilsa, shu papkani ham olib o‘ting |
+| `DATA_DIR` | `apps/server/data` | Kunlik reyting (`board-<kun>.json`, 7 kundan keyin o‘zi o‘chadi) do‘stlar bo‘limi (`friends-<belgi>.json`) va akkauntlar (`accounts/<belgi>.json`, o‘chirilganlari raqami `erased.json`). Server ko‘chirilsa, shu papkani ham olib o‘ting |
 | `MAX_BOTS` | `12` | Butun serverdagi kompyuter raqiblar chegarasi: ular protsessorni eng ko‘p ishlatadi |
 | `RACE_M` | xaritaga qarab | Hamma poyga uchun bir xil uzunlik. Faqat sinov uchun |
 | `TRUST_PROXY` | o‘chiq | `1` bo‘lsa, o‘yinchi manzili `X-Forwarded-For` ning oxirgi qiymatidan olinadi. Faqat oldida o‘z proksingiz turganda yoqing |
@@ -46,6 +46,7 @@ npm run site
 - Qurilma tasodifiy belgili cookie bilan taniladi (`sr_device`, faqat `/api` uchun). Brauzer xotirasi tozalansa ham, server shu qurilmadagi akkauntlarni qaytaradi va o‘yin eng boyini o‘zi ochadi. “Chiqish” bosilsa, bu bog‘lanish uziladi.
 - “Eng zo‘r” akkaunt garajining umumiy qiymati bilan tanlanadi: tanga, mashinalar, yaxshilashlar.
 - Ikki qurilma bir vaqtda yozsa, server ikkinchisiga ziddiyatni aytadi, brauzer ikkala o‘zgarishni qo‘shib qayta yuboradi. Tanga farqlari qo‘shiladi, mashina va rekordlarning ko‘pi qoladi.
+- Server akkauntni unutsa (yozuvlari o‘chsa), o‘yin uni qurilmadagi nusxadan parolsiz tiklaydi (`back`). Buning uchun serverga parol izi emas, qurilmada turgan `sha256(iz + tuz)` ketadi. Har ochilgan nusxaning o‘z belgisi bor (`line`): u almashgan bo‘lsa, ikki qurilmadagi tanga qo‘shilmaydi, ko‘pi olinadi. Ikkinchi qurilma parolni bir marta qayta kiritadi. Egasi o‘chirgan akkaunt raqami `erased.json` da turadi va tiklanmaydi.
 - Internet yo‘q bo‘lsa, akkaunt shu qurilmada ochiladi va ulanish paydo bo‘lgach serverga yoziladi.
 - Chegaralar: bitta manzildan soatiga 60 ta yangi akkaunt, bitta loginga 15 daqiqada 10 ta parol, akkauntga 12 ta qurilma. Ikki yil kirilmagan akkaunt o‘chiriladi.
 - Buzilgan fayl `.bad` nomi bilan chetga olinadi, qolganlari ishlayveradi.

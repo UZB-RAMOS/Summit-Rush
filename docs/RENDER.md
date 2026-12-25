@@ -19,9 +19,10 @@
 
 - 15 daqiqa hech kim kirmasa, server uxlaydi. Keyingi kirishda bir daqiqacha uyg‘onadi.
 - Server uxlasa yoki qayta yoqilsa, undagi fayllar **o‘chib ketadi**. Bu yerda ular akkauntlar, do‘stlar ro‘yxati va reyting.
+- Akkaunt o‘yinchi o‘yinni o‘sha qurilmada keyingi ochganida o‘zi tiklanadi (tanga, mashina, rekordlar bilan). Ungacha boshqa qurilmadan kirib bo‘lmaydi, bo‘sh qolgan loginni boshqa odam olib qo‘yishi mumkin. Do‘stlar va reyting tiklanmaydi.
 - Bepul tarifga doimiy disk ulab bo‘lmaydi.
 
-Akkauntlar saqlanib qolishi uchun pullik tarif va disk kerak. Unda `render.yaml` da `plan` almashtiriladi va xizmatga shu qatorlar qo‘shiladi:
+Hammasi doimiy saqlanishi uchun pullik tarif va disk kerak. Unda `render.yaml` da `plan` almashtiriladi va xizmatga shu qatorlar qo‘shiladi:
 
 ```yaml
     disk:

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -18,7 +19,7 @@ const save = (coins: number) => ({ save: JSON.stringify({ coins }) })
 
 test('akkaunt ochiladi, boshqa qurilmadan parol bilan kiriladi, server qayta ishga tushsa ham turadi', async () => {
   const { dir, a } = make()
-  expect(await a.handle({ do: 'join', id: id(1), login: 'Ali_01', proof: proof(1), data: save(5) }, 'ip', DEV)).toEqual({ ok: true, rev: 1 })
+  expect(await a.handle({ do: 'join', id: id(1), login: 'Ali_01', proof: proof(1), data: save(5) }, 'ip', DEV)).toMatchObject({ ok: true, rev: 1 })
   const b = new Accounts(dir, () => clock)
   const got = await b.handle({ do: 'enter', login: 'ALI_01', proof: proof(1) }, 'ip2', '')
   expect(got).toMatchObject({ ok: true, account: { id: id(1), login: 'Ali_01', rev: 1, data: save(5) } })
@@ -69,6 +70,56 @@ test('parol almashsa boshqa qurilma chiqadi; oʻchirilsa fayl qolmaydi; ikki yil
   clock += (KEEP_DAYS + 2) * DAY
   a.sweep()
   expect(a.size).toBe(0)
+})
+
+/** Qurilmada turadigan iz: parolniki emas, undan hisoblangani. */
+const SALT = 'c'.repeat(16)
+const lock = (p: string) => createHash('sha256').update(p + SALT).digest('hex')
+const back = (n: number, login: string, p: string, data: unknown = {}) => ({ do: 'back', id: id(n), login, salt: SALT, lock: lock(p), data, mark: id(8) })
+
+test('server unutgan akkaunt qurilmadagi nusxadan parolsiz tiklanadi, keyin parol bilan boshqa qurilmadan ham kiriladi', async () => {
+  const { dir, a } = make()
+  expect(await a.handle(back(1, 'Ali_01', proof(1), save(70)), 'ip', DEV)).toMatchObject({ ok: true, rev: 1 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(80) }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  const b = new Accounts(dir, () => clock)
+  expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(2) }, 'ip', '')).toMatchObject({ why: 'wrong' })
+  expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(1) }, 'ip', '')).toMatchObject({ ok: true, account: { login: 'Ali_01', data: save(80), marks: [id(8)] } })
+  // Qurilmadagi iz ham faylda ochiq turmaydi va parol o'rniga o'tmaydi.
+  expect(readFileSync(join(dir, 'accounts', `${id(1)}.json`), 'utf8')).not.toContain(lock(proof(1)))
+  expect(await b.handle({ do: 'enter', login: 'ali_01', proof: lock(proof(1)) }, 'ip', '')).toMatchObject({ why: 'wrong' })
+  // Tiklangan akkauntning paroli almashadi.
+  expect(await b.handle({ do: 'pass', id: id(1), old: proof(1), proof: proof(3) }, 'ip', DEV)).toEqual({ ok: true })
+  expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(3) }, 'ip', '')).toMatchObject({ ok: true })
+  expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(1) }, 'ip', '')).toMatchObject({ why: 'wrong' })
+})
+
+test('tiklash bor akkauntga tegmaydi: begona qurilma parolsiz kira olmaydi, band login berilmaydi', async () => {
+  const { a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'vali', proof: proof(1), data: save(5) }, 'ip', DEV)
+  const other = 'b'.repeat(64)
+  expect(await a.handle(back(1, 'vali', proof(1), save(9)), 'ip', other)).toEqual({ ok: false, why: 'stranger' })
+  expect(await a.handle(back(2, 'VALI', proof(1), save(9)), 'ip', other)).toEqual({ ok: false, why: 'taken' })
+  expect((await a.handle({ do: 'device' }, 'ip', DEV)).accounts).toMatchObject([{ rev: 1, data: save(5) }])
+  for (const m of [{ salt: 'x' }, { lock: 'server' }, { login: 'a b' }, { id: '1' }, { data: { yomon: 'x' } }]) expect(await a.handle({ ...back(3, 'gani', proof(1)), ...m }, 'ip', other)).toMatchObject({ why: 'bad' })
+})
+
+test('oʻchirilgan akkauntni boshqa qurilma tiriltirib yubormaydi, server qayta yonsa ham', async () => {
+  const { dir, a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'soli', proof: proof(1), data: {} }, 'ip', DEV)
+  await a.handle({ do: 'erase', id: id(1), proof: proof(1) }, 'ip', DEV)
+  for (const s of [a, new Accounts(dir, () => clock)]) expect(await s.handle(back(1, 'soli', proof(1)), 'ip', DEV)).toEqual({ ok: false, why: 'stranger' })
+  // Login esa bo'shaydi: yangi akkauntga olsa bo'ladi.
+  expect(await a.handle({ do: 'join', id: id(2), login: 'soli', proof: proof(1), data: {} }, 'ip', DEV)).toMatchObject({ ok: true })
+})
+
+test('har ochilgan akkauntning oʻz belgisi bor: qurilma serverdagi nusxa oʻshami yoki qayta ochilganmi, shundan biladi', async () => {
+  const [one, two] = [make().a, make().a]
+  const first = await one.handle({ do: 'join', id: id(1), login: 'ali', proof: proof(1), data: {} }, 'ip', DEV)
+  const again = await two.handle(back(1, 'ali', proof(1)), 'ip', DEV)
+  expect(first.line).toMatch(/^[0-9a-f]{16}$/)
+  expect(again.line).toMatch(/^[0-9a-f]{16}$/)
+  expect(again.line).not.toBe(first.line)
+  expect((await two.handle({ do: 'enter', login: 'ali', proof: proof(1) }, 'ip', '')).account!.line).toBe(again.line)
 })
 
 test('buzuq fayl chetga olinadi, qolgan akkauntlar ishlaydi', async () => {

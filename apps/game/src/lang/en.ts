@@ -227,7 +227,7 @@ const words: Record<string, string> = {
   'Saqlanmoqda…': 'Saving…',
   'Shu qurilmada saqlangan, internet kelgach serverga ham yuboriladi': 'Saved on this device, and sent to the server once you are online',
   'Bu login serverda band ekan. Yangi login tanlang, yutugʻingiz oʻzgarmaydi.': 'This login is taken on the server. Choose a new one, your progress stays.',
-  'Parol boshqa qurilmada almashgan. Qaytadan kiring.': 'The password was changed on another device. Sign in again.',
+  'Server bu qurilmani tanimadi. Parolni qayta kiriting.': 'The server did not recognise this device. Enter your password again.',
   'Akkaunt': 'Account',
   'Parolni almashtirish': 'Change password',
   'Almashtirish': 'Change',
