@@ -5,7 +5,7 @@ import { Fake, ride, run, world } from './fake.ts'
 
 const RACE = 700
 
-test('tez poyga: ikki kishi yigʻilgach boshlanadi, hammaga bir xil yoʻl va mashina', async () => {
+test('tez poyga: ikki kishi yigʻilgach boshlanadi, yoʻl bir xil, har kim oʻzi tanlagan mashinada', async () => {
   const { hub, pass, clock } = world(RACE)
   const a = new Fake(hub, [0, 0, 111])
   expect(a.last('welcome')).toMatchObject({ online: 1, lan: 'http://192.168.1.5:4321/game/' })
@@ -14,6 +14,7 @@ test('tez poyga: ikki kishi yigʻilgach boshlanadi, hammaga bir xil yoʻl va mas
   expect(a.last('room')!.room).toMatchObject({ open: true, startsIn: null, racing: false })
   expect(a.last('go')).toBeUndefined() // yolg'iz odam uchun poyga o'zi boshlanmaydi
   const b = new Fake(hub, [1, 1, 222])
+  b.say({ t: 'ride', ride: { ...ride, car: 'supra', levels: [2, 0, 0, 0, 0] } })
   b.say({ t: 'quick' })
   expect(b.last('room')!.room.members.map((m) => nameText(m.name))).toEqual(['Chaqqon Burgut 111', 'Botir Qoplon 222'])
   expect(b.last('room')!.room.startsIn).toBe(GATHER_MS)
@@ -22,7 +23,7 @@ test('tez poyga: ikki kishi yigʻilgach boshlanadi, hammaga bir xil yoʻl va mas
   expect(b.last('go')).toEqual(go)
   expect(go.at - clock.now).toBeGreaterThan(LEAD_MS - 300)
   expect(go.cars).toHaveLength(2)
-  expect(go.cars[0].car).toBe(go.cars[1].car)
+  expect(go.cars.map((c) => [c.car, c.levels[0]])).toEqual([['cityCoupe', 0], ['supra', 2]])
   expect(go.cars[0].slot).not.toBe(go.cars[1].slot)
   expect(hub.rooms.size).toBe(1)
 })
@@ -89,12 +90,12 @@ test('xona: kod bilan kiriladi, egasi sozlaydi va boshlaydi, egasi ketsa keyingi
   expect(guest.last('no')!.why).toBe('no-room')
   guest.say({ t: 'join', code: code.toLowerCase() })
   expect(guest.last('room')!.room.members).toHaveLength(2)
-  guest.say({ t: 'setup', map: 'qor', same: false, bots: false })
+  guest.say({ t: 'setup', map: 'qor', bots: false })
   expect(guest.last('room')!.room.map).toBe('any') // mehmon sozlay olmaydi
   guest.say({ t: 'start' })
   expect(guest.last('go')).toBeUndefined()
   guest.say({ t: 'ride', ride: { ...ride, car: 'monolit', levels: [3, 0, 0, 0, 0] } })
-  host.say({ t: 'setup', map: 'qor', same: false, bots: false })
+  host.say({ t: 'setup', map: 'qor', bots: false })
   host.say({ t: 'start' })
   const go = guest.last('go')!
   expect(go.course).toMatchObject({ map: 'qor', length: RACE })
@@ -106,6 +107,44 @@ test('xona: kod bilan kiriladi, egasi sozlaydi va boshlaydi, egasi ketsa keyingi
   guest.say({ t: 'leave' })
   await pass(100)
   expect(hub.rooms.size).toBe(0)
+})
+
+test('birga poygada hammaniki birdek pasaytirilgan: toʻliq kuchdagi yurish hisobga olinmaydi', async () => {
+  const { hub, pass, clock } = world(RACE)
+  const [a, b] = [new Fake(hub), new Fake(hub)]
+  for (const p of [a, b]) p.say({ t: 'quick' })
+  await pass(GATHER_MS + 100)
+  const { at, course, cars } = a.last('go')!
+  const [fair, full] = [run(course, cars[0]), run(course, cars[1], 1, false)]
+  await pass(at + Math.max(fair.ms, full.ms) - clock.now + 200)
+  a.say({ t: 'done', code: fair.code })
+  b.say({ t: 'done', code: full.code })
+  await pass(100)
+  expect(a.last('table')!.rows.map((r) => [r.id, r.result])).toEqual([[cars[0].id, 'finished'], [cars[1].id, 'out']])
+})
+
+test('xonada akkaunt logini koʻrinadi, notanishlar poygasida esa faqat tayyor ism', () => {
+  const { hub, logins } = world(RACE)
+  logins['a'.repeat(32)] = 'Ali_07'
+  const [a, b] = [new Fake(hub, [0, 0, 111]), new Fake(hub, [1, 1, 222])]
+  a.say({ t: 'sign', ticket: 'a'.repeat(32) })
+  b.say({ t: 'sign', ticket: 'b'.repeat(32) }) // bunday belgi berilmagan
+  a.say({ t: 'open' })
+  b.say({ t: 'join', code: a.last('room')!.room.code })
+  expect(b.last('room')!.room.members.map((m) => m.name)).toEqual(['Ali_07', [1, 1, 222]])
+  for (const p of [a, b]) p.say({ t: 'quick' })
+  expect(b.last('room')!.room.members.map((m) => m.name)).toEqual([[0, 0, 111], [1, 1, 222]])
+})
+
+test('bitta xonada ikki kishining nomi bir xil boʻlmaydi', () => {
+  const { hub } = world(RACE)
+  const [a, b] = [new Fake(hub, [3, 3, 333]), new Fake(hub, [3, 3, 333])]
+  for (const p of [a, b]) p.say({ t: 'quick' })
+  const [first, second] = a.last('room')!.room.members.map((m) => m.name)
+  expect(first).toEqual([3, 3, 333])
+  expect(second).not.toEqual(first)
+  expect(b.last('named')!.name).toEqual(second)
+  expect(a.last('named')).toBeUndefined()
 })
 
 test('kompyuter raqiblar: yolgʻiz odam ham poyga qiladi, ular belgilangan va turli tezlikda', async () => {

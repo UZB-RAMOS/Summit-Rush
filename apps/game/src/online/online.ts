@@ -1,4 +1,5 @@
-import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage } from '@sr/net'
+import { type CarKey } from '@sr/content'
+import { cleanCode, cleanFriendCode, FRIEND_CODE_LENGTH, isName, makeName, type BoardRow, type ClientMessage, type Name, type Pals, type Refusal, type Ride, type RoomView, type ServerMessage, type WordName } from '@sr/net'
 import { IN_APP, publicPlace } from '../place.ts'
 import { t } from '../lang/index.ts'
 import { nameText } from '../lang/names.ts'
@@ -24,8 +25,14 @@ const PAL_WHY: Partial<Record<Refusal, string>> = {
 }
 
 export interface OnlineEvents {
-  /** Garajda tanlangan mashina: "har kim o'z mashinasida" poygasi uchun. */
+  /** Garajda tanlangan mashina: poygada har kim o'zinikida yuradi. */
   ride(): Ride
+  /** Xonaning o'zida boshqa mashina tanlandi. */
+  choose(car: CarKey): void
+  /** Akkaunt logini; akkauntsiz — bo'sh. */
+  login(): string
+  /** Login shu odamniki ekanini isbotlaydigan belgi. */
+  ticket(): Promise<string | null>
   /** Do'stlarga ko'rinadigan holat: mashina, rekordlar, yakka yurishda ekani. */
   about(): About
   /** Do'stlardan kelgan sovg'a olindi. */
@@ -60,7 +67,8 @@ export class Online {
   palNote = ''
   /** Yaqinda chaqirilgan do'stlar: kod va shu yozuv ko'rinib turadigan vaqt. */
   readonly calledTo = new Map<string, number>()
-  name: Name
+  /** Tayyor ism: notanishlar shuni ko'radi. */
+  name: WordName
   onchange: () => void = () => {}
   private readonly needs = new Set<Need>()
   private joining = ''
@@ -107,7 +115,11 @@ export class Online {
   open(): void { this.link.send({ t: 'open' }) }
   start(): void { this.link.send({ t: 'start' }) }
   say(n: number): void { this.link.send({ t: 'say', n }) }
-  setup(map: RoomView['map'], same: boolean, bots: boolean): void { this.link.send({ t: 'setup', map, same, bots }) }
+  setup(map: RoomView['map'], bots: boolean): void { this.link.send({ t: 'setup', map, bots }) }
+  ride(car: CarKey): void {
+    this.events.choose(car)
+    this.link.send({ t: 'ride', ride: this.events.ride() })
+  }
 
   /** Xonaga kod bilan kirish; hali ulanmagan bo'lsa, ulangach kiradi. */
   join(code: string): void {
@@ -148,6 +160,14 @@ export class Online {
     this.friendly = true
     this.need('friends')
     this.greet()
+  }
+
+  /** Akkaunt logini bilan ko'rinish: belgi olingach serverga beriladi. */
+  private async sign(): Promise<void> {
+    if (!this.login) return
+    const { id } = this.link
+    const ticket = await this.events.ticket()
+    if (ticket && this.link.id === id) this.link.send({ t: 'sign', ticket })
   }
 
   private greet(): void {
@@ -263,10 +283,12 @@ export class Online {
         // Server qayta yoqilgan bo'lsa, bizni tanimaydi: eski poyga endi yo'q.
         if (this.race && !this.race.final && this.race.me.id !== m.id) { this.race.dead = true; this.room = null; this.events.race() }
         this.greet()
+        void this.sign()
         if (this.joining) this.join(this.joining)
         this.askBoard()
         this.sendRun()
         break
+      case 'named': this.name = m.name; this.keep(); break
       case 'pong': if (this.count === m.online) return; this.count = m.online; break
       case 'room':
         this.room = m.room
@@ -315,7 +337,17 @@ export class Online {
     this.onchange()
   }
 
+  get login(): string {
+    return this.events.login()
+  }
+
+  /** Do'stlarga ko'rinadigan nomim. */
   get title(): string {
+    return this.login || this.alias
+  }
+
+  /** Notanishlarga ko'rinadigan nomim. */
+  get alias(): string {
     return nameText(this.name)
   }
 }

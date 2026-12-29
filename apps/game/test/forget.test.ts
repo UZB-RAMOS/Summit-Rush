@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { ApiReply } from '@sr/net'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Accounts } from '../../server/src/accounts.ts'
-import { accounts, change, changePassword, create, enter, erase, known, leave, settle } from '../src/account/accounts.ts'
+import { accounts, change, changePassword, create, deviceCode, enter, enterByCode, erase, known, leave, settle } from '../src/account/accounts.ts'
 import { Sync } from '../src/account/sync.ts'
 import type { Save } from '../src/save.ts'
 import { currentOwner, peek, store, useOwner } from '../src/store.ts'
@@ -61,9 +61,9 @@ const id = () => currentOwner()
 const sync = () => new Sync(id(), { adopt() {} } as unknown as Save, () => {})
 /** Sahifa ochilgandagidek: hamma yutuq yuboriladi. */
 async function settled(): Promise<Sync> { const s = sync(); await s.push(); return s }
-async function signUp(login: string, n: number): Promise<void> {
+async function signUp(login: string, n: number, password = 'parol-1'): Promise<void> {
   store.set('save', text(n))
-  expect(await create(login, 'parol-1')).toMatchObject({ ok: true })
+  expect(await create(login, password)).toMatchObject({ ok: true })
 }
 async function signIn(login: string, password = 'parol-1'): Promise<void> { expect(await enter(login, password)).toEqual({ ok: true, login }) }
 
@@ -148,7 +148,7 @@ test('server unutgan paytda loginni boshqa odam olgan: yutuq joyida, yangi login
   forget()
   const phone = here
   use(device())
-  await signUp('ali', 1)
+  await signUp('ali', 1, 'begona-1')
   use(phone)
   expect((await settled()).state).toBe('taken')
   leave(mine)
@@ -200,4 +200,83 @@ test('qurilma parol izini bilmasa (xotira tozalangan), server unutgach parol bir
   use(device())
   await signIn('ali')
   expect(coins()).toBe(500)
+})
+
+test('bitta login va parol — bitta akkaunt: telefonda qolgan eski nusxa serverdagisiga qoʻshiladi', async () => {
+  const [phone, laptop] = [here, device()]
+  await signUp('ali', 500)
+  const old = id()
+  forget()
+  use(laptop) // server unutgach, o'sha odam kompyuterda xuddi shu login va parol bilan qaytadan ochgan
+  await signUp('ali', 1300)
+  store.set('save', text(1300, { gentra: [0, 0, 0, 0, 0] }))
+  await settled()
+  const mine = id()
+  use(phone)
+  expect((await settled()).state).toBe('taken')
+  await signIn('ali')
+  expect(id()).toBe(mine)
+  expect(coins()).toBe(1300)
+  expect(accounts().map((a) => a.id)).toEqual([mine])
+  expect(peek(old, 'save')).toBeNull()
+  expect((await settled()).state).toBe('saved')
+  // Teskarisi: eski nusxada ko'proq bo'lsa, u ham yo'qolmaydi.
+  use(laptop)
+  await settled()
+  expect(peek(id(), 'save')).toContain('gentra')
+})
+
+test('yangi qurilmada «Yangi akkaunt»ga bor login va parol yozilsa, oʻsha akkaunt ochiladi', async () => {
+  await signUp('ali', 900)
+  use(device())
+  store.set('save', text(50, { nexia: [0, 0, 0, 0, 0] })) // akkauntsiz yig'ilgani ham qo'shiladi
+  expect(await create('ali', 'parol-1')).toEqual({ ok: true, login: 'ali' })
+  expect(coins()).toBe(900)
+  expect(peek(id(), 'save')).toContain('nexia')
+  expect(server.size).toBe(1)
+  use(device())
+  store.set('save', text(50))
+  expect(await create('ali', 'boshqa-1')).toEqual({ ok: false, why: 'taken' })
+  expect(peek('', 'save')).toBe(text(50))
+})
+
+test('xato aniq aytiladi: bunday login yoʻq yoki parol notoʻgʻri', async () => {
+  await signUp('ali', 1)
+  use(device())
+  expect(await enter('vali', 'parol-1')).toEqual({ ok: false, why: 'nobody' })
+  expect(await enter('ali', 'parol-2')).toEqual({ ok: false, why: 'wrong' })
+  expect(await enter('a li', 'parol-1')).toEqual({ ok: false, why: 'login' })
+})
+
+test('telefon klaviaturasi birinchi harfni kattalashtirsa yoki boʻshliq qoʻshsa ham kiriladi', async () => {
+  await signUp('ali', 1)
+  use(device())
+  await signIn('ali', 'Parol-1 ')
+  use(device())
+  await signUp('vali', 1, 'Katta-1')
+  use(device())
+  await signIn('vali', 'katta-1')
+})
+
+test('kompyuterdagi kod telefonda parolsiz ochadi, telefondagi eski nusxa ham shunga qoʻshiladi', async () => {
+  const [phone, laptop] = [here, device()]
+  await signUp('ali', 2000)
+  forget()
+  use(laptop)
+  await signUp('ali', 1300)
+  const mine = id()
+  const link = await deviceCode(mine)
+  use(phone)
+  expect(await enterByCode('ZZZZZZ')).toEqual({ ok: false, why: 'code' })
+  expect(await enterByCode(link!.code)).toEqual({ ok: true, login: 'ali' })
+  expect(id()).toBe(mine)
+  expect(coins()).toBe(2000)
+  expect((await settled()).state).toBe('saved')
+  use(laptop)
+  await settled()
+  expect(coins()).toBe(2000)
+  // Shu telefonda keyin parol bilan ham kiriladi.
+  use(phone)
+  leave(mine)
+  await signIn('ali')
 })

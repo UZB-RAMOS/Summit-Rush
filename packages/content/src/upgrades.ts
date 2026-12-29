@@ -20,6 +20,21 @@ export function upgradeCost(car: Pick<CarSpec, 'price'>, level: number): number 
 /** Dvigatelning har darajasi eng yuqori tezlikni ham 1,5 foiz oshiradi. */
 const TOP_PER_LEVEL = 0.015
 
+/** Birga poygada hamma mashina shunchaga pasayadi: dvigatel, eng yuqori tezlik, turbo va uchish. */
+export const RACE_TRIM = { power: 0.92, top: 0.94, thrust: 0.85, wings: 0.85 }
+
+/** Do'stlar bilan poygadagi mashina: hammaniki birdek ozgina pasaytirilgan. Yengillik, osma, ushlash va bak o'zgarmaydi. */
+export function raceTrim(car: CarSpec): CarSpec {
+  const { power, top, thrust, wings } = RACE_TRIM
+  return {
+    ...car, thrust, wings,
+    horsepower: Math.round(car.horsepower * power),
+    top: car.top * top,
+    final: car.final / top,
+    engine: { ...car.engine, curve: car.engine.curve.map(([rpm, nm]) => [rpm, nm * power * top]) },
+  }
+}
+
 /** Darajalarni mashina raqamlariga aylantiradi. Faqat ko'paytirish: hamma qurilmada natija bir xil. */
 export function upgraded(car: CarSpec, [e, t, s, f, a]: Levels): CarSpec {
   return {

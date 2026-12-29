@@ -42,7 +42,7 @@ test('begona xabarlar: faqat toʻgʻri shakldagisi oʻqiladi', () => {
   expect(read({ t: 'hello', v: 1, physics: 5, name: ['<b>', 2, 300] })).toBeNull()
   expect(read({ t: 'hello', v: 1, physics: 5, name: [1, 2, 300], key: '../..' })).toBeNull()
   expect(read({ t: 'join', code: ' kt-7m ' })).toEqual({ t: 'join', code: 'KT7M' })
-  expect(read({ t: 'setup', map: 'oy', same: true, bots: true })).toBeNull()
+  expect(read({ t: 'setup', map: 'oy', bots: true })).toBeNull()
   expect(read({ t: 'say', n: 99 })).toBeNull()
   expect(read({ t: 'done', code: '<script>alert(1)</script>' })).toBeNull()
   expect(read({ t: 'ghost', day: 20_000, place: 0 })).toBeNull()

@@ -56,6 +56,8 @@ export interface SimState {
   throttle: number
   /** Turboning kuchi, 0…1. */
   boost: number
+  /** Uchish kuchining qolgani, 0…1. */
+  flight: number
   braking: boolean
   airborne: number
   /** Yonboshda yoki qimirlay olmay yotgan vaqt, soniya. */
@@ -138,7 +140,7 @@ export class Simulation {
       tick: 0, time: 0, status: 'running', distance: 0, fuel: 1, cabin: 100, coins: 0, gems: 0, flips: 0,
       chassis: { x: startX, y: v.chassis.translation().y, angle: 0 },
       front: v.wheels.front.state, rear: v.wheels.rear.state,
-      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, boost: 0, braking: false, airborne: 0, stuck: 0,
+      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, boost: 0, flight: 1, braking: false, airborne: 0, stuck: 0,
     }
   }
 
@@ -202,6 +204,7 @@ export class Simulation {
     s.gear = v.gear
     s.throttle = v.throttle
     s.boost = v.boost
+    s.flight = v.flight
     s.braking = v.braking
     s.airborne = v.airborne
     s.fuel = v.fuel

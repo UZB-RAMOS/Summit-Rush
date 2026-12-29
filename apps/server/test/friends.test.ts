@@ -127,7 +127,7 @@ test('xonadagi odamni shu yerdan doʻstlikka taklif qilish, birga poyga hisobi',
   const w = world(700)
   const [a, b] = [await player(w, 1), await player(w, 2)]
   a.say({ t: 'open' })
-  a.say({ t: 'setup', map: 'vodiy', same: true, bots: false })
+  a.say({ t: 'setup', map: 'vodiy', bots: false })
   b.say({ t: 'join', code: a.last('room')!.room.code })
   const [ma, mb] = a.last('room')!.room.members
   a.say({ t: 'ask', id: mb.id })
@@ -145,6 +145,25 @@ test('xonadagi odamni shu yerdan doʻstlikka taklif qilish, birga poyga hisobi',
   expect(at - START).toBeGreaterThan(LEAD_MS)
   expect(friend(a).score).toEqual([1, 0])
   expect(friend(b).score).toEqual([0, 1])
+})
+
+test('doʻst akkaunt logini bilan koʻrinadi; bitta login ham, tayyor ism ham ikki kishida boʻlmaydi', async () => {
+  const w = world()
+  w.logins['a'.repeat(32)] = 'Ali_07'
+  const [a, b] = await pair(w)
+  a.say({ t: 'sign', ticket: 'a'.repeat(32) })
+  await w.pass(600)
+  expect(friend(b).name).toBe('Ali_07')
+  // Shu login bilan boshqa daftar kirsa, eskisidan olinadi.
+  const c = await player(w, 3)
+  c.say({ t: 'sign', ticket: 'a'.repeat(32) })
+  await w.pass(600)
+  expect(friend(b).name).toEqual([1, 1, 101])
+  // Tayyor ism band bo'lsa, server boshqasini beradi.
+  c.say({ t: 'name', name: [1, 1, 101] })
+  expect(c.last('named')!.name).not.toEqual([1, 1, 101])
+  c.say({ t: 'name', name: [9, 9, 909] })
+  expect(c.got.filter((m) => m.t === 'named')).toHaveLength(1)
 })
 
 test('sovgʻa: har doʻstga kuniga bitta, olingach ikkinchi marta berilmaydi', async () => {

@@ -69,6 +69,32 @@ test('ikki oʻyinchi: havola bilan bitta xonaga kiradi, bitta yoʻlda poyga qila
   expect([...host.problems, ...guest.problems]).toEqual([])
 })
 
+test('doʻstlar poygasida har kim oʻz mashinasida va uni xonaning oʻzida almashtiradi', async ({ browser }) => {
+  const save = (car: string, more: string[] = []) => ({ save: JSON.stringify({ coins: 0, car, cars: Object.fromEntries([car, ...more].map((k) => [k, [0, 0, 0, 0, 0]])) }) })
+  const host = await player(browser, { store: save('nexia', ['camaro']) })
+  await more(host.page, 'Onlayn poyga')
+  await host.page.getByRole('button', { name: 'Xona ochish' }).click()
+  const code = (await host.page.locator('.code').textContent())!
+  const guest = await player(browser, { hash: `#xona=${code.toLowerCase()}`, store: save('supra') })
+  await expect(host.page.locator('.crew small')).toHaveText([/Daymark/, /Emberfox/])
+  // Bitta mashinasi bor odamga tanlov chiqmaydi, ikkitasi bor odam shu yerning o'zida almashtiradi.
+  await expect(guest.page.locator('select[name=ride]')).toHaveCount(0)
+  await host.page.locator('select[name=ride]').selectOption({ label: 'Stormjack' })
+  await expect(guest.page.locator('.crew small')).toHaveText([/Stormjack/, /Emberfox/])
+  await host.page.getByRole('checkbox', { name: /kompyuter raqib/ }).uncheck()
+  await host.page.getByRole('button', { name: 'Boshlash', exact: true }).click()
+  for (const p of [host, guest]) { await until(p.page, (s) => s.race && !s.menu); await drive(p.page) }
+  const cars = (page: Page) => page.evaluate(() => {
+    const g = (window as unknown as { __game: { race: { ride: { car: string }; rivals: { entry: { car: string } }[] } } }).__game
+    return { mine: g.race.ride.car, theirs: g.race.rivals.map((r) => r.entry.car) }
+  })
+  expect(await cars(host.page)).toEqual({ mine: 'camaro', theirs: ['supra'] })
+  expect(await cars(guest.page)).toEqual({ mine: 'supra', theirs: ['camaro'] })
+  for (const p of [host, guest]) await until(p.page, (s) => s.race?.final)
+  expect((await look(host.page)).race!.rows.map((r) => r.result)).toEqual(['finished', 'finished'])
+  expect([...host.problems, ...guest.problems]).toEqual([])
+})
+
 test('yolgʻiz odam kompyuterlar bilan yuradi; aloqa uzilsa tiklanadi; chiqsa ulanish yopiladi', async ({ browser }) => {
   const { page, problems } = await player(browser)
   await more(page, 'Onlayn poyga')

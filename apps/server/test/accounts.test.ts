@@ -34,8 +34,9 @@ test('band login, notoʻgʻri parol va terib koʻrish', async () => {
   const { a } = make()
   await a.handle({ do: 'join', id: id(1), login: 'vali', proof: proof(1), data: {} }, 'ip', DEV)
   expect(await a.handle({ do: 'join', id: id(2), login: 'VALI', proof: proof(2), data: {} }, 'ip', '')).toMatchObject({ why: 'taken' })
-  expect(await a.handle({ do: 'enter', login: 'yoq_odam', proof: proof(2) }, 'ip', '')).toMatchObject({ why: 'wrong' })
-  for (let i = 0; i < 10; i++) expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(2) }, `ip${i}`, '')).toMatchObject({ why: 'wrong' })
+  // Bunday login yo'qligi ochiq aytiladi: band-bo'shligini baribir akkaunt ochayotganda bilsa bo'ladi.
+  expect(await a.handle({ do: 'enter', login: 'yoq_odam', proof: proof(2) }, 'ip', '')).toMatchObject({ why: 'nobody' })
+  for (let i = 0; i < 24; i++) expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(2) }, `ip${i}`, '')).toMatchObject({ why: 'wrong' })
   expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(1) }, 'ipx', '')).toMatchObject({ why: 'busy' })
   expect(await a.handle({ do: 'enter', login: 'vali', proof: proof(1) }, 'ip', DEV)).toMatchObject({ ok: true })
   clock += 16 * 60_000
@@ -70,6 +71,39 @@ test('parol almashsa boshqa qurilma chiqadi; oʻchirilsa fayl qolmaydi; ikki yil
   clock += (KEEP_DAYS + 2) * DAY
   a.sweep()
   expect(a.size).toBe(0)
+})
+
+test('kompyuterdagi kod bilan telefonda parolsiz ochiladi: kod bir martalik, muddatli va faqat egasiga beriladi', async () => {
+  const { a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'ali', proof: proof(1), data: save(7) }, 'ip', DEV)
+  expect(await a.handle({ do: 'link', id: id(1) }, 'ip', 'b'.repeat(64))).toMatchObject({ why: 'stranger' })
+  const { code } = await a.handle({ do: 'link', id: id(1) }, 'ip', DEV)
+  expect(code).toMatch(/^[2-9B-Z]{6}$/)
+  expect(await a.handle({ do: 'code', code: 'AAAAAA' }, 'ip2', '')).toEqual({ ok: false, why: 'code' })
+  const got = await a.handle({ do: 'code', code: code!.toLowerCase() }, 'ip2', '')
+  expect(got).toMatchObject({ ok: true, account: { login: 'ali', data: save(7) } })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(8) }, 'ip2', got.device!)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'code', code }, 'ip3', '')).toMatchObject({ why: 'code' })
+  // Yangi kod olinsa eskisi kuyadi, muddati o'tgani ham ishlamaydi.
+  const [one, two] = [await a.handle({ do: 'link', id: id(1) }, 'ip', DEV), await a.handle({ do: 'link', id: id(1) }, 'ip', DEV)]
+  expect(await a.handle({ do: 'code', code: one.code }, 'ip4', '')).toMatchObject({ why: 'code' })
+  clock += 11 * 60_000
+  expect(await a.handle({ do: 'code', code: two.code }, 'ip4', '')).toMatchObject({ why: 'code' })
+  const last = await a.handle({ do: 'link', id: id(1) }, 'ip', DEV)
+  await a.handle({ do: 'pass', id: id(1), old: proof(1), proof: proof(2) }, 'ip', DEV)
+  expect(await a.handle({ do: 'code', code: last.code }, 'ip4', '')).toMatchObject({ why: 'code' })
+})
+
+test('onlayn uchun belgi: faqat oʻz qurilmasiga beriladi, login shundan topiladi, muddati bor', async () => {
+  const { a } = make()
+  await a.handle({ do: 'join', id: id(1), login: 'Ali_07', proof: proof(1), data: {} }, 'ip', DEV)
+  expect(await a.handle({ do: 'ticket', id: id(1) }, 'ip', 'b'.repeat(64))).toMatchObject({ why: 'stranger' })
+  const { ticket } = await a.handle({ do: 'ticket', id: id(1) }, 'ip', DEV)
+  expect(ticket).toMatch(/^[0-9a-f]{32}$/)
+  expect(a.loginOf(ticket!)).toBe('Ali_07')
+  expect(a.loginOf('0'.repeat(32))).toBeNull()
+  clock += 3 * 60_000
+  expect(a.loginOf(ticket!)).toBeNull()
 })
 
 /** Qurilmada turadigan iz: parolniki emas, undan hisoblangani. */

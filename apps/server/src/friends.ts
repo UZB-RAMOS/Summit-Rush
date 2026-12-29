@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { CAR_KEYS, dayOf, ROUTES, type CarKey } from '@sr/content'
-import { CODE_LETTERS, FRIEND_CODE_LENGTH, isName, MAX_FRIENDS, type Name, type Refusal } from '@sr/net'
+import { CODE_LETTERS, FRIEND_CODE_LENGTH, isName, LOGIN, MAX_FRIENDS, type Name, type Refusal, type WordName } from '@sr/net'
 import { put, remove } from './disk.ts'
 
 /** Shuncha kun kirmagan odamning yozuvi o'chiriladi. */
@@ -17,7 +17,9 @@ export interface Profile {
   code: string
   /** Kalitning bir tomonlama izi: kalitning o'zi saqlanmaydi. */
   who: string
-  name: Name
+  name: WordName
+  /** Akkaunt logini; bitta login faqat bitta yozuvda turadi. */
+  login?: string
   car: CarKey
   best: number[]
   /** Oxirgi kirgan kuni. Soati saqlanmaydi. */
@@ -29,6 +31,9 @@ export interface Profile {
   no: string[]
   gifts: number
 }
+
+/** Do'stlarga ko'rinadigan nom. */
+export const nameOf = (p: Profile): Name => p.login ?? p.name
 
 const trace = (key: string) => createHash('sha256').update(`dost:${key}`).digest('hex').slice(0, 32)
 const CODE = new RegExp(`^[${CODE_LETTERS}]{${FRIEND_CODE_LENGTH}}$`)
@@ -45,7 +50,7 @@ function restore(raw: unknown): Profile | null {
   for (const [code, t] of Object.entries((r.friends ?? {}) as Record<string, Partial<Tie> | null>)) if (CODE.test(code) && t) friends[code] = { won: whole(t.won, 1e6), lost: whole(t.lost, 1e6), gave: whole(t.gave, 1e6) }
   const best = Array.isArray(r.best) ? r.best : []
   return {
-    code: r.code, who: r.who, name: r.name, car: CAR_KEYS.includes(r.car as CarKey) ? (r.car as CarKey) : 'cityCoupe',
+    code: r.code, who: r.who, name: r.name, ...(typeof r.login === 'string' && LOGIN.test(r.login) ? { login: r.login } : {}), car: CAR_KEYS.includes(r.car as CarKey) ? (r.car as CarKey) : 'cityCoupe',
     best: ROUTES.map((route, i) => whole(best[i], route.length)), seen: whole(r.seen, 1e6),
     friends, asks: codes(r.asks, MAX_ASKS), sent: codes(r.sent, MAX_ASKS), no: codes(r.no, MAX_BLOCKED), gifts: whole(r.gifts, MAX_GIFTS),
   }
@@ -92,7 +97,7 @@ export class Friends {
   }
 
   /** Kalit bo'yicha yozuv; yo'q bo'lsa — yangisi. Kod kalitdan chiqadi, lekin koddan kalitni bilib bo'lmaydi. */
-  enter(key: string, name: Name): Profile {
+  enter(key: string, name: WordName): Profile {
     const who = trace(key)
     let p = this.all.get(this.byKey.get(who) ?? '')
     if (!p) {
@@ -108,6 +113,20 @@ export class Friends {
     Object.assign(p, { name, seen: this.today })
     this.touch(p)
     return p
+  }
+
+  /** Tayyor ism boshqa birovnikimi. */
+  taken(name: WordName, me: Profile | null): boolean {
+    for (const p of this.all.values()) if (p !== me && String(p.name) === String(name)) return true
+    return false
+  }
+
+  /** Akkaunt logini shu yozuvga o'tadi, boshqasida turgan bo'lsa — olinadi. O'zgarganlar qaytariladi. */
+  sign(me: Profile, login: string): Profile[] {
+    const changed = [...this.all.values()].filter((p) => (p === me) !== (p.login?.toLowerCase() === login.toLowerCase()))
+    for (const p of changed) if (p === me) p.login = login; else delete p.login
+    this.touch(...changed)
+    return changed
   }
 
   get(code: string): Profile | undefined {

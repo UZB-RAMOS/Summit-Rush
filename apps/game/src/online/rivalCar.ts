@@ -29,7 +29,7 @@ export class RivalCar {
   level = 0
   row = 0
 
-  constructor(readonly rival: Rival, same: boolean) {
+  constructor(readonly rival: Rival, twin: boolean) {
     const { car: key, levels, style, slot } = rival.entry
     const { parts, fit } = modelOf(key)!
     const lod = (...names: string[]) => parts.filter((p) => p.group === 'lod' && names.includes(p.material))
@@ -39,7 +39,7 @@ export class RivalCar {
     this.foot = { tail: fit.tail, nose: fit.nose, wide: fit.wide, axles: [spec.axle.front, spec.axle.rear], track: fit.meta.track[0] }
     const own = <T extends { dispose(): void }>(o: T): T => { this.owned.push(o); return o }
     const chosen = paintOf(style)
-    const color = chosen ? new THREE.Color(chosen.color) : same ? new THREE.Color(SLOT_COLORS[slot]) : new THREE.Color().setRGB(...fit.meta.paint.color, THREE.LinearSRGBColorSpace)
+    const color = chosen ? new THREE.Color(chosen.color) : twin ? new THREE.Color(SLOT_COLORS[slot]) : new THREE.Color().setRGB(...fit.meta.paint.color, THREE.LinearSRGBColorSpace)
     const paint = own(new THREE.MeshStandardMaterial({ color, metalness: chosen?.finish === 'chrome' ? 0.85 : 0.25, roughness: chosen?.finish === 'matte' ? 0.75 : chosen?.finish === 'chrome' ? 0.16 : 0.32, side: THREE.DoubleSide }))
     // Naqshi ham ko'rinadi: do'st o'z mashinasini tanisin.
     const naqsh = decalTexture(fit, style, inkOf(style)?.color ?? null, color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722 > 0.3, 512)

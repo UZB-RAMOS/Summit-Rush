@@ -1,5 +1,5 @@
-import { type MapId } from '@sr/content'
-import { MAX_PLAYERS, packFrames, type Frame, type Name, type NetCourse, type Result, type Ride, type RoomView, type Row, type ServerMessage } from '@sr/net'
+import { CAR_KEYS, CARS, FACTORY, NO_UPGRADES, type CarKey, type MapId } from '@sr/content'
+import { MAX_PLAYERS, packFrames, type Frame, type Name, type NetCourse, type Result, type Ride, type RoomView, type Row, type ServerMessage, type WordName } from '@sr/net'
 import { decodeReplay, DT } from '@sr/sim'
 import { BotDriver, PACES } from './bot.ts'
 import { belongs, pickCourse } from './course.ts'
@@ -22,7 +22,10 @@ const FILL = 4
 
 export interface Player {
   readonly id: number
-  name: Name
+  /** Tayyor so'zlardan tuzilgan ism: notanishlar shuni ko'radi. */
+  name: WordName
+  /** Akkaunt logini: do'stlar va xonadoshlar ko'radi. */
+  login: string | null
   ride: Ride
   room: Room | null
   slot: number
@@ -63,6 +66,13 @@ interface Racer {
   lost: boolean
 }
 
+/** Kompyuter raqiblarning mashinasi: narxi birinchi o'yinchinikiga yaqin, lekin har biri boshqa. */
+const BY_PRICE = [...CAR_KEYS].sort((a, b) => CARS[a].price - CARS[b].price)
+function near(car: CarKey, i: number): CarKey {
+  const at = Math.min(BY_PRICE.length - 3, Math.max(2, BY_PRICE.indexOf(car)))
+  return BY_PRICE[at + [1, -1, 2][i % 3]]
+}
+
 /** Marraga yetganlar vaqti bo'yicha, qolganlar masofasi bo'yicha. */
 export function rank(rows: Row[]): Row[] {
   const order = (r: Row) => (r.result === 'finished' ? 0 : r.result === 'out' ? 2 : 1)
@@ -81,7 +91,6 @@ export class Room {
   /** Tez poygada: shu paytda boshlanadi. */
   private startAt: number | null = null
   private map: MapId | 'any' = 'any'
-  private same = true
   private bots = true
 
   constructor(readonly code: string, readonly open: boolean, private readonly env: Env) {}
@@ -96,6 +105,11 @@ export class Room {
 
   get botCount(): number {
     return this.racers?.filter((r) => r.bot).length ?? 0
+  }
+
+  /** Notanishlar poygasida login ko'rsatilmaydi. */
+  private nameOf(p: Player): Name {
+    return (!this.open && p.login) || p.name
   }
 
   add(p: Player): void {
@@ -132,9 +146,9 @@ export class Room {
     if (this.racers) p.send({ t: 'table', rows: this.rows(), final: false })
   }
 
-  setup(p: Player, map: MapId | 'any', same: boolean, bots: boolean): void {
+  setup(p: Player, map: MapId | 'any', bots: boolean): void {
     if (this.open || p !== this.members[0] || !this.waiting) return
-    Object.assign(this, { map, same, bots })
+    Object.assign(this, { map, bots })
     this.tell()
   }
 
@@ -159,17 +173,17 @@ export class Room {
 
   private begin(fill: boolean): void {
     const { env } = this
-    const { course, ride } = pickCourse(env.random, this.map, this.same, env.length)
+    const course = pickCourse(env.random, this.map, env.length)
     this.course = course
     this.startAt = null
     this.at = env.now() + LEAD_MS
     this.deadline = this.at + (course.length / 2500) * 270_000
-    const racers: Racer[] = this.members.map((p) => ({ id: p.id, slot: p.slot, name: p.name, ride: ride ? { ...ride, style: p.ride.style } : p.ride, ...BLANK }))
+    const racers: Racer[] = this.members.map((p) => ({ id: p.id, slot: p.slot, name: this.nameOf(p), ride: p.ride, ...BLANK }))
     const count = fill ? Math.min(FILL - racers.length, env.spareBots()) : 0
     for (let i = 0; i < count; i++) {
-      const its = racers[0].ride
+      const its: Ride = { car: near(racers[0].ride.car, i), levels: [...NO_UPGRADES], style: { ...FACTORY } }
       const slot = [0, 1, 2, 3, 4, 5].find((s) => !racers.some((r) => r.slot === s))!
-      racers.push({ id: -1 - slot, slot, name: [0, 0, 10], ride: { ...its, style: { ...its.style, paint: '', neon: '' } }, ...BLANK, bot: new BotDriver(course, its, PACES[i % PACES.length]) })
+      racers.push({ id: -1 - slot, slot, name: [0, 0, 10], ride: its, ...BLANK, bot: new BotDriver(course, its, PACES[i % PACES.length]) })
     }
     this.racers = racers
     this.tell()
@@ -290,9 +304,9 @@ export class Room {
 
   view(): RoomView {
     return {
-      code: this.code, open: this.open, racing: !this.waiting, map: this.map, same: this.same, bots: this.bots,
+      code: this.code, open: this.open, racing: !this.waiting, map: this.map, bots: this.bots,
       startsIn: this.startAt === null ? null : Math.max(0, this.startAt - this.env.now()),
-      members: this.members.map((p, i) => ({ id: p.id, slot: p.slot, name: p.name, bot: false, car: p.ride.car, host: i === 0, away: p.lostAt !== null, racing: this.racers?.some((r) => r.id === p.id) ?? false, pal: p.pal })),
+      members: this.members.map((p, i) => ({ id: p.id, slot: p.slot, name: this.nameOf(p), bot: false, car: p.ride.car, host: i === 0, away: p.lostAt !== null, racing: this.racers?.some((r) => r.id === p.id) ?? false, pal: p.pal })),
     }
   }
 

@@ -14,7 +14,7 @@ export class Info {
     this.root.setAttribute('aria-modal', 'true')
     this.root.setAttribute('aria-label', t('Oʻyin haqida'))
     this.root.innerHTML = `<div><h1>${t('{name} haqida', { name: BRAND.name })}</h1>
-      <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Belgi va logotiplari yoʻq.')}</p>
+      <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Nomi va nishoni oʻzimizniki.')}</p>
       <h2>${t('Boshqarish')}</h2>
       <dl>
         <div><dt>${icon('right')}${t('Gaz')}</dt><dd>→</dd></div>
@@ -25,6 +25,7 @@ export class Info {
       <h2>${t('Bilib qoʻying')}</h2>
       <ul>
         <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi, turboda 2,5 barobar tez ketadi.')}</span></li>
+        <li>${icon('flame')}<span>${t('Havoda turbo mashinani uchiradi: gaz balandlatadi, tormoz pastga tushiradi. Kuchi yerda qayta toʻladi.')}</span></li>
         <li>${icon('broken')}<span>${t('Koʻprikda toʻxtamang: sinib tushadi.')}</span></li>
         <li>${icon('roof')}<span>${t('Tomga tushsangiz, yurish tugaydi.')}</span></li>
         <li>${icon('gem')}<span>${t('Olmos darajangizni oshiradi, yangi xaritalarni ochadi.')}</span></li>

@@ -12,6 +12,11 @@ export const MAX_ENTRIES = 240_000
 export type ApiRequest = { device?: string } & (
   | { do: 'join'; id: string; login: string; proof: string; data: Entries }
   | { do: 'enter'; login: string; proof: string }
+  /** Boshqa qurilmada parolsiz ochish: akkaunt ochiq turgan qurilma bir martalik kod oladi, ikkinchisi uni `code` bilan yuboradi. */
+  | { do: 'link'; id: string }
+  | { do: 'code'; code: string }
+  /** Onlaynda login bilan ko'rinish uchun qisqa muddatli belgi. */
+  | { do: 'ticket'; id: string }
   /** Serverda nimalar yoqilgan. */
   | { do: 'hello' }
   /** Google bilan kirish. `to` — shu qurilmadagi akkauntga ulash; `make` — hali akkaunt yo'q bo'lsa, ochiladigani. */
@@ -26,8 +31,8 @@ export type ApiRequest = { device?: string } & (
   | { do: 'pass'; id: string; old: string; proof: string }
   | { do: 'erase'; id: string; proof: string }
 )
-/** `fresh` — bu Google hisobida hali akkaunt yo'q; `google` — Google belgisi o'tmadi. */
-export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger' | 'fresh' | 'google'
+/** `nobody` — bunday login yo'q; `code` — bir martalik kod notog'ri yoki eskirgan; `fresh` — bu Google hisobida hali akkaunt yo'q; `google` — Google belgisi o'tmadi. */
+export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger' | 'nobody' | 'code' | 'fresh' | 'google'
 /** `line` — akkaunt serverda har ochilganda yangi belgi: u almashgan bo'lsa, qurilmadagi oxirgi umumiy holat yaramaydi. */
 /** `marks` — oxirgi qabul qilingan yuborishlar belgisi: javobi yo'lda yo'qolgan bo'lsa, qurilma shundan biladi. */
 /** `google` — Google ulangan, `bare` — parol hali qo'yilmagan. */
@@ -41,6 +46,11 @@ export interface ApiReply {
   /** Google'dagi ilova raqami (ochiq qiymat); sozlanmagan bo'lsa yo'q. */
   google?: string
   accounts?: AccountView[]
+  /** Bir martalik kod va u necha ms yaraydi. `lan` — server shu kompyuterda bo'lsa, uning uy tarmog'idagi manzili. */
+  code?: string
+  ms?: number
+  ticket?: string
+  lan?: string
   /** Yangi qurilma kaliti: faqat ilovaga beriladi, brauzerda u cookie'da turadi. */
   device?: string
 }

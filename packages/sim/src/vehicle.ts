@@ -1,6 +1,7 @@
 import * as RAPIER from '@dimforge/rapier2d-deterministic'
 import { SURFACES, type CarSpec, type SurfaceId } from '@sr/content'
 import { clamp, dcos, dsin } from './dmath.ts'
+import { deckLine } from './decks.ts'
 import type { Track } from './track.ts'
 
 export interface Input {
@@ -28,9 +29,16 @@ const GROUND_GROUPS = (0x0001 << 16) | 0x0002
 const CAR_GROUPS = (0x0002 << 16) | 0x0001
 /** Dvigatel gazsiz, turgan joyida ham yoqadigan ulush. */
 const IDLE_BURN = 0.34
+const TAU = 6.283185307179586
 const SHIFT_TIME = 0.14
 /** Turbo: benzin necha barobar ko'p ketadi va mashinani qo'shimcha itarish, m/s². */
 export const TURBO = { burn: 2.5, push: 4.5 }
+/**
+ * Havoda turbo mashinani uchiradi. `push` — burni tomonga itarish, `lift` — og'irligining shuncha qismini ko'tarib turadi;
+ * `lasts` — to'la kuch yetadigan vaqt, `refill` — yerda qayta to'lish vaqti, s. `low`…`high` — yerdan shu balandlikda ko'tarish yo'qoladi:
+ * mashina ekrandan chiqib ketmaydi. `nose` — burun burchagi: [tormoz, hech narsa, gaz], rad.
+ */
+export const FLIGHT = { push: 7.5, lift: 1, lasts: 3.8, refill: 2.2, low: 12, high: 24, nose: [-0.6, 0.14, 0.6] }
 /** Eng yuqori tezlikdan oshgan har m/s uchun tormozlanish, m/s²: tik tushishda ham mashina belgilangan tezlikda qoladi. */
 const OVERSPEED = 4
 
@@ -63,6 +71,8 @@ export class Vehicle {
   throttle = 0
   /** Turboning kuchi, 0…1. */
   boost = 0
+  /** Uchish kuchining qolgani, 0…1: havodagi turbo sarflaydi, yerda qayta to'ladi. */
+  flight = 1
   speed = 0
   airborne = 0
   braking = false
@@ -170,9 +180,11 @@ export class Vehicle {
     this.braking = wantsBrake
     const target = this.fuel <= 0 || (wantsBrake && input.brake) ? 0 : input.gas || wantsReverse ? 1 : 0
     this.throttle += clamp(target - this.throttle, -dt / 0.08, dt / 0.14)
-    // Turbo faqat g'ildirak yerda bo'lganda ishlaydi: havoda benzin bekorga ketmaydi.
-    const blow = turbo && grounded && !brake && this.fuel > 0 && this.speed > -0.6
+    // Yerda tormoz turboni o'chiradi, havoda esa burunni pastga qaratadi. Havoda u uchish kuchi tugaguncha yonadi.
+    const { thrust = 1, wings = 1 } = car
+    const blow = turbo && this.fuel > 0 && (grounded ? !brake && this.speed > -0.6 : this.flight > 0)
     this.boost = clamp(this.boost + (blow ? dt / 0.12 : -dt / 0.25), 0, 1)
+    this.flight = clamp(this.flight + (grounded ? dt / FLIGHT.refill : blow ? -dt / (FLIGHT.lasts * wings) : 0), 0, 1)
     const burn = (IDLE_BURN + (1 - IDLE_BURN) * this.throttle) * (1 + (TURBO.burn - 1) * this.boost)
     this.fuel = Math.max(0, this.fuel - (burn * dt) / car.tank)
     if (wantsReverse && this.gear !== -1) { this.gear = -1; this.shift = 0 }
@@ -229,8 +241,15 @@ export class Vehicle {
     const drag = 0.5 * 1.2 * car.dragArea * speedAbs * dt
     const down = 0.5 * 1.2 * car.downforceArea * v2 * dt
     const over = grounded ? Math.max(0, this.speed - car.top) * OVERSPEED * car.mass * dt : 0
-    const push = grounded ? this.boost * TURBO.push * clamp((car.top - this.speed) / (car.top * 0.05), 0, 1) * car.mass * dt : 0
-    chassis.applyImpulse({ x: -v.x * drag + fy * down + fx * (push - over), y: -v.y * drag - fx * down + fy * (push - over) }, true)
+    const push = this.boost * (grounded ? TURBO.push * thrust : FLIGHT.push * wings) * clamp((car.top - (grounded ? this.speed : speedAbs)) / (car.top * 0.05), 0, 1) * car.mass * dt
+    let lift = 0
+    if (!grounded && this.boost > 0) {
+      // Balandda na ko'tarish, na yuqoriga itarish qoladi.
+      const p = chassis.translation()
+      const room = clamp((FLIGHT.high - (p.y - this.road(p.x))) / (FLIGHT.high - FLIGHT.low), 0, 1)
+      lift = this.boost * FLIGHT.lift * (0.5 + 0.5 * wings) * G * tuning.gravity * Math.max(0, fx) * room * car.mass * dt - Math.max(0, fy) * push * (1 - room)
+    }
+    chassis.applyImpulse({ x: -v.x * drag + fy * down + fx * (push - over), y: -v.y * drag - fx * down + fy * (push - over) + lift }, true)
 
     // Havodagi boshqaruv: gaz — old qism yuqoriga, tormoz — pastga.
     this.airborne = grounded ? 0 : this.airborne + dt
@@ -238,10 +257,16 @@ export class Vehicle {
     const authority = grounded ? (both ? 0 : 0.35) : clamp(this.airborne / 0.08, 0, 1)
     if (authority > 0) {
       const spin = chassis.angvel()
-      const dir = (input.gas ? 1 : 0) - (input.brake ? 1 : 0)
+      // Uchayotganda turbo gaz emas: burun qayoqqa qarashini gaz va tormoz tanlaydi.
+      const flying = turbo && !grounded && this.fuel > 0
+      const dir = ((flying ? gas : input.gas) ? 1 : 0) - (input.brake ? 1 : 0)
       const { accel, maxSpin } = car.air
       let a = 0
-      if (dir !== 0 && spin * dir < maxSpin) a = dir * accel * (spin * dir < 0 ? 1.7 : 1)
+      if (flying) {
+        // Burun o'zi tekislanadi: ag'darilib ketayotgan mashina ham eng yaqin tomondan o'nglanadi. Kuch tugagach qo'nadigan joyning qiyaligiga moslanadi.
+        const off = (this.flight > 0 ? FLIGHT.nose[dir + 1] : clamp(this.track.slopeAt(chassis.translation().x + v.x * 0.4) + 0.04, -0.6, 0.5)) - angle
+        a = clamp((off - TAU * Math.round(off / TAU)) * 14 - spin * 6, -accel * 2.6, accel * 2.6)
+      } else if (dir !== 0 && spin * dir < maxSpin) a = dir * accel * (spin * dir < 0 ? 1.7 : 1)
       else if (dir === 0) a = -spin * 1.1
       chassis.applyTorqueImpulse(a * authority * tuning.air * car.inertia * dt, true)
     }
@@ -269,6 +294,12 @@ export class Vehicle {
     }
     this.roofContact = this.touches(this.cabin)
     this.bodyContact = this.roofContact || this.touches(this.hull)
+  }
+
+  /** Yo'lning shu joydagi balandligi; jarlik ustida — ko'prikniki. */
+  private road(x: number): number {
+    const span = this.track.spans.find((s) => x > s.x0 && x < s.x1)
+    return span ? deckLine(span, x) : this.track.heightAt(x)
   }
 
   private setGear(gear: number): void {

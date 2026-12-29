@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { FACTORY, NO_UPGRADES } from '@sr/content'
-import { CODE_LENGTH, CODE_LETTERS, PROTOCOL, readClient, readFrame, type ClientMessage, type Friend, type FriendState, type Pals, type Refusal, type ServerMessage } from '@sr/net'
+import { CODE_LENGTH, CODE_LETTERS, makeName, PROTOCOL, readClient, readFrame, type ClientMessage, type Friend, type FriendState, type Pals, type Refusal, type ServerMessage } from '@sr/net'
 import { PHYSICS_VERSION } from '@sr/sim'
 import type { Board } from './board.ts'
-import type { Friends, Profile } from './friends.ts'
+import { nameOf, type Friends, type Profile } from './friends.ts'
 import type { Judge } from './judge.ts'
 import { GRACE_MS, Room, type Env, type Player } from './room.ts'
 
@@ -19,6 +19,8 @@ export interface HubOptions {
   judge: Judge
   board: Board
   friends: Friends
+  /** Akkaunt belgisi bo'yicha login (accounts.ts). */
+  loginOf?(ticket: string): string | null
   maxBots: number
   length?: number
   /** Kompyuterning uy tarmog'idagi manzili: faqat shu kompyuterning o'zidan ochgan odamga aytiladi. */
@@ -47,6 +49,7 @@ class Bucket {
 
 class Client implements Player {
   name: Player['name'] = [0, 0, 10]
+  login: string | null = null
   ride: Player['ride'] = { car: 'cityCoupe', levels: [...NO_UPGRADES], style: { ...FACTORY } }
   room: Room | null = null
   slot = 0
@@ -164,27 +167,32 @@ export class Hub {
       case 'ping': return c.send({ t: 'pong', at: m.at, now: this.o.now(), online: this.online })
       case 'name':
         c.name = m.name
-        if (c.profile) this.o.friends.update(c.profile, { name: m.name })
+        this.distinct(c)
+        if (c.profile) this.o.friends.update(c.profile, { name: c.name })
         this.stir(c)
+        return c.room?.tell()
+      case 'sign':
+        c.login = this.o.loginOf?.(m.ticket) ?? null
+        this.sign(c)
         return c.room?.tell()
       case 'ride': c.ride = m.ride; return c.room?.tell()
       case 'leave': this.leave(c); return c.send({ t: 'left' })
       case 'quick': {
         this.leave(c)
         const waiting = this.openRooms().filter((r) => r.free).sort((a, b) => b.members.length - a.members.length)
-        return (waiting[0] ?? this.create(true)).add(c)
+        return this.enter(waiting[0] ?? this.create(true), c)
       }
-      case 'open': this.leave(c); return this.create(false).add(c)
+      case 'open': this.leave(c); return this.enter(this.create(false), c)
       case 'join': {
         const room = this.rooms.get(m.code)
         if (!room || room.open) return no('no-room')
         if (room === c.room) return room.tell()
         if (!room.free) return no('full')
         this.leave(c)
-        return room.add(c)
+        return this.enter(room, c)
       }
       case 'me': case 'about': case 'ask': case 'answer': case 'unfriend': case 'invite': case 'follow': case 'gift': case 'gifts': case 'forget': return this.pals(c, m)
-      case 'setup': return c.room?.setup(c, m.map, m.same, m.bots)
+      case 'setup': return c.room?.setup(c, m.map, m.bots)
       case 'start': return c.room?.start(c)
       case 'say': return c.room?.say(c, m.n)
       case 'done': return c.room?.done(c, m.code)
@@ -208,6 +216,9 @@ export class Hub {
     const no = (why: Refusal) => c.send({ t: 'no', why })
     if (m.t === 'me') {
       c.profile = friends.enter(m.key, c.name)
+      this.distinct(c)
+      friends.update(c.profile, { name: c.name })
+      this.sign(c)
       this.live.set(c.profile.code, c)
       c.stale = true
       this.stir(c)
@@ -231,7 +242,7 @@ export class Hub {
         if (!to) return no('no-pal')
         const done = friends.ask(me, code)
         if (done !== 'friend' && done !== 'asked') return no(done)
-        c.send({ t: 'asked', name: to.name, friend: done === 'friend' })
+        c.send({ t: 'asked', name: nameOf(to), friend: done === 'friend' })
         return this.refresh(me.code, code)
       }
       case 'answer': {
@@ -260,11 +271,11 @@ export class Hub {
         if (!me.friends[m.code] || !there?.wire) return no('away')
         if (now - (c.called.get(m.code) ?? -Infinity) < 8000) return no('busy')
         // Xonada bo'lmasa, avval xona ochiladi: bitta bosishda chaqirsa bo'ladi.
-        if (!c.room || c.room.open) { this.leave(c); this.create(false).add(c) }
+        if (!c.room || c.room.open) { this.leave(c); this.enter(this.create(false), c) }
         const room = c.room as Room | null
         if (!room?.free) return no('full')
         c.called.set(m.code, now)
-        there.send({ t: 'invited', code: me.code, name: c.name, room: room.code })
+        there.send({ t: 'invited', code: me.code, name: nameOf(me), room: room.code })
         return c.send({ t: 'invitation', code: m.code })
       }
       case 'follow': {
@@ -273,9 +284,30 @@ export class Hub {
         if (room === c.room) return room.tell()
         if (!room.free) return no('full')
         this.leave(c)
-        return room.add(c)
+        return this.enter(room, c)
       }
     }
+  }
+
+  private enter(room: Room, c: Client): void {
+    this.distinct(c, room)
+    room.add(c)
+  }
+
+  /** Tayyor ism ham ikki kishida bo'lmaydi: do'stlar daftarida yoki shu xonada band bo'lsa, boshqasi beriladi. */
+  private distinct(c: Client, room = c.room): void {
+    const taken = () => this.o.friends.taken(c.name, c.profile) || room?.members.some((p) => p !== c && String(p.name) === String(c.name))
+    if (!taken()) return
+    do c.name = makeName(this.env.random)
+    while (taken())
+    if (c.profile) this.o.friends.update(c.profile, { name: c.name })
+    c.send({ t: 'named', name: c.name })
+  }
+
+  /** Akkaunt logini do'stlar daftariga ham yoziladi. */
+  private sign(c: Client): void {
+    if (!c.profile || !c.login) return
+    for (const p of this.o.friends.sign(c.profile, c.login)) this.refresh(p.code, ...Object.keys(p.friends))
   }
 
   /** Shu odamlarga yangi ro'yxat yuboriladi. */
@@ -303,7 +335,7 @@ export class Hub {
 
   private palsOf(me: Profile): Pals {
     const { friends } = this.o
-    const known = (codes: string[]) => codes.flatMap((code) => { const p = friends.get(code); return p ? [{ code, name: p.name }] : [] })
+    const known = (codes: string[]) => codes.flatMap((code) => { const p = friends.get(code); return p ? [{ code, name: nameOf(p) }] : [] })
     return {
       code: me.code, asks: known(me.asks), sent: known(me.sent), gifts: me.gifts,
       list: Object.entries(me.friends).flatMap(([code, tie]): Friend[] => {
@@ -313,7 +345,7 @@ export class Hub {
         const state = this.stateOf(c)
         const room = state === 'off' ? null : c?.room
         return [{
-          code, name: p.name, car: p.car, state, free: !!room && !room.open && room.free, id: state === 'off' ? 0 : c!.id,
+          code, name: nameOf(p), car: p.car, state, free: !!room && !room.open && room.free, id: state === 'off' ? 0 : c!.id,
           ago: friends.ago(p), score: [tie.won, tie.lost], best: p.best, gave: friends.gave(me, code),
         }]
       }),

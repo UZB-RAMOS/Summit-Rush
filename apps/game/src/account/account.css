@@ -66,6 +66,10 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 .guest:hover { color: var(--cream); background: var(--fill); }
 :is(#gate, .account) button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 
+#gate .other { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+#gate .other .guest { padding: 0 12px; }
+.guest .ico { width: 20px; }
+
 /* Garajdagi akkaunt oynasi. */
 .account .me .face { width: 100%; margin-top: 16px; padding: 14px 16px; grid-template-columns: 44% 1fr; gap: 2px 16px; }
 .account .me .face img { grid-row: 1 / 3; height: 74px; }
@@ -79,6 +83,12 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 .account h2 { margin: 24px 0 10px; }
 .account .row { margin-top: 18px; }
 .account .acts button { flex: 1 1 calc(50% - 4px); font-size: 20px; }
+.link { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); align-items: center; gap: 18px; }
+.link > :only-child { grid-column: 1 / -1; }
+.link .qr { display: block; width: 100%; height: auto; }
+.link p { margin: 0 0 6px; }
+.link .big { display: block; margin: 4px 0 12px; font: 800 46px/1 var(--head); letter-spacing: 0.06em; color: var(--sun, #ffc414); user-select: text; -webkit-user-select: text; }
+.link .fine { margin: 0; font-size: 15px; color: var(--dim); }
 .account .erase { margin-top: 14px; min-height: 42px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--dim); }
 .account .erase:hover { color: #ff8b82; }
 
@@ -104,6 +114,7 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
   .entry { gap: 8px; }
   .modes button { min-height: 42px; }
 }
+@media (max-width: 480px) { .link { grid-template-columns: minmax(0, 1fr); gap: 12px; } .link .qr { max-width: 210px; margin-inline: auto; } }
 @media (max-width: 400px) { .langs button { padding: 0 4px; gap: 6px; font-size: 15px; } .modes button { font-size: 21px; } }
 /* Yotqizilgan telefon: panel kengroq, maydonlar yonma-yon. */
 @media (max-height: 520px) and (orientation: landscape) {

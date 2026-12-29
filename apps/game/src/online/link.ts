@@ -1,4 +1,4 @@
-import { packFrame, PROTOCOL, readFrames, type ClientMessage, type Frame, type Name, type ServerMessage } from '@sr/net'
+import { packFrame, PROTOCOL, readFrames, type ClientMessage, type Frame, type ServerMessage, type WordName } from '@sr/net'
 import { PHYSICS_VERSION } from '@sr/sim'
 import { serverPlace } from '../place.ts'
 
@@ -34,7 +34,7 @@ export class Link {
   private offset = 0
   private samples: { rtt: number; offset: number }[] = []
 
-  constructor(private readonly name: () => Name, private readonly events: LinkEvents) {
+  constructor(private readonly name: () => WordName, private readonly events: LinkEvents) {
     // Tarmoq qaytganda kutib o'tirmaydi.
     window.addEventListener('online', () => { if (this.wanted && !this.ws) this.dial() })
   }

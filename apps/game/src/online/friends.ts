@@ -186,7 +186,7 @@ export class FriendsSheet {
         <p class="said" role="status">${online.palNote}</p></form>
       ${pals.gifts ? `<div class="plate gifts"><span><b>${t('Sovgʻa keldi: {n}', { n: pals.gifts })}</b><small>${t('doʻstlaringizdan')}</small></span><button class="main" data-pal="gifts">${icon('gift')}${t('Olish')} ${coin}${money(pals.gifts * FRIEND_GIFT)}</button></div>` : ''}
       ${asks || sent ? `<ul class="crew">${asks}${sent}</ul>` : ''}${tabs}${body}
-      <p class="alias"><span>${t('Nomingiz:')} <b>${online.title}</b></span><button data-pal="rename">${icon('dice')}${t('Boshqa nom')}</button></p>
+      <p class="alias"><span>${t('Nomingiz:')} <b>${online.title}</b></span>${online.login ? '' : `<button data-pal="rename">${icon('dice')}${t('Boshqa nom')}</button>`}</p>
       ${this.sure ? `<p class="wrong">${t('Kodingiz, doʻstlar roʻyxati va hisob serverdan butunlay oʻchadi. Tanga va mashinalaringiz qoladi.')}</p><div class="row"><button data-pal="forget">${icon('trash')}${t('Oʻchirish')}</button><button class="main" data-pal="keep">${t('Qolsin')}</button></div>`
         : `<div class="row">${shut}<button class="quiet" data-pal="wipe">${t('Boʻlimni oʻchirish')}</button></div>`}`)
   }

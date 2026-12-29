@@ -6,8 +6,10 @@ import type { Entered, Why } from './accounts.ts'
 const WHY: Record<Why, string> = {
   login: 'Login 3–16 belgi boʻlsin: lotin harflari, raqam yoki pastki chiziq.',
   password: 'Parol kamida 6 belgi boʻlsin.',
-  taken: 'Bu login band. Boshqasini yozing.',
-  wrong: 'Login yoki parol notoʻgʻri.',
+  taken: 'Bu login band. Oʻzingizniki boʻlsa, paroli notoʻgʻri; boʻlmasa, boshqa login yozing.',
+  wrong: 'Parol notoʻgʻri. Koʻzcha belgisini bosib, yozganingizni tekshiring.',
+  nobody: 'Bunday login yoʻq. Yozilishini tekshiring yoki yangi akkaunt oching.',
+  code: 'Kod notoʻgʻri yoki eskirgan. Narigi qurilmada yangisini oching.',
   busy: 'Juda koʻp urinildi. 15 daqiqadan keyin qayta urinib koʻring.',
   offline: 'Server javob bermadi. Internetni tekshirib, qayta urinib koʻring.',
   full: 'Brauzer xotirasi toʻlgan yoki yopiq. Maxfiy rejimdan chiqib koʻring.',
@@ -30,24 +32,25 @@ export function onLang(root: HTMLElement): void {
   })
 }
 
-export interface Fields { login?: string; fixed?: boolean; fresh?: boolean; old?: boolean; /** Parolsiz: Google orqali ochilgan akkaunt. */ only?: boolean; go: string; note?: string }
+export interface Fields { login?: string; fixed?: boolean; fresh?: boolean; old?: boolean; /** Parolsiz: Google orqali ochilgan akkaunt. */ only?: boolean; /** Boshqa qurilmadan olingan kod. */ code?: boolean; go: string; note?: string }
 /** Login va parol maydonlari. Yozuv yonida belgisi, xato maydonning ostida chiqadi. */
-export function fields({ login = '', fixed, fresh, old, only, go, note }: Fields): string {
+export function fields({ login = '', fixed, fresh, old, only, code, go, note }: Fields): string {
   const pass = (name: string, label: string, kind: string) => `<label class="field">${icon('key')}<span class="sr">${label}</span>
       <input name="${name}" type="password" required minlength="${kind === 'new-password' ? PASSWORD_MIN : 1}" maxlength="${PASSWORD_MAX}" autocomplete="${kind}" placeholder="${label}" />
       <button type="button" data-eye aria-label="${t('Parolni koʻrsatish')}" aria-pressed="false">${icon('closed', 'shut')}${icon('eye', 'open')}</button></label>`
   return `<form class="entry" novalidate>
-    ${fixed ? `<input type="hidden" name="login" value="${login}" />` : `<label class="field">${icon('person')}<span class="sr">${t('Login')}</span>
+    ${code ? `<label class="field">${icon('phone')}<span class="sr">${t('Kod bilan kirish')}</span>
+      <input name="code" required maxlength="12" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="${t('Masalan, {code}', { code: 'K7M PQ4' })}" /></label>` : fixed ? `<input type="hidden" name="login" value="${login}" />` : `<label class="field">${icon('person')}<span class="sr">${t('Login')}</span>
       <input name="login" value="${login}" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${t('Login')}" /></label>`}
     ${old ? pass('old', t('Hozirgi parol'), 'current-password') : ''}
-    ${only ? '' : pass('password', t(old ? 'Yangi parol' : 'Parol'), fresh ? 'new-password' : 'current-password')}
+    ${only || code ? '' : pass('password', t(old ? 'Yangi parol' : 'Parol'), fresh ? 'new-password' : 'current-password')}
     <p class="wrong" role="alert"></p>
     ${note ? `<p class="fine">${note}</p>` : ''}
     <button class="enter">${PLAY}<span>${go}</span></button></form>`
 }
 
 /** Ko'zcha tugmasi va yuborish: ishlayotgan paytda tugma band turadi, xato maydon ostida chiqadi. */
-export function onEntry(root: HTMLElement, send: (v: { login: string; password: string; old: string }) => Promise<Entered>, done: (r: Entered) => void): void {
+export function onEntry(root: HTMLElement, send: (v: { login: string; password: string; old: string; code: string }) => Promise<Entered>, done: (r: Entered) => void): void {
   root.addEventListener('click', (e) => {
     const eye = (e.target as Element).closest<HTMLElement>('[data-eye]')
     if (!eye) return
@@ -68,14 +71,14 @@ export function onEntry(root: HTMLElement, send: (v: { login: string; password: 
     wrong.textContent = ''
     // Bepul server uxlab qolgan bo'lsa, uyg'onguncha odam nima bo'layotganini bilib turadi.
     const slow = setTimeout(() => { wrong.classList.add('wait'); wrong.textContent = t('Server uygʻonmoqda, bir daqiqagacha kuting.') }, 5000)
-    void send({ login: get('login').trim(), password: get('password'), old: get('old') }).then((r) => {
+    void send({ login: get('login').trim(), password: get('password'), old: get('old'), code: get('code') }).then((r) => {
       clearTimeout(slow)
       wrong.textContent = ''
       wrong.classList.remove('wait')
       form.classList.remove('busy')
       if (r.ok) return done(r)
       wrong.textContent = reason(r)
-      const at = form.querySelector<HTMLInputElement>(r.why === 'login' || r.why === 'taken' ? 'input[name=login]' : 'input[name=password]')
+      const at = form.querySelector<HTMLInputElement>(r.why === 'code' ? 'input[name=code]' : r.why === 'login' || r.why === 'taken' || r.why === 'nobody' ? 'input[name=login]' : 'input[name=password]')
       if (at?.type !== 'hidden') at?.focus()
     })
   })

@@ -27,7 +27,7 @@ export interface Known {
   /** Faqat server ochilguncha: akkaunt u yerda ro'yxatdan o'tgach o'chiriladi. */
   proof?: string
 }
-export type Why = 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full' | 'fresh' | 'google'
+export type Why = 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full' | 'nobody' | 'code' | 'fresh' | 'google'
 export type Entered = { ok: true; login: string } | { ok: false; why: Why }
 
 const NOW = 'sr:now'
@@ -122,14 +122,20 @@ export function settle(id: string): void {
   else store.set('guest', '1')
 }
 
-/** Serverdan kelgan akkaunt qurilmaga yoziladi; shu yerdagi yuborilmagan yutuq bo'lsa, qo'shiladi. */
-function land(view: AccountView, lock: { salt: string; lock: string }): boolean {
+/**
+ * Serverdan kelgan akkaunt qurilmaga yoziladi; shu yerdagi yuborilmagan yutuq bo'lsa, qo'shiladi.
+ * `from` — shu login bilan qurilmada qolgan boshqa nusxa: yutug'i qo'shiladi va ro'yxatdan tushadi. Bitta login — bitta akkaunt.
+ */
+function land(view: AccountView, lock: { salt: string; lock: string }, from = ''): boolean {
   const mine = outgoing(view.id)
-  const all = Object.keys(mine).length ? mergeEntries(sharedBase(view), mine, view.data) : view.data
+  const old = from ? outgoing(from) : {}
+  let all = Object.keys(mine).length ? mergeEntries(sharedBase(view), mine, view.data) : view.data
+  if (Object.keys(old).length) all = mergeEntries(null, old, all)
   if (!fill(view.id, all)) return false
   setBase(view.id, view.data)
   return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare })
 }
+const namesake = (login: string) => accounts().find((a) => a.login.toLowerCase() === login.toLowerCase())
 /** Server cookie orqali tanigan akkauntning paroli bu yerda noma'lum: uni faqat server tekshiradi. */
 const UNKNOWN = 'server'
 const wrongFor = (a: Known, proof: string) => a.lock !== UNKNOWN && sha256(proof + a.salt) !== a.lock
@@ -138,16 +144,26 @@ const lockFor = (proof: string) => { const salt = random(8); return { salt, lock
 const badLogin = (login: string, password: string): Why | null =>
   !LOGIN.test(login) ? 'login' : password.length < PASSWORD_MIN || password.length > PASSWORD_MAX ? 'password' : null
 
+/** Login band ekan: egasi shu odamning o'zi bo'lsa (paroli to'g'ri), o'sha akkaunt ochiladi va akkauntsiz yig'ilgani unga qo'shiladi. */
+async function own(login: string, password: string): Promise<Entered> {
+  const r = await enter(login, password)
+  if (!r.ok) return { ok: false, why: r.why === 'wrong' || r.why === 'nobody' ? 'taken' : r.why }
+  const [to, guest] = [currentOwner(), outgoing('')]
+  if (guest.save && fill(to, mergeEntries(null, guest, outgoing(to)))) moved(dump(''))
+  return r
+}
+
 /** Yangi akkaunt. Akkauntsiz yig'ilgan hamma narsa unga ko'chadi. Server bo'lmasa ham ochiladi va keyin yuboriladi. */
 export async function create(login: string, password: string): Promise<Entered> {
   const why = badLogin(login, password)
   if (why) return { ok: false, why }
-  if (accounts().some((a) => a.login.toLowerCase() === login.toLowerCase())) return { ok: false, why: 'taken' }
+  if (namesake(login)) return own(login, password)
   const proof = await proofOf(login, password)
   const id = random(8)
   const data = outgoing('')
   const reply = await ask({ do: 'join', id, login, proof, data })
-  if (reply && !reply.ok) return { ok: false, why: reply.why === 'taken' ? 'taken' : reply.why === 'busy' ? 'busy' : 'login' }
+  if (reply?.why === 'taken') return own(login, password)
+  if (reply && !reply.ok) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'login' }
   const guest = dump('')
   // Avval nusxasi olinadi, joyiga tushgani tekshiriladi, shundan keyingina eskisi o'chadi.
   const kept = fill(id, guest) && remember({ id, login, ...lockFor(proof), on: true, rev: reply?.rev ?? 0, line: reply?.line, ...(reply ? {} : { state: 'new', proof }) })
@@ -193,35 +209,71 @@ export async function google(back: GoogleBack, login?: string): Promise<Entered>
   return { ok: true, login: name! }
 }
 
+/** Telefon klaviaturasi birinchi harfni o'zi kattalashtiradi yoki oxiriga bo'shliq qo'shadi: shunday yozilgani ham sinab ko'riladi. */
+function spellings(password: string): string[] {
+  const s = password.trim()
+  const first = s.charAt(0)
+  return [...new Set([password, s, (first === first.toLowerCase() ? first.toUpperCase() : first.toLowerCase()) + s.slice(1)])].filter(Boolean)
+}
+
 /** Bor akkauntga kirish: serverda, server bo'lmasa — shu qurilmaning o'zida. */
 export async function enter(login: string, password: string): Promise<Entered> {
-  if (!LOGIN.test(login) || !password) return { ok: false, why: 'wrong' }
-  const proof = await proofOf(login, password)
-  const here = accounts().find((a) => a.login.toLowerCase() === login.toLowerCase())
+  if (!LOGIN.test(login)) return { ok: false, why: 'login' }
+  let last: Entered = { ok: false, why: 'wrong' }
+  for (const p of spellings(password)) {
+    last = await enterAs(login, await proofOf(login, p))
+    if (last.ok || last.why !== 'wrong') break
+  }
+  return last
+}
+
+async function enterAs(login: string, proof: string): Promise<Entered> {
+  const here = namesake(login)
   const right = !!here && here.lock !== UNKNOWN && !wrongFor(here, proof)
-  // Serverga hali yetmagan akkauntni server tanimaydi.
-  const local = here?.state === 'new' || here?.state === 'taken'
-  const reply = local && right ? null : await ask({ do: 'enter', login, proof })
   const open = (a: Known): Entered => { settle(a.id); return { ok: true, login: a.login } }
+  const no = (why: Why): Entered => ({ ok: false, why })
+  const reply = await ask({ do: 'enter', login, proof })
   if (reply?.account) {
-    if (here && here.id !== reply.account.id) {
-      // Login serverda boshqa akkauntga o'tgan: shu yerdagi yutuq ro'yxatdan tushib qolmaydi, unga yangi login so'raladi.
-      if (right) { change(here.id, { state: 'taken' }); return open(here) }
-      if (local) return { ok: false, why: 'wrong' }
-    }
-    if (!land(reply.account, lockFor(proof))) return { ok: false, why: 'full' }
+    // Shu login bilan qurilmada eski nusxa qolgan (server bir paytlar unutgan): yutug'i serverdagisiga qo'shiladi.
+    const old = here && here.id !== reply.account.id ? here.id : ''
+    if (!land(reply.account, lockFor(proof), old)) return no('full')
+    if (right && old) wipe(old)
     settle(reply.account.id)
     return { ok: true, login: reply.account.login }
   }
-  if (reply && !reply.ok) {
-    // Parol shu yerda to'g'ri, server esa tanimayapti: ehtimol, akkauntni unutgan.
-    const back = reply.why === 'wrong' && here && !local && (right || here.lock === UNKNOWN) ? await reopen(here.id, lockFor(proof)) : reply
-    if (here && (back?.ok || (back?.why === 'taken' && right))) return open(here)
-    if (back) return { ok: false, why: back.why === 'busy' ? 'busy' : 'wrong' }
+  if (!here) return no(!reply ? 'offline' : reply.why === 'busy' || reply.why === 'nobody' ? reply.why : 'wrong')
+  if (!reply) return here.lock === UNKNOWN ? no('offline') : right ? open(here) : no('wrong')
+  // Parol shu yerda to'g'ri, server esa tanimayapti: akkaunt hali yetib bormagan, unutilgan yoki login boshqa odamga o'tgan.
+  if ((reply.why === 'nobody' || reply.why === 'wrong') && (right || here.lock === UNKNOWN)) {
+    if (here.state === 'new') { if (reply.why === 'wrong') change(here.id, { state: 'taken' }); return open(here) }
+    const back = await reopen(here.id, lockFor(proof))
+    if (back?.ok || (back?.why === 'taken' && right)) return open(here)
   }
-  if (!here || here.lock === UNKNOWN) return { ok: false, why: 'offline' }
-  if (!right) return { ok: false, why: 'wrong' }
-  return open(here)
+  return no(reply.why === 'busy' ? 'busy' : 'wrong')
+}
+
+/** Akkaunt ochiq turgan qurilma: ikkinchisi parolsiz kirishi uchun bir martalik kod. */
+export async function deviceCode(id: string): Promise<{ code: string; ms: number; lan?: string } | null> {
+  const reply = await insist(id, { do: 'link', id })
+  return reply?.code ? { code: reply.code, ms: reply.ms ?? 0, lan: reply.lan } : null
+}
+
+/** Onlaynda login bilan ko'rinish uchun belgi: akkaunt shu odamniki ekanini server o'zi tekshiradi. */
+export async function onlineTicket(): Promise<string | null> {
+  const id = currentOwner()
+  return id ? ((await insist(id, { do: 'ticket', id }))?.ticket ?? null) : null
+}
+
+/** Boshqa qurilmada olingan kod bilan kirish: parol so'ralmaydi. */
+export async function enterByCode(code: string): Promise<Entered> {
+  const reply = await ask({ do: 'code', code })
+  if (!reply) return { ok: false, why: 'offline' }
+  if (!reply.account) return { ok: false, why: reply.why === 'busy' ? 'busy' : 'code' }
+  const same = known(reply.account.id)
+  const old = namesake(reply.account.login)
+  if (!land(reply.account, same ? { salt: same.salt, lock: same.lock } : { salt: random(8), lock: UNKNOWN }, old && old.id !== reply.account.id ? old.id : '')) return { ok: false, why: 'full' }
+  settle(reply.account.id)
+  return { ok: true, login: reply.account.login }
 }
 
 /** Parolsiz: shu qurilmada chiqilmagan akkaunt. */

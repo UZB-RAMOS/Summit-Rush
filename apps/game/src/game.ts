@@ -1,4 +1,4 @@
-import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
 import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
 import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Input, type Replay, type SimState, type Tuning } from '@sr/sim'
 import { showAd } from './ads.ts'
@@ -19,7 +19,7 @@ import { RivalCar } from './online/rivalCar.ts'
 import { DAILY_ID, Save } from './save.ts'
 import { Sound } from './sound/sound.ts'
 import { Sync } from './account/sync.ts'
-import { signedIn } from './account/accounts.ts'
+import { onlineTicket, signedIn } from './account/accounts.ts'
 import { AccountSheet } from './account/sheet.ts'
 import { awake, buzz, fill, keepStore, loosen } from './handset.ts'
 import { store } from './store.ts'
@@ -84,6 +84,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   let track = build(course)
   let key: CarKey = forced ?? save.data.car
   let levels = save.levels(key)
+  /** Onlayn poygada hammaning mashinasi birdek pasaytirilgan. */
+  const spec = (k: CarKey, l: Levels): CarSpec => (race ? raceTrim(upgraded(CARS[k], l)) : upgraded(CARS[k], l))
   let car: CarSpec = upgraded(CARS[key], levels)
   let tuning: Tuning = { ...DEFAULT_TUNING }
   let sim = new Simulation({ track, car, tuning })
@@ -178,7 +180,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     bank()
     sim.free()
     sim = new Simulation({ track, car, tuning: race ? { ...DEFAULT_TUNING } : tuning })
-    recorder = new Recorder(track, CARS[key], levels)
+    recorder = new Recorder(track, CARS[key], levels, race !== null)
     tape = new Tape(track, sim)
     paused = reported = false
     revivals = 0
@@ -204,7 +206,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const setCar = (k: CarKey, to: Levels, style: Style = save.style(k)) => {
     key = k
     levels = [...to]
-    car = upgraded(CARS[k], levels)
+    car = spec(k, levels)
     view.setCar(k, car, style)
   }
   const loadCar = (k: CarKey) => {
@@ -250,13 +252,13 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     restart()
     view.setWorld(track, false)
     for (const r of race?.rivals ?? []) {
-      const at = new Simulation({ track, car: upgraded(CARS[r.entry.car], r.entry.levels) })
+      const at = new Simulation({ track, car: spec(r.entry.car, r.entry.levels) })
       r.place(placeOf(at.state))
       at.free()
     }
     view.setRivals([])
     const now = race
-    if (now) view.wait(Promise.all(now.rivals.map((r) => loadModel(r.entry.car))).then(() => { if (race === now) view.setRivals(now.rivals.map((r) => new RivalCar(r, now.same))) }))
+    if (now) view.wait(Promise.all(now.rivals.map((r) => loadModel(r.entry.car))).then(() => { if (race === now) view.setRivals(now.rivals.map((r) => new RivalCar(r, now.twin(r.entry)))) }))
     sound.setWeather(THEMES[track.map].weather)
     intro = 1
     garage = calm ? 0 : 0.45
@@ -507,6 +509,14 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   })
   const online = new Online({
     ride: () => ({ car: save.data.car, levels: save.levels(save.data.car), style: save.style(save.data.car) }),
+    choose(k) {
+      if (!save.owns(k)) return
+      save.select(k)
+      menu.refresh()
+      if (inMenu && !moving) loadCar(k)
+    },
+    login: () => signedIn()?.login ?? '',
+    ticket: onlineTicket,
     enter: (to) => void enter(to),
     race: showRace,
     about: () => ({ car: save.data.car, best: ROUTES.map((r) => Math.min(r.length, Math.floor(save.best(r.id)))), solo: !inMenu && !race }),
@@ -522,7 +532,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     },
   })
   const cover = (open: boolean) => { menu.covered = open }
-  const lobby = new Lobby(ui, online, cover)
+  const lobby = new Lobby(ui, online, cover, () => CAR_KEYS.filter((k) => save.owns(k)))
   const info = new Info(ui, cover)
   const swap = new Swap(ui, cover)
   const friends = new FriendsSheet(ui, online, {
@@ -557,9 +567,16 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   })
   // Akkaunt: har yozuvdan keyin serverga ketadi, boshqa qurilmadagi yutuq shu yerga keladi.
   const owner = signedIn()
+  let warned = false
   const tell = () => {
     account.paint()
-    menu.account(owner?.login ?? '', sync?.state === 'taken' || sync?.state === 'stranger')
+    const alert = sync?.state === 'taken' || sync?.state === 'stranger'
+    menu.account(owner?.login ?? '', alert)
+    // Akkaunt serverga ulanmay qolgan: qaysi tugmani bosishni qidirib yurmasin, parol darrov so'raladi.
+    if (alert && !warned && inMenu && !moving && !ui.querySelector('.sheet:not([hidden])')) {
+      warned = true
+      account.show(owner?.bare ? 'home' : 'again')
+    }
     if (!inMenu || moving) return
     menu.refresh()
     if (key !== save.data.car || String(levels) !== String(save.levels(save.data.car))) loadCar(save.data.car)
@@ -618,6 +635,9 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause() })
 
   /** Bitta fizika qadami: yozuv, arvoh, vazifalar hisobi va hodisalar. */
+  /** Turbo havoda uchirishini o'yinchi hali bilmaydi: har sakrashda bir marta eslatiladi. */
+  let flew = store.get('flew') === '1'
+  let told = false
   const step = (command: Input) => {
     const running = sim.state.status === 'running'
     if (running) { recorder.push(command); stepGhost() }
@@ -636,6 +656,12 @@ export async function startGame(greet = '', said = ''): Promise<void> {
         else if (e.kind === 'crossed') plus('bridges')
       }
       if (sim.state.status === 'finished' && !calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 5)
+    }
+    if (running && !bot && !flew) {
+      const { airborne, boost, flight: left } = sim.state
+      if (airborne > 0.3 && boost > 0.6) { flew = true; store.set('flew', '1') }
+      else if (airborne > 0.3 && !told && left === 1) { told = true; hud.fly() }
+      else if (airborne === 0) told = false
     }
     if (!reported) tape.record(sim, sim.events)
     for (const e of sim.events) {
@@ -780,6 +806,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   // Do'st yuborgan havola (#arvoh=..., #xona=... yoki #dost=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
   const invited = () => {
     const { hash } = location
+    if (hash.startsWith('#kirish=')) return location.reload()
     if (!/^#(arvoh|xona|dost)=/.test(hash) || !inMenu) return
     history.replaceState(null, '', location.pathname + location.search)
     if (hash.startsWith('#xona=')) lobby.show(hash.slice(6))

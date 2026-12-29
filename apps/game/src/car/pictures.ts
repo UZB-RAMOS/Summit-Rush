@@ -19,52 +19,7 @@ function paint(id: string, w: number, h: number, draw: (g: CanvasRenderingContex
 
 const FONT = '"Sofia Sans Extra Condensed", "Sofia Sans", "Arial Narrow", system-ui, sans-serif'
 
-/** O'zimizning nishon: tog' cho'qqisi ostida JGU harflari. */
-function emblem(g: CanvasRenderingContext2D, w: number, h: number): void {
-  const metal = g.createLinearGradient(0, 0, 0, h)
-  metal.addColorStop(0, '#fbfcfd')
-  metal.addColorStop(0.48, '#aeb5bc')
-  metal.addColorStop(0.52, '#6f767d')
-  metal.addColorStop(1, '#dfe3e6')
-  const shape = (k: number) => {
-    g.beginPath()
-    g.moveTo(k * 1.4, h * 0.3 + k * 0.4)
-    g.lineTo(w * 0.36, h * 0.3 + k * 0.4)
-    g.lineTo(w * 0.5, k)
-    g.lineTo(w * 0.64, h * 0.3 + k * 0.4)
-    g.lineTo(w - k * 1.4, h * 0.3 + k * 0.4)
-    g.lineTo(w * 0.86 - k * 0.5, h - k)
-    g.lineTo(w * 0.14 + k * 0.5, h - k)
-    g.closePath()
-  }
-  shape(4)
-  g.fillStyle = metal
-  g.fill()
-  shape(13)
-  g.fillStyle = '#101317'
-  g.fill()
-  g.fillStyle = metal
-  g.font = `800 ${h * 0.56}px ${FONT}`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.letterSpacing = `${w * 0.02}px`
-  g.fillText('JGU', w * 0.51, h * 0.66)
-}
-
-export function picture(kind: 'taxi' | 'flag' | 'plate' | 'emblem' | 'script', text = ''): THREE.Texture {
-  if (kind === 'emblem') return paint(kind, 256, 144, (g) => emblem(g, 256, 144))
-  if (kind === 'script') return paint(kind, 384, 64, (g) => {
-    const metal = g.createLinearGradient(0, 8, 0, 56)
-    metal.addColorStop(0, '#ffffff')
-    metal.addColorStop(0.5, '#a9b0b7')
-    metal.addColorStop(1, '#e6eaed')
-    g.fillStyle = metal
-    g.font = `800 62px ${FONT}`
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.letterSpacing = '92px'
-    g.fillText('JGU', 238, 35)
-  })
+export function picture(kind: 'taxi' | 'flag' | 'plate', text = ''): THREE.Texture {
   if (kind === 'flag') return paint(kind, 128, 80, (g) => {
     for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) { g.fillStyle = (i + j) % 2 ? '#101114' : '#f4f4f2'; g.fillRect(i * 16, j * 16, 16, 16) }
   })

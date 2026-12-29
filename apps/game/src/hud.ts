@@ -118,10 +118,10 @@ export class Hud {
       <div class="count" aria-live="off"></div>
       <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('left')}<span>${t('Tormoz')}</span></div>
       <div class="dash">
-        <svg viewBox="0 0 120 66" aria-hidden="true"><path class="bg" d="M12 60a48 48 0 0 1 96 0"/><path class="rpm" pathLength="100" d="M12 60a48 48 0 0 1 96 0"/></svg>
+        <svg viewBox="0 0 120 66" aria-hidden="true"><path class="bg" d="M12 60a48 48 0 0 1 96 0"/><path class="rpm" pathLength="100" d="M12 60a48 48 0 0 1 96 0"/><path class="wing bg" d="M20 60a40 40 0 0 1 80 0"/><path class="wing" pathLength="100" d="M20 60a40 40 0 0 1 80 0"/></svg>
         <b data-t="speed">0</b><span>${t('km/soat')}</span><em data-t="gear">1</em>
       </div>
-      <div class="pedal turbo" role="button" aria-label="${t('Turbo')}">${icon('flame')}<span>${t('Turbo')}</span></div>
+      <div class="pedal turbo" role="button" aria-label="${t('Turbo')}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="wing" pathLength="100" cx="50" cy="50" r="47"/></svg>${icon('flame')}<span>${t('Turbo')}</span></div>
       <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('right')}<span>${t('Gaz')}</span></div>
       <ul class="hint"><li><kbd>${icon('right')}</kbd>${t('gaz')}</li><li><kbd>${icon('left')}</kbd>${t('tormoz')}</li><li><kbd class="wide" aria-label="Space">${icon('space')}</kbd>${t('turbo')}</li></ul>
       <div class="finger" aria-hidden="true">${icon('hand')}</div>
@@ -262,6 +262,9 @@ export class Hud {
     this.set('coins', money(s.coins))
     this.set('gems', String(s.gems))
     this.root.classList.toggle('boosting', s.boost > 0.3)
+    // Uchish kuchi: spidometr ichidagi va turbo tugmasi atrofidagi muz rang yoy.
+    this.root.style.setProperty('--wing', String(Math.round(100 - s.flight * 100)))
+    this.root.classList.toggle('flying', s.flight < 0.995)
     const fuel = this.$('.fuel')
     fuel.style.setProperty('--v', s.fuel.toFixed(3))
     fuel.setAttribute('aria-valuenow', String(Math.round(s.fuel * 100)))
@@ -295,6 +298,11 @@ export class Hud {
 
   fps(value: number): void {
     this.set('fps', String(Math.round(value)))
+  }
+
+  /** Birinchi sakrashlarda: turbo havoda uchirishi eslatiladi. */
+  fly(): void {
+    this.say('flame', t('Turbo bosing: uchasiz'), 1.1, 'ice')
   }
 
   private say(sign: Sign, text: string, seconds = 1.4, mood: '' | 'good' | 'bad' | 'ice' = ''): void {

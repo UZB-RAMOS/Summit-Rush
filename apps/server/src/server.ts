@@ -40,6 +40,7 @@ export interface ServerOptions {
   proxied: boolean
 }
 
+const LOCAL = /^(::1|127\.|::ffff:127\.)/
 /** Uy tarmog'idagi manzil: virtual tarmoqlar (WSL, VPN) o'tkazib yuboriladi. */
 export function lanAddress(): string | null {
   const all = Object.entries(networkInterfaces()).filter(([name]) => !/vethernet|wsl|virtual|vmware|vbox|vpn|tun|tap|loopback|docker/i.test(name))
@@ -55,10 +56,10 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const accounts = new Accounts(o.data, now, vault ? () => vault.fresh() : undefined, o.google && new Google(o.google.id, now, o.google.certs))
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
-  const hub = new Hub({ now, judge: o.judge, board, friends, maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
+  const hub = new Hub({ now, judge: o.judge, board, friends, loginOf: (ticket) => accounts.loginOf(ticket), maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })
 
   const from = (req: IncomingMessage) => (o.proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()) || req.socket.remoteAddress || ''
-  const api = serveApi(accounts, from, o.also)
+  const api = serveApi(accounts, from, o.also, (ip) => (address && site && !o.proxied && LOCAL.test(ip) ? `http://${address}:${o.port}/game/` : undefined))
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
@@ -89,7 +90,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
       text: (s) => { if (ws.readyState === ws.OPEN) ws.send(s) },
       bytes: (b) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < BACKLOG) ws.send(b) },
       close: () => ws.close(1008),
-    }, !o.proxied && /^(::1|127\.|::ffff:127\.)/.test(ip))
+    }, !o.proxied && LOCAL.test(ip))
     ws.on('message', (data, binary) => {
       if (binary) session.bytes(data as Buffer)
       else session.text(String(data))

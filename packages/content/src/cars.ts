@@ -38,6 +38,9 @@ export interface CarSpec {
   tank: number
   /** Havodagi burilish tezlanishi (rad/s²) va eng katta burchak tezligi (rad/s). */
   air: { accel: number; maxSpin: number }
+  /** Turboning itarishi va uchish kuchi odatdagidan necha barobar; yo'q bo'lsa — 1. */
+  thrust?: number
+  wings?: number
   /** To'qnashuv shakllari, kuzov koordinatasida (tools/hulls.ts hisoblaydi). */
   hull: [number, number][]
   cabin: [number, number][]
@@ -101,8 +104,8 @@ function fitted(car: Raw, free: boolean): CarSpec {
 
 const SPECS = {
   cityCoupe: {
-    id: 'uchqur',
-    name: 'Uchqur',
+    id: 'dashling',
+    name: 'Dashling',
     about: 'Yengil va kechirimli. Birinchi mashina.',
     dollars: 8_500,
     kmh: 200,
@@ -133,8 +136,8 @@ const SPECS = {
     ...HULLS.cityCoupe,
   },
   nexia: {
-    id: 'sayyoh',
-    name: 'Sayyoh',
+    id: 'daymark',
+    name: 'Daymark',
     about: 'Eng arzon xarid. Yengil, tejamkor va ko‘nikish oson.',
     dollars: 6_000,
     kmh: 220,
@@ -160,8 +163,8 @@ const SPECS = {
     ...HULLS.nexia,
   },
   gentra: {
-    id: 'orom',
-    name: 'Orom',
+    id: 'evenway',
+    name: 'Evenway',
     about: 'Osmasi yumshoq sedan. Baki katta, yo‘lda xotirjam.',
     dollars: 11_500,
     kmh: 220,
@@ -187,8 +190,8 @@ const SPECS = {
     ...HULLS.gentra,
   },
   cobalt: {
-    id: 'manzil',
-    name: 'Manzil',
+    id: 'milepost',
+    name: 'Milepost',
     about: 'Bagaji keng sedan. Osmasining yo‘li uzun, o‘nqir-cho‘nqirda yumshoq.',
     dollars: 12_000,
     kmh: 220,
@@ -214,8 +217,8 @@ const SPECS = {
     ...HULLS.cobalt,
   },
   malibu: {
-    id: 'nasim',
-    name: 'Nasim',
+    id: 'tidewell',
+    name: 'Tidewell',
     about: 'Turbo dvigatelli oilaviy sedan. Past aylanishdanoq tortadi.',
     dollars: 32_500,
     kmh: 260,
@@ -241,8 +244,8 @@ const SPECS = {
     ...HULLS.malibu,
   },
   sedan: {
-    id: 'sardor',
-    name: 'Sardor',
+    id: 'waybright',
+    name: 'Waybright',
     about: 'Tejamkor va barqaror. Bitta bakda uzoqqa boradi.',
     dollars: 33_500,
     kmh: 250,
@@ -268,8 +271,8 @@ const SPECS = {
     ...HULLS.sedan,
   },
   camaro: {
-    id: 'shiddat',
-    name: 'Shiddat',
+    id: 'stormjack',
+    name: 'Stormjack',
     about: 'Orqa yuritmali amerika kupesi. Kuchi ko‘p, loyda sirg‘anadi.',
     dollars: 36_000,
     kmh: 280,
@@ -295,8 +298,8 @@ const SPECS = {
     ...HULLS.camaro,
   },
   offroad: {
-    id: 'polvon',
-    name: 'Polvon',
+    id: 'rockmule',
+    name: 'Rockmule',
     about: 'Baland pikap. Loy va qorda ishonchli, asfaltda sekin.',
     dollars: 42_500,
     kmh: 210,
@@ -322,8 +325,8 @@ const SPECS = {
     ...HULLS.offroad,
   },
   supra: {
-    id: 'yashin',
-    name: 'Yashin',
+    id: 'emberfox',
+    name: 'Emberfox',
     about: 'Kalta va chaqqon kupe. Havoda tez buriladi.',
     dollars: 55_000,
     kmh: 270,
@@ -349,8 +352,8 @@ const SPECS = {
     ...HULLS.supra,
   },
   cruiser: {
-    id: 'sarbon',
-    name: 'Sarbon',
+    id: 'dunelord',
+    name: 'Dunelord',
     about: 'Baland va chidamli yo‘ltanlamas. Loy, qor va qumda bir xil ishonchli.',
     dollars: 97_500,
     kmh: 230,
@@ -376,8 +379,8 @@ const SPECS = {
     ...HULLS.cruiser,
   },
   escalade: {
-    id: 'saroy',
-    name: 'Saroy',
+    id: 'highcourt',
+    name: 'Highcourt',
     about: 'Ulkan va hashamatli yo‘ltanlamas. Baki katta, osmasi yumshoq.',
     dollars: 110_000,
     kmh: 220,
@@ -403,8 +406,8 @@ const SPECS = {
     ...HULLS.escalade,
   },
   regent: {
-    id: 'salobat',
-    name: 'Salobat',
+    id: 'kingsward',
+    name: 'Kingsward',
     about: 'Uzun va og‘ir limuzin. Notekis yo‘lni yumshoq yutadi, qiyalikda sekin tormozlaydi.',
     dollars: 117_000,
     kmh: 260,
@@ -430,8 +433,8 @@ const SPECS = {
     ...HULLS.regent,
   },
   karvon: {
-    id: 'bahodir',
-    name: 'Bahodir',
+    id: 'broadpeak',
+    name: 'Broadpeak',
     about: 'Uch qator oynali katta yo‘ltanlamas. Baki katta, osmasi uzun, hamma yerda bemalol.',
     dollars: 118_500,
     kmh: 220,
@@ -457,8 +460,8 @@ const SPECS = {
     ...HULLS.karvon,
   },
   m8: {
-    id: 'sunqor',
-    name: 'Sunqor',
+    id: 'duskwing',
+    name: 'Duskwing',
     about: 'Og‘ir va kuchli kupe. To‘liq yuritma: qor va ho‘l yo‘lda ham tortadi.',
     dollars: 139_000,
     kmh: 330,
@@ -484,8 +487,8 @@ const SPECS = {
     ...HULLS.m8,
   },
   monolit: {
-    id: 'qoya',
-    name: 'Qoya',
+    id: 'ironkeep',
+    name: 'Ironkeep',
     about: 'Qutidek og‘ir yo‘ltanlamas. Hamma joydan o‘tadi, benzinni ko‘p yeydi.',
     dollars: 186_000,
     kmh: 280,
@@ -511,8 +514,8 @@ const SPECS = {
     ...HULLS.monolit,
   },
   solenne: {
-    id: 'ipak',
-    name: 'Ipak',
+    id: 'silkstorm',
+    name: 'Silkstorm',
     about: 'To‘rt eshikli uzun yoy. Uzoq masofaga tez va silliq.',
     dollars: 205_000,
     kmh: 360,
@@ -538,8 +541,8 @@ const SPECS = {
     ...HULLS.solenne,
   },
   vetta: {
-    id: 'lochin',
-    name: 'Lochin',
+    id: 'crestrunner',
+    name: 'Crestrunner',
     about: 'Ixcham trek kupesi. Katta qanoti burilish va qiyalikda yerga bosadi.',
     dollars: 241_500,
     kmh: 350,
@@ -565,8 +568,8 @@ const SPECS = {
     ...HULLS.vetta,
   },
   palladio: {
-    id: 'zarrin',
-    name: 'Zarrin',
+    id: 'gildmere',
+    name: 'Gildmere',
     about: 'Og‘ir va kuchli kupe. To‘rttala g‘ildirak tortadi, baki katta.',
     dollars: 250_000,
     kmh: 340,
@@ -592,8 +595,8 @@ const SPECS = {
     ...HULLS.palladio,
   },
   hyper: {
-    id: 'qoplon',
-    name: 'Qoplon',
+    id: 'wildclaw',
+    name: 'Wildclaw',
     about: 'Pona shaklidagi past giperkar. To‘liq yuritma, juda tez, eng tik qiyalikdan ham qo‘rqmaydi.',
     dollars: 261_500,
     kmh: 350,
@@ -619,8 +622,8 @@ const SPECS = {
     ...HULLS.hyper,
   },
   sado: {
-    id: 'navo',
-    name: 'Navo',
+    id: 'echoblade',
+    name: 'Echoblade',
     about: 'Uzun kapotli kupe. Dvigateli baland aylanadi, boshqaruvi yumshoq.',
     dollars: 375_000,
     kmh: 350,
@@ -646,8 +649,8 @@ const SPECS = {
     ...HULLS.sado,
   },
   serenat: {
-    id: 'sukunat',
-    name: 'Sukunat',
+    id: 'stillmoor',
+    name: 'Stillmoor',
     about: 'Ulkan va jimjit kupe. Osmasi eng yumshoq, og‘irligi pastlikda sezilmaydi.',
     dollars: 402_000,
     kmh: 260,
@@ -673,8 +676,8 @@ const SPECS = {
     ...HULLS.serenat,
   },
   aventador: {
-    id: 'burgut',
-    name: 'Burgut',
+    id: 'skytalon',
+    name: 'Skytalon',
     about: 'O‘n ikki silindrli pona. Ulkan qanoti tezlikda yerga bosadi.',
     dollars: 518_000,
     kmh: 365,
@@ -700,8 +703,8 @@ const SPECS = {
     ...HULLS.aventador,
   },
   vespero: {
-    id: 'alanga',
-    name: 'Alanga',
+    id: 'firelash',
+    name: 'Firelash',
     about: 'To‘liq yuritmali giperkar. Joyidan sakrab ketadi, burilishda yumshoq.',
     dollars: 529_000,
     kmh: 370,
@@ -727,8 +730,8 @@ const SPECS = {
     ...HULLS.vespero,
   },
   zarba: {
-    id: 'arslon',
-    name: 'Arslon',
+    id: 'thornmane',
+    name: 'Thornmane',
     about: 'Qirrali va shovqinli. Kuchi ko‘p, benzini tez tugaydi.',
     dollars: 608_500,
     kmh: 360,
@@ -754,8 +757,8 @@ const SPECS = {
     ...HULLS.zarba,
   },
   trassa: {
-    id: 'marra',
-    name: 'Marra',
+    id: 'lapbreaker',
+    name: 'Lapbreaker',
     about: 'Faqat poyga uchun. Yengil, qattiq, katta qanotlari yerga bosib turadi.',
     dollars: 1_650_000,
     kmh: 340,
@@ -781,8 +784,8 @@ const SPECS = {
     ...HULLS.trassa,
   },
   impuls: {
-    id: 'chaqin',
-    name: 'Chaqin',
+    id: 'voltspur',
+    name: 'Voltspur',
     about: 'Uzluksiz tortish va aniq boshqaruv. Og‘ir, lekin to‘rttala g‘ildirak ham kuchli.',
     dollars: 2_400_000,
     kmh: 420,
@@ -808,8 +811,8 @@ const SPECS = {
     ...HULLS.impuls,
   },
   piuma: {
-    id: 'parvoz',
-    name: 'Parvoz',
+    id: 'featherwind',
+    name: 'Featherwind',
     about: 'Yengil giperkar. Tezlikda yerga yopishib yuradi.',
     dollars: 2_500_000,
     kmh: 400,
@@ -835,8 +838,8 @@ const SPECS = {
     ...HULLS.piuma,
   },
   parsek: {
-    id: 'zuhal',
-    name: 'Zuhal',
+    id: 'farlight',
+    name: 'Farlight',
     about: 'Uzun dumli, havo unga eng kam qarshilik qiladi. Faqat orqa g‘ildiraklari tortadi.',
     dollars: 3_000_000,
     kmh: 500,
@@ -862,8 +865,8 @@ const SPECS = {
     ...HULLS.parsek,
   },
   libellula: {
-    id: 'samo',
-    name: 'Samo',
+    id: 'windlace',
+    name: 'Windlace',
     about: 'Juda yengil. Tezlikda yerga yopishadi, sekinda sirg‘anadi.',
     dollars: 3_200_000,
     kmh: 380,
@@ -889,8 +892,8 @@ const SPECS = {
     ...HULLS.libellula,
   },
   tovron: {
-    id: 'jahongir',
-    name: 'Jahongir',
+    id: 'crownstorm',
+    name: 'Crownstorm',
     about: 'Garajdagi eng qimmat mashina. O‘n olti silindrli va og‘ir, tormoz yo‘li uzun.',
     dollars: 3_900_000,
     kmh: 500,
@@ -977,6 +980,37 @@ const OLD_IDS: Record<string, CarKey> = {
   'aston-martin-valkyrie': 'libellula',
   'koenigsegg-jesko-absolut': 'parsek',
   'bugatti-chiron': 'tovron',
+  // 2026-12-25 da bir kun o'zbekcha nom bilan yurgan.
+  uchqur: 'cityCoupe',
+  sayyoh: 'nexia',
+  orom: 'gentra',
+  manzil: 'cobalt',
+  nasim: 'malibu',
+  sardor: 'sedan',
+  shiddat: 'camaro',
+  polvon: 'offroad',
+  yashin: 'supra',
+  sarbon: 'cruiser',
+  saroy: 'escalade',
+  bahodir: 'karvon',
+  salobat: 'regent',
+  sunqor: 'm8',
+  qoya: 'monolit',
+  ipak: 'solenne',
+  lochin: 'vetta',
+  zarrin: 'palladio',
+  qoplon: 'hyper',
+  sukunat: 'serenat',
+  navo: 'sado',
+  burgut: 'aventador',
+  alanga: 'vespero',
+  arslon: 'zarba',
+  marra: 'trassa',
+  chaqin: 'impuls',
+  parvoz: 'piuma',
+  samo: 'libellula',
+  zuhal: 'parsek',
+  jahongir: 'tovron',
 }
 
 /** 2026-12-23 da garajdan olib tashlangan mashinalar va o'sha paytdagi narxi: sotib olganlarga tanga qaytariladi (save.ts). */

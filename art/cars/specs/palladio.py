@@ -58,13 +58,13 @@ def make():
     c.hole('front', [(-.3, .055), (.38, .058), (.47, .025), (.63, -.065), (.60, -.080), (-.3, -.082)], .05, 'hex', r=.012, lip=.006)
     c.hole('front', [(.57, .155), (.755, .165), (.785, .09), (.78, -.02), (.72, -.025), (.60, .06)], .05, 'hex', r=.02)
     c.eye('front', .655, .098, .040, -.02, look='lens', way=(1, 0, .1))
-    c.lamp('front', ring(.585, .338, .088, k=.96), .05, r=.004, floor='cell', lip=.006, lipm='chrome'); c.lamp('front', ring(.735, .388, .050, k=.94), .04, r=.004, floor='cell', lip=.005, lipm='chrome')
+    c.lamp('front', ring(.585, .338, .088, k=.96), .05, r=.004, floor='bowl', lip=.006, lipm='chrome'); c.lamp('front', ring(.735, .388, .050, k=.94), .04, r=.004, floor='bowl', lip=.005, lipm='chrome')
     c.eye('front', .585, .338, .074, -.016, look='halo', way=(1, 0, .12)); c.eye('front', .585, .338, .040, -.022, way=(1, 0, .12)); c.eye('front', .735, .388, .040, -.016, look='halo', way=(1, 0, .3))
     c.strip('front', [(0, -.112), (.45, -.112), (.55, -.100), (.80, -.090)], .020, 'chrome', .002, .012)
     # Orqasi: oval chiroqlar va oval egzozlar
     c.tune('rear', 1.13, 1.13, .01)
     ov = lambda z, y, a, b, n=28: [(z + np.cos(t) * a, y + np.sin(t) * b) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
-    c.lamp('rear', ov(.605, .432, .155, .056), .035, r=.004, floor='cell', lip=.004)
+    c.lamp('rear', ov(.605, .432, .155, .056), .035, r=.004, floor='red', lip=.004)
     p = ov(.605, .432, .138, .043); c.strip('rear', p + p[:1], .017, 'tail', -.006, .012); p = ov(.605, .432, .075, .014); c.strip('rear', p + p[:1], .010, 'tail', -.012, .008)
     c.hole('rear', [(-.3, .250), (.345, .250), (.335, .20), (.255, .085), (-.3, .083)], .014, 'paint', r=.012, lip=.004, wall='paint')
     c.strip('rear', [(.36, .115), (.60, .118), (.78, .125)], .020, 'black', .0, .004)

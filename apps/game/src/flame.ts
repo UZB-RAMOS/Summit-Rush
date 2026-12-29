@@ -21,8 +21,9 @@ export class Flame {
       }`,
   })
 
-  constructor() {
-    const g = new THREE.PlaneGeometry(1.9, 0.62).translate(-0.95, 0, 0)
+  /** `length` va `width` — alanganing eng katta o'lchami, metr. */
+  constructor(length = 1.9, width = 0.62) {
+    const g = new THREE.PlaneGeometry(length, width).translate(-length / 2, 0, 0)
     for (const side of [-1, 1]) {
       const m = new THREE.Mesh(g, this.material)
       m.position.z = side

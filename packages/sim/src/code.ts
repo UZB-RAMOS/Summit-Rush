@@ -2,7 +2,7 @@ import { carById, MAX_LEVEL, ROUTES, type Levels } from '@sr/content'
 import { PHYSICS_VERSION, type Replay } from './replay.ts'
 
 /** Yozuv kodining o'z versiyasi: tartib o'zgarsa oshiriladi. */
-const FORMAT = 2
+const FORMAT = 3
 /** Eng uzun yurish: 20 daqiqa. Begona kod o'yinni qotirib qo'ymasin. */
 const MAX_TICKS = 144_000
 
@@ -24,6 +24,7 @@ export function encodeReplay(r: Replay, metres: number): string {
   put(r.car.length)
   for (const c of r.car) put(c.charCodeAt(0))
   for (const level of r.levels) put(level)
+  put(r.race ? 1 : 0)
   put(r.ticks)
   put(Math.floor(metres))
   put(r.changes.length / 2)
@@ -65,6 +66,7 @@ export function decodeReplay(code: string): { replay: Replay; metres: number } |
   const hard = get(1000) / 1000
   const car = Array.from({ length: Math.min(40, get(40)) }, () => String.fromCharCode(get(127))).join('')
   const levels = Array.from({ length: 5 }, () => get(MAX_LEVEL)) as Levels
+  const race = get(1) === 1
   const ticks = get(MAX_TICKS)
   const metres = get(length)
   const changes: number[] = []
@@ -76,5 +78,5 @@ export function decodeReplay(code: string): { replay: Replay; metres: number } |
   }
   const spec = carById(car)
   if (!fine || at !== bytes.length || version !== PHYSICS_VERSION || !spec || length < 500 || seed < 1 || sum > ticks) return null
-  return { replay: { version, seed, length, hard, map: route.id, car: spec.id, levels, ticks, changes }, metres }
+  return { replay: { version, seed, length, hard, map: route.id, car: spec.id, levels, ...(race ? { race } : {}), ticks, changes }, metres }
 }

@@ -1,4 +1,4 @@
-import { CARS, upgraded } from '@sr/content'
+import { CARS, raceTrim, upgraded } from '@sr/content'
 import type { Frame, NetCourse, Ride } from '@sr/net'
 import { botInput, DT, generateTrack, Simulation } from '@sr/sim'
 
@@ -11,7 +11,7 @@ export const PACES = [0.94, 0.86, 0.78]
 export class BotDriver {
   private readonly sim: Simulation
   constructor(course: NetCourse, ride: Ride, private readonly pace: number) {
-    this.sim = new Simulation({ track: generateTrack(course.seed, course.length, course.hard, course.map), car: upgraded(CARS[ride.car], ride.levels) })
+    this.sim = new Simulation({ track: generateTrack(course.seed, course.length, course.hard, course.map), car: raceTrim(upgraded(CARS[ride.car], ride.levels)) })
   }
 
   /** Poyga boshidan `ms` o'tgan paytgacha haydaydi. */

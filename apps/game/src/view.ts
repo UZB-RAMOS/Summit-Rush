@@ -77,8 +77,11 @@ export class View {
   private readonly contact = new ContactShadow()
   private readonly dust = new Dust()
   private readonly flame = new Flame()
+  /** Uchayotganda g'ildiraklar tagidan pastga uradigan kichik alangalar. */
+  private readonly jets = [new Flame(1.15, 0.5), new Flame(1.15, 0.5)]
   /** Ko'prik ustida kamera pastlab, tagidagi bo'shliqni ko'rsatadi: 0…1. */
   private under = 0
+  private sink = 0
   private readonly lights = new StripLights()
   private car: CarModel
   private spec: CarSpec
@@ -128,7 +131,7 @@ export class View {
 
     this.scene.background = new THREE.Color(0x030304)
     this.scene.fog = this.fog
-    this.scene.add(this.hemi, this.key, this.key.target, this.dust.points, this.flame.group)
+    this.scene.add(this.hemi, this.key, this.key.target, this.dust.points, this.flame.group, ...this.jets.map((j) => j.group))
     this.mirrorScene.add(new THREE.HemisphereLight(0x0c0a09, 0x9fb0c4, 0.5))
     this.mirrorScene.matrixWorldAutoUpdate = false
     this.key.shadow.camera.left = this.key.shadow.camera.bottom = -7
@@ -427,6 +430,9 @@ export class View {
     const [px, py, pz] = car.pipe
     const [ca, sa] = [Math.cos(angle), Math.sin(angle)]
     this.flame.set(garage > 0.5 ? 0 : state.boost, this.clock, car.body.position.x + px * ca - py * sa, car.body.position.y + px * sa + py * ca, pz, angle)
+    const soar = garage > 0.5 || state.airborne < 0.05 || state.flight <= 0 ? 0 : state.boost
+    const under = this.spec.wheel.radius * 0.7
+    this.jets.forEach((jet, i) => jet.set(soar, this.clock + i * 0.37, n[3 + i * 3] + sa * under, n[4 + i * 3] - ca * under, 0.62, angle + 1.5708))
     this.party.update(dt, state.chassis.x, state.chassis.y)
     this.items.update(stage, x, dt)
     this.terrain.spans?.update(stage.bridges, x, state.tick, [{ x: n[3], contact: state.front.contact }, { x: n[6], contact: state.rear.contact }], this.clock)
@@ -440,15 +446,17 @@ export class View {
     const height = y - this.track.heightAt(x)
     // Tik ekranda masofa kenglikka moslanadi: kvadratga yaqin oynada mashina maydalashib ketmaydi.
     const near = portrait ? clamp(12 / this.camera.aspect, 12.5, 20) : 11.5
-    look.dist += (near + speed * 0.27 + Math.min(height, 12) * 0.6 - look.dist) * k(1.8)
+    look.dist += (near + speed * 0.27 + Math.min(height, 20) - look.dist) * k(1.8)
+    // Baland uchganda kamera pastroqqa qaraydi: qo'nadigan yo'l kadrdan chiqib ketmaydi.
+    this.sink += ((state.airborne > 0.4 ? clamp(height - 3, 0, 18) * 0.44 : 0) - this.sink) * k(2.2)
     const cx = look.x + look.ahead
     const over = this.track.spans.some((s) => x > s.x0 - 9 - speed * 0.5 && x < s.x1 - 5) ? 1 : 0
     this.under += (over - this.under) * k(2.4)
     const dist = look.dist + this.under * 3.5
-    this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1 - this.under * 2.1, dist)
+    this.eye.set(cx - 1.2, look.y + 1.9 + look.dist * 0.1 - this.under * 2.1 - this.sink, dist)
     const drop = this.touch && !portrait ? 0.09 : 0
     this.eye.y -= look.dist * drop * 0.5
-    this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop) - this.under * 2, 0)
+    this.aim.set(cx, look.y + 1.05 + look.dist * (0.035 - drop) - this.under * 2 - this.sink, 0)
     let fov = portrait ? 44 : 32
     if (garage > 0) {
       this.garageCamera(intro, x, y, 1 - (1 - garage) ** 2 * (1 + 2 * garage))

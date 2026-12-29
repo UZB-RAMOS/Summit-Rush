@@ -1,8 +1,8 @@
 import { CAR_KEYS, MAX_LEVEL, partPrice, ROUTES, SLOTS, type CarKey, type Levels, type MapId, type Style } from '@sr/content'
-import { isName, PHRASES, type Name } from './names.ts'
+import { isName, PHRASES, type Name, type WordName } from './names.ts'
 
 /** Xabarlar shakli o'zgarsa oshiriladi: eski sahifa ochiq qolgan o'yinchi yangilashni so'raydi. */
-export const PROTOCOL = 2
+export const PROTOCOL = 3
 export const MAX_PLAYERS = 6
 /** Joylar soniyasiga shuncha marta yuboriladi. */
 export const FRAME_HZ = 20
@@ -56,7 +56,6 @@ export interface RoomView {
   /** Poyga boshlanishigacha, ms; null — hali yig'ilyapti. */
   startsIn: number | null
   map: MapId | 'any'
-  same: boolean
   bots: boolean
 }
 export interface BoardRow { place: number; name: Name; metres: number; ms: number }
@@ -93,10 +92,12 @@ export interface Pals {
 }
 
 export type ClientMessage =
-  | { t: 'hello'; v: number; physics: number; name: Name; key?: string }
-  | { t: 'name'; name: Name }
+  | { t: 'hello'; v: number; physics: number; name: WordName; key?: string }
+  | { t: 'name'; name: WordName }
+  /** Akkaunt egasi ekanini isbotlaydi: belgini /api beradi (`do: 'ticket'`). */
+  | { t: 'sign'; ticket: string }
   | { t: 'quick' } | { t: 'open' } | { t: 'join'; code: string } | { t: 'leave' } | { t: 'start' }
-  | { t: 'setup'; map: MapId | 'any'; same: boolean; bots: boolean }
+  | { t: 'setup'; map: MapId | 'any'; bots: boolean }
   | { t: 'ride'; ride: Ride }
   | { t: 'say'; n: number }
   | { t: 'done'; code: string }
@@ -122,6 +123,8 @@ export type ServerMessage =
   | { t: 'pong'; at: number; now: number; online: number }
   | { t: 'room'; room: RoomView }
   | { t: 'left' }
+  /** Tayyor ism band ekan: server boshqasini berdi. */
+  | { t: 'named'; name: WordName }
   | { t: 'go'; at: number; course: NetCourse; cars: (Ride & { id: number; slot: number; name: Name; bot: boolean })[] }
   | { t: 'table'; rows: Row[]; final: boolean }
   | { t: 'said'; id: number; n: number }
@@ -164,9 +167,10 @@ export function readClient(text: string): ClientMessage | null {
   switch (m.t) {
     case 'hello': return isInt(m.v, 0, 1e6) && isInt(m.physics, 0, 1e6) && isName(m.name) && (m.key === undefined || isKey(m.key)) ? { t: 'hello', v: m.v, physics: m.physics, name: m.name, ...(m.key ? { key: m.key } : {}) } : null
     case 'name': return isName(m.name) ? { t: 'name', name: m.name } : null
+    case 'sign': return isKey(m.ticket) ? { t: 'sign', ticket: m.ticket } : null
     case 'quick': case 'open': case 'leave': case 'start': return { t: m.t }
     case 'join': return typeof m.code === 'string' && m.code.length <= 12 ? { t: 'join', code: cleanCode(m.code) } : null
-    case 'setup': return isMap(m.map) && typeof m.same === 'boolean' && typeof m.bots === 'boolean' ? { t: 'setup', map: m.map, same: m.same, bots: m.bots } : null
+    case 'setup': return isMap(m.map) && typeof m.bots === 'boolean' ? { t: 'setup', map: m.map, bots: m.bots } : null
     case 'ride': return isRide(m.ride) ? { t: 'ride', ride: { car: m.ride.car, levels: m.ride.levels, style: Object.fromEntries(SLOTS.map((s) => [s, (m.ride as Ride).style[s]])) as Style } } : null
     case 'say': return isInt(m.n, 0, PHRASES.length - 1) ? { t: 'say', n: m.n } : null
     case 'done': return isCode(m.code) ? { t: 'done', code: m.code } : null

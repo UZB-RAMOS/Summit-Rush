@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CARS, dailyCourse, dayOf, dayStart } from '@sr/content'
-import { isName, type BoardRow, type Name, type Refusal } from '@sr/net'
+import { isName, type BoardRow, type Refusal, type WordName } from '@sr/net'
 import { decodeReplay, DT } from '@sr/sim'
 import { belongs } from './course.ts'
 import type { Judge } from './judge.ts'
@@ -15,7 +15,7 @@ const LATE_MS = 15 * 60_000
 const KEEP_ROWS = 1000
 export const TOP = 10
 
-interface Entry { who: string; name: Name; metres: number; ticks: number; code: string }
+interface Entry { who: string; name: WordName; metres: number; ticks: number; code: string }
 
 /** O'yinchining kaliti saqlanmaydi, faqat bir tomonlama izi: natijasini yaxshilaganda eskisini almashtirish uchun. */
 const trace = (who: string) => createHash('sha256').update(who).digest('hex').slice(0, 32)
@@ -64,13 +64,13 @@ export class Board {
     return { total: list.length, rows: list.slice(0, TOP).map(row), mine: at < 0 ? null : row(list[at], at) }
   }
 
-  ghost(day: number, place: number): { name: Name; code: string } | null {
+  ghost(day: number, place: number): { name: WordName; code: string } | null {
     const e = this.rows(day)[place - 1]
     return e ? { name: e.name, code: e.code } : null
   }
 
   /** Yozuv shu kunning yo'li va mashinasiniki bo'lsa, qayta haydab tekshiriladi va reytingga qo'yiladi. */
-  async submit(day: number, who: string, name: Name, code: string): Promise<Refusal | null> {
+  async submit(day: number, who: string, name: WordName, code: string): Promise<Refusal | null> {
     const now = this.now()
     if (day !== this.today && !(day === this.today - 1 && now - dayStart(this.today) < LATE_MS)) return 'late'
     const read = decodeReplay(code)

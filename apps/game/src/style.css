@@ -102,6 +102,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .dash svg { position: absolute; inset: 6px 10px auto; width: 128px; stroke-width: 6; stroke-linecap: butt; }
 .dash .bg { stroke: rgb(242 244 246 / 0.18); }
 .dash .rpm { stroke: var(--flame); stroke-dasharray: 100; stroke-dashoffset: 100; }
+/* Uchish kuchi: to'la bo'lsa xira turadi, uchganda yorishib kamayadi. */
+.wing { stroke: var(--ice); stroke-dasharray: 100; stroke-dashoffset: var(--wing, 0); opacity: 0.4; transition: opacity 0.3s; }
+.flying .wing { opacity: 1; }
+.dash .wing { stroke-width: 3; }
+.dash .wing.bg { stroke: rgb(242 244 246 / 0.14); stroke-dasharray: none; opacity: 1; }
+.pedal .ring { position: absolute; inset: -1.5px; width: calc(100% + 3px); fill: none; stroke-width: 5; rotate: -90deg; }
 .dash b { font: 800 46px/0.7 var(--head); }
 .dash span { display: block; font-size: 13px; opacity: 0.85; }
 .dash em { position: absolute; right: 16px; bottom: 9px; font-style: normal; font-size: 18px; font-weight: 700; color: #ff8b85; }

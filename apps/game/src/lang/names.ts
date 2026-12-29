@@ -15,6 +15,7 @@ export const NAME_WORDS: Record<Lang, readonly [readonly string[], readonly stri
 }
 
 const [first, second] = NAME_WORDS[LANG]
-export const nameText = ([a, b, n]: Name): string => `${first[a]} ${second[b]} ${n}`
+/** Akkaunt logini tarjima qilinmaydi. */
+export const nameText = (name: Name): string => (typeof name === 'string' ? name : `${first[name[0]]} ${second[name[1]]} ${name[2]}`)
 /** Mashina ustidagi qisqa yozuv: "Burgut 482". */
-export const shortName = ([, b, n]: Name): string => `${second[b]} ${n}`
+export const shortName = (name: Name): string => (typeof name === 'string' ? name : `${second[name[1]]} ${name[2]}`)

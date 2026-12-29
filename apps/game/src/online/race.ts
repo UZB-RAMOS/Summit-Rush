@@ -105,9 +105,9 @@ export class NetRace {
     return this.me
   }
 
-  /** Hamma bir xil mashinadami: bo'yalmaganlari o'rin rangida chiziladi. */
-  get same(): boolean {
-    return this.go.cars.every((c) => c.car === this.me.car)
+  /** Yana kimdir shunday mashinadami: bo'yalmagani o'rin rangida chiziladi, aralashib ketmaydi. */
+  twin(e: Entry): boolean {
+    return this.go.cars.some((c) => c !== e && c.car === e.car)
   }
 
   get humans(): number {

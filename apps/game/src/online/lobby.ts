@@ -1,4 +1,4 @@
-import { CARS, ROUTES, type MapId } from '@sr/content'
+import { CARS, ROUTES, type CarKey, type MapId } from '@sr/content'
 import { MAX_PLAYERS, PHRASES, SLOT_COLORS, type Refusal } from '@sr/net'
 import { t } from '../lang/index.ts'
 import { nameText } from '../lang/names.ts'
@@ -22,7 +22,7 @@ export class Lobby {
   /** Shu xonada do'stlikka taklif qilinganlar. */
   private readonly asked = new Set<number>()
 
-  constructor(parent: HTMLElement, private readonly online: Online, private readonly toggle: (open: boolean) => void) {
+  constructor(parent: HTMLElement, private readonly online: Online, private readonly toggle: (open: boolean) => void, private readonly garage: () => CarKey[]) {
     this.root.className = 'sheet online'
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
@@ -45,10 +45,11 @@ export class Lobby {
       else if (a === 'pal') { online.ask(Number(b!.dataset.n)); this.asked.add(Number(b!.dataset.n)); this.paint() }
       else if (a === 'call') online.invite(b!.dataset.code!)
     })
-    this.root.addEventListener('change', () => {
+    this.root.addEventListener('change', (e) => {
+      if ((e.target as HTMLSelectElement).name === 'ride') return online.ride((e.target as HTMLSelectElement).value as CarKey)
       const $ = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)
       const map = $<HTMLSelectElement>('[name=map]')
-      if (map) online.setup(map.value as MapId | 'any', $<HTMLSelectElement>('[name=same]')!.value === '1', $<HTMLInputElement>('[name=bots]')!.checked)
+      if (map) online.setup(map.value as MapId | 'any', $<HTMLInputElement>('[name=bots]')!.checked)
     })
     this.root.addEventListener('submit', (e) => {
       e.preventDefault()
@@ -152,11 +153,11 @@ export class Lobby {
       const n = online.count
       return box(t('Onlayn poyga'), `<p class="here"><i></i>${n > 1 ? t('Hozir onlayn: {n}', { n }) : t('Hozir onlaynda faqat siz')}<span data-server></span></p>
         <div class="row two"><button class="main" data-net="quick">${PLAY}${t('Tez poyga')}</button><button data-net="open">${icon('people')}${t('Xona ochish')}</button></div>
-        <p>${t('Tez poygada raqib oʻzi topiladi, yoʻl va mashina hammaga bir xil. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz.')}</p>
+        <p>${t('Tez poygada raqib oʻzi topiladi. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz. Har kim oʻz mashinasida, tezlik, turbo va uchish hammada birdek ozgina pasaytirilgan.')}</p>
         <form><label for="room-code">${t('Doʻstingiz bergan xona kodi')}</label>
           <div class="row"><input id="room-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Masalan, {code}', { code: 'K7MP' })}" /><button>${icon('door')}${t('Kirish')}</button></div>
           <p class="wrong" role="alert">${t(WHY[online.refusal!] ?? '')}</p></form>
-        <p class="alias"><span>${t('Nomingiz:')} <b>${online.title}</b></span><button data-net="rename">${icon('dice')}${t('Boshqa nom')}</button></p>
+        <p class="alias"><span>${online.login ? `${t('Doʻstlarga nomingiz:')} <b>${online.login}</b><br>${t('Notanishlarga:')}` : t('Nomingiz:')} <b>${online.alias}</b></span><button data-net="rename">${icon('dice')}${t('Boshqa nom')}</button></p>
         <div class="row"><button data-net="close">${icon('cross')}${t('Yopish')}</button></div>`)
     }
     const me = room.members.find((m) => m.id === link.id)
@@ -166,16 +167,19 @@ export class Lobby {
       const pal = online.pals?.list.some((f) => f.id === m.id)
       const add = !online.pals || m.id === link.id || !m.pal || pal ? '' : this.asked.has(m.id) ? '<small class="far">' + t('soʻrov yuborildi') + '</small>' : `<button class="act" data-net="pal" data-n="${m.id}">${t('Doʻst boʻlish')}</button>`
       if (pal) notes.unshift(t('doʻst'))
-      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[room.same || room.open ? '' : CARS[m.car].name, ...notes].filter(Boolean).join(', ')}</small></span>${add}${said && said.until > performance.now() ? `<q>${t(PHRASES[said.n])}</q>` : ''}</li>`
+      return `<li${m.away ? ' class="away"' : ''}><i style="background:${slotColor(m.slot)}"></i><span><b>${nameText(m.name)}</b><small>${[CARS[m.car].name, ...notes].filter(Boolean).join(', ')}</small></span>${add}${said && said.until > performance.now() ? `<q>${t(PHRASES[said.n])}</q>` : ''}</li>`
     }).join('')
     const list = `<ul class="crew">${members}</ul>`
     const talk = room.members.length > 1 ? `<div class="talk" role="group" aria-label="${t('Tayyor iboralar')}">${PHRASES.map((p, i) => `<button data-net="say" data-n="${i}">${t(p)}</button>`).join('')}</div>` : ''
     const wait = room.racing && !me?.racing ? `<p class="when">${t('Poyga ketyapti, keyingisiga qoʻshilasiz.')}</p>` : room.racing ? `<p class="when">${t('Qolganlar hali yoʻlda.')}</p>` : ''
+    // Mashinani garajga qaytmasdan, shu yerda almashtirsa bo'ladi.
+    const cars = this.garage()
+    const mine = me && !me.racing && cars.length > 1 ? `<label>${t('Mashinangiz')}<select name="ride">${cars.map((k) => `<option value="${k}"${me.car === k ? ' selected' : ''}>${CARS[k].name}</option>`).join('')}</select></label>` : ''
     const lost = link.state === 'lost' ? `<p class="wrong" role="alert">${t('Aloqa uzildi, qayta ulanmoqda…')}</p>` : ''
     if (room.open) {
       const alone = room.members.length < 2
       return box(t(alone ? 'Raqib kutilmoqda' : 'Poyga yigʻildi'), `${lost}${wait || (alone ? `<p>${t('Ikkinchi oʻyinchi kelishi bilan sanoq boshlanadi. Kutgingiz kelmasa, hozir kompyuter raqiblar bilan yuring.')}</p>` : '<p class="when" data-left></p>')}
-        ${list}${talk}<div class="row">${online.mayStart ? `<button class="main" data-net="start">${icon('bot')}${t('Kompyuter bilan boshlash')}</button>` : ''}<button data-net="leave">${icon('out')}${t('Chiqish')}</button></div>`)
+        ${list}${mine && `<div class="rules">${mine}</div>`}${talk}<div class="row">${online.mayStart ? `<button class="main" data-net="start">${icon('bot')}${t('Kompyuter bilan boshlash')}</button>` : ''}<button data-net="leave">${icon('out')}${t('Chiqish')}</button></div>`)
     }
     const host = me?.host
     // Onlayn do'stlar shu yerning o'zidan chaqiriladi.
@@ -185,9 +189,9 @@ export class Lobby {
     const map = t(room.map === 'any' ? 'Tasodifiy xarita' : ROUTES.find((r) => r.id === room.map)!.name)
     const rules = host
       ? `<div class="rules"><label>${t('Xarita')}<select name="map"><option value="any">${t('Tasodifiy')}</option>${ROUTES.map((r) => `<option value="${r.id}"${room.map === r.id ? ' selected' : ''}>${t(r.name)}</option>`).join('')}</select></label>
-          <label>${t('Mashina')}<select name="same"><option value="1">${t('Hammaga bir xil')}</option><option value="0"${room.same ? '' : ' selected'}>${t('Har kim oʻzinikida')}</option></select></label>
+          ${mine}
           <label class="tick"><input type="checkbox" name="bots"${room.bots ? ' checked' : ''} />${t('Boʻsh joylarga kompyuter raqib qoʻshilsin')}</label></div>`
-      : `<p>${map}. ${t(room.same ? 'Mashina hammaga bir xil.' : 'Har kim oʻz mashinasida.')}${room.bots ? ` ${t('Boʻsh joylarga kompyuter raqib qoʻshiladi.')}` : ''}</p>`
+      : `<p>${map}.${room.bots ? ` ${t('Boʻsh joylarga kompyuter raqib qoʻshiladi.')}` : ''}</p>${mine && `<div class="rules">${mine}</div>`}`
     const start = host ? `<button class="main" data-net="start"${online.mayStart ? '' : ' disabled'}>${PLAY}${t('Boshlash')}</button>` : ''
     return box(`${t('Xona')} <span class="code" aria-label="${[...room.code].join(' ')}">${room.code}</span>`, `${lost}${wait}
       <div class="row invite"><button data-net="share">${icon(this.shared ? 'check' : 'send')}${t(this.shared ? 'Havola nusxalandi' : 'Havola yuborish')}</button></div><input class="link" readonly hidden value="${this.address}" aria-label="${t('Xona havolasi')}" />

@@ -1,4 +1,4 @@
-import { CARS, ROUTES } from '@sr/content'
+import { CARS, raceTrim, ROUTES, upgraded } from '@sr/content'
 import { expect, test } from 'vitest'
 import { botInput, decodeReplay, DT, encodeReplay, generateTrack, Recorder, runReplay, Simulation } from '../src/index.ts'
 
@@ -60,6 +60,16 @@ test('har bir nazorat nuqtasida mashina tik turadi va joyidan yuradi', () => {
       sim.free()
     }
   }
+})
+
+test('birga poyga yozuvi: pasaytirilgan mashina bilan aynan takrorlanadi', () => {
+  const spec = raceTrim(upgraded(CARS.sedan, [1, 2, 3, 0, 10]))
+  const sim = new Simulation({ track, car: spec })
+  const rec = new Recorder(track, CARS.sedan, [1, 2, 3, 0, 10], true)
+  ride(sim, rec, (s) => s.state.time > 20)
+  const read = decodeReplay(encodeReplay(rec.finish(), sim.state.distance))!
+  expect(read.replay.race).toBe(true)
+  expect(runReplay(read.replay).hash()).toBe(sim.hash())
 })
 
 test('arvoh kodi: qisqa, qaytib ochiladi, buzilgani qabul qilinmaydi', () => {

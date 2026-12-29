@@ -1,8 +1,8 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { dayOf } from '@sr/content'
-import { ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, type AccountView, type ApiReply, type Entries } from '@sr/net'
+import { cleanFriendCode, CODE_LETTERS, ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, type AccountView, type ApiReply, type Entries } from '@sr/net'
 import { put, remove } from './disk.ts'
 import type { Google } from './google.ts'
 
@@ -14,8 +14,12 @@ const MAX_ACCOUNTS = 200_000
 /** Shuncha oxirgi o'chirilgan akkauntning raqami eslab qolinadi. */
 const MAX_ERASED = 50_000
 const MINUTE = 60_000
+/** Boshqa qurilmada ochish kodi shuncha vaqt yaraydi. */
+const CODE_MS = 10 * MINUTE
+/** Onlayn belgisi shuncha vaqt yaraydi: o'yin uni olgan zahoti ishlatadi. */
+const TICKET_MS = 2 * MINUTE
 /** Shu vaqt ichida ruxsat berilgan urinishlar: [soni, oyna]. Maktabda butun sinf bitta manzilda o'tiradi, shuning uchun manzilniki keng. */
-const LIMITS = { join: [60, 60 * MINUTE], enter: [120, 10 * MINUTE], login: [10, 15 * MINUTE], ask: [1200, MINUTE] } as const
+const LIMITS = { join: [60, 60 * MINUTE], enter: [120, 10 * MINUTE], login: [24, 15 * MINUTE], ask: [1200, MINUTE] } as const
 
 interface Account {
   id: string
@@ -45,8 +49,7 @@ const HEX = /^[0-9a-f]{64}$/
 const trace = (key: string) => createHash('sha256').update(`qurilma:${key}`).digest('hex')
 const lockOf = (proof: string, salt: string) => new Promise<string>((ok, no) => scrypt(proof, salt, 32, { N: 16384, r: 8, p: 1 }, (e, key) => (e ? no(e) : ok(key.toString('hex')))))
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
-/** Parol to'g'rimi. Akkaunt yo'q bo'lsa ham bir xil vaqt ketadi: loginlarni terib bilib bo'lmaydi. */
-const right = async (proof: string, a: Account | null) => same(await lockOf(a?.pre ? createHash('sha256').update(proof + a.pre).digest('hex') : proof, a?.salt ?? 'yoʻq'), a?.lock ?? '')
+const right = async (proof: string, a: Account) => same(await lockOf(a.pre ? createHash('sha256').update(proof + a.pre).digest('hex') : proof, a.salt), a.lock)
 const isText = (v: unknown): v is string => typeof v === 'string'
 
 /** So'rovdagi yozuvlar: begona kalit yoki juda katta matn butun so'rovni rad etadi. */
@@ -68,6 +71,9 @@ export class Accounts {
   private readonly byLogin = new Map<string, Entry>()
   private readonly byGoogle = new Map<string, Entry>()
   private readonly tries = new Map<string, { n: number; until: number }>()
+  /** Boshqa qurilmada ochish kodlari: xotirada turadi, bir marta ishlaydi. */
+  private readonly codes = new Map<string, { id: string; until: number }>()
+  private readonly tickets = new Map<string, { id: string; until: number }>()
   /** Yozilayotgan akkaunt: ikki so'rov bir vaqtda kelsa, navbat bilan bajariladi. */
   private queue: Promise<unknown> = Promise.resolve()
 
@@ -86,6 +92,12 @@ export class Accounts {
 
   get size(): number {
     return this.byId.size
+  }
+
+  /** Belgi kimniki: onlaynda ko'rinadigan login. */
+  loginOf(ticket: string): string | null {
+    const t = this.tickets.get(ticket)
+    return (t && t.until > this.now() && this.byId.get(t.id)?.login) || null
   }
 
   private path(id: string): string {
@@ -266,8 +278,22 @@ export class Accounts {
       // Begona parol terib ko'rsa, egasi o'z qurilmasidan baribir kira oladi.
       if (!e?.devices.includes(mark) && (!this.allowed('enter', ip) || !this.allowed('login', login))) return no('busy')
       const a = e ? this.load(e.id) : null
-      if (!(await right(m.proof, a)) || !a) return no('wrong')
+      if (!a) return no('nobody')
+      if (!(await right(m.proof, a))) return no('wrong')
       this.tries.delete(`login:${login}`)
+      link(a)
+      this.keep(a)
+      return { ok: true, account: this.view(a), ...given }
+    }
+
+    if (m.do === 'code') {
+      if (!isText(m.code) || m.code.length > 24) return no('code')
+      if (!this.allowed('enter', ip)) return no('busy')
+      const code = cleanFriendCode(m.code)
+      const c = this.codes.get(code)
+      this.codes.delete(code)
+      const a = c && c.until > this.now() ? this.load(c.id) : null
+      if (!a) return no('code')
       link(a)
       this.keep(a)
       return { ok: true, account: this.view(a), ...given }
@@ -277,6 +303,18 @@ export class Accounts {
     const e = isText(m.id) ? this.byId.get(m.id) : undefined
     const a = e?.devices.includes(mark) ? this.load(e.id) : null
     if (!a) return no('stranger')
+    if (m.do === 'link') {
+      this.burn(a.id)
+      const code = Array.from({ length: 6 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join('')
+      this.codes.set(code, { id: a.id, until: this.now() + CODE_MS })
+      return { ok: true, code, ms: CODE_MS }
+    }
+    if (m.do === 'ticket') {
+      const ticket = randomBytes(16).toString('hex')
+      for (const [k, t] of this.tickets) if (t.until <= this.now()) this.tickets.delete(k)
+      this.tickets.set(ticket, { id: a.id, until: this.now() + TICKET_MS })
+      return { ok: true, ticket }
+    }
     if (m.do === 'save') {
       const data = entries(m.data)
       if (!data || !Number.isInteger(m.rev)) return no('bad')
@@ -305,6 +343,7 @@ export class Accounts {
       if (!this.allowed('login', a.login.toLowerCase())) return no('busy')
       if (!bare && !(await right(old, a))) return no('wrong')
       this.tries.delete(`login:${a.login.toLowerCase()}`)
+      this.burn(a.id)
       if (m.do === 'erase') { this.bury(a.id); this.drop(a); return { ok: true } }
       a.salt = randomBytes(16).toString('hex')
       a.lock = await lockOf(m.proof as string, a.salt)
@@ -316,10 +355,15 @@ export class Accounts {
     return no('bad')
   }
 
+  private burn(id: string): void {
+    for (const [code, c] of this.codes) if (c.id === id) this.codes.delete(code)
+  }
+
   /** Eski urinishlar va ikki yil kirilmagan akkauntlar tozalanadi. */
   sweep(): void {
     const now = this.now()
     for (const [k, t] of this.tries) if (t.until < now) this.tries.delete(k)
+    for (const [k, c] of this.codes) if (c.until < now) this.codes.delete(k)
     const today = dayOf(now)
     for (const e of [...this.byId.values()]) if (e.seen > 0 && today - e.seen > KEEP_DAYS) this.drop(e)
   }

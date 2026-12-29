@@ -1,10 +1,10 @@
-import { carById, NO_UPGRADES, upgraded, type CarSpec, type Levels, type MapId } from '@sr/content'
+import { carById, NO_UPGRADES, raceTrim, upgraded, type CarSpec, type Levels, type MapId } from '@sr/content'
 import { Simulation } from './simulation.ts'
 import { generateTrack, type Track } from './track.ts'
 import type { Input } from './vehicle.ts'
 
 /** Fizika o'zgarsa oshiriladi: eski yozuvlar yangi fizikada boshqa natija beradi. */
-export const PHYSICS_VERSION = 9
+export const PHYSICS_VERSION = 10
 
 /** Yurish yozuvi: faqat tugma holati o'zgargan qadamlar saqlanadi. */
 export interface Replay {
@@ -16,6 +16,8 @@ export interface Replay {
   map?: MapId
   car: string
   levels: Levels
+  /** Birga poyga: mashina pasaytirilgan (raceTrim). */
+  race?: boolean
   ticks: number
   /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz, 4 turbo)] */
   changes: number[]
@@ -29,7 +31,7 @@ export class Recorder {
   private since = 0
   private ticks = 0
   private readonly resumed: number[] = []
-  constructor(private readonly track: { seed: number; length: number; hard: number; map: MapId }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES) {}
+  constructor(private readonly track: { seed: number; length: number; hard: number; map: MapId }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES, private readonly race = false) {}
 
   push(input: Input): void {
     const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0) | (input.turbo ? 4 : 0)
@@ -49,7 +51,7 @@ export class Recorder {
 
   finish(): Replay {
     const { seed, length, hard, map } = this.track
-    return { version: PHYSICS_VERSION, seed, length, hard, map, car: this.car.id, levels: [...this.levels], ticks: this.ticks, changes: [...this.changes], ...(this.resumed.length ? { resumed: [...this.resumed] } : {}) }
+    return { version: PHYSICS_VERSION, seed, length, hard, map, car: this.car.id, levels: [...this.levels], ...(this.race ? { race: true } : {}), ticks: this.ticks, changes: [...this.changes], ...(this.resumed.length ? { resumed: [...this.resumed] } : {}) }
   }
 }
 
@@ -78,7 +80,8 @@ export class ReplayRun {
     if (replay.version !== PHYSICS_VERSION) throw new Error(`Yozuv eski fizika versiyasida: ${replay.version}`)
     const car = carById(replay.car)
     if (!car) throw new Error(`Yozuvdagi mashina topilmadi: ${replay.car}`)
-    this.sim = new Simulation({ track: track ?? generateTrack(replay.seed, replay.length, replay.hard, replay.map), car: upgraded(car, replay.levels) })
+    const spec = upgraded(car, replay.levels)
+    this.sim = new Simulation({ track: track ?? generateTrack(replay.seed, replay.length, replay.hard, replay.map), car: replay.race ? raceTrim(spec) : spec })
     this.inputs = replayInputs(replay)
   }
 

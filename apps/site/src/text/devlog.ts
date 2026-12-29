@@ -6,6 +6,44 @@ export interface Post { slug: string; date: string; title: Text; lead: Text; bod
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
   {
+    slug: 'flight-badges-and-one-account', date: '2026-12-25', picture: 'cars', cars: ['cityCoupe', 'nexia', 'karvon', 'supra', 'm8', 'vetta', 'piuma', 'tovron'],
+    title: { uz: 'Havoda turbo, o‘z nishonlarimiz va bitta akkaunt', ru: 'Турбо в воздухе, свои эмблемы и один аккаунт', en: 'Turbo in the air, badges of our own and one account' },
+    lead: {
+      uz: 'Turbo endi havoda ham yonadi va mashinani uchiradi. Har mashinaga o‘z nomi va nishoni berildi, akkaunt esa istalgan qurilmada ochiladi.',
+      ru: 'Турбо теперь работает и в воздухе: машина летит. У каждой машины появились своё имя и эмблема, а аккаунт открывается на любом устройстве.',
+      en: 'The turbo now fires in the air too, and the car flies. Every car has a name and badge of its own, and an account opens on any device.',
+    },
+    body: {
+      uz: [
+        'Tramplindan uchgach turboni bosib turing: mashina qariyb to‘rt soniya havoda suzib boradi. Gaz burunni ko‘taradi, tormoz tushiradi. Uchish kuchi tugasa, yerga qo‘nganda ikki soniyada qayta to‘ladi, qolgani ekrandagi turbo tugmasida ko‘rinib turadi.',
+        '## Nomlar va nishonlar',
+        'Mashinalarning inglizcha nomini o‘zimiz o‘ylab topdik: Dashling, Stormjack, Emberfox va hokazo. Har birining nishoni ham bor: oldida, orqasida va gardish o‘rtasida turadi. Kuzovlar ham qayta ko‘rildi: old oyna kengaydi, faralar ichi yaltiraydi, orqa chiroqlar qizil bo‘ldi, gardish naqshi uzoqdan ham ko‘rinadi.',
+        '## Do‘stlar bilan poyga',
+        'Ilgari xonadagi hamma bitta mashinada yurardi. Endi har kim o‘zi sotib olgan mashinada chiqadi. Farq juda katta bo‘lib ketmasligi uchun poygada hammaning kuchi, tezligi va uchishi birdek ozgina kamaytiriladi. Bir ismni ikki kishi ishlata olmaydi.',
+        '## Akkaunt telefonda ochilmasdi',
+        'Kompyuterdagi akkauntni telefonda ochib bo‘lmagan holat tuzatildi: telefonda shu login bilan eski nusxa qolgan bo‘lsa, u alohida hisob bo‘lib turaverardi. Endi u serverdagi akkauntga qo‘shiladi. Parol yozmasdan ham kirish mumkin: kompyuterdagi QR kodni telefon kamerasi bilan o‘qiting.',
+      ],
+      ru: [
+        'Прыгнув с трамплина, держите турбо: почти четыре секунды машина летит. Газ поднимает нос, тормоз опускает. Когда запас полёта кончится, он восстановится за две секунды на земле, а остаток видно на кнопке турбо.',
+        '## Имена и эмблемы',
+        'Английские имена машин мы придумали сами: Dashling, Stormjack, Emberfox и так далее. У каждой есть и своя эмблема: спереди, сзади и в центре колёс. Кузова тоже пересмотрены: лобовое стекло стало шире, фары внутри блестят, задние фонари покраснели, а рисунок дисков заметен издалека.',
+        '## Гонка с друзьями',
+        'Раньше все в комнате ехали на одной машине. Теперь каждый выходит на своей. Чтобы разрыв не был огромным, в гонке у всех одинаково немного снижены мощность, скорость и полёт. Одно имя не может принадлежать двум игрокам.',
+        '## Аккаунт не открывался на телефоне',
+        'Исправлен случай, когда аккаунт с компьютера не открывался на телефоне: если там оставалась старая копия с тем же логином, она жила отдельно. Теперь она вливается в аккаунт на сервере. Войти можно и без пароля: наведите камеру телефона на QR-код на компьютере.',
+      ],
+      en: [
+        'Leave a ramp and hold the turbo: the car stays airborne for nearly four seconds. Gas lifts the nose, the brake lowers it. When the flight charge runs out it refills in two seconds on the ground, and the turbo button shows how much is left.',
+        '## Names and badges',
+        'We made up the English names ourselves: Dashling, Stormjack, Emberfox and so on. Each car has its own badge too, on the nose, on the tail and in the centre of the wheels. The bodies were reworked as well: the windscreen is wider, the headlights shine inside, the tail lamps are properly red and the wheel pattern reads from a distance.',
+        '## Racing friends',
+        'Everyone in a room used to drive the same car. Now each player brings their own. To keep the gap from getting silly, power, top speed and flight are trimmed a little for everyone in a race, by the same amount. One name cannot belong to two players.',
+        '## The account that would not open on a phone',
+        'We fixed the case where an account from a computer would not open on a phone: an old copy with the same login on the phone lived on as a separate one. It now merges into the account on the server. You can also sign in without typing the password: point the phone camera at the QR code on the computer.',
+      ],
+    },
+  },
+  {
     slug: 'real-speed-turbo-diamonds', date: '2026-12-24', picture: 'gully',
     title: { uz: 'Hayotdagi tezlik, turbo va olmoslar', ru: 'Настоящая скорость, турбо и алмазы', en: 'Real speeds, turbo and diamonds' },
     lead: {
@@ -15,7 +53,7 @@ export const POSTS: Post[] = [
     },
     body: {
       uz: [
-        'Uchqur soatiga 200, Jahongir 500 kilometrgacha chiqadi: spidometrdagi son endi hayotdagi bilan bir xil. Yo‘lda bunday tezlikka har doim ham yetib bo‘lmaydi, tepalik, qum va qor ushlab qoladi.',
+        'Dashling soatiga 200, Crownstorm 500 kilometrgacha chiqadi: spidometrdagi son endi hayotdagi bilan bir xil. Yo‘lda bunday tezlikka har doim ham yetib bo‘lmaydi, tepalik, qum va qor ushlab qoladi.',
         '## Turbo',
         'Kompyuterda bo‘shliq (Space) tugmasi, telefon va planshetda gaz yonidagi ko‘k tugma turboni yoqadi. U oddiy gazdan 2,5 barobar ko‘p benzin yeydi, shuning uchun hamma joyda emas, kerakli joyda bosiladi.',
         '## Ko‘prik va ag‘darilish',
@@ -25,7 +63,7 @@ export const POSTS: Post[] = [
         'Yo‘ldagi olmoslar darajangizni oshiradi, har daraja tanga beradi, ayrimlari yangi xarita ham ochadi. Garajda ularni sarflash ham mumkin: Billur, Shoh va Kahkashon to‘plamlari faqat olmosga olinadi, tanga yetmay qolsa, har bir olmos 300 tanga o‘rnini bosadi. Vazifalar oynasi kichik kartalarga, garajdagi tugmalar esa bitta menyu belgisiga yig‘ildi.',
       ],
       ru: [
-        'Uchqur разгоняется до 200, Jahongir до 500 км/ч: цифра на спидометре теперь такая же, как в жизни. Набрать столько на дороге удаётся не всегда: мешают холмы, песок и снег.',
+        'Dashling разгоняется до 200, Crownstorm до 500 км/ч: цифра на спидометре теперь такая же, как в жизни. Набрать столько на дороге удаётся не всегда: мешают холмы, песок и снег.',
         '## Турбо',
         'На компьютере турбо включает пробел, на телефоне и планшете — синяя кнопка возле газа. Бензина оно жжёт в 2,5 раза больше обычного газа, поэтому нажимать его стоит там, где оно действительно нужно.',
         '## Мосты и перевороты',
@@ -35,7 +73,7 @@ export const POSTS: Post[] = [
         'Алмазы на дороге повышают ваш уровень. Каждый уровень приносит монеты, а некоторые открывают новую карту. Их можно и потратить в гараже: наборы «Хрусталь», «Царский» и «Галактика» продаются только за алмазы, а если не хватает монет, каждый алмаз заменяет 300. Окно заданий превратилось в небольшие карточки, а кнопки гаража собраны под одним значком меню.',
       ],
       en: [
-        'The Uchqur reaches 200 km/h and the Jahongir 500, so the number on the speedometer now matches real life. You will not always get there on the road: hills, sand and snow hold you back.',
+        'The Dashling reaches 200 km/h and the Crownstorm 500, so the number on the speedometer now matches real life. You will not always get there on the road: hills, sand and snow hold you back.',
         '## Turbo',
         'On a computer the space bar fires the turbo. On phones and tablets it is the blue button by the gas. It burns 2.5 times as much fuel as plain gas, so press it where it counts.',
         '## Bridges and rollovers',
@@ -94,21 +132,21 @@ export const POSTS: Post[] = [
     },
     body: {
       uz: [
-        'Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor va Burgut qo‘shildi. Hammasi oldingi yigirmatasi kabi rasmlarga qarab Blender’da yasalgan, belgisiz.',
+        'Daymark, Evenway, Milepost, Tidewell, Stormjack, Emberfox, Dunelord, Highcourt, Duskwing va Skytalon qo‘shildi. Hammasi oldingi yigirmatasi kabi rasmlarga qarab Blender’da yasalgan, belgisiz.',
         '## Arzoni arzon, qimmati juda qimmat',
-        'Sayyoh birinchi yurishlardagi tangaga olinadi, Jahongir uchun esa eng saxiy xaritani uch yuz martadan ko‘proq bosib o‘tish kerak. Garajdagi tartib ham endi narx bo‘yicha: chapda arzoni, o‘ngda qimmati.',
+        'Daymark birinchi yurishlardagi tangaga olinadi, Crownstorm uchun esa eng saxiy xaritani uch yuz martadan ko‘proq bosib o‘tish kerak. Garajdagi tartib ham endi narx bo‘yicha: chapda arzoni, o‘ngda qimmati.',
         'Narxning ikki qismi bor joyda (masalan, 30–35 ming dollar) o‘rtasini oldik. Avval mashina olganlar hech narsa yo‘qotmaydi: mashinasi ham, yaxshilashlari ham joyida qoladi.',
       ],
       ru: [
-        'Добавились Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor и Burgut. Как и прежние двадцать, они собраны в Blender по фотографиям и без эмблем.',
+        'Добавились Daymark, Evenway, Milepost, Tidewell, Stormjack, Emberfox, Dunelord, Highcourt, Duskwing и Skytalon. Как и прежние двадцать, они собраны в Blender по фотографиям и без эмблем.',
         '## Дешёвые дёшевы, дорогие очень дороги',
-        'На Sayyoh хватит монет с первых заездов, а ради Jahongir придётся больше трёхсот раз пройти самую щедрую карту. Порядок в гараже теперь тоже по цене: слева дешёвые, справа дорогие.',
+        'На Daymark хватит монет с первых заездов, а ради Crownstorm придётся больше трёхсот раз пройти самую щедрую карту. Порядок в гараже теперь тоже по цене: слева дешёвые, справа дорогие.',
         'Если цена указана диапазоном, например 30–35 тысяч долларов, мы брали середину. Кто уже купил машины, ничего не теряет: и машины, и улучшения остаются на месте.',
       ],
       en: [
-        'The newcomers are the Sayyoh, Orom, Manzil, Nasim, Shiddat, Yashin, Sarbon, Saroy, Sunqor and Burgut. Like the earlier twenty they were built in Blender from photographs, with no badges.',
+        'The newcomers are the Daymark, Evenway, Milepost, Tidewell, Stormjack, Emberfox, Dunelord, Highcourt, Duskwing and Skytalon. Like the earlier twenty they were built in Blender from photographs, with no badges.',
         '## Cheap cars are cheap, dear ones very dear',
-        'Coins from your first few runs will buy the Sayyoh. The Jahongir takes more than three hundred trips across the most generous map. The garage is now sorted by price too: cheap on the left, dear on the right.',
+        'Coins from your first few runs will buy the Daymark. The Crownstorm takes more than three hundred trips across the most generous map. The garage is now sorted by price too: cheap on the left, dear on the right.',
         'Where the real price is a range, say 30 to 35 thousand dollars, we used the middle. If you already own cars you lose nothing: they stay, and so do their upgrades.',
       ],
     },

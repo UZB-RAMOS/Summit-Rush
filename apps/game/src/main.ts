@@ -29,11 +29,21 @@ interface Hello { greet?: string; said?: string }
 /** Kim o'ynaydi: Google'dan qaytgan odam, qurilmadagi eng zo'r akkaunt, bo'lmasa kirish oynasi chiqadi. */
 async function player(): Promise<Hello> {
   const query = new URLSearchParams(location.search)
-  const { find, accounts, settle, google } = await import('./account/accounts.ts')
+  const { find, accounts, settle, google, enterByCode } = await import('./account/accounts.ts')
   if (['bot', 'drive'].some((k) => query.has(k))) return {}
   const { store } = await import('./store.ts')
   if (!store.set('sinov', '1')) return {} // xotira yopiq: akkaunt ham, yozuv ham saqlanmaydi
   store.remove('sinov')
+  // Kompyuterda chiqqan QR kod: telefonda shu akkaunt parolsiz ochiladi.
+  const code = /^#kirish=([\w-]{1,24})$/.exec(location.hash)?.[1]
+  if (code) {
+    history.replaceState(null, '', location.pathname + location.search)
+    const r = await enterByCode(code)
+    if (r.ok) return { greet: r.login }
+    const who = await find()
+    if (who) return { said: (await import('./account/form.ts')).reason(r) }
+    return ask(null, r)
+  }
   const back = (await import('./account/google.ts')).returned()
   let fresh: GoogleBack | null = null
   let failed: Entered | null = null
@@ -47,6 +57,10 @@ async function player(): Promise<Hello> {
   if (who) return failed ? { said: (await import('./account/form.ts')).reason(failed) } : { greet: who.greet ? who.login : '' }
   // Boshqa sahifa ichida (yopiq havola) server yo'q: login va parol so'rash behuda, darrov akkauntsiz o'ynaladi.
   if (!IN_APP && !apiPlace() && !accounts().length) { settle(''); return {} }
+  return ask(fresh, failed)
+}
+/** Kirish oynasi. */
+async function ask(fresh: GoogleBack | null, failed: Entered | null): Promise<Hello> {
   const { gate } = await import('./account/gate.ts')
   boot.hidden = true
   const r = await gate(fresh, failed)

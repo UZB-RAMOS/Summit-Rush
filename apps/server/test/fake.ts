@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CARS, NO_UPGRADES, upgraded, FACTORY } from '@sr/content'
+import { CARS, NO_UPGRADES, raceTrim, upgraded, FACTORY } from '@sr/content'
 import { PROTOCOL, packFrame, readFrames, type ClientMessage, type Frame, type NetCourse, type Ride, type ServerMessage } from '@sr/net'
 import { botInput, DT, encodeReplay, generateTrack, PHYSICS_VERSION, Recorder, Simulation } from '@sr/sim'
 import { Board } from '../src/board.ts'
@@ -42,7 +42,9 @@ export function world(length?: number) {
   const board = new Board(dir, judge, now)
   const friends = new Friends(dir, now)
   let n = 7
-  const hub = new Hub({ now, judge, board, friends, maxBots: 6, length, lan: 'http://192.168.1.5:4321/game/', random: (max) => (n = (n * 48_271) % 2_147_483_647) % max })
+  /** Belgi -> login: haqiqiy serverda buni akkauntlar beradi. */
+  const logins: Record<string, string> = {}
+  const hub = new Hub({ now, judge, board, friends, loginOf: (ticket) => logins[ticket] ?? null, maxBots: 6, length, lan: 'http://192.168.1.5:4321/game/', random: (max) => (n = (n * 48_271) % 2_147_483_647) % max })
   /** Soatni oldinga suradi, server har 50 ms da ishlaydi. */
   const pass = async (ms: number) => {
     const settle = () => new Promise((done) => setTimeout(done, 0)) // tekshiruvchining javobi yetib kelsin
@@ -50,14 +52,14 @@ export function world(length?: number) {
     for (let t = 0; t < ms; t += 50) { clock.now += 50; hub.tick() }
     await settle()
   }
-  return { clock, hub, board, friends, dir, pass }
+  return { clock, hub, board, friends, dir, pass, logins }
 }
 
 /** Yo'lni dasturiy haydovchi bilan yurib, yozuvini beradi. `until` — shu masofada gazni oxirigacha bosib ag'dariladi. */
-export function run(c: NetCourse, r: Omit<Ride, 'style'>, pace = 1) {
+export function run(c: NetCourse, r: Omit<Ride, 'style'>, pace = 1, trim = true) {
   const track = generateTrack(c.seed, c.length, c.hard, c.map)
-  const sim = new Simulation({ track, car: upgraded(CARS[r.car], r.levels) })
-  const rec = new Recorder(track, CARS[r.car], r.levels)
+  const sim = new Simulation({ track, car: trim ? raceTrim(upgraded(CARS[r.car], r.levels)) : upgraded(CARS[r.car], r.levels) })
+  const rec = new Recorder(track, CARS[r.car], r.levels, trim)
   while (sim.state.status === 'running') {
     const input = botInput(sim, pace)
     rec.push(input)

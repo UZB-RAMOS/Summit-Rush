@@ -37,7 +37,10 @@ npm run site
 - Poyga hammada bir vaqtda boshlanadi: o‘yin server soatini o‘lchab, sanoqni shunga moslaydi.
 - Marrada brauzer pedal bosishlar yozuvini yuboradi. Tez poyga va kunlik reytingda server uni alohida oqimda qayta haydaydi (yurishga qarab 1–3 soniya): masofa va vaqt bir xil chiqmasa, natija hisoblanmaydi. Kod bilan ochilgan xonada bu tekshiruv qilinmaydi. Tekshiruv navbatida 8 tadan ko‘p yurish tursa, tez poyga natijasi ham tekshiruvsiz qoladi; reyting esa hech qachon tekshirilmagan yurishni olmaydi.
 - Aloqa uzilsa, o‘rin 20 soniya saqlanadi.
-- Ism tayyor so‘zlardan, yozishma tayyor iboralardan iborat. Erkin matn serverda umuman qabul qilinmaydi.
+- Har kim garajida turgan o‘z mashinasida, o‘z yaxshilashlari bilan yuradi (xonaning o‘zida ham almashtirsa bo‘ladi). Hammaniki birdek pasaytiriladi: `RACE_TRIM` (`packages/content/src/upgrades.ts`) — dvigatel 92%, eng yuqori tezlik 94%, turbo va uchish 85%. Yozuvda `race` belgisi turadi: to‘liq kuchdagi yurish poygada hisobga olinmaydi.
+- Yo‘l — xaritaning asosiy yo‘li: u 30 mashinaning hammasi bilan tekshirilgan. Kompyuter raqiblarning mashinasi narxi bo‘yicha o‘yinchinikiga yaqin olinadi.
+- Nom takrorlanmaydi. Do‘stlar va kod bilan ochilgan xonada akkaunt logini ko‘rinadi: brauzer `/api` dan 2 daqiqalik belgi oladi (`do: 'ticket'`) va uni onlayn ulanishda ko‘rsatadi (`sign`), shuning uchun birovning logini bilan kirib bo‘lmaydi. Notanishlar poygasi va reytingda tayyor so‘zlardan tuzilgan ism chiqadi; u ham do‘stlar daftarida yoki xonada band bo‘lsa, server boshqasini beradi (`named`).
+- Yozishma tayyor iboralardan iborat. Erkin matn serverda umuman qabul qilinmaydi.
 
 ## Akkauntlar
 
@@ -47,6 +50,8 @@ npm run site
 - “Eng zo‘r” akkaunt garajining umumiy qiymati bilan tanlanadi: tanga, mashinalar, yaxshilashlar.
 - Ikki qurilma bir vaqtda yozsa, server ikkinchisiga ziddiyatni aytadi, brauzer ikkala o‘zgarishni qo‘shib qayta yuboradi. Tanga farqlari qo‘shiladi, mashina va rekordlarning ko‘pi qoladi.
 - Server akkauntni unutsa (yozuvlari o‘chsa), o‘yin uni qurilmadagi nusxadan parolsiz tiklaydi (`back`). Buning uchun serverga parol izi emas, qurilmada turgan `sha256(iz + tuz)` ketadi. Har ochilgan nusxaning o‘z belgisi bor (`line`): u almashgan bo‘lsa, ikki qurilmadagi tanga qo‘shilmaydi, ko‘pi olinadi. Ikkinchi qurilma parolni bir marta qayta kiritadi. Egasi o‘chirgan akkaunt raqami `erased.json` da turadi va tiklanmaydi.
+- Bitta login — bitta akkaunt. Mavjud login va to‘g‘ri parol bilan “Yangi akkaunt” bosilsa ham o‘sha akkaunt ochiladi; qurilmada shu login bilan alohida nusxa qolgan bo‘lsa, yutug‘i server akkauntiga qo‘shiladi.
+- Boshqa qurilmada parolsiz ochish: “Akkaunt” → “Boshqa qurilmada ochish” QR kod va 6 belgili kod ko‘rsatadi (`do: 'link'`), u bir marta va 10 daqiqa ishlaydi. QR `#kirish=KOD` havolasini ochadi (`apps/game/src/account/qr.ts`).
 - Internet yo‘q bo‘lsa, akkaunt shu qurilmada ochiladi va ulanish paydo bo‘lgach serverga yoziladi.
 - Chegaralar: bitta manzildan soatiga 60 ta yangi akkaunt, bitta loginga 15 daqiqada 10 ta parol, akkauntga 12 ta qurilma. Ikki yil kirilmagan akkaunt o‘chiriladi.
 - Buzilgan fayl `.bad` nomi bilan chetga olinadi, qolganlari ishlayveradi.
