@@ -24,7 +24,7 @@ export const LADDERS: Ladder[] = [
   { stat: 'coins', goal: 'Yoʻldan {n} tanga yigʻing', unit: '', steps: [[2000, 200], [20_000, 1500], [100_000, 5000]] },
   { stat: 'daily', goal: 'Kunlik trassaga {n} marta chiqing', unit: '', steps: [[1, 200], [5, 800], [20, 3000]] },
   { stat: 'cars', goal: 'Garajda {n} ta mashina boʻlsin', unit: '', steps: [[2, 500], [5, 2000], [10, 6000], [20, 20_000], [30, 80_000]] },
-  { stat: 'maps', goal: '{n} ta xaritani oxirigacha yuring', unit: '', steps: [[1, 400], [3, 1500], [6, 6000]] },
+  { stat: 'maps', goal: '{n} ta xaritani oxirigacha yuring', unit: '', steps: [[1, 400], [3, 1500], [6, 6000], [8, 10_000]] },
   { stat: 'upgrades', goal: '{n} ta yaxshilash oʻrnating', unit: '', steps: [[3, 100], [15, 600], [50, 2500]] },
   { stat: 'styled', goal: 'Tuningdan {n} ta qism oling', unit: '', steps: [[1, 100], [6, 500], [20, 2000]] },
   { stat: 'races', goal: 'Onlayn {n} marta poyga qiling', unit: '', steps: [[1, 300], [10, 1200], [50, 5000]] },

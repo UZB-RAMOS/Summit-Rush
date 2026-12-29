@@ -1,17 +1,19 @@
-/** Mashinaning bir lahzadagi holati. Soniyasiga 20 marta yuriladi, shuning uchun matn emas, 35 bayt. */
+/** Mashinaning bir lahzadagi holati. Soniyasiga 20 marta yuriladi, shuning uchun matn emas, 43 bayt. */
 export interface Frame {
   /** Poyga boshidan o'tgan fizika qadamlari (1/120 s). */
   tick: number
   /** Startdan eng uzoq borilgan masofa, metr. */
   metres: number
   state: FrameState
-  /** Kuzov x, y, burchak; old g'ildirak x, y; orqa g'ildirak x, y. */
-  v: [number, number, number, number, number, number, number]
+  /** Kuzov x, y, burchak; old g'ildirak x, y; orqa g'ildirak x, y; yo'l o'rtasidan yonga, yonga burilish burchagi. */
+  v: [number, number, number, number, number, number, number, number, number]
 }
 export const FRAME_STATES = ['running', 'crashed', 'empty', 'finished'] as const
 export type FrameState = (typeof FRAME_STATES)[number]
 
-export const FRAME_BYTES = 35
+/** Frame.v dagi sonlar. */
+export const PLACE = 9
+export const FRAME_BYTES = 7 + PLACE * 4
 
 export function writeFrame(view: DataView, at: number, f: Frame): void {
   view.setUint32(at, f.tick)
@@ -23,7 +25,7 @@ export function writeFrame(view: DataView, at: number, f: Frame): void {
 /** Buzilgan yoki chegaradan chiqqan holat — null. */
 export function readFrame(view: DataView, at = 0): Frame | null {
   if (at + FRAME_BYTES > view.byteLength) return null
-  const v = Array.from({ length: 7 }, (_, i) => view.getFloat32(at + 7 + i * 4)) as Frame['v']
+  const v = Array.from({ length: PLACE }, (_, i) => view.getFloat32(at + 7 + i * 4)) as Frame['v']
   const state = FRAME_STATES[view.getUint8(at + 6)]
   if (!state || v.some((n) => !Number.isFinite(n) || Math.abs(n) > 20_000)) return null
   return { tick: view.getUint32(at), metres: view.getUint16(at + 4), state, v }

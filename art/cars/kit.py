@@ -20,8 +20,9 @@ AXIS = {'front': np.array([1.0, 0, 0]), 'rear': np.array([-1.0, 0, 0]), 'side': 
 
 # ——— Yuzalar: xususiyat chiziqlaridan jadval
 
-def side(rows, su=0.05, sv=0.03):
-    """Yon yuza: rows — [(balandlik chizig'i, yarim kenglik chizig'i)], pastdan tepaga. Chiziq: son yoki [(x, qiymat)]."""
+def side(rows, su=0.11, sv=0.045):
+    """Yon yuza: rows — [(balandlik chizig'i, yarim kenglik chizig'i)], pastdan tepaga. Chiziq: son yoki [(x, qiymat)].
+    Tekislash keng: nuqtalar orasidagi egrilik sakrasa, eshikda siniq aks chiqardi."""
     return sheet(X, Y, rows, su, sv)
 
 
@@ -58,10 +59,47 @@ def roof(centre, crown, ahead=((0, 0),), behind=((0, 0),), at=(-0.4, 0.4), s=0.0
     return blur(out, 0.012, 0)
 
 
+class Soft(Paint):
+    """Qirra uchi to'r qadamidan (8 mm) kengroq: o'tkirrog'i to'rga tushmay, lakda uzuq-uzuq oq chiziq bo'lib chiqardi."""
+
+    def ridge(self, path, amp, up, down, e=0.024, **k):
+        return super().ridge(path, amp, up, down, e, **k)
+
+
+class Side(Soft):
+    """Yon yuza. Eshikdagi botiq yengil bo'ladi: chuqurrog'i lakda ezilgan joyga o'xshab ko'rinardi."""
+
+    def bump(self, path, amp, r, **k):
+        return super().bump(path, amp * 0.3 if amp < 0 else amp, r * 1.3 if amp < 0 else r, **k)
+
+
+def fuller(S, R, rear, k=0.3, c=0.35):
+    """
+    Orqa qanotni to'ldiradi: o'qdan orqada yon yuza juda erta torayib, mashina qisilgandek ko'rinardi.
+    k — yon torayishning, c — dum burchagi qiyaligining olib tashlanadigan ulushi.
+    """
+    i = int(np.searchsorted(X, rear - 0.05)); j = int(np.searchsorted(X, rear - 0.75))
+    S = S.copy()
+    t = smooth((X[i] - X[:i]) / 0.18)[:, None]
+    S[:i] += (S[i] - S[:i]) * k * t * smooth((X[:i] - (X[j] - 0.9)) / 0.6)[:, None]
+    R = R[len(Z) // 2][None] + (R - R[len(Z) // 2][None]) * (1 - c)
+    return S, R
+
+
+def broader(S, F, front, k=0.4, c=0.4):
+    """Old qanotni to'ldiradi (fuller kabi, faqat oldi): bamper g'ildirakni yopadi, fara uyaga yopishib qolmaydi."""
+    i = int(np.searchsorted(X, front + 0.05))
+    S = S.copy()
+    t = smooth((X[i:] - X[i]) / 0.18)[:, None] * smooth((front + 1.6 - X[i:]) / 0.6)[:, None]
+    S[i:] += (S[i] - S[i:]) * k * t
+    m = F[len(Z) // 2][None]
+    return S, m + (F - m) * (1 - c)
+
+
 def draw(a, view):
     """Jadval ustida chizish: side (x, y), top (x, z), front/rear (z, y)."""
-    if view == 'side': return Paint(a, X, Y)
-    if view == 'top': return Paint(a, X, Z, True)
+    if view == 'side': return Side(a, X, Y)
+    if view == 'top': return Soft(a, X, Z, True)
     return Paint(a, Z, Y)
 
 
@@ -286,25 +324,6 @@ def clip_lines(poly, axis, at, gap=0.0):
     return out
 
 
-def facets(V, N, T, step=0.022, deep=0.42):
-    """Fara tubidagi qirralar: uchburchaklar maydalanadi va har katak o'z tomoniga sal qiyshayadi, nur shisha kesimidagidek o'ynaydi."""
-    P, M = V[T], N[T]
-    for _ in range(5):
-        size = np.linalg.norm(P - np.roll(P, 1, 1), axis=2)
-        big = size.max(1) > step * 1.7
-        if not big.any(): break
-        at = size[big].argmax(1); r = np.arange(big.sum())
-        order = np.stack([at, (at + 1) % 3, (at + 2) % 3], 1)  # eng uzun qirra: order[2] → order[0]
-        p, m = P[big][r[:, None], order], M[big][r[:, None], order]
-        c, k = (p[:, 0] + p[:, 2]) / 2, unit(m[:, 0] + m[:, 2])
-        P = np.concatenate([P[~big], np.stack([p[:, 0], p[:, 1], c], 1), np.stack([c, p[:, 1], p[:, 2]], 1)])
-        M = np.concatenate([M[~big], np.stack([m[:, 0], m[:, 1], k], 1), np.stack([k, m[:, 1], m[:, 2]], 1)])
-    cell = np.floor(P.mean(1) / step + 0.5).astype(int)
-    seed = (cell * [73, 157, 311]).sum(1) % 997
-    tilt = np.stack([np.sin(seed * 1.7), np.sin(seed * 2.9 + 1), np.sin(seed * 4.3 + 2)], 1) * deep
-    return P.reshape(-1, 3), unit(M + tilt[:, None]).reshape(-1, 3), np.arange(len(P) * 3).reshape(-1, 3)
-
-
 def foil(chord, thick, half, x, y, tilt=0.0, bow=0.0, drop=0.0, tip=1.0, n=14):
     """Qanot yarmi (z = 0 dan half gacha). bow — o'rtasi oldinga, drop — uchi pastga, tip — uchidagi eni."""
     t = np.linspace(0, 1, 13)
@@ -325,6 +344,9 @@ def foil(chord, thick, half, x, y, tilt=0.0, bow=0.0, drop=0.0, tip=1.0, n=14):
 # ——— Mashina
 
 class Car:
+    # Soddalashtirish: aks normaldan chiqadi, shuning uchun normal joydan ko'ra qimmat. Oldin teskari edi va yassi eshikda aks yirtiq-yirtiq chiqardi.
+    error, bend = 0.0014, 7
+
     def __init__(s, key, axle, R, arch, track=(0.8, 0.8)):
         s.key, s.axle, s.R, s.track = key, axle, R, track
         s.arch = arch if isinstance(arch, tuple) else (arch, arch)
@@ -332,9 +354,9 @@ class Car:
         s.gaps, s.seams = [], []
         s.meta = {}
         s.later = []
+        s.lit = False  # old chiroqda yonadigan chiziq chizilganmi
         s.well = 0.42
         s.warp = {}
-        s.post = dict(deep=0.045, wide=0.05, material='paint')  # old ustun: salon chetidan qancha ichkarida, eni, bo'yog'i
 
     # Hajmlar
     def vol(s, side=None, top=None, nose=None, tail=None, under=None, r=0.05, rn=0.05, rt=0.05, ru=0.03, join=0.02, cut=False, name=''):
@@ -346,7 +368,8 @@ class Car:
         if nose is not None: t.append((Tab(nose, Z[0], Y[0]), 'zyx', 1, rn))
         if tail is not None: t.append((Tab(tail, Z[0], Y[0]), 'zyx', -1, rt))
         if under is not None: t.append((Tab(under, X[0], Z[0]), 'xzy', -1, ru))
-        s.vols.append((t, join, cut, name))
+        # Chok to'r qadamidan (8 mm) tor bo'lsa, chizig'i arra tishidek chiqadi.
+        s.vols.append((t, max(join, 0.011), cut, name))
         return len(s.vols) - 1
 
     @staticmethod
@@ -385,17 +408,36 @@ class Car:
 
     # Kesiklar: tartib bilan bajariladi
     def region(s, kind, view, poly, r=0.015, curved=False, mask=None, over=False, **k):
+        # Old va orqadagi teshik, chiroq va pastki panellar o'z uchida qoladi: eshik botig'iga tushib, yonda begona teshik ochmaydi.
+        if view in ('front', 'rear') and (kind in ('hole', 'lamp') or kind == 'panel' and max(q[1] for q in poly) < 0.5):
+            k.setdefault('back' if view == 'front' else 'fore', abs(s.axle[view == 'rear']) - 0.3)
         s.ops.append(dict(kind=kind, view=view, poly=s._w(view, poly), r=r, curved=curved, mask=mask, over=over, **k))
         return len(s.ops)
 
     def glass(s, view, poly, tint=False, **k):
-        if view == 'front': k.setdefault('back', -0.45)  # old oyna tom boshigacha yetadi
+        if view == 'front': k.setdefault('back', 'tom')  # old oyna tom boshigacha yetadi, yon hoshiyasiga o'tmaydi
         return s.region('glass', view, poly, tint=tint, **k)
-    def hole(s, view, poly, depth=0.05, floor='matte', lip=0.004, lipm='black', wall='black', **k):
-        if floor == 'paint' and lipm == 'black': lip, lipm = max(lip, 0.004), 'lip'  # kuzov rangidagi botiq: cheti qora chiziq emas, soya
+    def hole(s, view, poly, depth=0.05, floor='matte', lip=0.0028, lipm='black', wall='black', **k):
+        if floor == 'paint' and lipm == 'black': lip, lipm = min(lip, .0016), 'lip'
         return s.region('hole', view, poly, depth=depth, floor=floor, lip=lip, lipm=lipm, wall=wall, **k)
-    def lamp(s, view, poly, depth=0.045, cover=None, floor='cell', lip=0.0035, lipm='black', wall='matte', **k):
+    def lamp(s, view, poly, depth=0.045, cover=None, floor='cell', lip=0.0022, lipm='lip', wall='matte', **k):
+        if view == 'front':
+            # Fara ichi to'q, kumushrang ichki hoshiya va pastida yonadigan chiziq: kulrang yassi tubi qog'ozga chizilgandek ko'rinardi.
+            if floor in ('silver', 'chrome', 'cell'): floor = 'bezel'
+            if len(poly) < 14: s.later.append(lambda: s._drl(s._w(view, poly), k.get('r', 0.015), depth))
         return s.region('lamp', view, poly, depth=depth, cover=cover or ('ruby' if view == 'rear' else 'clear'), floor=floor, lip=lip, lipm=lipm, wall=wall, **k)
+
+    def _drl(s, poly, r, depth):
+        p = rounded(poly, max(r, .012)); m = p.mean(0)
+        inner = m + (p - m) * (1 - .016 / np.abs(p - m).max(0).clip(.03))
+        s._strip('front', np.vstack([inner, inner[:1]]), .005, 'silver', -depth * .35, .004, False, 0, 'body', False)
+        if s.lit: return
+        # Pastki chet: ichki burchakdan tashqi burchakka.
+        q = m + (p - m) * (1 - .030 / np.abs(p - m).max(0).clip(.045))
+        i, j = np.argmin(q[:, 0] + q[:, 1] * .15), np.argmax(q[:, 0] + q[:, 1] * .15)
+        run = lambda a, b: q[np.arange(a, b + 1 if b >= a else b + 1 + len(q)) % len(q)]
+        low = min((run(i, j), run(j, i)[::-1]), key=lambda c: c[:, 1].mean())
+        s._strip('front', low, .011, 'head', -depth * .22, .008, False, .02, 'body', False)
     def panel(s, view, poly, material='black', **k): return s.region('panel', view, poly, material=material, **k)
 
     def pillar(s, path, w=0.05, material='paint', view='front', side=1):
@@ -404,52 +446,16 @@ class Car:
         if n[:, 0].sum() < 0: n = -n
         s.region('panel', view, np.vstack([p, (p + n * w * side)[::-1]]), 0, material=material, over=True, free=True)
 
-    def _post(s):
-        """Old ustunni salon burchagiga qo'yadi: old oyna shu yergacha kengayadi, yon oyna undan orqada boshlanadi."""
-        front = [o for o in s.ops if o['kind'] == 'glass' and o['view'] == 'front']
-        if not s.post or not front: return
-        deep, half = s.post['deep'], s.post['wide'] / 2
-        p = np.array(front[0]['poly'], float)
-        out = p[:, 0] > 0.38
-        lo, hi = p[out, 1].min(), p[out, 1].max()
-        ys = np.linspace(lo + 0.02, hi - 0.01, 9)
-        xs = np.arange(-0.5, 1.3, 0.01)
-        at = []
-        for y in ys:
-            q, _, ok = project(s.field, 'side', np.stack([xs, np.full(len(xs), y)], 1))
-            # Kapot va qanot emas, salonning o'zi: old oynadan orqadagi eng keng joy.
-            glass = project(s.field, 'top', np.stack([xs, np.full(len(xs), 0.30)], 1))
-            ahead = xs[(glass[0][:, 1] > y) & glass[2]]
-            end = ahead.max() if len(ahead) else 0.5
-            z = np.where(ok & (xs < end), q[:, 2], 0)
-            wide = z[(xs > end - 0.75)].max()
-            good = xs[z >= wide - deep]
-            at.append(good.max() if len(good) else np.nan)
-        at = np.array(at); fine = ~np.isnan(at)
-        line_ = np.poly1d(np.polyfit(ys[fine], at[fine], 2))
-        s.post['x'], s.post['y'] = line_, (lo, hi)
-        old = front[0]
-        old['poly'] = [(a + 0.3 if k else a, b) for (a, b), k in zip(old['poly'], out)]
-        old['mask'] = lambda V, N: line_(V[:, 1]) + half - V[:, 0]
-        if old['over'] is not True:  # yon oyna hoshiyasi old oynaga o'tib qolgan bo'lsa, ustidan kesiladi
-            old['over'] = sorted({*(old['over'] or []), *(i + 1 for i, o in enumerate(s.ops) if o['kind'] == 'panel' and o['view'] in ('side', 'front', 'top') and s.ops.index(old) > i)})
-        for o in s.ops:
-            if o['view'] == 'side' and o['kind'] == 'glass' and max(q[0] for q in o['poly']) > line_(np.mean([q[1] for q in o['poly']])) - 0.3:
-                was = o['mask']
-                o['mask'] = lambda V, N, was=was: np.maximum(V[:, 0] - line_(V[:, 1]) + half, -1.0 if was is None else was(V, N))
-        s.region('panel', 'side', [(-0.6, lo - 0.01), (1.4, lo - 0.01), (1.4, hi + 0.012), (-0.6, hi + 0.012)], 0.001, material=s.post['material'], over=True,
-                 mask=lambda V, N: np.abs(V[:, 0] - line_(V[:, 1])) - half)
-
     # Yuzaga yopishgan tasmalar
     def strip(s, view, path, width, material, lift=0.0, thick=0.004, curved=False, taper=0.0, group='body', tube=False, raw=False):
         if not raw: path = s._w(view, path)
+        if view == 'front' and material == 'head': s.lit = True
+        # Yuzaga chizilgan ingichka qora tirqish: qora qalam emas, kuzov rangining soyasi va ikki barobar ingichka.
+        if material == 'black' and width <= .012 and thick <= .003 and abs(lift) < .001: width, material, thick = width * .5, 'lip', .0014
         s.later.append(lambda: s._strip(view, path, width, material, lift, thick, curved, taper, group, tube))
 
     def _strip(s, view, path, width, material, lift, thick, curved, taper, group, tube):
         q, n, ok = project(s.field, view, dense(path, 0.012, curved))
-        if view == 'side' and s.post and 'x' in s.post:  # yon oyna hoshiyasi ustunda tugaydi, old oynaga o'tmaydi
-            a, (lo, hi) = q[:, 0] - s.post['x'](q[:, 1]), s.post['y']
-            ok = ok & ~((q[:, 1] > lo + 0.012) & (q[:, 1] < hi + 0.02) & (a > -s.post['wide'] / 2) & (a < 0.7))
         q, n = q[ok], n[ok]
         if len(q) < 2: return print('  tasma yuzaga tushmadi', view, path[0], material)
         # Uzilgan joyda (boshqa hajmga sakrash) bo'linadi.
@@ -492,10 +498,7 @@ class Car:
             if look == 'dot':
                 return s.add(lit, lathe([(0, r * 0.25), (r * 0.7, r * 0.2), (r, 0)], c, d, seg))
             s.add(ring, lathe([(r * 1.12, 0.0), (r * 1.1, 0.006), (r * 1.0, 0.007), (r * 0.94, -0.004), (r * 0.9, -0.016)], c, d, seg))
-            if look == 'bulb':
-                s.add('bowl', lathe([(r * 0.40, -r * 0.42), (r * 0.62, -r * 0.30), (r * 0.80, -r * 0.14), (r * 0.94, -0.002)], c, d, seg, 30))
-                s.add(lit, lathe([(0, -r * 0.02), (r * 0.22, -r * 0.05), (r * 0.36, -r * 0.18), (r * 0.42, -r * 0.42)], c, d, seg))
-            elif look == 'halo':
+            if look == 'halo':
                 s.add(lit, lathe([(r * 0.98, 0.0), (r * 0.94, 0.006), (r * 0.86, 0.006), (r * 0.82, 0.0)], c, d, seg))
                 s.add('lens', lathe([(0, r * 0.12), (r * 0.4, r * 0.08), (r * 0.62, -0.004), (r * 0.82, -0.012)], c, d, seg))
                 s.add(lit, lathe([(0, r * 0.12 + 0.002), (r * 0.26, r * 0.09 + 0.002)], c, d, seg))
@@ -531,21 +534,26 @@ class Car:
             zin = s.track[i] - s.well
             m.cut(1 + i, np.maximum(np.hypot(m.V[:, 0] - x, m.V[:, 1]) - a, zin - m.V[:, 2]))
         LAB = 10
-        s._post()
         for i, o in enumerate(s.ops):
             a, b = {'front': (2, 1), 'rear': (2, 1), 'side': (0, 1), 'top': (0, 2)}[o['view']]
             p = spline(o['poly'], True) if o['curved'] else rounded(o['poly'], o['r'])
             o['path'] = p
             d = sdf(p, m.V[:, a], m.V[:, b])
             V, N = m.V, m.N
-            lim = {'front': lambda: np.maximum(0.03 - N[:, 0], (o.get('back', 0.25) - V[:, 0]) * 1.0), 'rear': lambda: np.maximum(0.03 + N[:, 0], V[:, 0] + 0.1),
+            if o.get('back') == 'tom':
+                q, _, ok = project(s.field, 'front', [(0.02, p[:, 1].max() - 0.004)])
+                o['back'] = q[0][0] - 0.01 if ok[0] else -0.45
+            lim = {'front': lambda: np.maximum(0.03 - N[:, 0], (o.get('back', 0.25) - V[:, 0]) * 1.0), 'rear': lambda: np.maximum(0.03 + N[:, 0], V[:, 0] + o.get('fore', 0.1)),
                    'side': lambda: np.maximum(0.1 - N[:, 2], 0.2 - V[:, 2]), 'top': lambda: 0.12 - N[:, 1]}[o['view']]()
             if o.get('free') and o['free'] != 'all': d = np.maximum(d, (0.1 - V[:, 0]) if o['view'] == 'front' else (V[:, 0] + 0.1) if o['view'] == 'rear' else 0.1 - V[:, 2] if o['view'] == 'side' else -1.0)
             elif not o.get('free'): d = np.maximum(d, lim * 0.12)
             if o['mask'] is not None: d = np.maximum(d, o['mask'](V, N))
-            m.cut(LAB + i, d, None if o['over'] is True else [0] + ([LAB + j - 1 for j in o['over']] if o['over'] else []))
+            m.cut(LAB + i, d, [0] + [LAB + j for j in range(i)] if o['over'] is True else [0] + ([LAB + j - 1 for j in o['over']] if o['over'] else []))
         # Tag: qora
         m.cut(3, np.maximum((m.N[:, 1] + 0.75) * 0.05, m.V[:, 1] - 0.12), [0])
+        # G'ildirak kegaylari orasidan ko'rinadigan tag cheti ham: kuzov rangida qolsa, ichkarida yorqin chiziqcha chiqadi.
+        for i, (x, a) in enumerate(zip(s.axle, s.arch)):
+            m.cut(3, np.maximum(np.maximum(np.abs(m.V[:, 0] - x) - a - 0.06, m.V[:, 2] - (s.track[i] - s.well) - 0.03), np.maximum(m.V[:, 1] - 0.2, (m.N[:, 1] + 0.2) * 0.05)), [0])
         m = s._simplify(m, error, bend)
         log(f'  soddalashtirildi {len(m.T)}, {time.time() - t0:.1f} s')
         s.mesh = m
@@ -559,7 +567,15 @@ class Car:
             for c in m.loops([i], others):
                 P, N = m.V[c], m.N[c]
                 closed = c[0] == c[-1]
-                s.add(s.meta.get('archm', 'lip'), sweep(P, N, circle(s.meta.get('lip', 0.007), 6), closed))
+                # Lab faqat qanot chetida: tag bo'ylab ichkariga ketgani g'ildirak kegaylari orasida rangli tayoqcha bo'lib ko'rinardi.
+                out = np.flatnonzero((N[:, 1] > -0.7) & (P[:, 2] > s.track[i - 1] - s.well + 0.05))
+                if len(out) == len(P): s.add(s.meta.get('archm', 'lip'), sweep(P, N, circle(s.meta.get('lip', 0.007), 6), closed))
+                else:
+                    if closed and len(out):  # uzilgan joydan boshlab aylantiriladi
+                        cut = next(j for j in range(len(P)) if j not in set(out)); order = np.r_[cut:len(P) - 1, 0:cut + 1]; P, N = P[order], N[order]
+                        out = np.flatnonzero((N[:, 1] > -0.7) & (P[:, 2] > s.track[i - 1] - s.well + 0.05))
+                    for run in np.split(out, np.flatnonzero(np.diff(out) > 1) + 1):
+                        if len(run) > 2: s.add(s.meta.get('archm', 'lip'), sweep(P[run], N[run], circle(s.meta.get('lip', 0.007), 6)))
                 inw = -N * 0.05
                 s.add('matte', s._wall(P, N, inw, closed))
         for i, o in enumerate(s.ops):
@@ -611,9 +627,7 @@ class Car:
                 if o.get('lip'): s.add(o.get('lipm', 'black'), sweep(P, n, circle(o['lip'], 5), c[0] == c[-1]))
             return
         d = o['depth']
-        floor = (V - way(N) * d, N, T)
-        if o['floor'] in ('bowl', 'red') and kind == 'lamp': floor = facets(*floor)
-        s.add(o['floor'] if o['floor'] in ('matte', 'cell', 'black', 'paint', 'carbon', 'chrome', 'red', 'silver', 'bowl') else f"{o['floor']}.{o['view']}", floor)
+        s.add(o['floor'] if o['floor'] in ('matte', 'cell', 'bezel', 'black', 'paint', 'carbon', 'chrome', 'red', 'silver') else f"{o['floor']}.{o['view']}", (V - way(N) * d, N, T))
         for c in loops:
             P, n = m.V[c], m.N[c]
             closed = c[0] == c[-1]
@@ -653,27 +667,35 @@ class Car:
 
     # ——— Tayyor qismlar
 
-    def mirror(s, at, foot, size=(0.075, 0.05, 0.105), material='paint', arm='black', tip=-0.03, rise=0.0, thick=0.02, gap=0.030):
-        """Yon oynacha: at — qobiq markazi, foot — eshikdagi (x, y) mahkam joyi. gap — oyna bilan orasi; None — uzun oyoqchada turadi."""
-        s.later.append(lambda: s._mirror(at, foot, size, material, arm, tip, rise, thick, gap))
-
-    def _mirror(s, at, foot, size, material, arm, tip, rise, thick, gap):
-        x, y, z = at
-        if gap is not None:
-            q, _, ok = project(s.field, 'side', [(x - 0.05, y), (x - 0.05, y - size[1] * 0.8), foot])
-            if ok.all(): z = min(z, max(q[0][2] + gap + size[2] * 0.94, q[1][2] + size[2] * 0.62))
-        bend = lambda p: ((tip * ((p[2] + 1) / 2) ** 2 + (0.35 * size[0] if p[0] < -0.35 else 0) * min(1, (-p[0] - .35) * 2), rise * p[2], 0))
-        s.add(material, ellipsoid(at, size, 0.62, (28, 16), bend))
-        w = np.linspace(0, 2 * np.pi, 22, endpoint=False)
-        soft = lambda v: np.sign(v) * np.abs(v) ** 0.62
-        V = np.array([[x - size[0] * 0.70 + tip * ((soft(np.cos(a)) + 1) / 2) ** 2, y + soft(np.sin(a)) * size[1] * 0.8 + rise * soft(np.cos(a)), z + soft(np.cos(a)) * size[2] * 0.86] for a in w])
-        s.add('chrome', (np.vstack([V.mean(0), V]), np.tile([-1.0, 0, 0], (23, 1)), np.array([[0, 1 + i, 1 + (i + 1) % 22] for i in range(22)])))
-        q, n = s.on('side', *foot)
-        a, b = q - n * 0.02, np.array([x + size[0] * 0.1, y - size[1] * 0.55, z - size[2] * 0.20])
-        c = np.array([a, a + (b - a) * [0.3, 0.2, 0.45], b])
-        p = np.array([(1 - t) ** 2 * c[0] + 2 * t * (1 - t) * c[1] + t * t * c[2] for t in np.linspace(0, 1, 9)])
-        prof = np.array([[np.cos(t) * thick * 1.7, np.sin(t) * thick * 0.6] for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)])
-        s.add(arm, sweep(p, np.tile([0, 1.0, 0], (9, 1)), (prof, True, False)))
+    def mirror(s, at, foot, size=(0.075, 0.05, 0.105), material='paint', arm='black', tip=-0.03, rise=0.0, thick=0.02, back=0.13, seg=24):
+        """
+        Yon oynacha: at — qobiq markazi, foot — eshikdagi (x, y) mahkam joyi. back — ikkalasi shuncha orqaga suriladi:
+        oynacha old oyna ustuni yonida turadi, aks holda narigi tomondagisi kapot ustida osilib qolardi.
+        """
+        x, y, z = at[0] - back, at[1] - 0.012, at[2] - 0.022
+        foot = (foot[0] - back, foot[1])
+        # Kesimlar ichkaridan tashqariga: [ulush, bo'yi, chuqurligi, orqaga og'ishi]. Oldi yumaloq, orqasi tekis.
+        cuts = [(-1.0, .30, .45, 0), (-.97, .62, .74, 0), (-.86, .84, .92, 0), (-.55, .97, 1.0, .02), (0, 1.0, .97, .12), (.45, .93, .88, .34), (.78, .78, .72, .66), (.94, .55, .52, .90), (1.0, .26, .28, 1.0)]
+        a = np.linspace(0, 2 * np.pi, seg, endpoint=False)
+        soft = lambda v, p: np.sign(v) * np.abs(v) ** p
+        px, py = soft(np.cos(a), .8), soft(np.sin(a), .72)
+        px = np.where(px < 0, np.maximum(px * 1.1, -.62), px * 1.05)
+        P = np.array([np.stack([x + px * size[0] * d + tip * w, y + py * size[1] * h - size[1] * .10 * w + rise * q, np.full(seg, z + size[2] * q)], 1) for q, h, d, w in cuts])
+        s.add(material, grid_solid(P, angle=60))
+        # Oynaning o'zi: qobiq orqasidagi yassi plastinka, atrofida qora hoshiya qoladi.
+        rim = [(size[2] * q * .86, size[1] * h * .74 - size[1] * .10 * w + rise * q, tip * w) for q, h, d, w in cuts[2:7]]
+        ring_ = rim + [(q, 2 * (-size[1] * .10 * w0 + rise * q / size[2]) - h, t) for (q, h, t), w0 in list(zip(rim, [c[3] for c in cuts[2:7]]))[::-1]]
+        V = np.array([[x - size[0] * .66 + t, y + h, z + q] for q, h, t in ring_[::-1]])
+        n = len(V)
+        s.add('chrome', (np.vstack([V.mean(0), V]), np.tile([-1.0, 0, 0], (n + 1, 1)), np.array([[0, 1 + i, 1 + (i + 1) % n] for i in range(n)])))
+        def go():
+            q, n = s.on('side', *foot)
+            a, b = q - n * 0.02, np.array([x + size[0] * 0.05, y - size[1] * 0.62, z - size[2] * 0.55])
+            c = np.array([a, a + (b - a) * [0.3, 0.2, 0.45], b])
+            p = np.array([(1 - t) ** 2 * c[0] + 2 * t * (1 - t) * c[1] + t * t * c[2] for t in np.linspace(0, 1, 9)])
+            prof = np.array([[np.cos(t) * thick * 1.9, np.sin(t) * thick * 0.75] for t in np.linspace(0, 2 * np.pi, 12, endpoint=False)])
+            s.add(arm, sweep(p, np.tile([0, 1.0, 0], (9, 1)), (prof, True, False)))
+        s.later.append(go)
 
     def pipe(s, z, y, r, x=None, deep=0.09, material='chrome', oval=1.0, out=0.02, cut=False, only=0):
         """Egzoz uchi. oval — enining bo'yiga nisbati. cut — bo'yalgan yuzada: avval teshik ochiladi. only: -1 — faqat chapda, 1 — faqat o'ngda."""
@@ -708,8 +730,9 @@ class Car:
         s.later.append(go)
 
     def handle(s, x, y, w=0.2, h=0.026, material='paint'):
-        s.strip('side', [(x - w / 2 + 0.006, y - h * 0.42), (x + w / 2 - 0.006, y + 0.002 - h * 0.42)], h * 0.62, 'black', 0.0004, 0.001)  # tagidagi soya
-        s.strip('side', [(x - w / 2, y + 0.002), (x + w / 2, y + 0.004)], h, material, 0.003, 0.020, taper=0.012)
+        """Eshik tutqichi: sayoz o'yiq va ustidagi ingichka tutqich, uchlari ingichkalashadi."""
+        s.strip('side', [(x - w * .42, y - h * .15), (x + w * .42, y + 0.002 - h * .15)], h * 1.5, 'black', 0.0004, 0.001, taper=.05)
+        s.strip('side', [(x - w / 2, y + 0.002), (x, y + 0.005), (x + w / 2, y + 0.004)], h * .92, material, 0.007, 0.011, curved=True, taper=.022)
 
     def cabin(s, x, y, z=0.36, rear=None, wheel=True):
         """O'rindiqlar va old panel: qoramtir oynadan soyasi ko'rinadi. (x, y) — old o'rindiq tubi."""
@@ -756,8 +779,18 @@ class Car:
 
     def fuel(s, x, y, w=0.075, h=0.075, r=0.03):
         """Yoqilg'i qopqog'i chizig'i."""
-        p = rounded([(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)], r)
-        s.gaps.append([tuple(q) for q in p] + [tuple(p[0])])
+        def go():
+            # Yelka tepaga qayrilgan joyda yon chiziq chizilmaydi: qopqoq to'liq ko'ringuncha pastga suriladi.
+            at = y
+            for _ in range(24):
+                _, n, ok = project(s.field, 'side', [(x + a * w, at + h) for a in (-1, 0, 1)])
+                if ok.all() and n[:, 1].max() < 0.55: break
+                at -= 0.01
+            low = min(np.hypot(x + a * w - ax, at - h) - ar for a in (-1, 1) for ax, ar in zip(s.axle, s.arch))
+            if at < y or low < 0.02: print(f'  qopqoq {y} -> {at:.2f}, arkagacha {low:.3f}')
+            p = rounded([(x - w, at - h), (x + w, at - h), (x + w, at + h), (x - w, at + h)], r)
+            s.gaps.append([tuple(q) for q in p] + [tuple(p[0])])
+        s.later.append(go)
 
     def wipers(s, y, z=0.55, rise=0.045):
         s.strip('front', [(0.02, y + rise), (z * 0.5, y + rise * 0.8), (z, y + rise * 0.2)], 0.016, 'black', 0.012, 0.006)
@@ -793,6 +826,14 @@ class Car:
         screen = [num(m.V[front][:, 0].max()), num(m.V[front][:, 1].min())] if len(front) else [num(mid + 0.8), num(top - 0.4)]
         back = [i for i, o in enumerate(s.ops) if o['kind'] in ('glass', 'panel') and o['view'] == 'side']
         rear = np.unique(m.T[np.isin(m.L, [10 + i for i in back])])
+        # Eshik chizig'i yelkada tepaga qayrilsa, u yerda tepa ko'rinish xaritasi o'qiladi: chiziq o'sha yoqda ham davom etadi.
+        for g in [g for g in s.gaps if tuple(g[0]) != tuple(g[-1])]:
+            line = [np.asarray(v, float) for v in g]  # o'yindagi yumaloqlash (panels.ts, soften) bilan bir xil
+            for _ in range(3): line = [line[0]] + [v for a, b, first, last in ((line[j - 1], line[j], j == 1, j == len(line) - 1) for j in range(1, len(line))) for v in (([] if first else [a + (b - a) * .25]) + ([] if last else [a + (b - a) * .75]))] + [line[-1]]
+            q, n, ok = project(s.field, 'side', dense(line, 0.012))
+            on = np.flatnonzero(ok & (n[:, 1] > 0.55) & (q[:, 2] > 0.45))
+            for run in np.split(on, np.flatnonzero(np.diff(on) > 1) + 1):
+                if len(run) > 2: s.seams.append([(q[i, 0], q[i, 2]) for i in [*run[:-1:4], run[-1]]])
         d = dict(axles=list(s.axle), arch=list(s.arch), track=list(s.track), box=[num(v) for v in (lo[0], hi[0], lo[1], hi[1], hi[2])],
                  xs=[float(xs[0]), float(xs[-1])], deck=[num(v) for v in deck], foot=foot, wide=wide, belt=belt,
                  roof=dict(y=num(top), x=[num(up[0]), num(up[-1])], half=num(np.median(half[len(half) // 2:])) if len(half) else 0.5), screen=screen,

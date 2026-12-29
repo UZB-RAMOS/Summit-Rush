@@ -12,6 +12,8 @@ export const PICTURES: Record<MapId, { far: Picture; near: Picture }> = {
   botqoq: { far: { distance: 180, period: 480, base: -10, height: 60, haze: 0.3 }, near: { distance: 88, period: 240, base: -8, height: 30, haze: 0.1 } },
   neft: { far: { distance: 270, period: 720, base: -10, height: 90, haze: 0.2 }, near: { distance: 125, period: 240, base: -8, height: 30, haze: 0.05 } },
   tuz: { far: { distance: 340, period: 720, base: -10, height: 90, haze: 0.18 }, near: { distance: 130, period: 240, base: -6, height: 30, haze: 0.12 } },
+  samarqand: { far: { distance: 260, period: 720, base: -12, height: 90, haze: 0.12, sink: 4 }, near: { distance: 108, period: 240, base: -8, height: 30, haze: 0.04 } },
+  shahar: { far: { distance: 280, period: 720, base: -10, height: 90, haze: 0.14 }, near: { distance: 120, period: 240, base: -8, height: 30, haze: 0.04 } },
 }
 
 const urls = import.meta.glob<string>('../assets/scenes/*.webp', { eager: true, query: '?url', import: 'default' })

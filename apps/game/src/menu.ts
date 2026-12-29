@@ -1,4 +1,4 @@
-import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { DICE, kitSample, sample } from './icons.ts'
@@ -17,12 +17,16 @@ export interface MenuEvents {
   /** Tugma ovozi: tanlash, sotib olish, qism o'rnatish. */
   sound(kind: 'pick' | 'buy' | 'upgrade'): void
   drive(): void
+  /** Ko'rsatilayotgan mashinaning dvigateli eshittiriladi. */
+  listen(): void
   /** Ko'rsatilayotgan mashina yoki uning darajasi o'zgardi. */
   show(key: CarKey): void
   /** Mashinaning ko'rinishi o'zgardi yoki sinab ko'rilyapti. */
   dress(style: Style): void
   /** Mashina shu qismi ko'rinadigan qilib buriladi. */
   pose(slot: Slot | null): void
+  /** Boshqa xarita tanlandi: garajdan tashqaridagi manzara almashadi. */
+  route(): void
   /** Yangi mashina olindi. */
   bought(): void
   /** Tanga yetmadi, olmos bilan yetadi: o'yinchidan so'raladi. */
@@ -63,6 +67,11 @@ export function miniature(key: CarKey): string {
   return `<img src="${PICTURES[`./assets/cars/${key}.webp`]}" width="${width}" height="${height}" style="--w:${width}" alt="" draggable="false" />`
 }
 
+/** Menyudagi tartib: avval boshidan ochiq xaritalar, keyin yo'l yurib ochiladiganlari. */
+const SHOWN = [...ROUTES.filter((r) => !r.unlock), ...ROUTES.filter((r) => r.unlock)]
+/** Yaqinda qo'shilgan xaritalar: hali yurilmagan bo'lsa, «Yangi» belgisi turadi. */
+const FRESH = new Set<string>(['samarqand', 'shahar'])
+
 /** Tuning tokchalari: tayyor to'plamlar va qism guruhlari. */
 const SHELVES = [['kits', 'Toʻplam'], ...GROUPS] as const
 const TABS = [
@@ -81,6 +90,21 @@ const TASK_NAME: Record<Stat, string> = {
 }
 /** Birdan ko'rinadigan vazifalar: tayyorlari hammasi, qolgani eng yaqin turganlari. */
 const TASKS_SHOWN = 6
+/** Kuchaytirish kartasidagi foyda: nima o'zgaradi va belgisi. Dvigatelda — haqiqiy ot kuchi, qolganida — zavod holatidan necha foiz ortiq. */
+const GAINS: [unit: string, sign: string][] = [['Ot kuchi', ''], ['Ushlash', '+'], ['Qoʻnish', '+'], ['Bak hajmi', '+'], ['Yoʻlga yopishish', '+']]
+function gain(car: CarSpec, levels: Levels, part: number): string {
+  const now = upgraded(car, levels)
+  const more = (v: number, from: number) => `${Math.round((v / from - 1) * 100)}%`
+  if (part === 0) return money(now.horsepower)
+  if (part === 1) return more(now.grip, car.grip)
+  if (part === 2) return more(now.suspension.bump * now.suspension.damping, car.suspension.bump * car.suspension.damping)
+  if (part === 3) return more(now.tank, car.tank)
+  return more(1 + now.downforceArea, 1 + car.downforceArea)
+}
+
+/** Garajdagi tartib: oddiy ranglar, mat, sadaf, oxirida olmoslilari. */
+const order = (p: { gems?: number; finish?: string }): number => (p.gems ? 9 : p.finish === 'pearl' ? 2 : p.finish === 'matte' ? 1 : 0)
+
 const GROUP_SIGN: Record<Group | 'kits', Sign> = { kits: 'dice', rang: 'roller', kuzov: 'car', gildirak: 'tyre', nur: 'lamp' }
 export type Tab = (typeof TABS)[number][0]
 
@@ -109,6 +133,9 @@ export class Menu {
   /** Ustida boshqa oyna ochiq: klaviatura menyuga tegmaydi. */
   covered = false
   private pouring = 0
+  /** Dvigatel eshittirilayotganda tugma yonib turadi. */
+  playing(on: boolean): void { this.$('.listen').classList.toggle('on', on) }
+
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
 
   constructor(parent: HTMLElement, private readonly save: Save, private readonly events: MenuEvents) {
@@ -132,7 +159,7 @@ export class Menu {
         <button data-a="info" aria-label="${t('Oʻyin haqida')}">${icon('info')}<span>${t('Maʼlumot')}</span></button>
       </nav>
       <p class="hello" role="status" hidden></p>
-      <div class="spec"><h2></h2><dl class="stats"></dl><button class="why" aria-label="${t('Mashina haqida')}" aria-expanded="false">${icon('info')}</button><div class="story" hidden><p class="facts"></p><p class="about"></p></div></div>
+      <div class="spec"><h2></h2><p class="kind"></p><dl class="stats"></dl><div class="ask"><button class="why" aria-label="${t('Mashina haqida')}" aria-expanded="false">${icon('info')}</button><button class="listen" aria-label="${t('Ovozini eshitish')}" title="${t('Ovozini eshitish')}"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg></button></div><div class="story" hidden><p class="facts"></p><p class="about"></p></div></div>
       <div class="go">
         <p class="short"></p>
         <button class="drive"></button><i class="finger" aria-hidden="true">${icon('hand')}</i>
@@ -155,7 +182,7 @@ export class Menu {
       const { car, part, route, tab, group, slot, look, kit, claim } = b.dataset
       if (car) this.select(car as CarKey)
       else if (part) this.upgrade(Number(part))
-      else if (route) { this.save.chooseRoute(route); this.events.sound('pick'); this.paint() }
+      else if (route) { this.save.chooseRoute(route); this.events.sound('pick'); this.paint(); this.events.route() }
       else if (tab) this.go(tab as Tab)
       else if (group) this.pickGroup(group as Group | 'kits')
       else if (slot) this.pickSlot(slot as Slot)
@@ -168,6 +195,7 @@ export class Menu {
       else if (b.classList.contains('rank')) { this.go('tasks'); this.$('.tasks .lane').scrollLeft = 0 }
       else if (b.classList.contains('raise')) this.raise()
       else if (b.classList.contains('why')) this.explain(!!this.$('.story').hidden)
+      else if (b.classList.contains('listen')) this.events.listen()
       else if (b.classList.contains('drive')) this.act()
     })
     // Sichqoncha g'ildiragi qatorni yon tomonga suradi.
@@ -460,12 +488,13 @@ export class Menu {
     rank.classList.toggle('ready', !!next?.ready)
     rank.setAttribute('aria-label', next ? t('{n}-daraja, olmos {have} / {need}', { n: save.data.level, have: save.data.gems, need: next.cost }) : t('{n}-daraja', { n: save.data.level }))
     // Chiziqchali so'z (old-orqa kabi) ikki qatorga bo'linmasin.
-    this.$('.spec h2').innerHTML = base.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')
+    this.$('.spec h2').innerHTML = base.name.split(' ').map((w) => `<span>${w}</span>`).join(' ') + ` <small>${base.version}</small>`
+    this.$('.kind').textContent = t(base.kind)
     this.$('.about').textContent = t(base.about)
     const { front, rear } = base.drive
     const now = upgraded(base, save.levels(shown))
     this.$('.facts').textContent = [t('{n} ot kuchi', { n: money(now.horsepower) }), t('{n} kg', { n: money(base.mass) }), t(front > 0 && rear > 0 ? 'toʻliq yuritma' : front > 0 ? 'old yuritma' : 'orqa yuritma')].join(', ')
-    this.$('.stats').innerHTML = stats(now).map((v, i) => `<div title="${t(NAMES[i][0])}"><dt>${icon(NAMES[i][1])}<span class="sr">${t(NAMES[i][0])}</span></dt><dd style="--v:${v.toFixed(3)}"><span class="sr">${Math.round(v * 100)} / 100</span></dd>${i ? '' : `<b>${Math.round(now.top * 3.6)}<small>${t('km/soat')}</small></b>`}</div>`).join('')
+this.$('.stats').innerHTML = this.compare(now)
 
     for (const [id] of TABS) {
       const b = this.$(`[data-tab="${id}"]`)
@@ -499,6 +528,21 @@ export class Menu {
     this.$('.short').innerHTML = mine ? '' : !quote.ok ? t('Yana {n} kerak', { n: sum(quote.lack) }) : quote.swap ? sum(quote) : ''
   }
 
+  /** To'rt ko'rsatkich nomi va soni bilan. Olinmagan mashina hozirgi mashina bilan solishtiriladi: yashil — ortiq, qizil — kam. */
+  private compare(now: CarSpec): string {
+    const { save, shown } = this
+    const mine = save.data.car
+    const values = (car: CarSpec) => stats(car).map((v, i) => (i ? Math.round(v * 100) : Math.round(car.top * 3.6)))
+    const ours = shown === mine ? null : values(upgraded(CARS[mine], save.levels(mine)))
+    return stats(now).map((v, i) => {
+      const [name, sign] = NAMES[i]
+      const value = values(now)[i]
+      const more = ours ? value - ours[i] : 0
+      const unit = i ? '<span class="sr"> / 100</span>' : `<small>${t('km/soat')}</small>`
+      return `<div><dt>${icon(sign)}<span>${t(name)}</span></dt><b>${more ? `<i class="${more > 0 ? 'up' : 'down'}">${more > 0 ? '+' : '−'}${Math.abs(more)}</i>` : ''}${value}${unit}</b><dd style="--v:${v.toFixed(3)}"></dd></div>`
+    }).join('')
+  }
+
   private paintCars(): void {
     const { save, shown } = this
     for (const k of CAR_KEYS) {
@@ -507,7 +551,7 @@ export class Menu {
       b.setAttribute('aria-checked', String(k === shown))
       b.classList.toggle('mine', has)
       b.classList.toggle('near', !has && save.quote({ coins: CARS[k].price, gems: 0 }).ok)
-      b.setAttribute('aria-label', `${CARS[k].name}, ${has ? t('sizniki') : t('{n} tanga', { n: money(CARS[k].price) })}`)
+      b.setAttribute('aria-label', `${CARS[k].name} ${CARS[k].version}, ${has ? t('sizniki') : t('{n} tanga', { n: money(CARS[k].price) })}`)
       b.querySelector('span')!.innerHTML = has ? icon('check') : coin + money(CARS[k].price)
     }
   }
@@ -519,7 +563,11 @@ export class Menu {
       const full = levels[i] >= MAX_LEVEL
       const cost = upgradeCost(CARS[shown], levels[i])
       const quote = save.quote({ coins: cost, gems: 0 })
-      return `<button data-part="${i}" ${full || !quote.ok ? 'disabled' : ''}><span>${icon(PART_SIGN[i])}${t(u.name)}</span><i style="--n:${levels[i]}"></i><b>${full ? icon('check') + t('toʻla') : icon('up') + (quote.ok && quote.swap ? sum(quote) : coin + money(cost))}</b><span class="sr">${t('{n} / {all} daraja', { n: levels[i], all: MAX_LEVEL })}</span></button>`
+      const next = [...levels] as typeof levels
+      if (!full) next[i]++
+      const [a, b] = [gain(CARS[shown], levels, i), gain(CARS[shown], next, i)]
+      const [unit, sign] = GAINS[i]
+      return `<button data-part="${i}" class="${full ? 'full' : ''}" ${full || !quote.ok ? 'disabled' : ''}><span>${icon(PART_SIGN[i])}${t(u.name)}</span><em>${t('{n}-daraja / {all}', { n: levels[i], all: MAX_LEVEL })}</em><p>${t(unit)} <strong>${sign}${a}</strong>${full ? '' : `${icon('right')}<strong class="up">${sign}${b}</strong>`}</p><i style="--n:${levels[i]}"></i><b>${full ? icon('check') + t('toʻla') : icon('up') + (quote.ok && quote.swap ? sum(quote) : coin + money(cost))}</b><span class="sr">${t('{n} / {all} daraja', { n: levels[i], all: MAX_LEVEL })}</span></button>`
     }).join('')
   }
 
@@ -545,10 +593,11 @@ export class Menu {
     } else {
       const { parts, stock: plain } = TUNING.find((x) => x.slot === slot)!
       const on = this.look[slot]
-      choices.innerHTML = [null, ...parts].map((p) => {
+      // Noyoblari doim oxirida, yangi oddiy ranglar esa o'z qatorida.
+      choices.innerHTML = [null, ...[...parts].sort((a, b) => order(a) - order(b))].map((p) => {
         const id = p?.id ?? ''
         const has = mine && save.hasPart(shown, slot, id)
-        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${has || !p ? '' : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
+        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${!p ? '' : has ? `${icon('check')}${t('Sizniki')}` : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
       }).join('')
     }
     choices.scrollLeft = at
@@ -564,11 +613,11 @@ export class Menu {
   private paintRoutes(): void {
     const { save } = this
     const current = save.route
-    this.$('.routes .lane').innerHTML = ROUTES.map((r, i) => {
+    this.$('.routes .lane').innerHTML = SHOWN.map((r) => {
       const need = save.locked(r)
       const best = save.best(r.id)
-      const note = need ? `<span class="sr">${t('Yopiq.')} </span>${t('{map}: {n} m yuring', { map: t(ROUTES[i - 1].name), n: money(need) }).replace(/(\d) /g, '$1\u00a0')}` : best ? `${money(best)} / ${money(r.length)} ${t('m')}` : `${money(r.length)} ${t('m')}`
-      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : ''}<span>${t(r.name)}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${decimal(r.bonus, r.bonus * 10 % 1 ? 2 : 1)}<span class="sr"> ${t('tanga')}</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
+      const note = need ? `<span class="sr">${t('Yopiq.')} </span>${t('{map}: {n} m yuring', { map: t(ROUTES[ROUTES.indexOf(r) - 1].name), n: money(need) }).replace(/(\d) /g, '$1\u00a0')}` : best ? `${money(best)} / ${money(r.length)} ${t('m')}` : `${money(r.length)} ${t('m')}`
+      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : FRESH.has(r.id) && !best ? `<em>${t('Yangi')}</em>` : ''}<span${t(r.name).length > 13 ? ' class="long"' : ''}>${t(r.name)}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${decimal(r.bonus, r.bonus * 10 % 1 ? 2 : 1)}<span class="sr"> ${t('tanga')}</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
     }).join('')
   }
 

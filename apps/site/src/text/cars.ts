@@ -40,9 +40,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   karvon: {
     about: about('karvon', 'Большой внедорожник с тремя рядами окон. Большой бак, длинный ход подвески, проедет везде.', 'A big off-roader with three rows of windows. Large tank, long suspension travel, at home anywhere.'),
     tip: {
-      uz: 'Loy va qorda joyidan 60% dan tik qiyalikka chiqadi, baki ham garajdagi eng kattalaridan. Tez emas va og‘ir, shuning uchun tushishda tormozni kech bosmang.',
-      ru: 'В грязи и на снегу берёт с места подъём круче 60%, а бак — один из самых больших в гараже. Она не быстрая и тяжёлая, поэтому на спуске тормозите заранее.',
-      en: 'It climbs grades above 60% from a standstill in mud and snow, and its tank is among the biggest here. It is heavy and not fast, so brake early on the way down.',
+      uz: 'Loy va qorda joyidan 50% qiyalikka chiqadi, baki ham garajdagi eng kattalaridan. Tez emas va og‘ir, shuning uchun tushishda tormozni kech bosmang.',
+      ru: 'В грязи и на снегу берёт с места подъём в 50%, а бак — один из самых больших в гараже. Она не быстрая и тяжёлая, поэтому на спуске тормозите заранее.',
+      en: 'It climbs 50% grades from a standstill in mud and snow, and its tank is among the biggest here. It is heavy and not fast, so brake early on the way down.',
     },
   },
   regent: {
@@ -56,9 +56,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   monolit: {
     about: about('monolit', 'Угловатый тяжёлый внедорожник. Проедет везде, но бензина не жалеет.', 'A heavy, boxy off-roader. Gets through anything and drinks fuel doing it.'),
     tip: {
-      uz: 'Sinovda Oq dovon marrasiga hammadan tez yetgan mashina. Baki kichik, shuning uchun qizil kanistrlarni o‘tkazib yubormang.',
-      ru: 'В тестовых заездах быстрее всех прошла Белый перевал. Бак небольшой, поэтому не пропускайте красные канистры.',
-      en: 'The quickest car in our test runs over White Pass. The tank is small, so never drive past a red can.',
+      uz: 'Sinovda Oq dovon marrasiga eng tez yetgan ikki mashinaning biri. Baki kichik, shuning uchun qizil kanistrlarni o‘tkazib yubormang.',
+      ru: 'Одна из двух самых быстрых машин в тестовых заездах через Белый перевал. Бак небольшой, поэтому не пропускайте красные канистры.',
+      en: 'One of the two quickest cars in our test runs over White Pass. The tank is small, so never drive past a red can.',
     },
   },
   sado: {
@@ -72,9 +72,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   hyper: {
     about: about('hyper', 'Низкий клиновидный гиперкар. Полный привод, очень быстрый, не боится самых крутых подъёмов.', 'A low wedge of a hypercar. All-wheel drive, very fast, and happy on the steepest climbs.'),
     tip: {
-      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi uchta mashinagina qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
-      ru: 'С места берёт асфальтовый подъём круче 100%, на это способны всего три машины в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
-      en: 'From a standstill it climbs asphalt steeper than 100%, which only three cars here can do. The tank is small, so lift off once you are over the top.',
+      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi to‘rtta mashinagina qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
+      ru: 'С места берёт асфальтовый подъём круче 100%, на это способны всего четыре машины в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
+      en: 'From a standstill it climbs asphalt steeper than 100%, which only four cars here can do. The tank is small, so lift off once you are over the top.',
     },
   },
   palladio: {
@@ -96,9 +96,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   serenat: {
     about: about('serenat', 'Огромное тихое купе. Самая мягкая подвеска, на спусках вес не чувствуется.', 'A vast, quiet coupe. The softest suspension here, and it hides its weight downhill.'),
     tip: {
-      uz: 'Garajdagi eng tejamkor mashina: sinovda oltita xaritaning hammasida marraga bakining kamida 75 foizi bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
-      ru: 'Самая экономная машина в гараже: в тестовых заездах на всех шести картах она финишировала, сохранив не меньше 75% бака. После прыжка приземляется мягко.',
-      en: 'The thriftiest car in the garage: on all six maps it crossed the line in our test runs with at least 75% of its fuel left. It lands softly after a jump.',
+      uz: 'Garajdagi eng tejamkor mashina: sinovda sakkizta xaritaning hammasida marraga bakining kamida 74 foizi bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
+      ru: 'Самая экономная машина в гараже: в тестовых заездах на всех восьми картах она финишировала, сохранив не меньше 74% бака. После прыжка приземляется мягко.',
+      en: 'The thriftiest car in the garage: on all eight maps it crossed the line in our test runs with at least 74% of its fuel left. It lands softly after a jump.',
     },
   },
   piuma: {
@@ -112,25 +112,25 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   vespero: {
     about: about('vespero', 'Полноприводный гиперкар. Срывается с места, а управляется мягко.', 'An all-wheel-drive hypercar. Leaps off the line, stays gentle to steer.'),
     tip: {
-      uz: '50 km/soatga 1,3 soniyada yetadi. Shu kuch sakratgich oldida xalaqit berishi mumkin: gazni to‘liq bosmasdan kiring, aks holda oldi ko‘tarilib ketadi.',
-      ru: 'До 50 км/ч — 1,3 секунды. Перед трамплином эта сила может помешать: заезжайте не на полном газу, иначе задерёт нос.',
-      en: 'It reaches 50 km/h in 1.3 seconds. That much shove can hurt on a ramp: ease off the gas as you go up or the nose will lift.',
+      uz: '50 km/soatga 1,4 soniyada yetadi. Shu kuch sakratgich oldida xalaqit berishi mumkin: gazni to‘liq bosmasdan kiring, aks holda oldi ko‘tarilib ketadi.',
+      ru: 'До 50 км/ч — 1,4 секунды. Перед трамплином эта сила может помешать: заезжайте не на полном газу, иначе задерёт нос.',
+      en: 'It reaches 50 km/h in 1.4 seconds. That much shove can hurt on a ramp: ease off the gas as you go up or the nose will lift.',
     },
   },
   zarba: {
     about: about('zarba', 'Угловатая и шумная. Сил много, бензин кончается быстро.', 'Angular and loud. Plenty of power, and the fuel goes quickly.'),
     tip: {
-      uz: 'Sinovda vodiyning marrasiga eng tez yetgan ikki mashinaning biri. Baki garajdagi eng kichigi, shuning uchun birinchi navbatda bakni yaxshilang.',
-      ru: 'Одна из двух самых быстрых машин в тестовых заездах по долине. Бак — самый маленький в гараже, поэтому сначала улучшайте его.',
-      en: 'One of the two fastest cars in our valley test runs. It also has the smallest tank, so upgrade that first.',
+      uz: 'Sinovda vodiyda eng tez mashinadan bir soniyacha orqada qolgan. Baki garajdagi eng kichigi, shuning uchun birinchi navbatda bakni yaxshilang.',
+      ru: 'В тестовом заезде по долине уступила самой быстрой машине около секунды. Бак — самый маленький в гараже, поэтому сначала улучшайте его.',
+      en: 'In our valley test run it finished about a second behind the fastest car. It also has the smallest tank, so upgrade that first.',
     },
   },
   tovron: {
     about: about('tovron', 'Самая дорогая машина в гараже. Шестнадцать цилиндров, большой вес и длинный тормозной путь.', 'The most expensive car in the garage. Sixteen cylinders, a lot of weight and a long way to stop.'),
     tip: {
-      uz: 'Ikki tonnaga yaqin og‘irlik bilan 50 km/soatdan to‘xtash 15,8 metr oladi, tezligi esa 500 km/soatgacha boradi. Tepalikdan keyin nima borligini bilmasangiz, tormozni oldinroq bosing.',
-      ru: 'При весе около двух тонн торможение с 50 км/ч занимает 15,8 метра, а разгоняется она до 500 км/ч. Если не знаете, что за вершиной, тормозите заранее.',
-      en: 'At nearly two tonnes it needs 15.8 metres to stop from 50 km/h, and it can reach 500 km/h. If you do not know what is over the crest, brake early.',
+      uz: 'Ikki tonnaga yaqin og‘irlik bilan 50 km/soatdan to‘xtash 12,4 metr oladi, tezligi esa 500 km/soatgacha boradi. Tepalikdan keyin nima borligini bilmasangiz, tormozni oldinroq bosing.',
+      ru: 'При весе около двух тонн торможение с 50 км/ч занимает 12,4 метра, а разгоняется она до 500 км/ч. Если не знаете, что за вершиной, тормозите заранее.',
+      en: 'At nearly two tonnes it needs 12.4 metres to stop from 50 km/h, and it can reach 500 km/h. If you do not know what is over the crest, brake early.',
     },
   },
   trassa: {
@@ -144,25 +144,25 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   impuls: {
     about: about('impuls', 'Ровная тяга и точное управление. Тяжёлая, но тянут все четыре колеса.', 'Seamless pull and precise handling. Heavy, but all four wheels are strong.'),
     tip: {
-      uz: 'Sinov haydovchisi qum va tuzda shu mashina bilan eng yaxshi vaqtlardan birini ko‘rsatgan. Kuchi bir tekis keladi, shuning uchun muzda ham boshqarish oson.',
-      ru: 'На песке и на соли тестовый водитель показал на ней одни из лучших результатов. Тяга ровная, поэтому она послушна даже на льду.',
-      en: 'It set some of the best test times on sand and on salt. The power comes in evenly, which keeps it manageable even on ice.',
+      uz: 'Sinovda qum va tuzda eng tez mashinadan 3 soniyaga ham orqada qolmagan. Kuchi bir tekis keladi, shuning uchun muzda ham boshqarish oson.',
+      ru: 'В тестовых заездах по песку и соли она уступила самой быстрой машине меньше 3 секунд. Тяга ровная, поэтому она послушна даже на льду.',
+      en: 'In our test runs on sand and salt it finished within 3 seconds of the fastest car. The power comes in evenly, which keeps it manageable even on ice.',
     },
   },
   libellula: {
     about: about('libellula', 'Очень лёгкая. На скорости прилипает к дороге, на малом ходу скользит.', 'Very light. Glued down at speed, slippery when slow.'),
     tip: {
-      uz: '50 km/soatdan 8,6 metrda to‘xtaydi, bu garajdagi eng yaxshi natija. Lekin sekin yursangiz qanotlari ishlamaydi: loyda to‘xtab qolmang.',
-      ru: 'С 50 км/ч останавливается за 8,6 метра, это лучший результат в гараже. Но на малой скорости крылья не работают: не останавливайтесь в грязи.',
-      en: 'It stops from 50 km/h in 8.6 metres, the best figure in the garage. At low speed the wings do nothing, so do not come to a halt in mud.',
+      uz: '50 km/soatdan 9,1 metrda to‘xtaydi, bu garajdagi eng yaxshi natija. Lekin sekin yursangiz qanotlari ishlamaydi: loyda to‘xtab qolmang.',
+      ru: 'С 50 км/ч останавливается за 9,1 метра, это лучший результат в гараже. Но на малой скорости крылья не работают: не останавливайтесь в грязи.',
+      en: 'It stops from 50 km/h in 9.1 metres, the best figure in the garage. At low speed the wings do nothing, so do not come to a halt in mud.',
     },
   },
   parsek: {
     about: about('parsek', 'Длинный хвост, воздух её почти не держит. Тянут только задние колёса.', 'A long tail that slips through the air. Rear-wheel drive only.'),
     tip: {
-      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: joyidan faqat 86% gacha qiyalikka chiqadi. Tepalikni sekin emas, tezlik bilan oling.',
-      ru: 'Одна из самых дорогих, но не лучшая во всём: с места берёт подъём только до 86%. Заезжайте в гору с разгона, а не на малом ходу.',
-      en: 'One of the dearest cars here, yet not best at everything: from a standstill it manages grades up to 86% only. Take hills with speed, not at a crawl.',
+      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: joyidan faqat 91% gacha qiyalikka chiqadi. Tepalikni sekin emas, tezlik bilan oling.',
+      ru: 'Одна из самых дорогих, но не лучшая во всём: с места берёт подъём только до 91%. Заезжайте в гору с разгона, а не на малом ходу.',
+      en: 'One of the dearest cars here, yet not best at everything: from a standstill it manages grades up to 91% only. Take hills with speed, not at a crawl.',
     },
   },
   nexia: {

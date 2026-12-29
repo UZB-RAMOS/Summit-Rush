@@ -5,7 +5,7 @@ import { rapierWasm } from '../../tools/rapier-wasm.ts'
 
 /** Bosh ekranga qo'yiladigan o'yin: nomi bitta joydan (brand.ts) olinadi. */
 const MANIFEST = JSON.stringify({
-  name: BRAND.name, short_name: BRAND.name, start_url: './', scope: './', display: 'fullscreen', orientation: 'any', background_color: '#060607', theme_color: '#060607', categories: ['games'],
+  name: BRAND.name, short_name: BRAND.name, start_url: './', scope: './', display: 'fullscreen', orientation: 'landscape', background_color: '#060607', theme_color: '#060607', categories: ['games'],
   icons: [192, 512].flatMap((s) => ['any', 'maskable'].map((purpose) => ({ src: `${purpose === 'any' ? 'icon' : 'mask'}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose }))),
 })
 const brand = (): Plugin => ({

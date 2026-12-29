@@ -197,7 +197,22 @@
   "plate:afsona",
   "smoke:billur",
   "smoke:tilla",
-  "smoke:kahkashon"
+  "smoke:kahkashon",
+  "paint:neon-yashil",
+  "paint:maysa",
+  "paint:archa",
+  "paint:osmon",
+  "paint:dengiz",
+  "paint:olcha",
+  "paint:olov-qizil",
+  "paint:quyosh",
+  "paint:fuksiya",
+  "paint:qahva",
+  "paint:sutrang",
+  "paint:mat-qizil",
+  "paint:mat-kok",
+  "paint:mat-yashil",
+  "paint:zilol"
  ],
  "maps": [
   "vodiy",

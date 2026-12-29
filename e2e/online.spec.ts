@@ -77,8 +77,8 @@ test('doʻstlar poygasida har kim oʻz mashinasida va uni xonaning oʻzida almas
   const code = (await host.page.locator('.code').textContent())!
   const guest = await player(browser, { hash: `#xona=${code.toLowerCase()}`, store: save('supra') })
   await expect(host.page.locator('.crew small')).toHaveText([/Daymark/, /Emberfox/])
-  // Bitta mashinasi bor odamga tanlov chiqmaydi, ikkitasi bor odam shu yerning o'zida almashtiradi.
-  await expect(guest.page.locator('select[name=ride]')).toHaveCount(0)
+  // Boshlang'ich mashina hammada bor: tanlovda faqat o'ziniki turadi va shu yerning o'zida almashtiriladi.
+  await expect(guest.page.locator('select[name=ride] option')).toHaveText(['Dashling', 'Emberfox'])
   await host.page.locator('select[name=ride]').selectOption({ label: 'Stormjack' })
   await expect(guest.page.locator('.crew small')).toHaveText([/Stormjack/, /Emberfox/])
   await host.page.getByRole('checkbox', { name: /kompyuter raqib/ }).uncheck()

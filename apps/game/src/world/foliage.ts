@@ -186,7 +186,8 @@ function dress(t: Tree, puffs: Puff[], mid: V, top: number, base: number, each: 
 }
 
 /** Keng tojli daraxt (chinor, yong'oq). */
-export function crown(seed: number, tall: number, wide: number, paint: Leaves): THREE.BufferGeometry {
+/** `thin` — barglar ulushi: uzoqdagi nusxada barg kamroq, lekin yirikroq, tojning quyuqligi bir xil ko'rinadi. */
+export function crown(seed: number, tall: number, wide: number, paint: Leaves, thin = 1): THREE.BufferGeometry {
   const t = new Tree(seed)
   const fork = tall * 0.27
   t.rod(vec(0, -0.5, 0), vec(0.02 * tall, fork, 0), 0.034 * tall, 0.024 * tall, paint.bark)
@@ -197,12 +198,12 @@ export function crown(seed: number, tall: number, wide: number, paint: Leaves): 
     return [Math.cos(a) * out, tall * (0.4 + 0.44 * up), Math.sin(a) * out, wide * (0.235 - 0.05 * up) * (0.85 + t.r() * 0.35)]
   })
   for (const [x, y, z] of puffs) t.rod(vec(0.02 * tall, fork * 0.94, 0), vec(x * 0.85, y, z * 0.85), 0.014 * tall, 0.005 * tall, paint.bark)
-  dress(t, puffs, vec(0, tall * 0.52, 0), tall, tall * 0.3, 40, 0.085 * tall, paint)
+  dress(t, puffs, vec(0, tall * 0.52, 0), tall, tall * 0.3, Math.round(40 * thin), 0.085 * tall * thin ** -0.4, paint)
   return t.build()
 }
 
 /** Terak: baland va ingichka. */
-export function poplar(seed: number, tall: number, paint: Leaves): THREE.BufferGeometry {
+export function poplar(seed: number, tall: number, paint: Leaves, thin = 1): THREE.BufferGeometry {
   const t = new Tree(seed)
   t.rod(vec(0, -0.5, 0), vec(0, tall * 0.8, 0), 0.02 * tall, 0.006 * tall, paint.bark)
   const puffs: Puff[] = Array.from({ length: 10 }, (_, i) => {
@@ -211,23 +212,24 @@ export function poplar(seed: number, tall: number, paint: Leaves): THREE.BufferG
     const swell = Math.sin(Math.PI * (0.2 + 0.74 * up))
     return [Math.cos(a) * 0.022 * tall, tall * (0.17 + 0.75 * up), Math.sin(a) * 0.022 * tall, tall * (0.034 + 0.062 * swell)]
   })
-  dress(t, puffs, vec(0, tall * 0.5, 0), tall, 0, 30, 0.05 * tall, paint)
+  dress(t, puffs, vec(0, tall * 0.5, 0), tall, 0, Math.round(30 * thin), 0.05 * tall * thin ** -0.4, paint)
   return t.build()
 }
 
-export function shrub(seed: number, paint: Leaves): THREE.BufferGeometry {
+export function shrub(seed: number, paint: Leaves, thin = 1): THREE.BufferGeometry {
   const t = new Tree(seed)
-  dress(t, [[0, 0.34, 0, 0.5], [0.52, 0.26, 0.14, 0.4], [-0.46, 0.24, -0.1, 0.38], [0.1, 0.24, 0.4, 0.34]], vec(0, 0, 0), 0.9, 0, 26, 0.22, paint)
+  dress(t, [[0, 0.34, 0, 0.5], [0.52, 0.26, 0.14, 0.4], [-0.46, 0.24, -0.1, 0.38], [0.1, 0.24, 0.4, 0.34]], vec(0, 0, 0), 0.9, 0, Math.round(26 * thin), 0.22 * thin ** -0.4, paint)
   return t.build()
 }
 
 /** Archa: qavat-qavat osilgan shoxlar. snow berilsa, shoxlar usti qor. */
-export function fir(seed: number, tall: number, wide: number, paint: Leaves, snow?: number): THREE.BufferGeometry {
+export function fir(seed: number, tall: number, wide: number, paint: Leaves, snow?: number, far = false): THREE.BufferGeometry {
   const t = new Tree(seed)
   const [low, high] = [new THREE.Color(paint.low), new THREE.Color(paint.high)]
   t.rod(vec(0, -0.5, 0), vec(0, tall * 0.95, 0), 0.021 * tall, 0.004 * tall, paint.bark)
   t.solid(new THREE.ConeGeometry(wide * 0.13, tall * 0.7, 7, 1, true).translate(0, tall * 0.58, 0), () => low.clone().multiplyScalar(0.4))
-  const rows = 15
+  const rows = far ? 9 : 15
+  const broad = far ? 0.8 : 0.6
   for (let w = 0; w < rows; w++) {
     const up = w / rows
     const reach = wide * 0.5 * (1 - up) ** 0.9 * (0.86 + t.r() * 0.24) + 0.03 * tall
@@ -246,10 +248,10 @@ export function fir(seed: number, tall: number, wide: number, paint: Leaves, sno
       const green = low.clone().lerp(high, light)
       const white = snow !== undefined && t.r() < 0.8 ? new THREE.Color(snow).multiplyScalar(0.8 + 0.3 * light) : green
       // Ikki lavha: biri ustidan, biri yonidan ko'rinadi, shunda shox qayerdan qaralsa ham to'liq.
-      for (const tilt of [0.45, -0.75]) {
+      for (const tilt of far ? [0.1] : [0.45, -0.75]) {
         const across = side.clone().applyAxisAngle(out, tilt)
         const over = across.clone().cross(out).dot(vec(0, 1, 0)) > 0
-        t.card('fir', at, across.multiplyScalar(own * 0.6), out.clone().multiplyScalar(own * 0.6), n, over ? white : green, over ? green : white)
+        t.card('fir', at, across.multiplyScalar(own * broad), out.clone().multiplyScalar(own * 0.6), n, over ? white : green, over ? green : white)
       }
     }
   }

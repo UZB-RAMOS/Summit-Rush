@@ -3,7 +3,7 @@ import type { MapId, SurfaceKey } from '@sr/content'
 type RGB = [number, number, number]
 
 /** Yo'l sirtining naqshi (ground shaderidagi raqamlar). */
-export const PATTERN = { plain: 0, tarmac: 1, boards: 2, steel: 3, ice: 4, salt: 5, water: 6 } as const
+export const PATTERN = { plain: 0, tarmac: 1, boards: 2, steel: 3, ice: 4, salt: 5, water: 6, paving: 7, earth: 8 } as const
 
 export interface SurfaceLook {
   color: number
@@ -32,9 +32,12 @@ export interface Layer {
 /** Jar tubidagi suv, muz yoki neft. */
 export interface Stream { color: number; rough: number; opacity: number; /** Oqish tezligi; muz va neft joyida turadi. */ flow: number }
 
-export type Weather = 'snow' | 'rain' | 'sand' | 'fireflies' | 'pollen'
-export type Prop = 'broadleaf' | 'poplar' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'saxaul' | 'snowPole'
+/** Ob-havo turlari. Faqat ko'rinish va ovoz: yo'l sirpanchiqligi hamma o'yinchida bir xil qoladi. */
+export type Spell = 'clear' | 'cloudy' | 'rain' | 'storm' | 'rainbow' | 'wind' | 'fog' | 'snow' | 'blizzard' | 'hail' | 'sand'
+export type Prop = 'broadleaf' | 'poplar' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'rail' | 'saxaul' | 'snowPole'
   | 'deadTree' | 'lantern' | 'streetLamp' | 'pipe' | 'tank' | 'container' | 'flag' | 'saltHeap'
+  | 'clayWall' | 'stall' | 'jars' | 'tapchan' | 'archGate' | 'fanar' | 'cypress'
+  | 'neonLamp' | 'neonStar' | 'neonPot' | 'neonArrow' | 'barrier' | 'litTree' | 'kiosk'
 /** Bezak: turi, oralig'i (m), z oralig'i, o'lcham oralig'i. */
 export type Scatter = [prop: Prop, every: number, z: [number, number], scale: [number, number]]
 
@@ -57,12 +60,15 @@ export interface Theme {
   bank: number
   stream: Stream | null
   layers: Layer[]
-  /** Kunning boshqa vaqtida ufqdagi rasmga tushadigan rang, uning ulushi va yorug'lik. */
+  /** Kunning boshqa vaqtida ufqdagi rasm va qatlamlarga tushadigan rang, uning ulushi va yorug'lik. */
   wash?: [to: number, part: number, light: number]
   scatter: Scatter[]
-  weather: { kind: Weather; count: number }[]
+  /** Tinch havoda uchib yuradigan narsa: kunduz gulchang, tunda yaltiroq qo'ng'iz. */
+  life?: 'pollen' | 'fireflies'
   /** Darvoza ramkasi; null — nurli chiziq. */
   gate: number | null
+  /** Ko'cha chiroqlarining yerdagi dog'i; berilmasa — sarg'ish. */
+  lamp?: number
 }
 
 export const THEMES: Record<MapId, Theme> = {
@@ -85,8 +91,8 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'hills', distance: 190, height: 14, base: 1, color: 0x5d7f55, haze: 0.32 },
       { kind: 'grove', distance: 96, height: 6.5, base: -3, color: 0x40613a, haze: 0.14 },
     ],
-    scatter: [['broadleaf', 14, [-46, -13], [0.7, 1.25]], ['poplar', 31, [-48, -19], [0.75, 1.15]], ['pine', 23, [-48, -17], [0.7, 1.25]], ['fence', 4, [-5.6, -5.6], [1, 1]], ['bush', 9, [-20, -6.6], [0.6, 1.2]], ['tuft', 1.6, [-9, -4.1], [0.7, 1.3]], ['tuft', 1.5, [3.8, 7], [0.7, 1.3]], ['flower', 5.2, [-13, -4.6], [0.6, 1]], ['flower', 8.5, [4.2, 7], [0.6, 0.95]], ['rock', 23, [-16, -6.4], [0.5, 1.1]]],
-    weather: [{ kind: 'pollen', count: 50 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['broadleaf', 14, [-46, -13], [0.7, 1.25]], ['poplar', 31, [-48, -19], [0.75, 1.15]], ['pine', 23, [-48, -17], [0.7, 1.25]], ['fence', 4, [-5.6, -5.6], [1, 1]], ['bush', 9, [-20, -6.6], [0.6, 1.2]], ['tuft', 1.6, [-9, -4.1], [0.7, 1.3]], ['tuft', 1.5, [3.8, 7], [0.7, 1.3]], ['flower', 5.2, [-13, -4.6], [0.6, 1]], ['flower', 8.5, [4.2, 7], [0.6, 0.95]], ['rock', 23, [-16, -6.4], [0.5, 1.1]]],
+    life: 'pollen',
     gate: 0x23272c,
   },
   /** Qizil qum: qatlamli qoyalar, qum bo'roni ko'rinishni yopadi. */
@@ -108,8 +114,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'mesa', distance: 190, height: 24, base: -2, color: 0x9a4a30, cap: [0xbb6b45, 0.72], haze: 0.24 },
       { kind: 'dunes', distance: 100, height: 8, base: -4, color: 0xc08a5c, haze: 0.12 },
     ],
-    scatter: [['redRock', 15, [-40, -8], [0.9, 3.4]], ['saxaul', 12, [-26, -5.4], [0.7, 1.3]], ['redRock', 9, [-8, -4.6], [0.25, 0.6]], ['tuft', 7, [-12, -4.4], [0.6, 1]], ['redRock', 21, [4.4, 7], [0.25, 0.5]]],
-    weather: [{ kind: 'sand', count: 420 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['redRock', 15, [-40, -8], [0.9, 3.4]], ['saxaul', 12, [-26, -5.4], [0.7, 1.3]], ['redRock', 9, [-8, -4.6], [0.25, 0.6]], ['tuft', 7, [-12, -4.4], [0.6, 1]], ['redRock', 21, [4.4, 7], [0.25, 0.5]]],
     gate: 0x3a2018,
   },
   /** Oq dovon: oydin tun, shimol yog'dusi, qor bo'roni. */
@@ -131,8 +136,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'ridge', distance: 200, height: 19, base: -1, color: 0x1a263d, cap: [0x7388ad, 0.42], haze: 0.14 },
       { kind: 'pines', distance: 92, height: 9, base: -3, color: 0x0f1826, haze: 0.08 },
     ],
-    scatter: [['snowPine', 9, [-44, -11], [0.6, 1.3]], ['snowPole', 26, [-4.6, -4.6], [1, 1]], ['snowRock', 17, [-20, -5.6], [0.5, 1.6]], ['snowRock', 24, [4.4, 7], [0.3, 0.6]]],
-    weather: [{ kind: 'snow', count: 900 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['snowPine', 9, [-44, -11], [0.6, 1.3]], ['snowPole', 26, [-4.6, -4.6], [1, 1]], ['snowRock', 17, [-20, -5.6], [0.5, 1.6]], ['snowRock', 24, [4.4, 7], [0.3, 0.6]]],
     gate: null,
   },
   /** Botqoq o'rmon: tuman, jala, fonus yorug'i va yaltiroq qo'ng'izlar. */
@@ -154,8 +158,8 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'trunks', distance: 105, height: 60, base: -8, color: 0x0f1a16, haze: 0.46 },
       { kind: 'trunks', distance: 66, height: 60, base: -8, color: 0x0a110e, haze: 0.18 },
     ],
-    scatter: [['deadTree', 8, [-38, -8], [0.8, 1.6]], ['lantern', 13, [-4.7, -4.7], [1, 1]], ['reed', 1.9, [-8, -4.3], [0.8, 1.5]], ['reed', 3, [3.9, 6.6], [0.7, 1.1]], ['bush', 9, [-18, -6], [0.6, 1.3]]],
-    weather: [{ kind: 'rain', count: 520 }, { kind: 'fireflies', count: 46 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['deadTree', 8, [-38, -8], [0.8, 1.6]], ['lantern', 13, [-4.7, -4.7], [1, 1]], ['reed', 1.9, [-8, -4.3], [0.8, 1.5]], ['reed', 3, [3.9, 6.6], [0.7, 1.1]], ['bush', 9, [-18, -6], [0.6, 1.3]]],
+    life: 'fireflies',
     gate: null,
   },
   /** Neft shahri: ho'l asfaltda yonayotgan mash'alalar aksi. */
@@ -176,8 +180,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'city', distance: 260, height: 36, base: 2, color: 0x221b1d, haze: 0.4 },
       { kind: 'city', distance: 150, height: 17, base: -2, color: 0x131116, haze: 0.14 },
     ],
-    scatter: [['streetLamp', 26, [-6.4, -6.4], [1, 1]], ['pipe', 6, [-8.6, -8.6], [1, 1]], ['tank', 34, [-40, -24], [0.8, 1.4]], ['container', 13, [-20, -12.5], [1, 1]]],
-    weather: [{ kind: 'rain', count: 620 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['streetLamp', 26, [-6.4, -6.4], [1, 1]], ['pipe', 6, [-8.6, -8.6], [1, 1]], ['tank', 34, [-40, -24], [0.8, 1.4]], ['container', 13, [-20, -12.5], [1, 1]]],
     gate: null,
   },
   /** Tuz ko'li: quyosh botishi, oyna kabi yupqa suv. */
@@ -198,16 +201,62 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'ridge', distance: 340, height: 24, base: 0, color: 0x62547c, haze: 0.3 },
       { kind: 'hills', distance: 230, height: 1.6, base: 0, color: 0xc4b4b6, haze: 0.2 },
     ],
-    scatter: [['saltHeap', 17, [-40, -7], [0.7, 2.1]], ['flag', 26, [-4.8, -4.8], [1, 1]], ['saltHeap', 11, [-9, -4.8], [0.25, 0.5]], ['saltHeap', 25, [4.4, 7], [0.2, 0.4]]],
-    weather: [{ kind: 'pollen', count: 40 }],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['saltHeap', 17, [-40, -7], [0.7, 2.1]], ['flag', 26, [-4.8, -4.8], [1, 1]], ['saltHeap', 11, [-9, -4.8], [0.25, 0.5]], ['saltHeap', 25, [4.4, 7], [0.2, 0.4]]],
+    life: 'pollen',
     gate: 0x2b2433,
+  },
+  /** Qadimiy Samarqand: tushdan keyingi iliq quyosh, moviy gumbazlar, xom g'isht devorlar va bozor rastalari. */
+  samarqand: {
+    day: true,
+    sky: { top: 0x2f78bd, horizon: 0xecdcbc, sun: [1.0, 0.86, 0.6], sunDir: [-0.5, 0.36, -0.78], disc: 0.024, clouds: 0.35, stars: 0, aurora: 0, flares: 0 },
+    fog: [55, 260],
+    key: { color: 0xffe9c4, power: 2.9, from: [-12, 19, 9] },
+    hemi: { sky: 0xc9def0, ground: 0x8f7450, power: 1.0 },
+    env: 1, lamps: 0, spill: 0, beam: 0,
+    ground: {
+      asphalt: { color: 0xa88a62, gloss: 0.1, pattern: 'paving', edge: [0.03, 0.36, 0.44], dust: 0xc4a883 },
+      hardpan: { color: 0xa47c54, gloss: 0, pattern: 'plain', edge: [0.3, 0.19, 0.1], dust: 0xc7a27a },
+    },
+    verge: [0xb79a6c, 0xa99a68, 0x86904e],
+    bank: 0x9a7750, stream: { color: 0x3f8f9c, rough: 0.1, opacity: 0.9, flow: 0.08 },
+    layers: [
+      { kind: 'ridge', distance: 340, height: 30, base: 6, color: 0x8290a4, cap: [0xeef2f6, 0.55], haze: 0.45 },
+      { kind: 'hills', distance: 200, height: 12, base: 1, color: 0xb59b72, haze: 0.3 },
+      { kind: 'grove', distance: 98, height: 6, base: -3, color: 0x6d7a45, haze: 0.14 },
+    ],
+    scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['clayWall', 6, [-7.4, -7.4], [1, 1]], ['stall', 19, [-10.6, -10.6], [0.95, 1.1]], ['poplar', 27, [-46, -17], [0.8, 1.2]], ['broadleaf', 24, [-44, -15], [0.6, 0.95]], ['archGate', 83, [-15.5, -15.5], [1, 1.12]], ['tapchan', 47, [-12.6, -12.6], [1, 1]], ['jars', 23, [-5.9, -5.1], [0.8, 1.15]], ['fanar', 31, [-4.7, -4.7], [1, 1]], ['cypress', 21, [-34, -13], [0.8, 1.25]], ['tuft', 4.6, [-6.4, -4.2], [0.6, 1]], ['tuft', 3.4, [3.9, 7], [0.6, 1.1]], ['flower', 9, [4.2, 7], [0.6, 0.95]]],
+    life: 'pollen',
+    gate: 0x1d4a5e,
+  },
+  /** Tungi shahar: ho'l asfaltda neon aksi, baland uylarning yonib turgan oynalari. */
+  shahar: {
+    day: false,
+    sky: { top: 0x080a1e, horizon: 0x4b2a63, sun: [0.75, 0.8, 1.0], sunDir: [-0.28, 0.2, -0.94], disc: 0.02, clouds: 0.35, stars: 0.35, aurora: 0, flares: 0 },
+    fog: [36, 200],
+    key: { color: 0xc6ccff, power: 1.45, from: [-8, 20, 7] },
+    hemi: { sky: 0x8584b4, ground: 0x4a3a56, power: 1.3 },
+    env: 1.15, lamps: 0.85, spill: 1, beam: 0.8,
+    ground: {
+      wet: { color: 0x14161d, gloss: 1, pattern: 'tarmac', edge: [0.25, 1.7, 2.2], dust: 0x8f9bb4 },
+      asphalt: { color: 0x23262e, gloss: 0.75, pattern: 'tarmac', edge: [2.1, 0.42, 1.5], dust: 0x8c93a6 },
+    },
+    verge: [0x2b2c36, 0x23242e, 0x363844],
+    bank: 0x2c2c36, stream: { color: 0x1c2238, rough: 0.04, opacity: 1, flow: 0.03 },
+    layers: [
+      { kind: 'city', distance: 270, height: 60, base: 4, color: 0x1c1b30, haze: 0.42 },
+      { kind: 'city', distance: 150, height: 26, base: -2, color: 0x12121f, haze: 0.16 },
+    ],
+    scatter: [['neonLamp', 26, [-6.4, -6.4], [1, 1]], ['barrier', 3.2, [-5.3, -5.3], [1, 1]], ['litTree', 17, [-10.5, -9], [0.8, 1.05]], ['kiosk', 34, [-18, -18], [1, 1.15]], ['neonPot', 97, [-12.4, -12.4], [1, 1.1]], ['neonStar', 113, [-12.6, -12.6], [1, 1.1]], ['neonArrow', 71, [-12.2, -12.2], [1, 1.1]]],
+    gate: null,
+    lamp: 0x8fd8ff,
   },
 }
 
 /** Foto rejimida tanlanadigan soat va ob-havo; null — xaritaning o'ziniki. */
 export type Hour = 'day' | 'gold' | 'night'
-export type Air = 'clear' | 'rain' | 'snow' | 'sand'
-export interface Mood { hour: Hour | null; air: Air | null }
+export interface Mood { hour: Hour | null; air: Spell | null }
+/** Sozlamada tanlangan ob-havo: 'own' — xaritaning o'zi, o'zgarmaydi; 'turn' — sekin almashib turadi. Vaqt: 'turn' — kun aylanadi. */
+export interface Wish { air: Spell | 'own' | 'turn'; hour: Hour | 'turn' }
 
 const HOURS: Record<Hour, Pick<Theme, 'day' | 'sky' | 'key' | 'hemi' | 'env' | 'lamps' | 'spill' | 'beam'>> = {
   day: (({ day, sky, key, hemi, env, lamps, spill, beam }) => ({ day, sky, key, hemi, env, lamps, spill, beam }))(THEMES.vodiy),
@@ -221,23 +270,10 @@ const HOURS: Record<Hour, Pick<Theme, 'day' | 'sky' | 'key' | 'hemi' | 'env' | '
   night: (({ day, sky, key, hemi, env, lamps, spill, beam }) => ({ day, sky: { ...sky, aurora: 0 }, key, hemi, env, lamps, spill, beam }))(THEMES.qor),
 }
 
-/** Uzoqdagi tog' va daraxtlar o'z rangida chiziladi, yorug'likni sezmaydi: soatga qarab bo'yaladi. */
-function tint(color: number, to: number, part: number, light: number): number {
-  const mix = (shift: number) => Math.round(Math.min(255, (((color >> shift) & 255) * (1 - part) + ((to >> shift) & 255) * part) * light)) << shift
-  return mix(16) | mix(8) | mix(0)
-}
-
-export function moodTheme(base: Theme, { hour, air }: Mood): Theme {
-  const theme = { ...base }
-  if (hour) {
-    const h = HOURS[hour]
-    Object.assign(theme, h)
-    const [to, part, light]: [number, number, number] = hour === 'night' ? [0x1c2a48, base.day ? 0.45 : 0.1, base.day ? 0.42 : 1]
-      : hour === 'gold' ? [0xd08a5a, 0.3, base.day ? 0.85 : 1.6] : [0x9fb4c4, base.day ? 0 : 0.35, base.day ? 1 : 1.9]
-    theme.wash = [to, part, light]
-    theme.layers = base.layers.map((l) => ({ ...l, color: tint(l.color, to, part, light), ...(l.cap ? { cap: [tint(l.cap[0], to, part, light), l.cap[1]] as [number, number] } : {}) }))
-    theme.fog = h.day ? [Math.max(base.fog[0], 40), Math.max(base.fog[1], 200)] : base.fog
-  }
-  if (air) theme.weather = air === 'clear' ? [] : [{ kind: air, count: { rain: 520, snow: 900, sand: 420 }[air] }]
-  return theme
+/** Xaritaning boshqa soatdagi ko'rinishi: kunduz, shom yoki tun. */
+export function moodTheme(base: Theme, hour: Hour): Theme {
+  const h = HOURS[hour]
+  const wash: [number, number, number] = hour === 'night' ? [0x1c2a48, base.day ? 0.45 : 0.1, base.day ? 0.42 : 1]
+    : hour === 'gold' ? [0xd08a5a, 0.3, base.day ? 0.85 : 1.6] : [0x9fb4c4, base.day ? 0 : 0.35, base.day ? 1 : 1.9]
+  return { ...base, ...h, sky: { ...h.sky, flares: base.sky.flares }, wash, fog: h.day ? [Math.max(base.fog[0], 40), Math.max(base.fog[1], 200)] : base.fog }
 }

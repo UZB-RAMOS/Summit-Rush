@@ -5,15 +5,11 @@ import type { Footprint } from '../car/contact.ts'
 import { applyDecal, decalTexture } from '../car/decal.ts'
 import { picture } from '../car/pictures.ts'
 import { modelOf } from '../car/model.ts'
+import { heading } from '../heading.ts'
 import { fitParts, type Stuff } from '../car/tuning.ts'
 import { merge, mirrored } from '../carModel.ts'
 import type { Rival } from './race.ts'
 
-/** O'yinchi yo'lning oldingi qatorida, raqiblar uning ortida: hech kim uni to'smaydi. */
-const LANE = -1.65
-/** Yonma-yon kelgan mashinalar orqaroq qatorga o'tadi. Kuzov eni qisqartirilgan: yondan bilinmaydi, lekin bir-biriga kirib ketmaydi. */
-const STEP = 1.3
-const THIN = 0.62
 
 /** Raqib mashina: o'yinchinikidan sodda, lekin o'z rangida, oynasi, chirog'i va g'ildiragi bilan. */
 export class RivalCar {
@@ -25,7 +21,10 @@ export class RivalCar {
   private readonly wheels = [new THREE.Group(), new THREE.Group()]
   private readonly owned: { dispose(): void }[] = []
   private readonly lift: number
-  /** Qator: 0 — eng oldingisi. `level` — boriladigan qator, `row` — hozirgi, silliq o'zgaradi. Ism yozuvi ham shunga qarab ko'tariladi. */
+  /** Ekrandagi yonlama joyi: o'z qatori, u band bo'lsa — eng yaqin bo'sh qator (`goal`); silliq o'zgaradi. */
+  z = 0
+  goal = 0
+  /** Yaqin turganlarning ism yozuvlari ustma-ust tushmaydi: har biri o'z balandligida. */
   level = 0
   row = 0
 
@@ -100,13 +99,8 @@ export class RivalCar {
     for (const w of this.wheels) { add(w, tyre, rubber, true); add(w, spokes, metal); add(w, disc, black) }
 
     this.tag = this.label(rival.short, SLOT_COLORS[slot])
-    for (const g of [this.body, ...this.wheels]) g.scale.z = THIN
     this.root.add(this.body, ...this.wheels, this.tag)
     this.root.visible = false
-  }
-
-  get lane(): number {
-    return LANE - this.row * STEP
   }
 
   private label(text: string, color: number): THREE.Sprite {
@@ -146,14 +140,17 @@ export class RivalCar {
     const { at, seen } = this.rival
     this.root.visible = seen && near
     if (!this.root.visible) return
-    this.body.position.set(at[0] - Math.sin(at[2]) * this.lift, at[1] + Math.cos(at[2]) * this.lift, this.lane)
+    this.body.position.set(at[0] - Math.sin(at[2]) * this.lift, at[1] + Math.cos(at[2]) * this.lift, 0)
     this.body.rotation.z = at[2]
     this.wheels.forEach((w, i) => {
-      w.position.set(at[3 + i * 2], at[4 + i * 2], this.lane)
+      w.position.set(at[3 + i * 2], at[4 + i * 2], 0)
       w.rotation.z = -at[3 + i * 2] / this.radius // g'ildirak burchagi yuborilmaydi: yo'l bo'yicha aylanadi
     })
-    this.tag.position.set(at[0], at[1] + height, this.lane)
+    this.tag.position.set(at[0], at[1] + height, 0)
     this.tag.center.y = -this.row * 1.1
+    this.root.matrixAutoUpdate = false
+    heading(this.root.matrix, at[0], this.z, -at[8])
+    this.root.matrixWorldNeedsUpdate = true
   }
 
   dispose(): void {

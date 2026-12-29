@@ -1,8 +1,8 @@
 import { carById, MAX_LEVEL, ROUTES, type Levels } from '@sr/content'
-import { PHYSICS_VERSION, type Replay } from './replay.ts'
+import { MASKS, PHYSICS_VERSION, type Replay } from './replay.ts'
 
 /** Yozuv kodining o'z versiyasi: tartib o'zgarsa oshiriladi. */
-const FORMAT = 3
+const FORMAT = 4
 /** Eng uzun yurish: 20 daqiqa. Begona kod o'yinni qotirib qo'ymasin. */
 const MAX_TICKS = 144_000
 
@@ -28,7 +28,7 @@ export function encodeReplay(r: Replay, metres: number): string {
   put(r.ticks)
   put(Math.floor(metres))
   put(r.changes.length / 2)
-  for (let i = 0; i < r.changes.length; i += 2) put(r.changes[i] * 8 + r.changes[i + 1])
+  for (let i = 0; i < r.changes.length; i += 2) put(r.changes[i] * MASKS + r.changes[i + 1])
   bytes.push(check(bytes))
   let text = ''
   for (let i = 0; i < bytes.length; i += 4096) text += String.fromCharCode(...bytes.slice(i, i + 4096))
@@ -72,9 +72,9 @@ export function decodeReplay(code: string): { replay: Replay; metres: number } |
   const changes: number[] = []
   let sum = 0
   for (let n = get(MAX_TICKS); n > 0 && fine; n--) {
-    const v = get(MAX_TICKS * 8 + 7)
-    changes.push(Math.floor(v / 8), v % 8)
-    sum += Math.floor(v / 8)
+    const v = get(MAX_TICKS * MASKS + MASKS - 1)
+    changes.push(Math.floor(v / MASKS), v % MASKS)
+    sum += Math.floor(v / MASKS)
   }
   const spec = carById(car)
   if (!fine || at !== bytes.length || version !== PHYSICS_VERSION || !spec || length < 500 || seed < 1 || sum > ticks) return null

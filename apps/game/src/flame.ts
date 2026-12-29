@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-/** Turbo olovi: egzozdan chiqadigan ko'k o'zakli alanga. Ikki tomonda bittadan, kuchi 0…1. */
+/** Turbo olovi: egzozdan chiqadigan ko'k o'zakli alanga, kuchi 0…1. Odatda ikki tomonda bittadan. */
 export class Flame {
   readonly group = new THREE.Group()
   private readonly material = new THREE.ShaderMaterial({
@@ -33,13 +33,16 @@ export class Flame {
     this.group.renderOrder = 3
   }
 
-  /** (x, y) — quvur og'zi, z — mashina o'rtasidan uzoqligi. */
+  /** (x, y) — quvur og'zi, z — mashina o'rtasidan uzoqligi: 0 ga yaqin — bitta alanga, manfiy — faqat chapda. */
   set(power: number, clock: number, x: number, y: number, z: number, angle: number): void {
     this.group.visible = power > 0.03
     this.material.uniforms.power.value = power
     this.material.uniforms.clock.value = clock % 60
     this.group.position.set(x, y, 0)
-    this.group.scale.z = z
+    const [left, right] = this.group.children
+    left.visible = z < 0 || z > 0.03
+    right.visible = z >= 0
+    this.group.scale.z = Math.max(0.01, Math.abs(z))
     this.group.rotation.z = angle
   }
 }

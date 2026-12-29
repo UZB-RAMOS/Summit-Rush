@@ -4,7 +4,7 @@ import { generateTrack, type Track } from './track.ts'
 import type { Input } from './vehicle.ts'
 
 /** Fizika o'zgarsa oshiriladi: eski yozuvlar yangi fizikada boshqa natija beradi. */
-export const PHYSICS_VERSION = 10
+export const PHYSICS_VERSION = 18
 
 /** Yurish yozuvi: faqat tugma holati o'zgargan qadamlar saqlanadi. */
 export interface Replay {
@@ -19,11 +19,15 @@ export interface Replay {
   /** Birga poyga: mashina pasaytirilgan (raceTrim). */
   race?: boolean
   ticks: number
-  /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz, 4 turbo)] */
+  /** Juftliklar: [oldingi o'zgarishdan beri qadamlar, tugmalar (1 gaz, 2 tormoz, 4 turbo, 8 chapga, 16 o'ngga)] */
   changes: number[]
   /** Nazorat nuqtasidan davom etilgan qadamlar. */
   resumed?: number[]
 }
+
+/** Tugmalar holati necha xil bo'ladi. */
+export const MASKS = 32
+const maskOf = (i: Input) => (i.gas ? 1 : 0) | (i.brake ? 2 : 0) | (i.turbo ? 4 : 0) | (i.left ? 8 : 0) | (i.right ? 16 : 0)
 
 export class Recorder {
   private readonly changes: number[] = []
@@ -34,7 +38,7 @@ export class Recorder {
   constructor(private readonly track: { seed: number; length: number; hard: number; map: MapId }, private readonly car: CarSpec, private readonly levels: Levels = NO_UPGRADES, private readonly race = false) {}
 
   push(input: Input): void {
-    const mask = (input.gas ? 1 : 0) | (input.brake ? 2 : 0) | (input.turbo ? 4 : 0)
+    const mask = maskOf(input)
     if (mask !== this.last) {
       this.changes.push(this.since, mask)
       this.since = 0
@@ -66,7 +70,7 @@ export function* replayInputs(replay: Replay): Generator<Input> {
       wait = replay.changes[i] ?? Infinity
     }
     wait--
-    yield { gas: (mask & 1) !== 0, brake: (mask & 2) !== 0, turbo: (mask & 4) !== 0 }
+    yield { gas: (mask & 1) !== 0, brake: (mask & 2) !== 0, turbo: (mask & 4) !== 0, left: (mask & 8) !== 0, right: (mask & 16) !== 0 }
   }
 }
 

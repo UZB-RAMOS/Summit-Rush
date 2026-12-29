@@ -3,6 +3,10 @@ import { HULLS } from './hulls.ts'
 export interface CarSpec {
   id: string
   name: string
+  /** Nomidan keyingi belgi. Ma'nosi yo'q, faqat o'zimizniki: haqiqiy mashinalarning versiya nomlari olinmaydi. */
+  version: string
+  /** Turi: garajda nom ostida turadi. */
+  kind: string
   /** Garajdagi qisqa tavsif. */
   about: string
   /** Hayotdagi narxi, dollar va eng yuqori tezligi, km/soat: egasi bergan jadvaldan. O'yindagi narx va tezlik shu ikkisidan chiqadi. */
@@ -38,9 +42,8 @@ export interface CarSpec {
   tank: number
   /** Havodagi burilish tezlanishi (rad/s²) va eng katta burchak tezligi (rad/s). */
   air: { accel: number; maxSpin: number }
-  /** Turboning itarishi va uchish kuchi odatdagidan necha barobar; yo'q bo'lsa — 1. */
-  thrust?: number
-  wings?: number
+  /** Turboning itarishi odatdagidan necha barobar: og'ir mashinani kamroq itaradi. */
+  thrust: number
   /** To'qnashuv shakllari, kuzov koordinatasida (tools/hulls.ts hisoblaydi). */
   hull: [number, number][]
   cabin: [number, number][]
@@ -72,7 +75,10 @@ export function priceOf(dollars: number, kmh: number): number {
   return Math.round(price / step) * step
 }
 
-type Raw = Omit<CarSpec, 'price' | 'top'>
+/** Turbo hammada bir xil kuchli, og'irlik esa har xil: 1600 kg — odatdagi, yengilrog'i chaqqonroq, og'irrog'i vazminroq. */
+const lightness = (mass: number, share: number, lo: number, hi: number) => within(1 + ((1600 - mass) / 1600) * share, lo, hi)
+
+type Raw = Omit<CarSpec, 'price' | 'top' | 'thrust'>
 
 /**
  * Uzatmalar hayotdagi tezlikka moslanadi: oxirgi uzatma eng yuqori tezlikda aylanish chegarasiga yetadi.
@@ -97,6 +103,7 @@ function fitted(car: Raw, free: boolean): CarSpec {
   const slick = (pull * 0.88 - car.mass * 0.14) / (0.6 * top * top)
   return {
     ...car, top, dragArea: Math.min(car.dragArea, slick), price: free ? 0 : priceOf(car.dollars, car.kmh),
+    thrust: lightness(car.mass, 0.45, 0.72, 1.15),
     engine: { redline, idle, curve: curve.map(([rpm, nm]) => [rpm, nm * force]) },
     gears, final: last, reverse: (car.reverse * car.final) / (last * force),
   }
@@ -106,6 +113,8 @@ const SPECS = {
   cityCoupe: {
     id: 'dashling',
     name: 'Dashling',
+    version: '1.2',
+    kind: 'Shahar mashinasi',
     about: 'Yengil va kechirimli. Birinchi mashina.',
     dollars: 8_500,
     kmh: 200,
@@ -115,7 +124,7 @@ const SPECS = {
     com: { x: 0.12, y: 0.2 },
     axle: { front: 1.24, rear: -1.22 },
     wheel: { radius: 0.33, mass: 36 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.7, damping: 0.42 },
+    suspension: { droop: 0.125, bump: 0.135, frequencyHz: 1.36, damping: 0.42 },
     engine: {
       // 130 o.k. ≈ 96 kVt, 5800 ayl/daq da
       curve: [[800, 95], [1800, 140], [3200, 166], [4500, 172], [5800, 158], [6500, 135]],
@@ -138,6 +147,8 @@ const SPECS = {
   nexia: {
     id: 'daymark',
     name: 'Daymark',
+    version: '1.3',
+    kind: 'Sedan',
     about: 'Eng arzon xarid. Yengil, tejamkor va ko‘nikish oson.',
     dollars: 6_000,
     kmh: 220,
@@ -147,7 +158,7 @@ const SPECS = {
     com: { x: 0.12, y: 0.2 },
     axle: { front: 1.26, rear: -1.26 },
     wheel: { radius: 0.3, mass: 34 },
-    suspension: { droop: 0.085, bump: 0.08, frequencyHz: 1.65, damping: 0.43 },
+    suspension: { droop: 0.125, bump: 0.14, frequencyHz: 1.34, damping: 0.42 },
     engine: engine(140, 185, 6200),
     gears: [3.6, 2.12, 1.46, 1.1, 0.87],
     reverse: 3.4,
@@ -165,6 +176,8 @@ const SPECS = {
   gentra: {
     id: 'evenway',
     name: 'Evenway',
+    version: '1.5',
+    kind: 'Sedan',
     about: 'Osmasi yumshoq sedan. Baki katta, yo‘lda xotirjam.',
     dollars: 11_500,
     kmh: 220,
@@ -174,7 +187,7 @@ const SPECS = {
     com: { x: 0.12, y: 0.21 },
     axle: { front: 1.3, rear: -1.3 },
     wheel: { radius: 0.31, mass: 36 },
-    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.5, damping: 0.44 },
+    suspension: { droop: 0.13, bump: 0.145, frequencyHz: 1.28, damping: 0.43 },
     engine: engine(150, 205, 6200),
     gears: [3.65, 2.14, 1.46, 1.1, 0.87],
     reverse: 3.4,
@@ -192,6 +205,8 @@ const SPECS = {
   cobalt: {
     id: 'milepost',
     name: 'Milepost',
+    version: '1.4',
+    kind: 'Sedan',
     about: 'Bagaji keng sedan. Osmasining yo‘li uzun, o‘nqir-cho‘nqirda yumshoq.',
     dollars: 12_000,
     kmh: 220,
@@ -201,7 +216,7 @@ const SPECS = {
     com: { x: 0.12, y: 0.22 },
     axle: { front: 1.31, rear: -1.31 },
     wheel: { radius: 0.325, mass: 37 },
-    suspension: { droop: 0.105, bump: 0.1, frequencyHz: 1.5, damping: 0.44 },
+    suspension: { droop: 0.14, bump: 0.155, frequencyHz: 1.24, damping: 0.43 },
     engine: engine(155, 210, 6200),
     gears: [3.65, 2.14, 1.46, 1.1, 0.87],
     reverse: 3.4,
@@ -219,6 +234,8 @@ const SPECS = {
   malibu: {
     id: 'tidewell',
     name: 'Tidewell',
+    version: 'Turbo',
+    kind: 'Oilaviy sedan',
     about: 'Turbo dvigatelli oilaviy sedan. Past aylanishdanoq tortadi.',
     dollars: 32_500,
     kmh: 260,
@@ -228,7 +245,7 @@ const SPECS = {
     com: { x: 0.14, y: 0.22 },
     axle: { front: 1.4145, rear: -1.4145 },
     wheel: { radius: 0.34, mass: 40 },
-    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.6, damping: 0.46 },
+    suspension: { droop: 0.125, bump: 0.13, frequencyHz: 1.3, damping: 0.45 },
     engine: engine(250, 380, 6000),
     gears: [3.7, 2.2, 1.5, 1.12, 0.88, 0.72],
     reverse: 3.4,
@@ -246,6 +263,8 @@ const SPECS = {
   sedan: {
     id: 'waybright',
     name: 'Waybright',
+    version: '2.2',
+    kind: 'Biznes sedan',
     about: 'Tejamkor va barqaror. Bitta bakda uzoqqa boradi.',
     dollars: 33_500,
     kmh: 250,
@@ -255,7 +274,7 @@ const SPECS = {
     com: { x: 0.14, y: 0.24 },
     axle: { front: 1.36, rear: -1.34 },
     wheel: { radius: 0.33, mass: 38 },
-    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.55, damping: 0.45 },
+    suspension: { droop: 0.125, bump: 0.135, frequencyHz: 1.28, damping: 0.44 },
     engine: engine(190, 290, 6200),
     gears: [3.7, 2.15, 1.45, 1.08, 0.85, 0.7],
     reverse: 3.4,
@@ -273,6 +292,8 @@ const SPECS = {
   camaro: {
     id: 'stormjack',
     name: 'Stormjack',
+    version: 'V8',
+    kind: 'Sport kupe',
     about: 'Orqa yuritmali amerika kupesi. Kuchi ko‘p, loyda sirg‘anadi.',
     dollars: 36_000,
     kmh: 280,
@@ -282,7 +303,7 @@ const SPECS = {
     com: { x: 0.04, y: 0.2 },
     axle: { front: 1.406, rear: -1.406 },
     wheel: { radius: 0.365, mass: 42 },
-    suspension: { droop: 0.085, bump: 0.085, frequencyHz: 1.75, damping: 0.47 },
+    suspension: { droop: 0.115, bump: 0.125, frequencyHz: 1.42, damping: 0.46 },
     engine: engine(335, 410, 6600),
     gears: [3.6, 2.2, 1.52, 1.17, 0.93, 0.76],
     reverse: 3.3,
@@ -300,6 +321,8 @@ const SPECS = {
   offroad: {
     id: 'rockmule',
     name: 'Rockmule',
+    version: '4x4',
+    kind: 'Pikap',
     about: 'Baland pikap. Loy va qorda ishonchli, asfaltda sekin.',
     dollars: 42_500,
     kmh: 210,
@@ -309,7 +332,7 @@ const SPECS = {
     com: { x: 0.12, y: 0.26 },
     axle: { front: 1.5, rear: -1.5 },
     wheel: { radius: 0.4, mass: 52 },
-    suspension: { droop: 0.15, bump: 0.14, frequencyHz: 1.35, damping: 0.42 },
+    suspension: { droop: 0.2, bump: 0.21, frequencyHz: 1.08, damping: 0.42 },
     engine: engine(240, 480, 4800),
     gears: [4.1, 2.4, 1.55, 1.15, 0.9],
     reverse: 3.8,
@@ -327,6 +350,8 @@ const SPECS = {
   supra: {
     id: 'emberfox',
     name: 'Emberfox',
+    version: 'Sport',
+    kind: 'Sport kupe',
     about: 'Kalta va chaqqon kupe. Havoda tez buriladi.',
     dollars: 55_000,
     kmh: 270,
@@ -336,7 +361,7 @@ const SPECS = {
     com: { x: -0.02, y: 0.19 },
     axle: { front: 1.235, rear: -1.235 },
     wheel: { radius: 0.345, mass: 39 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.85, damping: 0.48 },
+    suspension: { droop: 0.11, bump: 0.115, frequencyHz: 1.5, damping: 0.47 },
     engine: engine(385, 500, 6500),
     gears: [3.4, 2.15, 1.52, 1.18, 0.95, 0.78],
     reverse: 3.2,
@@ -354,6 +379,8 @@ const SPECS = {
   cruiser: {
     id: 'dunelord',
     name: 'Dunelord',
+    version: 'Cross',
+    kind: 'Yoʻltanlamas',
     about: 'Baland va chidamli yo‘ltanlamas. Loy, qor va qumda bir xil ishonchli.',
     dollars: 97_500,
     kmh: 230,
@@ -363,7 +390,7 @@ const SPECS = {
     com: { x: 0.07, y: 0.28 },
     axle: { front: 1.425, rear: -1.425 },
     wheel: { radius: 0.405, mass: 57 },
-    suspension: { droop: 0.155, bump: 0.145, frequencyHz: 1.32, damping: 0.46 },
+    suspension: { droop: 0.2, bump: 0.2, frequencyHz: 1.06, damping: 0.46 },
     engine: engine(415, 650, 5400),
     gears: [4.1, 2.45, 1.65, 1.22, 0.96, 0.79],
     reverse: 3.8,
@@ -381,6 +408,8 @@ const SPECS = {
   escalade: {
     id: 'highcourt',
     name: 'Highcourt',
+    version: 'Lux',
+    kind: 'Hashamatli yoʻltanlamas',
     about: 'Ulkan va hashamatli yo‘ltanlamas. Baki katta, osmasi yumshoq.',
     dollars: 110_000,
     kmh: 220,
@@ -390,7 +419,7 @@ const SPECS = {
     com: { x: 0.08, y: 0.29 },
     axle: { front: 1.535, rear: -1.535 },
     wheel: { radius: 0.415, mass: 60 },
-    suspension: { droop: 0.15, bump: 0.14, frequencyHz: 1.27, damping: 0.48 },
+    suspension: { droop: 0.195, bump: 0.19, frequencyHz: 1.02, damping: 0.48 },
     engine: engine(420, 780, 5400),
     gears: [4.0, 2.4, 1.62, 1.2, 0.95, 0.78],
     reverse: 3.7,
@@ -408,6 +437,8 @@ const SPECS = {
   regent: {
     id: 'kingsward',
     name: 'Kingsward',
+    version: 'VIP',
+    kind: 'Limuzin',
     about: 'Uzun va og‘ir limuzin. Notekis yo‘lni yumshoq yutadi, qiyalikda sekin tormozlaydi.',
     dollars: 117_000,
     kmh: 260,
@@ -417,7 +448,7 @@ const SPECS = {
     com: { x: 0.1, y: 0.26 },
     axle: { front: 1.62, rear: -1.6 },
     wheel: { radius: 0.38, mass: 50 },
-    suspension: { droop: 0.12, bump: 0.12, frequencyHz: 1.3, damping: 0.5 },
+    suspension: { droop: 0.155, bump: 0.15, frequencyHz: 1.08, damping: 0.5 },
     engine: engine(450, 880, 5600),
     gears: [3.9, 2.4, 1.65, 1.24, 0.97, 0.78],
     reverse: 3.5,
@@ -435,6 +466,8 @@ const SPECS = {
   karvon: {
     id: 'broadpeak',
     name: 'Broadpeak',
+    version: '4x4',
+    kind: 'Katta yoʻltanlamas',
     about: 'Uch qator oynali katta yo‘ltanlamas. Baki katta, osmasi uzun, hamma yerda bemalol.',
     dollars: 118_500,
     kmh: 220,
@@ -444,7 +477,7 @@ const SPECS = {
     com: { x: 0.08, y: 0.29 },
     axle: { front: 1.46, rear: -1.43 },
     wheel: { radius: 0.41, mass: 58 },
-    suspension: { droop: 0.15, bump: 0.14, frequencyHz: 1.3, damping: 0.46 },
+    suspension: { droop: 0.2, bump: 0.2, frequencyHz: 1.04, damping: 0.46 },
     engine: engine(415, 750, 5400),
     gears: [4.0, 2.4, 1.62, 1.2, 0.95, 0.78],
     reverse: 3.7,
@@ -462,6 +495,8 @@ const SPECS = {
   m8: {
     id: 'duskwing',
     name: 'Duskwing',
+    version: 'Turbo',
+    kind: 'Sport kupe',
     about: 'Og‘ir va kuchli kupe. To‘liq yuritma: qor va ho‘l yo‘lda ham tortadi.',
     dollars: 139_000,
     kmh: 330,
@@ -471,7 +506,7 @@ const SPECS = {
     com: { x: 0.05, y: 0.21 },
     axle: { front: 1.4135, rear: -1.4135 },
     wheel: { radius: 0.36, mass: 44 },
-    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.65, damping: 0.49 },
+    suspension: { droop: 0.12, bump: 0.12, frequencyHz: 1.36, damping: 0.48 },
     engine: engine(625, 800, 6800),
     gears: [3.5, 2.15, 1.52, 1.16, 0.93, 0.76],
     reverse: 3.2,
@@ -489,6 +524,8 @@ const SPECS = {
   monolit: {
     id: 'ironkeep',
     name: 'Ironkeep',
+    version: 'Pro',
+    kind: 'Yoʻltanlamas',
     about: 'Qutidek og‘ir yo‘ltanlamas. Hamma joydan o‘tadi, benzinni ko‘p yeydi.',
     dollars: 186_000,
     kmh: 280,
@@ -498,7 +535,7 @@ const SPECS = {
     com: { x: 0.06, y: 0.3 },
     axle: { front: 1.45, rear: -1.44 },
     wheel: { radius: 0.41, mass: 58 },
-    suspension: { droop: 0.14, bump: 0.13, frequencyHz: 1.4, damping: 0.46 },
+    suspension: { droop: 0.185, bump: 0.19, frequencyHz: 1.1, damping: 0.46 },
     engine: engine(585, 850, 6300),
     gears: [3.9, 2.35, 1.6, 1.2, 0.94, 0.77],
     reverse: 3.6,
@@ -516,6 +553,8 @@ const SPECS = {
   solenne: {
     id: 'silkstorm',
     name: 'Silkstorm',
+    version: 'Grand',
+    kind: 'Sport sedan',
     about: 'To‘rt eshikli uzun yoy. Uzoq masofaga tez va silliq.',
     dollars: 205_000,
     kmh: 360,
@@ -525,7 +564,7 @@ const SPECS = {
     com: { x: 0.06, y: 0.22 },
     axle: { front: 1.48, rear: -1.47 },
     wheel: { radius: 0.36, mass: 44 },
-    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.6, damping: 0.48 },
+    suspension: { droop: 0.125, bump: 0.135, frequencyHz: 1.3, damping: 0.47 },
     engine: engine(560, 780, 6600),
     gears: [3.5, 2.15, 1.52, 1.16, 0.92, 0.75],
     reverse: 3.2,
@@ -543,6 +582,8 @@ const SPECS = {
   vetta: {
     id: 'crestrunner',
     name: 'Crestrunner',
+    version: 'Track',
+    kind: 'Trek mashinasi',
     about: 'Ixcham trek kupesi. Katta qanoti burilish va qiyalikda yerga bosadi.',
     dollars: 241_500,
     kmh: 350,
@@ -552,7 +593,7 @@ const SPECS = {
     com: { x: -0.12, y: 0.18 },
     axle: { front: 1.2285, rear: -1.2285 },
     wheel: { radius: 0.35, mass: 38 },
-    suspension: { droop: 0.075, bump: 0.075, frequencyHz: 2.05, damping: 0.52 },
+    suspension: { droop: 0.1, bump: 0.105, frequencyHz: 1.6, damping: 0.5 },
     engine: engine(530, 480, 9000, 1000),
     gears: [3.4, 2.25, 1.66, 1.31, 1.07, 0.89],
     reverse: 3.2,
@@ -570,6 +611,8 @@ const SPECS = {
   palladio: {
     id: 'gildmere',
     name: 'Gildmere',
+    version: 'Lux',
+    kind: 'Hashamatli kupe',
     about: 'Og‘ir va kuchli kupe. To‘rttala g‘ildirak tortadi, baki katta.',
     dollars: 250_000,
     kmh: 340,
@@ -579,7 +622,7 @@ const SPECS = {
     com: { x: 0.06, y: 0.23 },
     axle: { front: 1.4255, rear: -1.4255 },
     wheel: { radius: 0.37, mass: 48 },
-    suspension: { droop: 0.1, bump: 0.1, frequencyHz: 1.5, damping: 0.5 },
+    suspension: { droop: 0.135, bump: 0.14, frequencyHz: 1.22, damping: 0.5 },
     engine: engine(650, 900, 6300),
     gears: [3.7, 2.25, 1.58, 1.2, 0.95, 0.77],
     reverse: 3.4,
@@ -597,6 +640,8 @@ const SPECS = {
   hyper: {
     id: 'wildclaw',
     name: 'Wildclaw',
+    version: 'X',
+    kind: 'Giperkar',
     about: 'Pona shaklidagi past giperkar. To‘liq yuritma, juda tez, eng tik qiyalikdan ham qo‘rqmaydi.',
     dollars: 261_500,
     kmh: 350,
@@ -606,7 +651,7 @@ const SPECS = {
     com: { x: -0.03, y: 0.17 },
     axle: { front: 1.36, rear: -1.34 },
     wheel: { radius: 0.36, mass: 42 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.95, damping: 0.5 },
+    suspension: { droop: 0.105, bump: 0.115, frequencyHz: 1.54, damping: 0.49 },
     engine: engine(780, 900, 7200),
     gears: [3.1, 2.0, 1.47, 1.15, 0.93, 0.77],
     reverse: 3.0,
@@ -624,6 +669,8 @@ const SPECS = {
   sado: {
     id: 'echoblade',
     name: 'Echoblade',
+    version: 'Sport',
+    kind: 'Sport kupe',
     about: 'Uzun kapotli kupe. Dvigateli baland aylanadi, boshqaruvi yumshoq.',
     dollars: 375_000,
     kmh: 350,
@@ -633,7 +680,7 @@ const SPECS = {
     com: { x: 0.0, y: 0.19 },
     axle: { front: 1.3025, rear: -1.3025 },
     wheel: { radius: 0.35, mass: 40 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.8, damping: 0.48 },
+    suspension: { droop: 0.11, bump: 0.115, frequencyHz: 1.48, damping: 0.47 },
     engine: engine(560, 500, 9000, 1000),
     gears: [3.3, 2.18, 1.6, 1.26, 1.03, 0.86],
     reverse: 3.1,
@@ -651,6 +698,8 @@ const SPECS = {
   serenat: {
     id: 'stillmoor',
     name: 'Stillmoor',
+    version: 'VIP',
+    kind: 'Hashamatli kupe',
     about: 'Ulkan va jimjit kupe. Osmasi eng yumshoq, og‘irligi pastlikda sezilmaydi.',
     dollars: 402_000,
     kmh: 260,
@@ -660,7 +709,7 @@ const SPECS = {
     com: { x: 0.05, y: 0.27 },
     axle: { front: 1.605, rear: -1.605 },
     wheel: { radius: 0.4, mass: 56 },
-    suspension: { droop: 0.14, bump: 0.13, frequencyHz: 1.2, damping: 0.52 },
+    suspension: { droop: 0.18, bump: 0.17, frequencyHz: 1.0, damping: 0.52 },
     engine: engine(590, 1000, 5600),
     gears: [3.8, 2.35, 1.62, 1.22, 0.96, 0.78],
     reverse: 3.5,
@@ -678,6 +727,8 @@ const SPECS = {
   aventador: {
     id: 'skytalon',
     name: 'Skytalon',
+    version: 'V12',
+    kind: 'Superkar',
     about: 'O‘n ikki silindrli pona. Ulkan qanoti tezlikda yerga bosadi.',
     dollars: 518_000,
     kmh: 365,
@@ -687,7 +738,7 @@ const SPECS = {
     com: { x: -0.05, y: 0.17 },
     axle: { front: 1.35, rear: -1.35 },
     wheel: { radius: 0.355, mass: 42 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.95, damping: 0.51 },
+    suspension: { droop: 0.105, bump: 0.11, frequencyHz: 1.54, damping: 0.5 },
     engine: engine(770, 790, 8600, 1000),
     gears: [3.1, 2.05, 1.52, 1.2, 0.98, 0.82],
     reverse: 3.0,
@@ -705,6 +756,8 @@ const SPECS = {
   vespero: {
     id: 'firelash',
     name: 'Firelash',
+    version: 'Turbo',
+    kind: 'Giperkar',
     about: 'To‘liq yuritmali giperkar. Joyidan sakrab ketadi, burilishda yumshoq.',
     dollars: 529_000,
     kmh: 370,
@@ -714,7 +767,7 @@ const SPECS = {
     com: { x: -0.05, y: 0.17 },
     axle: { front: 1.325, rear: -1.325 },
     wheel: { radius: 0.35, mass: 40 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.95, damping: 0.5 },
+    suspension: { droop: 0.105, bump: 0.11, frequencyHz: 1.55, damping: 0.49 },
     engine: engine(1030, 1100, 8000, 950),
     gears: [3.0, 2.0, 1.48, 1.17, 0.96, 0.8],
     reverse: 3.0,
@@ -732,6 +785,8 @@ const SPECS = {
   zarba: {
     id: 'thornmane',
     name: 'Thornmane',
+    version: 'Max',
+    kind: 'Superkar',
     about: 'Qirrali va shovqinli. Kuchi ko‘p, benzini tez tugaydi.',
     dollars: 608_500,
     kmh: 360,
@@ -741,7 +796,7 @@ const SPECS = {
     com: { x: -0.05, y: 0.17 },
     axle: { front: 1.3895, rear: -1.3895 },
     wheel: { radius: 0.36, mass: 43 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.9, damping: 0.5 },
+    suspension: { droop: 0.105, bump: 0.11, frequencyHz: 1.52, damping: 0.49 },
     engine: engine(1015, 1050, 9000, 1000),
     gears: [3.0, 2.0, 1.5, 1.19, 0.98, 0.82],
     reverse: 3.0,
@@ -759,6 +814,8 @@ const SPECS = {
   trassa: {
     id: 'lapbreaker',
     name: 'Lapbreaker',
+    version: 'GT',
+    kind: 'Trek mashinasi',
     about: 'Faqat poyga uchun. Yengil, qattiq, katta qanotlari yerga bosib turadi.',
     dollars: 1_650_000,
     kmh: 340,
@@ -768,7 +825,7 @@ const SPECS = {
     com: { x: -0.08, y: 0.16 },
     axle: { front: 1.335, rear: -1.335 },
     wheel: { radius: 0.35, mass: 37 },
-    suspension: { droop: 0.07, bump: 0.07, frequencyHz: 2.2, damping: 0.55 },
+    suspension: { droop: 0.09, bump: 0.09, frequencyHz: 1.72, damping: 0.53 },
     engine: engine(825, 820, 8200, 1000),
     gears: [3.2, 2.1, 1.55, 1.22, 1.0, 0.83],
     reverse: 3.1,
@@ -786,6 +843,8 @@ const SPECS = {
   impuls: {
     id: 'voltspur',
     name: 'Voltspur',
+    version: 'Pro',
+    kind: 'Giperkar',
     about: 'Uzluksiz tortish va aniq boshqaruv. Og‘ir, lekin to‘rttala g‘ildirak ham kuchli.',
     dollars: 2_400_000,
     kmh: 420,
@@ -795,7 +854,7 @@ const SPECS = {
     com: { x: 0.0, y: 0.15 },
     axle: { front: 1.375, rear: -1.375 },
     wheel: { radius: 0.36, mass: 46 },
-    suspension: { droop: 0.085, bump: 0.08, frequencyHz: 1.85, damping: 0.52 },
+    suspension: { droop: 0.11, bump: 0.11, frequencyHz: 1.44, damping: 0.51 },
     engine: engine(1750, 1900, 8200, 900),
     gears: [2.5, 1.75, 1.34, 1.08, 0.9, 0.77],
     reverse: 2.8,
@@ -813,6 +872,8 @@ const SPECS = {
   piuma: {
     id: 'featherwind',
     name: 'Featherwind',
+    version: 'Aero',
+    kind: 'Giperkar',
     about: 'Yengil giperkar. Tezlikda yerga yopishib yuradi.',
     dollars: 2_500_000,
     kmh: 400,
@@ -822,7 +883,7 @@ const SPECS = {
     com: { x: -0.06, y: 0.16 },
     axle: { front: 1.4, rear: -1.39 },
     wheel: { radius: 0.36, mass: 38 },
-    suspension: { droop: 0.08, bump: 0.075, frequencyHz: 2.0, damping: 0.5 },
+    suspension: { droop: 0.1, bump: 0.09, frequencyHz: 1.6, damping: 0.49 },
     engine: engine(864, 1050, 7000),
     gears: [3.1, 2.0, 1.47, 1.15, 0.93, 0.77],
     reverse: 3.0,
@@ -840,6 +901,8 @@ const SPECS = {
   parsek: {
     id: 'farlight',
     name: 'Farlight',
+    version: '500',
+    kind: 'Giperkar',
     about: 'Uzun dumli, havo unga eng kam qarshilik qiladi. Faqat orqa g‘ildiraklari tortadi.',
     dollars: 3_000_000,
     kmh: 500,
@@ -849,7 +912,7 @@ const SPECS = {
     com: { x: -0.06, y: 0.16 },
     axle: { front: 1.35, rear: -1.35 },
     wheel: { radius: 0.36, mass: 40 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.95, damping: 0.52 },
+    suspension: { droop: 0.105, bump: 0.095, frequencyHz: 1.55, damping: 0.5 },
     engine: engine(1580, 1500, 8300, 950),
     gears: [2.7, 1.85, 1.4, 1.13, 0.94, 0.8, 0.68],
     reverse: 2.9,
@@ -867,6 +930,8 @@ const SPECS = {
   libellula: {
     id: 'windlace',
     name: 'Windlace',
+    version: 'Lite',
+    kind: 'Giperkar',
     about: 'Juda yengil. Tezlikda yerga yopishadi, sekinda sirg‘anadi.',
     dollars: 3_200_000,
     kmh: 380,
@@ -876,7 +941,7 @@ const SPECS = {
     com: { x: -0.08, y: 0.15 },
     axle: { front: 1.4, rear: -1.4 },
     wheel: { radius: 0.34, mass: 34 },
-    suspension: { droop: 0.07, bump: 0.07, frequencyHz: 2.15, damping: 0.55 },
+    suspension: { droop: 0.09, bump: 0.082, frequencyHz: 1.72, damping: 0.53 },
     engine: engine(1160, 900, 10500, 1200),
     gears: [3.3, 2.2, 1.65, 1.32, 1.09, 0.92],
     reverse: 3.1,
@@ -894,6 +959,8 @@ const SPECS = {
   tovron: {
     id: 'crownstorm',
     name: 'Crownstorm',
+    version: 'Ultra',
+    kind: 'Giperkar',
     about: 'Garajdagi eng qimmat mashina. O‘n olti silindrli va og‘ir, tormoz yo‘li uzun.',
     dollars: 3_900_000,
     kmh: 500,
@@ -903,7 +970,7 @@ const SPECS = {
     com: { x: -0.04, y: 0.17 },
     axle: { front: 1.36, rear: -1.35 },
     wheel: { radius: 0.37, mass: 48 },
-    suspension: { droop: 0.08, bump: 0.08, frequencyHz: 1.9, damping: 0.5 },
+    suspension: { droop: 0.11, bump: 0.115, frequencyHz: 1.46, damping: 0.49 },
     engine: engine(1600, 1700, 6900),
     gears: [2.9, 1.95, 1.45, 1.14, 0.93, 0.78, 0.66],
     reverse: 2.9,

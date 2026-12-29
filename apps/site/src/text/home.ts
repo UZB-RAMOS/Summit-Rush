@@ -20,9 +20,9 @@ export const HOME = {
   },
   roadTitle: { uz: 'Sizni kutayotgan yo‘l', ru: 'Дорога, которая вас ждёт', en: 'The road ahead of you' },
   roadText: {
-    uz: 'Bu chizma emas, birinchi xaritaning haqiqiy balandlik kesimi (balandligi ko‘rinarli bo‘lishi uchun cho‘zilgan). Uch kilometr, o‘n uchta sinadigan ko‘prik, eng tik joyi 2 862-metrda.',
-    ru: 'Это не рисунок, а настоящий профиль высот первой карты (по вертикали растянут для наглядности). Три километра, тринадцать хрупких мостов, самый крутой подъём — на 2 862-м метре.',
-    en: 'This is not an illustration. It is the actual elevation profile of the first map, stretched vertically so you can read it. Three kilometres, thirteen bridges that can break, and the steepest climb at 2,862 m.',
+    uz: 'Bu chizma emas, birinchi xaritaning haqiqiy balandlik kesimi (balandligi ko‘rinarli bo‘lishi uchun cho‘zilgan). Uch kilometr, to‘rtta sinadigan ko‘prik, eng tik joyi 2 542-metrda.',
+    ru: 'Это не рисунок, а настоящий профиль высот первой карты (по вертикали растянут для наглядности). Три километра, четыре хрупких моста, самый крутой подъём — на 2 542-м метре.',
+    en: 'This is not an illustration. It is the actual elevation profile of the first map, stretched vertically so you can read it. Three kilometres, four bridges that can break, and the steepest climb at 2,542 m.',
   },
   roadLink: { uz: 'Yashil vodiy haqida batafsil', ru: 'Подробнее о Зелёной долине', en: 'More about Green Valley' },
   gripTitle: { uz: 'Yer o‘zgarsa, mashina ham o‘zgaradi', ru: 'Меняется дорога — меняется машина', en: 'Change the ground and you change the car' },
@@ -40,7 +40,7 @@ export const HOME = {
     en: 'Each has its own mass, centre of gravity, drivetrain and suspension. Their looks are inspired by real cars, and the names are our own.',
   },
   carsLink: { uz: 'Hamma mashinalarni solishtirish', ru: 'Сравнить все машины', en: 'Compare all the cars' },
-  mapsTitle: { uz: 'Olti xarita, olti xil ob-havo', ru: 'Шесть карт, шесть погод', en: 'Six maps, six kinds of weather' },
+  mapsTitle: { uz: 'Sakkizta xarita, o‘zgarib turadigan ob-havo', ru: 'Восемь карт и переменчивая погода', en: 'Eight maps and changing weather' },
   raceTitle: { uz: 'Do‘stlaringiz bilan bitta yo‘lda', ru: 'С друзьями на одной дороге', en: 'You and your friends on one road' },
   raceText: {
     uz: ['Olti kishigacha bitta yo‘lda, bir vaqtda yuradi. Do‘stingiz bo‘lmasa, “Tez poyga” ochiq xona topadi, bo‘sh joylarga kompyuter o‘tiradi. Har kim o‘zi tanlagan mashinada chiqadi, hammaniki birdek ozgina sekinlashtiriladi.', 'Mashinalar bir-biriga urilmaydi, shuning uchun hech kim sizni yo‘ldan chiqarib yubora olmaydi. Tez poygada marraga yetganlarning yurishini server qayta haydab tekshiradi. Ism ham, iboralar ham tayyor: erkin yozishma yo‘q.'],

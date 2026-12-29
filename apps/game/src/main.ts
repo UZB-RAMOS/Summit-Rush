@@ -4,15 +4,19 @@ import './online/online.css'
 import './account/account.css'
 import { loadWords, t } from './lang/index.ts'
 import type { Entered } from './account/accounts.ts'
+import { art, title } from './account/art.ts'
 import type { GoogleBack } from './account/google.ts'
+import { stage } from './account/stage.ts'
+import { onlyWide } from './handset.ts'
 import { apiPlace, IN_APP } from './place.ts'
+import { music, OPENING } from './sound/music.ts'
 
 const boot = document.getElementById('boot')!
 
 function fail(text: string, error: unknown): void {
   console.error(error)
   boot.hidden = false
-  boot.classList.add('failed')
+  boot.className = 'failed'
   boot.textContent = text
 }
 
@@ -59,28 +63,34 @@ async function player(): Promise<Hello> {
   if (!IN_APP && !apiPlace() && !accounts().length) { settle(''); return {} }
   return ask(fresh, failed)
 }
-/** Kirish oynasi. */
+/** Boshlanish menyusi yuklash rasmining ustida ochiladi: rasm bittasi, almashganda miltillamaydi. */
 async function ask(fresh: GoogleBack | null, failed: Entered | null): Promise<Hello> {
   const { gate } = await import('./account/gate.ts')
-  boot.hidden = true
+  boot.classList.add('quiet')
   const r = await gate(fresh, failed)
-  boot.hidden = false
+  boot.classList.remove('quiet')
   return { greet: r.ok ? r.login : '' }
 }
 
 async function run(): Promise<void> {
   await loadWords()
+  onlyWide()
   boot.setAttribute('aria-label', t('Yuklanmoqda…'))
+  boot.innerHTML = `${art()}<div class="load">${title()}<p><span>${t('Yuklanmoqda…')}</span><i></i></p></div>`
   if (typeof WebAssembly === 'undefined' || !hasWebGL2()) {
     return fail(t(IN_APP ? 'Telefon 3D grafikani ochmadi. Google Play’dan “Android System WebView” va Chrome’ni yangilab, qayta oching.'
       : 'Bu brauzer 3D grafikani (WebGL2) ochmadi. Chrome, Edge, Firefox yoki Safari’ning yangi versiyasida oching.'), 'WebGL2 yoki WASM yoʻq')
   }
+  stage(boot)
+  const query = new URLSearchParams(location.search)
+  if (!['bot', 'drive'].some((k) => query.has(k))) music.go(OPENING)
   try {
     const game = import('./game.ts') // odam kirguncha o'yin fonda yuklanadi
     game.catch(() => {})
     const { greet, said } = await player()
     await (await game).startGame(greet, said)
-    boot.hidden = true
+    boot.classList.add('gone')
+    setTimeout(() => { if (boot.className === 'gone') boot.hidden = true }, 500)
   } catch (e) {
     fail(t(IN_APP ? 'Oʻyin ochilmadi. Ilovani yopib, qayta oching.' : 'Oʻyin yuklanmadi. Internetni tekshirib, sahifani yangilang.'), e)
   }

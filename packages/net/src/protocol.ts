@@ -2,7 +2,7 @@ import { CAR_KEYS, MAX_LEVEL, partPrice, ROUTES, SLOTS, type CarKey, type Levels
 import { isName, PHRASES, type Name, type WordName } from './names.ts'
 
 /** Xabarlar shakli o'zgarsa oshiriladi: eski sahifa ochiq qolgan o'yinchi yangilashni so'raydi. */
-export const PROTOCOL = 3
+export const PROTOCOL = 4
 export const MAX_PLAYERS = 6
 /** Joylar soniyasiga shuncha marta yuboriladi. */
 export const FRAME_HZ = 20

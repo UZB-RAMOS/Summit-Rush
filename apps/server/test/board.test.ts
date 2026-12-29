@@ -9,8 +9,9 @@ import { Fake, judge, run, START, world } from './fake.ts'
 const day = dayOf(START)
 const course = dailyCourse(START)
 const ride = { car: course.car, levels: course.levels }
-const fast = run(course, ride)
-const slow = run(course, ride, 0.85)
+// Kunlik trassada mashina to'liq kuchda: poygadagi pasaytirish yo'q.
+const fast = run(course, ride, 1, false)
+const slow = run(course, ride, 0.85, false)
 const [ali, vali] = ['a'.repeat(32), 'b'.repeat(32)]
 
 test('kunlik reyting: tekshiriladi, tartiblanadi, yomonroq natija eskisini bosmaydi', async () => {
@@ -33,8 +34,9 @@ test('kunlik reyting: tekshiriladi, tartiblanadi, yomonroq natija eskisini bosma
 
 test('kunlik reyting: begona yoʻl, buzilgan kod va oʻtgan kun qabul qilinmaydi', async () => {
   const { board, clock } = world()
-  expect(await board.submit(day, ali, [0, 0, 10], run({ ...course, length: 700 }, ride).code)).toBe('bad-run')
+  expect(await board.submit(day, ali, [0, 0, 10], run({ ...course, length: 700 }, ride, 1, false).code)).toBe('bad-run')
   expect(await board.submit(day, ali, [0, 0, 10], fast.code.slice(0, -6) + 'AAAAAA')).toBe('bad-run')
+  expect(await board.submit(day, ali, [0, 0, 10], run(course, ride).code)).toBe('bad-run') // poyga uchun pasaytirilgan mashina
   expect(await board.submit(day - 1, ali, [0, 0, 10], fast.code)).toBe('late')
   clock.now = dayStart(day + 1) + 5 * 60_000 // yarim tundan 5 daqiqa o'tdi: kecha boshlangan yurish
   expect(await board.submit(day, ali, [0, 0, 10], fast.code)).toBeNull()

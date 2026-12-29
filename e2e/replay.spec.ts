@@ -231,7 +231,7 @@ test('foto: soat va ob-havo almashadi, rasm olinadi, keyin yurish davom etadi', 
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Foto va takror' }).click()
   await page.getByRole('radio', { name: 'Tun' }).click()
-  await page.getByRole('radio', { name: 'Qor' }).click()
+  await page.getByRole('radio', { name: 'Qor', exact: true }).click()
   await page.getByRole('button', { name: 'Rasmga olish' }).click()
   const picture = page.getByRole('img', { name: 'Olingan rasm' })
   await expect(picture).toBeVisible()

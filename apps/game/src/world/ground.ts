@@ -1,9 +1,16 @@
+import { LANE, ROAD_HALF } from '@sr/sim'
 import * as THREE from 'three'
 import { LAMP_GLSL, type StripLights } from '../car/strips.ts'
 import { noiseTexture } from './noise.ts'
+import { reliefTexture, TILE } from './relief.ts'
+import type { Look } from './climate.ts'
+import { SKIN } from './skin.ts'
 import type { Theme } from './theme.ts'
 
-export const ROAD = 3.1
+/** Qoplamaning yarim eni; fizikadagi yo'l bilan bir xil. */
+export const ROAD = ROAD_HALF
+/** Yo'l bo'yidagi narsalar tor yo'lga moslab joylangan: hammasi shuncha metr chetga suriladi. */
+export const ASIDE = ROAD - 3.1
 export const EDGE = ROAD + 0.16
 
 export interface GroundUniforms {
@@ -11,35 +18,53 @@ export interface GroundUniforms {
   resolution: { value: THREE.Vector2 }
   mirrorOn: { value: number }
   car: { value: THREE.Vector3 }
-  /** Mashina yo'nalishi (cos, sin): faralar nuri shu tomonga tushadi. */
-  heading: { value: THREE.Vector2 }
+  /** Mashina yo'nalishi (cos, sin) va yonga burilish tangensi: faralar nuri shu tomonga tushadi. */
+  heading: { value: THREE.Vector3 }
   /** Chet chiroqlari yorqinligi: garajda matnni kesib o'tmasligi uchun pasayadi. */
   glow: { value: number }
   time: { value: number }
+  /** Osmon aksi va faralar: kun vaqti va ob-havoga qarab o'zgaradi. */
+  beam: { value: number }
+  skyTop: { value: THREE.Color }
+  skyHorizon: { value: THREE.Color }
+  sunColor: { value: THREE.Color }
+  sunDir: { value: THREE.Vector3 }
+}
+
+export function lightGround(u: GroundUniforms, o: Look): void {
+  u.glow.value = o.spill
+  u.beam.value = o.beam
+  u.skyTop.value.copy(o.top)
+  u.skyHorizon.value.copy(o.horizon)
+  u.sunColor.value.copy(o.sun)
+  u.sunDir.value.copy(o.sunDir)
 }
 
 /** Yer: studiyaning jilolangan poli yoki xarita sirti. Mashina aksi va chiroq chiziqlari bitta dasturda. */
-export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null): THREE.MeshStandardMaterial {
+/** `fine` — yuzaning mayda g'adir-budurligi: oddiy telefonda yo'q. */
+export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null, fine = true): THREE.MeshStandardMaterial {
+  const relief = !!theme && fine
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme ? 0.95 : 0.62, metalness: 0, envMapIntensity: theme ? 0.5 : 0.25 })
-  const sky = theme?.sky
   const uniforms = {
     noise: { value: noiseTexture() },
-    beam: { value: theme?.beam ?? 0 },
     blotch: { value: new THREE.Color(theme?.verge[2] ?? 0) },
-    skyTop: { value: new THREE.Color(sky?.top ?? 0) }, skyHorizon: { value: new THREE.Color(sky?.horizon ?? 0) },
-    sunColor: { value: new THREE.Color(...(sky?.sun ?? [0, 0, 0])) }, sunDir: { value: new THREE.Vector3(...(sky?.sunDir ?? [0, 1, 0])).normalize() },
     crust: { value: +(theme?.ground.salt !== undefined) },
+    ...(relief ? { relief: { value: reliefTexture() } } : {}),
   }
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lights.uniforms, own, uniforms)
+    Object.assign(shader.uniforms, lights.uniforms, own, SKIN, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 floorLook; attribute float pattern; varying vec4 vLook; varying vec3 vWorld; flat varying float vPattern;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLook = floorLook; vPattern = pattern; vWorld = (modelMatrix * vec4(position, 1.)).xyz;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec4 vLook; varying vec3 vWorld; flat varying float vPattern;
-uniform sampler2D carReflection, noise; uniform vec2 resolution, heading; uniform float mirrorOn, glow, time, beam, crust; uniform vec3 car, blotch, skyTop, skyHorizon, sunColor, sunDir;
+uniform sampler2D carReflection, noise; uniform vec2 resolution; uniform vec3 heading; uniform float mirrorOn, glow, time, beam, crust, wet, white, drift, windTime; uniform vec3 driftColor, car, blotch, skyTop, skyHorizon, sunColor, sunDir;
 ${LAMP_GLSL}
+float snowCover = 0.;
+// Yuzaning og'ishi (x, z) va xiraligi: rang bosqichida topiladi, yorug'lik bosqichida ishlatiladi.
+vec2 bump = vec2(0.); float dull = 1.;
+${relief ? 'uniform sampler2D relief;' : ''}
 bool is(float id) { return abs(vPattern - id) < .5; }
 float fhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(fhash(i), fhash(i+vec2(1,0)), f.x), mix(fhash(i+vec2(0,1)), fhash(i+vec2(1,1)), f.x), f.y); }`)
@@ -50,21 +75,34 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     vec4 wide = texture2D(noise, vWorld.xz * .013), mid = texture2D(noise, vWorld.xz * .12), fine = texture2D(noise, vWorld.xz * .55);
     vec3 c = diffuseColor.rgb;
     c = mix(c, blotch, (1. - road) * smoothstep(.42, .62, wide.r + (mid.r - .5) * .3) * .8);
-    float natural = is(0.) ? 1. : 1. - road;
+    float natural = is(0.) || is(8.) ? 1. : 1. - road;
     c *= mix(1., .52 + .5 * mid.r + .42 * fine.r + .18 * fine.b, natural);
-    // Tuproq yo'ldagi ikki g'ildirak izi.
-    float rut = exp(-pow((az - .78 + (mid.g - .5) * .25) * 3.4, 2.));
-    if (is(0.)) c *= 1. - .3 * rut * road;
+    // Har qatorda ikki g'ildirak izi.
+    float inLane = abs(fract(az / ${LANE.toFixed(2)}) - .5) * ${LANE.toFixed(2)};
+    float rut = exp(-pow((inLane - .8 + (mid.g - .5) * .2) * 2.8, 2.));
+    if (is(0.) && road > 0.) {
+      // Eski asfalt: ustini shu yerning tuprog'i, qumi yoki qori bosgan, chetda va yamoqlarda qalinroq.
+      float grey = dot(c, vec3(.3, .55, .15));
+      vec3 tar = mix(vec3(.082, .08, .078), vec3(grey), .3) * (.8 + .36 * fine.b);
+      tar *= 1. - .25 * smoothstep(.55, .63, mid.r);
+      // Yoriqlar.
+      tar *= 1. - .5 * smoothstep(.045, .0, texture2D(noise, vWorld.xz * .07).a) * clamp(1.5 - px * 12., 0., 1.);
+      float dusty = smoothstep(.38, .8, wide.g * .7 + mid.b * .3 + .28 * smoothstep(5.4, 7.2, az)) * .62 + .14;
+      dusty *= 1. - .5 * rut;
+      c = mix(c, mix(tar, mix(c, vec3(grey), .3), dusty), road);
+    }
     if (road > 0.) {
       if (is(1.)) {
         c *= .82 + .34 * fine.b;
         c *= 1. - .22 * smoothstep(.5, .62, mid.r);
-        float dash = (1. - smoothstep(.055, .055 + pz, az)) * step(fract(vWorld.x / 6.), .4);
-        c = mix(c, vec3(.62, .6, .54), dash * .85);
+        c *= 1. - .16 * rut;
       } else if (is(2.)) {
         float at = vWorld.x / .36, id = floor(at), f = abs(fract(at) - .5);
         c *= .62 + .62 * fhash(vec2(id, 4.)) + .22 * (texture2D(noise, vec2(id * .31, vWorld.z * .5)).b - .5);
         c *= 1. - .85 * smoothstep(.44 - px * 1.4, .47, f) * min(1., .05 / px);
+        bump.x += (fract(at) - .5 > 0. ? 1. : -1.) * smoothstep(.36, .48, f) * .55 * min(1., .05 / px);
+        bump += (vec2(fhash(vec2(id, 9.)), fhash(vec2(id, 11.))) - .5) * vec2(.16, .05);
+        dull = .72 + .24 * fhash(vec2(id, 13.));
       } else if (is(3.)) {
         vec2 g = vec2(vWorld.x + vWorld.z, vWorld.x - vWorld.z) * 3.2;
         float tread = max(smoothstep(.34, .46, abs(fract(g.x) - .5)) * step(.5, fract(g.y * .5)), smoothstep(.34, .46, abs(fract(g.y) - .5)) * step(.5, fract(g.x * .5)));
@@ -74,10 +112,86 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       } else if (is(4.)) {
         float line = smoothstep(.09, .0, texture2D(noise, vWorld.xz * .05).a) + .5 * smoothstep(.07, .0, mid.a);
         c = mix(c * (.75 + .5 * mid.r), vec3(.55, .72, .86), clamp(line, 0., 1.) * .55);
+      } else if (is(7.)) {
+        // Pishiq g'isht yo'lka: qatorlar yarim g'ishtga surilgan, har g'isht o'z rangida.
+        float row = floor(vWorld.z / .24), shift = mod(row, 2.) * .26;
+        vec2 cell = vec2((vWorld.x + shift) / .52, vWorld.z / .24), f = abs(fract(cell) - .5);
+        float id = fhash(vec2(floor(cell.x), row));
+        float near = clamp(1.6 - px * 22., 0., 1.);
+        c *= mix(1., .74 + .5 * id, .35 + .65 * near);
+        c = mix(c, c * vec3(1.12, .82, .66), step(.8, id) * .7);
+        c *= 1. - .5 * near * max(smoothstep(.5 - .045, .5, f.x), smoothstep(.5 - .1, .5, f.y));
+        // Har g'isht cheti yumaloqlangan, o'zi bir oz qiyshiq yotadi.
+        bump += (step(.5, fract(cell)) * 2. - 1.) * vec2(smoothstep(.42, .5, f.x), smoothstep(.34, .5, f.y)) * .6 * near;
+        bump += (vec2(fhash(vec2(id, 5.)), fhash(vec2(id, 6.))) - .5) * .14 * near;
+        dull = .58 + .36 * fhash(vec2(id, 7.));
+        // Har 15 metrda koshin naqsh: sakkiz qirrali yulduz va moviy halqa.
+        vec2 s = vec2((fract(vWorld.x / 15.) - .5) * 15., vWorld.z);
+        vec2 a = abs(s), d = abs(vec2(s.x + s.y, s.x - s.y)) * .7071;
+        float star = min(max(a.x, a.y), max(d.x, d.y)), ring = length(s);
+        float e = pz + .012;
+        c = mix(c, vec3(.02, .16, .24), smoothstep(1.75 + e, 1.75 - e, ring));
+        c = mix(c, vec3(.03, .42, .47), smoothstep(1.62 + e, 1.62 - e, ring) * smoothstep(1.3 - e, 1.3 + e, ring));
+        c = mix(c, vec3(.72, .64, .46), smoothstep(1.02 + e, 1.02 - e, star));
+        c = mix(c, vec3(.04, .3, .44), smoothstep(.86 + e, .86 - e, star));
+        c = mix(c, vec3(.78, .5, .12), smoothstep(.42 + e, .42 - e, star));
       }
+      // Trassa chiziqlari: to'rt qator orasida uzuq, ikki chetida tutash. Bo'yoq g'ildirak yurgan joyda yeyilgan.
+      float lane = floor(az / ${LANE.toFixed(2)} + .5) * ${LANE.toFixed(2)}, off = abs(az - lane);
+      float rim = step(${LANE.toFixed(2)} * 1.5, lane), thick = mix(.065, .085, rim);
+      float line = (1. - smoothstep(thick, thick + pz + .008, off)) * min(1., thick * 2.2 / max(pz, .001));
+      float seg = abs(fract(vWorld.x / 9.) - .5) * 9., dash = mix(1. - smoothstep(1.6 - px * .5, 1.6 + px * .5 + .02, seg), .36, smoothstep(2., 6., px));
+      line *= mix(dash, 1., rim) * step(lane, ${LANE.toFixed(2)} * 2.2) * (is(8.) ? 0. : 1.);
+      if (is(7.)) line *= smoothstep(1.75, 1.85, length(vec2((fract(vWorld.x / 15.) - .5) * 15., vWorld.z)));
+      float worn = smoothstep(.2, .55, fine.g * .55 + mid.r * .45);
+      c = mix(c, vec3(.68, .67, .62), line * (is(2.) || is(3.) ? .42 : is(6.) ? .35 : is(5.) ? .0 : .82) * mix(.55, 1., worn));
+      // Oq tuzda chiziq to'q sariq bo'yoqdan.
+      if (is(5.)) c = mix(c, vec3(.62, .25, .05), line * .8 * mix(.5, 1., worn));
     }
     // Tuz qobig'i: ko'pburchak choklar yo'lda ham, atrofda ham bir xil davom etadi.
-    if (crust > 0. && !(is(6.) && road > 0.)) c = mix(c, vec3(.9, .87, .85), smoothstep(.2, .02, texture2D(noise, vWorld.xz * .085).a) * .5) * (.93 + .1 * fine.b);
+    if (crust > 0. && !(is(6.) && road > 0.)) c = mix(c, vec3(.96, .93, .91), smoothstep(.2, .02, texture2D(noise, vWorld.xz * .085).a) * .62) * (.93 + .1 * fine.b);
+    // Ho'l yer qorayadi. Qor avval dalaga, keyin yo'lga yotadi; g'ildirak izida va yo'l o'rtasida yupqaroq.
+    c *= 1. - wet * mix(.42, .3, road);
+    if (white > 0.) {
+      // Yo'lda qor tekis yotadi, faqat g'ildirak izlari uzluksiz ko'rinib turadi.
+      float heap = mix(wide.r * .5 + mid.g * .5 + fine.b * .18, .43 + (wide.r - .5) * .22 + (mid.g - .5) * .1 + fine.b * .1 - (.05 + .4 * rut), road);
+      snowCover = smoothstep(1.02 - white, 1.3 - white, heap + .22) * min(1., white * 2.);
+      c = mix(c, vec3(.76, .81, .89) * (.9 + .16 * fine.r), snowCover * mix(.96, .8, road));
+    }
+    if (drift > 0.) {
+      // Kuchli shamol yer ustida qor yoki qumni ilon izi qilib surib o'tadi.
+      vec2 way = vec2(vWorld.x + windTime * 11., vWorld.z - windTime * .8);
+      float curl = texture2D(noise, way * .021).g - .5;
+      float veil = texture2D(noise, vec2(way.x * .011, way.y * .1 + curl * .55)).r * .62 + texture2D(noise, vec2(way.x * .034, way.y * .26 + curl * 1.1)).g * .38;
+      c = mix(c, driftColor, smoothstep(.45, .66, veil) * drift * .8);
+    }
+    // Yo'l qoplamasi o't bilan tutashgan joy: burchakka osmon nuri kam tushadi.
+    c *= 1. - .34 * exp(-max(az - ${EDGE.toFixed(2)}, 0.) * 3.2) * step(${EDGE.toFixed(2)}, az) - .16 * exp(-max(${ROAD.toFixed(2)} - az, 0.) * 5.) * step(az, ${ROAD.toFixed(2)});
+    ${relief ? `{
+      vec4 small = texture2D(relief, vWorld.xz * ${(1 / TILE).toFixed(4)}) * 2. - 1., big = texture2D(relief, vWorld.zx * ${(1 / (TILE * 3.7)).toFixed(4)} + .37) * 2. - 1.;
+      vec2 stone = small.xy, soil = small.zw * .62 + big.wz * .7;
+      vec2 own = vec2(0.);
+      float even = 1. - .5 * rut;
+      if (road > 0.) {
+        if (is(0.)) { own = (stone * .7 + big.xy * .3) * even + soil * .16; c *= 1. + (small.x * .55 + big.x * .3) * even; dull = .92 - .34 * rut * smoothstep(.25, .6, mid.g) - .1 * fine.r; }
+        else if (is(1.)) { own = (stone * .85 + big.xy * .36) * even + big.wz * .1; c *= 1. + (small.x * .7 + big.x * .42) * even; dull = .86 - .3 * rut - .16 * smoothstep(.5, .7, mid.r); }
+        else if (is(2.)) own = small.zw * vec2(.1, .22);
+        else if (is(3.)) { own = small.zw * .1; dull = .5 + .3 * mid.r; }
+        else if (is(4.)) { own = soil * .16; dull = .34 + .4 * mid.r; }
+        else if (is(5.)) { own = soil * .26; dull = .8; }
+        else if (is(7.)) own = stone * .16 + small.zw * .16;
+        else if (is(8.)) own = soil * .8;
+      }
+      bump = mix(soil * (.78 - .46 * crust), bump + own, road);
+      dull = mix(.96, dull, road);
+      // Qor hamma narsani yumshatadi; ho'l yuza silliqroq yaltiraydi.
+      bump = mix(bump, soil * .4, snowCover);
+      dull = mix(dull, .8, snowCover) * (1. - .45 * wet * (1. - snowCover));
+      // Chuqurchalar tubi qoramtir.
+      c *= 1.05 - .3 * min(1., length(bump));
+      // Notekis dala nurni sochib yuboradi, shuning uchun o'rtacha yorug'ligi qaytariladi; maysa va qum donalari rangda ham bir oz farqlanadi.
+      c *= 1. - .1 * crust * (1. - road * .4) + (1. - road) * (.1 + .5 * small.z * (1. - snowCover) * (1. - .6 * crust) + .22 * big.x);
+    }` : ''}
     diffuseColor.rgb = c;
   }` : '#include <color_fragment>')
       .replace('#include <opaque_fragment>', `
@@ -85,7 +199,8 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     float gloss = vLook.x;               // 1 — jilolangan yoki ho'l, 0 — tuproq
     float az = abs(vWorld.z);
     float road = 1. - smoothstep(${ROAD.toFixed(2)}, ${(ROAD + 0.06).toFixed(2)}, az);
-    ${theme ? '' : `
+    ${theme ? `
+    gloss = max(gloss, wet * (is(1.) ? .95 : is(3.) ? .9 : is(2.) ? .7 : .45)) * (1. - snowCover * .92);` : `
     // Plita choklari va yo'l o'rtasidagi chiziq.
     float px = fwidth(vWorld.x);
     float joint = abs(fract(vWorld.x / 6. + .5) - .5) * 6.;
@@ -110,18 +225,20 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     if (beam > 0.) {
       // Faralar: mashina qayoqqa qarasa, nur o'sha yoqqa tushadi.
       vec2 rel = vWorld.xy - car.xy;
-      float ahead = dot(rel, heading), off = dot(rel, vec2(-heading.y, heading.x)) + .25;
-      float wide = .55 + max(ahead, 0.) * .17;
-      float cone = smoothstep(1.6, 3.6, ahead) * exp(-max(ahead, 0.) * .062) * exp(-off * off / (wide * wide)) * exp(-az * az / (wide * wide * 5.));
+      float ahead = dot(rel, heading.xy), off = dot(rel, vec2(-heading.y, heading.x)) + .25;
+      float wide = .55 + max(ahead, 0.) * .17, aside = vWorld.z - car.z - max(ahead, 0.) * heading.z;
+      float cone = smoothstep(1.6, 3.6, ahead) * exp(-max(ahead, 0.) * .062) * exp(-off * off / (wide * wide)) * exp(-aside * aside / (wide * wide * 5.));
       outgoingLight += (diffuseColor.rgb + .012) * vec3(1., .93, .79) * cone * beam * 3.4;
     }
-    // Studiya chiroqlarining yoyilgan aksi.
+    // Studiya chiroqlarining yoyilgan aksi. Xarita dalasi va quruq yo'l aks ettirmaydi: og'ir hisob u yerda o'tkazib yuboriladi.
+    ${theme ? '' : 'float slopeX = dFdx(vWorld.x), slopeY = dFdx(vWorld.y);'}
+    ${theme ? 'if (gloss * road > .004) {' : '{'}
     vec3 view = normalize(vWorld - cameraPosition);
-    vec3 n = normalize(vec3(-dFdx(vWorld.y) / max(abs(dFdx(vWorld.x)), 1e-4) * sign(dFdx(vWorld.x)), 1., 0.));
+    ${theme ? 'vec3 n = inverseTransformDirection(normalize(vNormal), viewMatrix);' : 'vec3 n = normalize(vec3(-slopeY / max(abs(slopeX), 1e-4) * sign(slopeX), 1., 0.));'}
     ${theme ? `
     vec2 bob = (texture2D(noise, vWorld.xz * .21 + time * vec2(.021, .013)).rg + texture2D(noise, vWorld.xz * .47 - time * vec2(.017, .024)).gr - 1.);
     float ripple = is(6.) ? .1 : is(1.) ? .035 : .015;
-    n = normalize(n + vec3(bob.x, 0., bob.y) * ripple * road);` : ''}
+    n = normalize(n + vec3(bob.x, 0., bob.y) * ripple * road * clamp(1.5 - length(fwidth(vWorld.xz)) * 1.6, .12, 1.));` : ''}
     float fres = .04 + .96 * pow(1. - clamp(-dot(view, n), 0., 1.), 5.);
     vec3 bounce = mirrorRay(view, n);
     vec2 hit = stripReflection(vWorld, bounce, .5, 1.2);
@@ -134,10 +251,11 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       up += sunColor * (pow(glint, 14.) * .3 + pow(glint, 420.) * (is(6.) || is(4.) ? 5. : 1.));
       outgoingLight = mix(outgoingLight, up, clamp(fres * (is(6.) ? 2.6 : 1.5) + (is(6.) ? .16 : 0.), 0., .92) * gloss * road * puddle);
     }` : ''}
+    }
     // Pol ostidagi ikkinchi kamera: uzoqlashgan sari xiralashgan mashina aksi.
     if (mirrorOn > 0. && road > 0.) {
       vec2 uv = gl_FragCoord.xy / resolution;
-      float away = max(0., vWorld.z - .4);
+      float away = max(0., vWorld.z - car.z - .4);
       float radius = .0012 + .0045 * away * mix(2.2, 1., gloss);
       vec4 sum = vec4(0.);
       float blur = log2(max(1., radius * float(textureSize(carReflection, 0).y) * 1.1));
@@ -154,7 +272,10 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
   }
   #include <opaque_fragment>`)
       .replace('void main() {', 'vec3 mirrorRay(vec3 v, vec3 n){ return v - 2. * dot(v, n) * n; }\nvoid main() {')
+    if (relief) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(dull, .2, 1.);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(bump.x, 0., bump.y, 0.)).xyz);')
   }
-  m.customProgramCacheKey = () => (theme ? 'map-ground' : 'studio-floor')
+  m.customProgramCacheKey = () => (theme ? (relief ? 'map-ground-fine' : 'map-ground') : 'studio-floor')
   return m
 }

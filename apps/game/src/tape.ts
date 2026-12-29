@@ -1,5 +1,5 @@
 import { bridgeBelow, type BridgeState, type Line, type SimEvent, type SimState, type Simulation, type Track, type WheelState } from '@sr/sim'
-import { capture, createPose, type Pose } from './view.ts'
+import { capture, createPose, POSE_SIZE, type Pose } from './view.ts'
 
 /** Ekran va ovozga kerakli hamma narsa: haqiqiy yurish ham, uning lentasi ham shunga mos keladi. */
 export interface Stage {
@@ -15,8 +15,8 @@ export interface Stage {
 const EVERY = 2
 export const RATE = 60
 /** Bir kadrdagi sonlar. */
-const SIZE = 28
-/** 20 daqiqadan keyin yozilmaydi: xotira ~7,5 MB dan oshmaydi. */
+const SIZE = 19 + POSE_SIZE
+/** 20 daqiqadan keyin yozilmaydi: xotira ~9 MB dan oshmaydi. */
 const LIMIT = 20 * 60 * RATE
 
 /** Ko'prik holati o'zgargan kadr. */
@@ -74,8 +74,8 @@ export class Tape implements Stage {
     this.data.set([
       s.speed, s.rpm, s.throttle, s.airborne, s.front.travel, s.rear.travel, s.front.slip, s.rear.slip,
       (s.braking ? 1 : 0) + (s.front.contact ? 2 : 0) + (s.rear.contact ? 4 : 0), s.gear, s.front.surface, s.rear.surface,
-      s.tick, s.distance, s.fuel, s.coins, ['running', 'crashed', 'empty', 'finished'].indexOf(s.status), s.boost, s.flight,
-    ], at + 9)
+      s.tick, s.distance, s.fuel, s.coins, ['running', 'crashed', 'empty', 'finished'].indexOf(s.status), s.boost, s.nitro,
+    ], at + POSE_SIZE)
     sim.bridges.forEach(({ strain, broke, at }, i) => {
       const last = this.changes[i].at(-1)!
       if (last.strain !== strain || last.broke !== broke) this.changes[i].push({ from: this.length, strain, broke, at })
@@ -92,18 +92,19 @@ export class Tape implements Stage {
     const j = jump ? i : Math.min(i + 1, this.length - 1)
     this.alpha = jump ? 0 : Math.min(1, Math.max(0, at - i))
     const a = i * SIZE
-    this.prev.v.set(data.subarray(a, a + 9))
-    this.next.v.set(data.subarray(j * SIZE, j * SIZE + 9))
-    const v = data.subarray(a + 9, a + SIZE)
+    this.prev.v.set(data.subarray(a, a + POSE_SIZE))
+    this.next.v.set(data.subarray(j * SIZE, j * SIZE + POSE_SIZE))
+    const v = data.subarray(a + POSE_SIZE, a + SIZE)
     const flags = v[8]
     const wheel = (w: WheelState, o: number, travel: number, slip: number, contact: number, surface: number) =>
       Object.assign(w, { x: data[a + o], y: data[a + o + 1], angle: data[a + o + 2], travel, slip, contact: (flags & contact) !== 0, surface })
     Object.assign(s.chassis, { x: data[a], y: data[a + 1], angle: data[a + 2] })
+    Object.assign(s, { z: data[a + 9], steer: data[a + 10], yaw: data[a + 11] })
     wheel(s.front, 3, v[4], v[6], 2, v[10])
     wheel(s.rear, 6, v[5], v[7], 4, v[11])
     Object.assign(s, {
       speed: v[0], rpm: v[1], throttle: v[2], airborne: v[3], braking: (flags & 1) !== 0, gear: v[9],
-      tick: v[12], distance: v[13], fuel: v[14], coins: v[15], status: (['running', 'crashed', 'empty', 'finished'] as const)[v[16]], boost: v[17], flight: v[18],
+      tick: v[12], distance: v[13], fuel: v[14], coins: v[15], status: (['running', 'crashed', 'empty', 'finished'] as const)[v[16]], boost: v[17], nitro: v[18],
     })
     this.tick = v[12]
     this.bridges.forEach((b, n) => {

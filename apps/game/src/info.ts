@@ -17,15 +17,18 @@ export class Info {
       <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Nomi va nishoni oʻzimizniki.')}</p>
       <h2>${t('Boshqarish')}</h2>
       <dl>
-        <div><dt>${icon('right')}${t('Gaz')}</dt><dd>→</dd></div>
-        <div><dt>${icon('left')}${t('Tormoz, orqaga')}</dt><dd>←</dd></div>
-        <div><dt>${icon('flame')}${t('Turbo')}</dt><dd>${t('Boʻshliq (Space)')}</dd></div>
+        <div><dt>${icon('up')}${t('Gaz')}</dt><dd>W, ↑</dd></div>
+        <div><dt>${icon('down')}${t('Tormoz, orqaga')}</dt><dd>S, ↓</dd></div>
+        <div><dt>${icon('road')}${t('Chapga, oʻngga')}</dt><dd>A, D</dd></div>
+        <div><dt>${icon('flame')}${t('Nitro')}</dt><dd>${t('Boʻshliq (Space)')}</dd></div>
         <div><dt>${icon('pause')}${t('Pauza, qayta start, ovoz')}</dt><dd>P, R, M</dd></div>
       </dl>
       <h2>${t('Bilib qoʻying')}</h2>
       <ul>
-        <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi, turboda 2,5 barobar tez ketadi.')}</span></li>
-        <li>${icon('flame')}<span>${t('Havoda turbo mashinani uchiradi: gaz balandlatadi, tormoz pastga tushiradi. Kuchi yerda qayta toʻladi.')}</span></li>
+        <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi.')}</span></li>
+        <li>${icon('flame')}<span>${t('Nitro cheksiz: xohlagancha bosing, u hech qachon tugamaydi.')}</span></li>
+        <li>${icon('flame')}<span>${t('Havoda A oldinga, D orqaga salto qildiradi, nitro bosib turganda ham. Tugmani qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.')}</span></li>
+        <li>${icon('road')}<span>${t('Tanga, olmos va benzin qatorlarda turadi: A va D bilan oʻsha qatorga oʻting.')}</span></li>
         <li>${icon('broken')}<span>${t('Koʻprikda toʻxtamang: sinib tushadi.')}</span></li>
         <li>${icon('roof')}<span>${t('Tomga tushsangiz, yurish tugaydi.')}</span></li>
         <li>${icon('gem')}<span>${t('Olmos darajangizni oshiradi, yangi xaritalarni ochadi.')}</span></li>

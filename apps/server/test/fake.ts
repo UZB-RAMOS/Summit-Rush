@@ -28,7 +28,7 @@ export class Fake {
     this.session.text(JSON.stringify(m))
   }
   move(f: Partial<Frame>): void {
-    this.session.bytes(packFrame({ tick: 1, metres: 0, state: 'running', v: [0, 0, 0, 0, 0, 0, 0], ...f }))
+    this.session.bytes(packFrame({ tick: 1, metres: 0, state: 'running', v: [0, 0, 0, 0, 0, 0, 0, 0, 0], ...f }))
   }
   last<T extends ServerMessage['t']>(t: T): Extract<ServerMessage, { t: T }> | undefined {
     return this.got.findLast((m): m is Extract<ServerMessage, { t: T }> => m.t === t)

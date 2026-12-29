@@ -23,7 +23,7 @@ os.makedirs(os.path.join(HERE, 'blend'), exist_ok=True)
 for key in keys or sorted(f[:-3] for f in os.listdir(os.path.join(HERE, 'specs')) if f.endswith('.py')):
     print(key, flush=True)
     car = importlib.import_module(f'specs.{key}').make()
-    car.build(h=0.011 if fast else 0.0078, log=lambda t: print(t, flush=True))
+    car.build(h=0.011 if fast else 0.0078, error=getattr(car, 'error', 0.0007), bend=getattr(car, 'bend', 0.06), log=lambda t: print(t, flush=True))
     studio.scene(car)
     if not fast:
         bpy = studio.bpy

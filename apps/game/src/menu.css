@@ -1,6 +1,6 @@
 /*
  * Garaj. Mashina sahnada, pastda bitta stol. Urg'u rangi (--accent) mashinaning bo'yog'idan keladi (accent.ts):
- * tanlov, start tugmasi va yorug' chiziqlar o'sha rangda, qolgan hammasi studiyaning oq va qorasi.
+ * tanlov, start tugmasi va yorug' chiziqlar o'sha rangda, qolgan hammasi oq va qora.
  */
 .menu {
   --accent: rgb(242 72 60); --line: rgb(242 244 246 / 0.16); --soft: rgb(242 244 246 / 0.72);
@@ -49,20 +49,31 @@
 .spec { position: absolute; left: var(--l); top: calc(var(--t) + 62px); width: clamp(250px, 34vw, 520px); pointer-events: none; }
 .spec h2 { font-size: clamp(42px, min(7.2vw, 10.4vh), 108px); line-height: 0.9; font-weight: 800; letter-spacing: -0.012em; text-wrap: balance; }
 .spec h2 span { white-space: nowrap; }
-.why { width: 40px; height: 40px; margin: 8px 0 0 -10px; display: grid; place-items: center; border-radius: 6px; color: var(--soft); pointer-events: auto; }
-.why:hover, .why[aria-expanded='true'] { color: #fff; }
+.spec h2 small { font-size: 0.42em; font-weight: 700; letter-spacing: 0; opacity: 0.72; white-space: nowrap; }
+.kind { font-size: 17px; font-weight: 600; opacity: 0.8; margin-top: 4px; }
+.ask { display: flex; gap: 4px; margin: 8px 0 0 -10px; }
+:is(.why, .listen) { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; color: var(--soft); pointer-events: auto; }
+:is(.why, .listen):hover, .why[aria-expanded='true'], .listen.on { color: #fff; }
 .why .ico { width: 20px; }
+.listen { color: #fff; background: rgb(8 9 11 / 0.6); }
+.listen .ico { width: 24px; }
+.listen .cross { display: none; }
+.listen.on .wave { animation: warn 0.35s steps(2, jump-none) infinite; }
 .story { padding: 10px 14px 12px; width: max-content; max-width: min(340px, 100%); border-radius: 6px; background: rgb(8 9 11 / 0.82); }
 .facts {  font-size: 16px; font-variant-numeric: tabular-nums; }
 .about { margin-top: 3px; max-width: 34ch; font-size: 16px; line-height: 1.35; color: var(--soft); }
 .stats { margin-top: 18px; width: min(250px, 100%); display: grid; gap: 11px; }
-.stats div { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 0 12px; }
-.stats div:has(b) { grid-template-columns: 20px 1fr auto; }
-.stats dt { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+/* Nomi chapda, soni o'ngda, tagida chizig'i. */
+.stats div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 12px; }
+.stats dt { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1; white-space: nowrap; }
 .stats dt .ico { width: 20px; color: var(--soft); }
-.stats b { font: 800 21px/0.7 var(--head); font-variant-numeric: tabular-nums; }
+.stats b { font: 800 21px/0.8 var(--head); font-variant-numeric: tabular-nums; }
+/* Hozirgi mashinaga nisbatan farq. */
+.stats i { margin-right: 8px; font-style: normal; font-size: 0.86em; }
+.stats .up { color: #7fe0a3; }
+.stats .down { color: #ff8a80; }
 .stats small { margin-left: 3px; font: 500 13px/1 var(--font); color: var(--soft); }
-.stats dd { position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: var(--line); }
+.stats dd { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 2px; overflow: hidden; background: var(--line); }
 .stats dd::before { content: ''; position: absolute; inset: 0; border-radius: 2px; background: #f2f4f6; transform-origin: left; transform: scaleX(var(--v)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Start tugmasi: haqiqiy mashinadagidek yumaloq, atrofida yorug' halqa. */
@@ -193,10 +204,12 @@
 .routes button { position: relative; flex: 1 0 168px; max-width: 280px; height: 100px; padding: 0 12px 11px; display: grid; align-content: end; text-align: left; border-radius: 6px; background: #15171a center / cover; overflow: hidden; }
 .routes button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / 0.05) 20%, rgb(0 0 0 / 0.84)); }
 .routes button > * { position: relative; }
-.routes button > span { font-size: 25px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.routes button > span { font-size: calc(25px * var(--fit, 1)); font-weight: 800; line-height: 1; white-space: nowrap; }
+.routes .long { --fit: 0.8; }
 .routes small { margin-top: 3px; font-size: 14px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .routes button > b { position: absolute; top: 8px; right: 10px; display: flex; align-items: center; gap: 4px; font-size: 15px; text-shadow: 0 1px 4px #000; }
 .routes button > i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #f2f4f6; transform-origin: left; transform: scaleX(var(--v)); }
+.routes em { position: absolute; top: 8px; left: 10px; padding: 3px 8px 4px; border-radius: 4px; background: var(--flame); color: #fff; font: 700 14px/1 var(--head); font-style: normal; }
 .routes [aria-checked='true'] { box-shadow: 0 0 0 3px #08090a, 0 0 0 6px var(--accent); }
 .routes button:not(:disabled):hover::before { opacity: 0.75; }
 .routes button:disabled { cursor: default; }
@@ -248,11 +261,11 @@
 /* Past oyna (noutbukdagi brauzer): uch qatorli nomda ham ko'rsatkichlar bo'limlar ustida qoladi. */
 @media (max-height: 660px) and (orientation: landscape) {
   .spec h2 { font-size: clamp(40px, min(6.6vw, 9.8vh), 64px); }
-  .stats { margin-top: 12px; gap: 8px; }
+  .stats { margin-top: 12px; gap: 9px; }
 }
 /* Past ekranda "i" ko'rsatkichlar yonida: uzun nomda ham bo'limlar ostida qolib ketmaydi, izoh esa o'ngga ochiladi. */
 @media (max-height: 760px) and (orientation: landscape) {
-  .why { position: absolute; left: calc(min(250px, 100%) + 6px); bottom: -10px; margin: 0; }
+  .ask { position: absolute; left: calc(min(250px, 100%) + 6px); bottom: -10px; margin: 0; flex-direction: column-reverse; }
   .story { position: absolute; z-index: 2; left: calc(min(250px, 100%) + 50px); bottom: -6px; width: 320px; max-width: none; background: rgb(8 9 11 / 0.94); }
 }
 /* Yotqizilgan telefon. */
@@ -263,10 +276,11 @@
   .purse { font-size: 26px; }
   .spec { top: calc(var(--t) + 42px); width: 236px; }
   .spec h2 { font-size: 38px; line-height: 0.92; }
-  .stats { margin-top: 8px; width: 176px; gap: 6px; }
-  .stats div { column-gap: 8px; }
-  .stats dt .ico { width: 16px; }
-  .why { left: 182px; bottom: -11px; }
+  .stats { margin-top: 6px; width: 176px; gap: 5px; }
+  .stats div { gap: 3px 8px; }
+  .stats dt { gap: 6px; font-size: 13px; }
+  .stats dt .ico { width: 15px; }
+  .ask { left: 182px; bottom: -11px; }
   .story { left: 226px; bottom: -6px; width: 260px; padding: 8px 12px 10px; font-size: 13px; }
   .story > * { font-size: 13px; }
   .rank { width: 38px; height: 38px; }
@@ -325,7 +339,7 @@
   .fit { min-width: 132px; height: 44px; padding: 0 14px; font-size: 20px; }
   .fit:disabled { font-size: 17px; }
   .routes button { height: 74px; flex-basis: 126px; padding: 0 9px 9px; border-radius: 10px; }
-  .routes button > span { font-size: 19px; }
+  .routes button > span { font-size: calc(19px * var(--fit, 1)); }
   .routes small { font-size: 12px; margin-top: 1px; }
   .routes .lock { left: auto; right: 9px; top: 7px; width: 14px; }
   .routes button:disabled > b { display: none; }
@@ -348,9 +362,27 @@
   .parts button { padding-right: 7px; margin-right: 7px; }
   .parts span:not(.sr) { font-size: 16px; }
 }
+/* Brauzer satri ko'rinib turgan yotiq telefon: ko'rsatkichlar ikki ustun, vkladkalarga tushib qolmaydi. */
+@media (max-height: 350px) and (orientation: landscape) {
+  .menu header { height: 34px; }
+  .spec { top: calc(var(--t) + 34px); width: 252px; }
+  .spec h2 { font-size: 33px; }
+  .kind { font-size: 14px; margin-top: 2px; }
+  .stats { width: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+  .stats :is(small, dt .ico) { display: none; }
+  .ask { left: auto; right: -46px; bottom: 0; gap: 0; }
+  .story { left: 262px; }
+}
 /* Tik ekran: nom tepada, start o'ngda, stol ikki barobar baland. */
+/* Kvadratga yaqin ekranda ko'rsatkichlar yorug' devor ustiga tushadi: orqasi qoraytiriladi. */
+@media (orientation: landscape) and (max-aspect-ratio: 8/5) {
+  .menu::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 36%; background: linear-gradient(90deg, rgb(8 9 11 / 0.6) 55%, transparent); pointer-events: none; }
+}
+
 @media (orientation: portrait) {
   .menu { --tabs: 58px; --panel: 186px; }
+  /* Nom va ko'rsatkichlar manzara ustida turadi: orqasi qoraytiriladi, yozuv o'qiladi. */
+  .menu::before { content: ''; position: absolute; inset: 0 0 auto; height: 40%; background: linear-gradient(rgb(8 9 11 / 0.78) 60%, transparent); pointer-events: none; }
   .menu header { gap: 10px; }
   .menu h1 { min-width: 0; font-size: 21px; overflow: hidden; text-overflow: ellipsis; }
   .hello { top: calc(var(--t) + 56px); }
@@ -358,7 +390,7 @@
   .purse .gem { margin-left: 4px; }
   .rank, .burger { flex: none; }
   .spec { top: calc(var(--t) + 58px); right: var(--r); width: auto; }
-  .why { position: absolute; right: -10px; top: 100%; margin: 0; }
+  .ask { position: absolute; right: -10px; top: 100%; margin: 0; }
   .story { position: absolute; z-index: 2; right: 0; top: calc(100% + 38px); background: rgb(8 9 11 / 0.94); }
   .spec h2 { font-size: clamp(46px, 14.5vw, 96px); }
   .stats { margin-top: 12px; width: auto; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 22px; }
@@ -399,7 +431,7 @@
   .fit { height: 42px; }
   .routes .lane { display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; gap: 10px; }
   .routes button { height: 68px; max-width: none; padding: 0 8px 7px; }
-  .routes button > span { font-size: clamp(16px, 4.7vw, 24px); }
+  .routes button > span { font-size: calc(clamp(16px, 4.7vw, 24px) * var(--fit, 1)); }
   .routes small { font-size: 12px; line-height: 1.1; margin-top: 1px; }
   .routes .lock { left: auto; right: 9px; top: 7px; width: 14px; }
   .routes button:disabled > b { display: none; }
@@ -467,3 +499,24 @@
   .drive small { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .menu { animation: none; } .stats dd::before, .cars img, .drive { transition: none; } }
+
+/* Kuchaytirish kartalari: daraja, hozirgi va keyingi qiymat, narx tugma bo'lib turadi. */
+.parts { gap: 12px; }
+.parts button { flex: 1 1 0; max-width: 340px; height: 118px; margin: 6px 0 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgb(10 12 14 / 0.62); grid-template-columns: auto 1fr; gap: 3px 10px; align-content: space-between; transition: border-color 0.15s, background 0.15s; }
+.parts button:last-of-type { border: 1px solid var(--line); }
+.parts button:not(:disabled):hover { border-color: var(--accent); background: rgb(24 28 32 / 0.8); }
+.parts button:not(:disabled):hover span { text-decoration: none; }
+.parts button:not(:disabled):active { transform: translateY(1px); }
+.parts em { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; font-style: normal; font-size: 13px; color: var(--soft); white-space: nowrap; }
+.parts p { grid-column: 1; grid-row: 3; margin: 0; align-self: center; display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.parts p strong { font-size: 17px; font-weight: 700; color: #fff; }
+.parts p .up { color: var(--accent); }
+.parts p .ico { width: 13px; }
+.parts i { grid-row: 2; height: 9px; margin: 0; }
+.parts b { grid-column: 2; grid-row: 3; justify-self: end; padding: 6px 11px; border-radius: 8px; background: var(--accent); color: #0b0d0f; font-size: 16px; }
+.parts button:disabled b { background: rgb(242 244 246 / 0.1); }
+.parts .full { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.choices small .ico { width: 11px; margin-right: 3px; }
+@media (max-width: 1500px) { .parts button { padding: 11px 12px; } .parts span:not(.sr) { font-size: 21px; } .parts b { font-size: 14px; padding: 5px 8px; } .parts p { font-size: 12px; } .parts p strong { font-size: 14px; } }
+@media (max-width: 1250px) { .parts button { flex: 0 0 232px; } }
+@media (max-height: 520px) { .parts button { height: 84px; flex: 0 0 206px; padding: 7px 10px; gap: 1px 8px; border-radius: 9px; } .parts span:not(.sr) { font-size: 17px; } .parts em { font-size: 11px; } .parts i { height: 6px; } .parts b { padding: 3px 7px; font-size: 13px; } .parts b .coin, .parts b .ico { display: inline-block; } .parts p strong { font-size: 13px; } .parts p { font-size: 11px; } }

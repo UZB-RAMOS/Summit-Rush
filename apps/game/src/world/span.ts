@@ -3,14 +3,16 @@ import { deckLine, DT, type BridgeState, type Span, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { beam } from './bridge.ts'
+import { ROAD } from './ground.ts'
 import { hash } from './noise.ts'
+import { weathered } from './skin.ts'
 import type { Stream } from './theme.ts'
 
-const HALF = 2.15
+const HALF = ROAD + 0.06
 const PITCH = 0.42
 /** Bir vaqtda ekranda ko'pi bilan uchta ko'prik bo'ladi. */
 const PLANKS = 460
-const RAILS = 150
+const RAILS = 420
 const NEAR = 110
 /** To'sin va arqon bo'laklari uzunligi. */
 const PIECE = 2.4
@@ -38,7 +40,9 @@ function ripples(): THREE.Texture {
   }
   const image = x.getImageData(0, 0, 128, 256)
   for (let i = 0; i < 128 * 256; i++) {
-    const edge = Math.min(i % 128, 127 - (i % 128)) / 26 + (hash(i >> 9, 47) - 0.5) * 0.3
+    // Qirg'oq chizig'i mayin to'lqinli: tasodifiy qatorlar kunduzi taroq tishidek ko'rinardi.
+    const row = ((i >> 7) / 256) * 6.2832
+    const edge = Math.min(i % 128, 127 - (i % 128)) / 13 - 0.12 + 0.1 * Math.sin(row * 3) + 0.07 * Math.sin(row * 7 + 1)
     image.data[i * 4 + 3] = 255 * Math.min(1, Math.max(0, edge))
   }
   x.putImageData(image, 0, 0)
@@ -71,10 +75,10 @@ export class Spans {
   private readonly flow: THREE.Texture | null
   private readonly drift: number
 
-  constructor(private readonly track: Track, private readonly height: Height, stream: Stream | null) {
-    const wood = new THREE.MeshStandardMaterial({ roughness: 0.9 })
+  constructor(private readonly track: Track, private readonly height: Height, stream: Stream | null, private readonly along = false) {
+    const wood = weathered(new THREE.MeshStandardMaterial({ roughness: 0.9 }), { snow: 0.75 })
     this.planks = new THREE.InstancedMesh(new THREE.BoxGeometry(PITCH - 0.05, 0.09, HALF * 2), wood, PLANKS)
-    this.rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.95 }), RAILS)
+    this.rails = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), weathered(new THREE.MeshStandardMaterial({ roughness: 0.95 })), RAILS)
     for (const mesh of [this.planks, this.rails]) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
       mesh.setColorAt(0, new THREE.Color())
@@ -82,7 +86,7 @@ export class Spans {
       mesh.castShadow = mesh.receiveShadow = true
       this.group.add(mesh)
     }
-    const timber = new THREE.MeshStandardMaterial({ color: 0x4c3520, roughness: 0.95 })
+    const timber = weathered(new THREE.MeshStandardMaterial({ color: 0x4c3520, roughness: 0.95 }))
     this.flow = stream && ripples()
     const water = stream && new THREE.MeshStandardMaterial({ color: stream.color, map: this.flow, roughness: stream.rough, metalness: 0.15, transparent: true, opacity: stream.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
     this.drift = stream?.flow ?? 0
@@ -92,7 +96,7 @@ export class Spans {
       for (const [x, y, side] of [[span.x0, span.y0, -1], [span.x1, span.y1, 1]] as const) {
         // Qirg'oqdagi ustunlar, ostona va jar devoriga tiralgan tirgaklar: ko'prik singanda ham qoladi.
         for (const z of [-HALF - 0.12, HALF + 0.12]) {
-          const up = z < 0 ? 1.25 : 0.32 // old tomondagi ustun past: mashinani to'smaydi
+          const up = z < 0 || along ? 1.25 : 0.32 // old tomondagi ustun past: mashinani to'smaydi
           parts.push(beam([x + side * 0.25, y - 1, z], [x + side * 0.25, y + up, z], 0.2))
           parts.push(beam([x - side * 2.6, height(x - side * 2.6, z) - 0.2, z], [x - side * 0.1, y - 0.3, z], 0.15))
         }
@@ -110,7 +114,7 @@ export class Spans {
 
   /** Jar tubidagi suv: yo'lni ko'ndalang kesib oqadi. */
   private ribbon(span: Span): THREE.BufferGeometry {
-    const rows = [17, 12, 8, 5.2, 3.2, 0, -3.2, -6, -8, -10, -13, -17, -22, -28, -36, -46]
+    const rows = [21, 16, 12, 9.4, 7.2, 3.6, 0, -3.6, -7.2, -9, -10, -13, -17, -22, -28, -36, -46]
     const [a, b] = span.low
     const pos: number[] = []
     const nor: number[] = []
@@ -118,7 +122,7 @@ export class Spans {
     const index: number[] = []
     rows.forEach((z, j) => {
       // Uzoqlashgan sari soy torayadi va buriladi.
-      const away = Math.min(1, Math.max(0, -z - 4) / 34)
+      const away = Math.min(1, Math.max(0, -z - 8) / 34)
       const mid = (a + b) / 2 + Math.sin(z * 0.13 + span.x0) * (0.6 + away * 5)
       const half = ((b - a) / 2 + 0.7) * (1 - 0.72 * away)
       const across = 5
@@ -167,9 +171,11 @@ export class Spans {
     map.anisotropy = 4
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.9), new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.28 }))
     const at = span.x0 - 8
-    const y = this.height(at, -4.4)
-    plate.position.set(at, y + 1.55, -4.36)
-    const pole = new THREE.Mesh(beam([at, y - 0.4, -4.44], [at, y + 1.95, -4.44], 0.1), new THREE.MeshStandardMaterial({ color: 0x4c3520, roughness: 0.95 }))
+    const off = -ROAD - 1.3
+    const y = this.height(at, off)
+    plate.position.set(at, y + 1.55, off + 0.04)
+    if (this.along) { plate.position.set(at - 0.08, y + 1.55, off); plate.rotation.y = -Math.PI / 2 }
+    const pole = new THREE.Mesh(beam([at, y - 0.4, off - 0.04], [at, y + 1.95, off - 0.04], 0.1), new THREE.MeshStandardMaterial({ color: 0x4c3520, roughness: 0.95 }))
     return new THREE.Group().add(plate, pole)
   }
 
@@ -246,8 +252,8 @@ export class Spans {
         this.s.set(w * 1.02, thick, thick)
         this.put(this.rails, this.bars++, px, y, z, Math.atan((dip(x1) - dip(x0)) / w) * (1 - down) + (slope + (hash(i, n + 60) - 0.5) * 0.3) * down, (hash(i, n + 70) - 0.5) * 0.7 * down, this.tone.set(tone))
       }
-      for (const z of [-HALF + 0.35, HALF - 0.35]) bar(z, -0.2, 0.2, 0x5a4026)
-      for (const up of [0.98, 0.52]) bar(-HALF - 0.1, up, 0.055, 0xa98d5f, 0.3)
+      for (const z of [-HALF + 0.35, -HALF / 3, HALF / 3, HALF - 0.35]) bar(z, -0.2, 0.2, 0x5a4026)
+      for (const up of [0.98, 0.52]) for (const z of this.along ? [-HALF - 0.1, HALF + 0.1] : [-HALF - 0.1]) bar(z, up, 0.055, 0xa98d5f, 0.3)
       // Tik arqonlar.
       if (this.bars < RAILS) {
         const dip = 0.3 * 4 * ((x1 - span.x0) / long) * (1 - (x1 - span.x0) / long)

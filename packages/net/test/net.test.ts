@@ -2,7 +2,7 @@ import { FACTORY } from '@sr/content'
 import { expect, test } from 'vitest'
 import { cleanCode, CODE_LETTERS, FRAME_BYTES, isName, makeName, MAX_PLAYERS, nameText, packFrame, packFrames, PRIZES, readClient, readFrame, readFrames, shortName, SLOT_COLORS, type Frame } from '../src/index.ts'
 
-const frame: Frame = { tick: 4321, metres: 812, state: 'running', v: [812.25, 14.5, -0.25, 813.5, 14, 811, 14.25] }
+const frame: Frame = { tick: 4321, metres: 812, state: 'running', v: [812.25, 14.5, -0.25, 813.5, 14, 811, 14.25, -5.25, 0.125] }
 
 test('holat baytlarga aylanib, aynan qaytadi', () => {
   expect(packFrame(frame).byteLength).toBe(FRAME_BYTES)

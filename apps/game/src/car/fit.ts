@@ -32,6 +32,8 @@ export interface Meta {
   strip: number
   seat: P2
   exhaust?: P3[]
+  /** Turbo olovi chiqadigan joy, z va y: quvuri `exhaust` da yo'q yoki bir tomonda (manfiy z — faqat chapda) mashinalarda. */
+  flame?: P2
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))

@@ -46,7 +46,7 @@ export const CAR_PAGE = {
   power: { uz: 'Kuchi', ru: 'Мощность', en: 'Power' },
   drive: { uz: 'Yuritma', ru: 'Привод', en: 'Drivetrain' },
   tank: { uz: 'Bak, to‘liq gazda', ru: 'Бак, на полном газу', en: 'Tank at full throttle' },
-  runs: { uz: 'Olti xaritadagi sinov yurishlari', ru: 'Тестовые заезды на шести картах', en: 'Test runs on the six maps' },
+  runs: { uz: 'Sakkizta xaritadagi sinov yurishlari', ru: 'Тестовые заезды на восьми картах', en: 'Test runs on the eight maps' },
   runsNote: {
     uz: 'Yaxshilanmagan mashinani dasturiy haydovchi haydagan. U ehtiyotkor: 76 km/soatdan keyin gazni qo‘yib yuboradi, shuning uchun vaqtlar bir-biriga yaqin. Tanga ko‘paytirgichsiz ko‘rsatilgan.',
     ru: 'Машину без улучшений вела тестовая программа. Она осторожна и отпускает газ после 76 км/ч, поэтому результаты близки. Монеты указаны без коэффициента карты.',
@@ -58,7 +58,7 @@ export const CAR_PAGE = {
 }
 
 export const MAPS_PAGE = {
-  title: { uz: 'Xaritalar: olti yo‘lning balandlik kesimi', ru: 'Карты: профили высот шести дорог', en: 'Maps: elevation profiles of all six roads' },
+  title: { uz: 'Xaritalar: sakkizta yo‘lning balandlik kesimi', ru: 'Карты: профили высот восьми дорог', en: 'Maps: elevation profiles of all eight roads' },
   description: {
     uz: 'Har xaritaning uzunligi, yer turlari, eng tik joyi, ko‘priklari va benzin kanistrlari.',
     ru: 'Длина, покрытия, самый крутой подъём, мосты и канистры на каждой карте.',

@@ -35,7 +35,7 @@ test('poyga: joylar uzatiladi, oʻrin yurish vaqti boʻyicha, yozuv tekshiriladi
   await pass(GATHER_MS + 100)
   const { at, course, cars } = a.last('go')!
   await pass(at - clock.now + 1000)
-  a.move({ tick: 100, metres: 12, v: [12, 1, 0, 13, 0, 11, 0] })
+  a.move({ tick: 100, metres: 12, v: [12, 1, 0, 13, 0, 11, 0, 1.75, 0] })
   a.move({ tick: 90, metres: 11 }) // eskirgan holat
   b.move({ tick: 100_000, metres: 600 }) // kelajakdan kelgan holat
   await pass(50)

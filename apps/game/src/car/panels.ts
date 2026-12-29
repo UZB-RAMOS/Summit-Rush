@@ -7,7 +7,7 @@ import type { P2 } from './loft.ts'
  * Ishoralisi nuqtalar orasida ham aniq nolga tushadi, ishorasizi esa ikki chiziq o'rtasidagi soxta nolni rad etadi.
  * Shader bitta o'qish bilan istalgancha egri chiziqni chizadi, shuning uchun eshiklar yumaloq burchakli.
  */
-const [W, H] = [512, 256]
+const [W, H] = [1024, 512]
 /** Kattaroq masofa kerak emas: rangga shu metrgacha yoziladi. */
 const FAR = 0.04
 const X: P2 = [-2.9, 2.9]
@@ -66,15 +66,15 @@ export function panelMap({ gaps, seams }: { gaps: P2[][]; seams: P2[][] }): THRE
   return t
 }
 
-/** 1 — tirqish o'rtasi, 0 — toza bo'yoq. */
+/** x: 1 — tirqish o'rtasi, 0 — toza bo'yoq. y — tirqish cheti yumaloq bo'lgani uchun atrofidagi yengil soya. */
 export const PANEL_GLSL = `
-float panelGap(sampler2D map, vec3 p, vec3 n) {
+vec2 panelGap(sampler2D map, vec3 p, vec3 n) {
   float along = (p.x - ${X[0].toFixed(1)}) / ${(X[1] - X[0]).toFixed(1)}, up = (p.y - ${Y[0].toFixed(1)}) / ${(Y[1] - Y[0]).toFixed(1)}, side = abs(p.z) / ${Z.toFixed(1)};
   bool top = n.y > .62;
-  if (!top && abs(n.z) < .4) return 0.;
+  if (!top && abs(n.z) < .4) return vec2(0.);
   vec4 t = texture2D(map, top ? vec2(along, side) : vec2(along, up));
   vec2 m = top ? t.ba : t.rg;
   float d = max(abs(m.y * 2. - 1.) * ${FAR.toFixed(2)}, m.x * ${FAR.toFixed(2)} - .009);
   float px = max(length(fwidth(p)) * .6, .0006);
-  return (1. - smoothstep(.0022, .0022 + px * 1.4, d)) * min(1., .005 / px);
+  return vec2((1. - smoothstep(.0013, .0013 + px * 1.3, d)) * min(1., .0042 / px), 1. - smoothstep(.0, .013, d));
 }`

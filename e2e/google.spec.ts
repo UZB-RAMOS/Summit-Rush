@@ -50,7 +50,8 @@ async function open(context: BrowserContext): Promise<Page> {
 }
 const garage = (page: Page) => page.waitForFunction(() => (window as unknown as Win).__game?.inMenu)
 const coins = (page: Page) => page.evaluate(() => (window as unknown as Win).__game!.save.data.coins)
-const press = (page: Page) => page.locator('#gate .google').click()
+const form = (page: Page) => page.locator('#gate .mine[data-mode]').click()
+const press = async (page: Page) => { await form(page); await page.locator('#gate .google').click() }
 async function sheet(page: Page): Promise<void> {
   await page.locator('.burger').click()
   await page.locator('.menu [data-a=account]').click()
@@ -90,6 +91,7 @@ test('kompyuterda Google bilan ochilgan akkaunt telefonda parolsiz, oʻsha tanga
   await Promise.all([laptop.close(), phone.close()]) // uchta garaj birga chizilsa, bitta videokarta yetmay qoladi
   const third = await device(browser, '')
   const three = await open(third)
+  await form(three)
   await three.locator('#gate').getByRole('tab', { name: 'Kirish' }).click()
   await three.locator('input[name=login]').fill(login)
   await three.locator('input[name=password]').fill(password)
@@ -103,6 +105,7 @@ test('parolli akkauntga Google ulanadi va boshqa qurilmada shu akkaunt ochiladi'
   const [sub, login, password] = [word(8), 'u' + word(), word(6)]
   const laptop = await device(browser, sub, 900)
   const one = await open(laptop)
+  await form(one)
   await one.locator('input[name=login]').fill(login)
   await one.locator('input[name=password]').fill(password)
   await one.locator('#gate .enter').click()
@@ -127,7 +130,8 @@ test('Google oynasida bekor qilinsa, sababi aytiladi va akkauntsiz oʻynash mumk
   await press(page)
   await expect(page.locator('#gate .wrong')).toHaveText('Google bilan kirib boʻlmadi. Qayta urinib koʻring.')
   expect(new URL(page.url()).hash).toBe('')
-  await page.locator('#gate .guest').click()
+  await page.locator('#gate .back').click()
+  await page.locator('#gate .start').click()
   await garage(page)
   expect(await coins(page)).toBe(55)
   await context.close()

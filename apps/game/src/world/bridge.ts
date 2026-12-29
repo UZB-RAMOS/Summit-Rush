@@ -2,9 +2,11 @@ import { t } from '../lang/index.ts'
 import { DECK_THICKNESS, deckLine, NOSE, type Deck } from '@sr/sim'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { ROAD } from './ground.ts'
 import { hash } from './noise.ts'
+import { weathered } from './skin.ts'
 
-const HALF = 2.2
+const HALF = ROAD + 0.12
 const PLANK = 0.3
 
 /** Bir qutining ikki uchi (x, y, z) va qalinligi: ustun, to'sin va tirgaklar shundan yig'iladi. */
@@ -63,7 +65,7 @@ function sign(speed: number): THREE.Mesh {
 }
 
 /** Jarlik ustidagi yog'och ko'prik: taxtalar, po'lat to'sinlar, orqa tomonida panjara. Old tomoni ochiq — mashina ko'rinib turadi. */
-export function createBridge(deck: Deck, height: (x: number, z: number) => number): THREE.Group {
+export function createBridge(deck: Deck, height: (x: number, z: number) => number, along = false): THREE.Group {
   const { x0, x1 } = deck
   const top = (x: number) => deckLine(deck, x)
   const group = new THREE.Group()
@@ -87,7 +89,7 @@ export function createBridge(deck: Deck, height: (x: number, z: number) => numbe
     g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, k) => [tone.r, tone.g, tone.b][k % 3]), 3))
     planks.push(g)
   }
-  add(planks, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }))
+  add(planks, weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), { snow: 0.75 }))
 
   // Kirish tumshug'i.
   const yellow = hazard()
@@ -106,19 +108,22 @@ export function createBridge(deck: Deck, height: (x: number, z: number) => numbe
   for (let i = 0; i <= legs; i++) {
     const x = x0 + 0.3 + ((x1 - x0 - 0.6) * i) / legs
     const y = top(x) - 0.3
-    for (const z of [-HALF + 0.12, HALF - 0.12]) steel.push(beam([x, height(x, z) - 0.6, z], [x, y, z], 0.13))
-    steel.push(beam([x, y, -HALF], [x, y, HALF], 0.12))
+    for (const z of [-HALF + 0.12, HALF - 0.12]) steel.push(beam([x, height(x, z) - 0.6, z], [x, y, z], 0.24))
+    steel.push(beam([x, y, -HALF], [x, y, HALF], 0.3, 0.2))
   }
   // Panjara: faqat orqada.
   const rail = -HALF + 0.05
   for (let x = x0 + 0.4; x < x1; x += 2.4) steel.push(beam([x, top(x) - 0.05, rail], [x, top(x) + 0.82, rail], 0.06))
   for (const up of [0.45, 0.82]) steel.push(beam([x0 + 0.4, top(x0 + 0.4) + up, rail], [x1 - 0.2, top(x1 - 0.2) + up, rail], 0.045))
   const pole = deck.foot - 14
-  steel.push(beam([pole, height(pole, -4.5) - 0.3, -4.5], [pole, height(pole, -4.5) + 3, -4.5], 0.09))
-  add(steel, new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.55, metalness: 0.45 }))
+  const off = -ROAD - 1.4
+  steel.push(beam([pole, height(pole, off) - 0.3, off], [pole, height(pole, off) + 3, off], 0.09))
+  add(steel, weathered(new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.55, metalness: 0.45 })))
 
   const plate = sign(Math.ceil((deck.speed * 3.6) / 5) * 5)
-  plate.position.set(pole, height(pole, -4.5) + 2.5, -4.42)
+  plate.position.set(pole, height(pole, off) + 2.5, off + 0.08)
+  // Yo'l bo'ylab qaralganda belgi kelayotgan mashinaga qaraydi.
+  if (along) { plate.position.set(pole - 0.08, plate.position.y, off); plate.rotation.y = -Math.PI / 2 }
   group.add(plate)
   return group
 }

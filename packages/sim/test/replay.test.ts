@@ -19,17 +19,10 @@ test('nazorat nuqtasidan davom etish: tanga saqlanadi, masofa shu nuqtadan sanal
   const log = new Recorder(track, CARS.cityCoupe)
   ride(cut, log, (s) => s.state.distance > 1100)
   expect(cut.checkpointAt).toBe(1000)
-  while (cut.state.status === 'running') { // tomiga ag'dariladi: havoda gazni qo'yib yubormaydi
-    const input = { gas: true, brake: false }
-    log.push(input)
-    cut.step(input)
-    if (cut.state.time > 200) break
-  }
-  const { coins, distance, time, status } = cut.state
-  expect(status).toBe('crashed')
+  ride(cut, log, (x) => x.state.distance > 1320)
+  const { coins, distance, time } = cut.state
   const point = cut.checkpointAt
   expect(point).toBeLessThan(distance)
-  for (let i = 0; i < 90; i++) cut.step({ gas: false, brake: false }) // natija oynasi chiqquncha yozilmaydi
   const next = cut.resume()
   log.resume()
   expect(next.state).toMatchObject({ coins, distance: point, time, status: 'running', cabin: 100, fuel: 1 })

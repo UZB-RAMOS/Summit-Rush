@@ -1,8 +1,8 @@
-import { CAR_KEYS, CARS, FACTORY, GROUPS, isRare, KITS, partGems, partPrice, SLOTS, TUNING, type Slot, type Style } from '@sr/content'
+import { CAR_KEYS, CARS, EXHAUSTS, FACTORY, GROUPS, isRare, KITS, partGems, partPrice, SLOTS, TUNING, type Slot, type Style } from '@sr/content'
 import type { BufferGeometry } from 'three'
 import { beforeEach, expect, test } from 'vitest'
 import { Fit } from '../src/car/fit.ts'
-import { fitParts, shapeKey, type Stuff } from '../src/car/tuning.ts'
+import { fitParts, nozzle, shapeKey, type Stuff } from '../src/car/tuning.ts'
 import { sample } from '../src/icons.ts'
 import { Save } from '../src/save.ts'
 import { metaOf, partsOf } from '../../../tools/hulls.ts'
@@ -110,6 +110,18 @@ test.each(CAR_KEYS)('%s: har detal kuzovga tushadi, yerga tegmaydi va joyidan uc
       expect(min.x, at).toBeGreaterThan(tail - 0.6)
       expect(max.x, at).toBeLessThan(nose + 0.5)
       expect(Math.max(-min.z, max.z), at).toBeLessThan(1.35)
+    }
+  }
+})
+
+test('turbo olovi har mashinada orqadagi egzozdan chiqadi, gʻildirak yoki tag tomondan emas', async () => {
+  for (const key of CAR_KEYS) {
+    const fit = new Fit(metaOf(key), (await partsOf(key)).filter((p) => p.group === 'lod'))
+    for (const exhaust of ['', ...EXHAUSTS.map((e) => e.id)]) {
+      const [x, y, z] = nozzle(fit, { ...FACTORY, exhaust })
+      expect(x, `${key}/${exhaust}`).toBeLessThan(exhaust === 'tik' ? fit.axles[1] + 0.9 : fit.axles[1])
+      expect(y, `${key}/${exhaust}`).toBeGreaterThan(-CARS[key].wheel.radius)
+      expect(Math.abs(z), `${key}/${exhaust}`).toBeLessThan(fit.wide)
     }
   }
 })

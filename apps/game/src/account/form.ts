@@ -18,13 +18,17 @@ const WHY: Record<Why, string> = {
 }
 export const reason = (r: Entered): string => (r.ok ? '' : t(WHY[r.why]))
 
-/** Bayroqlar: o'qiy olmagan odam ham o'z tilini topadi. */
+const star = (x: number, y: number, r = 1.35): string => `M${Array.from({ length: 10 }, (_, i) => { const [a, k] = [(i * Math.PI) / 5, i % 2 ? r * 0.4 : r]; return `${(x + Math.sin(a) * k).toFixed(2)} ${(y - Math.cos(a) * k).toFixed(2)}` }).join('L')}z`
+/** O'zbekiston bayrog'idagi 12 yulduz: 3, 4 va 5 tadan uch qator. */
+const STARS = [3, 4, 5].flatMap((n, row) => Array.from({ length: n }, (_, i) => star(34.2 - i * 3.95, 2.6 + row * 3.8))).join('')
+/** Bayroqlar: o'qiy olmagan odam ham o'z tilini topadi. Uchalasi rasmiy tartib va ranglarda, 60×40 maydonda. */
 const FLAGS: Record<Lang, string> = {
-  uz: '<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.200" fill="#1eb6e7"/><rect y="13.800" width="30" height="6.200" fill="#1eb53a"/><path d="M0 6.500h30M0 13.500h30" stroke="#ce1126" stroke-width=".7"/><circle cx="5" cy="3.100" r="2" fill="#fff"/><circle cx="5.900" cy="3.100" r="1.700" fill="#1eb6e7"/>',
-  ru: '<rect width="30" height="20" fill="#fff"/><rect y="6.670" width="30" height="13.330" fill="#0039a6"/><rect y="13.330" width="30" height="6.670" fill="#d52b1e"/>',
-  en: '<rect width="30" height="20" fill="#012169"/><path d="M0 0l30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.600"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6.600"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="4"/>',
+  uz: `<path fill="#0099b5" d="M0 0h60v13H0z"/><path fill="#fff" d="M0 13h60v14H0z"/><path fill="#1eb53a" d="M0 27h60v13H0z"/><path fill="#ce1126" d="M0 12.800h60v1.200H0zM0 26h60v1.200H0z"/><circle cx="11.600" cy="6.400" r="4.700" fill="#fff"/><circle cx="13.400" cy="6.400" r="4.700" fill="#0099b5"/><path fill="#fff" d="${STARS}"/>`,
+  ru: '<path fill="#fff" d="M0 0h60v13.400H0z"/><path fill="#0039a6" d="M0 13.330h60v13.400H0z"/><path fill="#d52b1e" d="M0 26.670h60V40H0z"/>',
+  // Qizil qiya chiziqlar oq chiziqning o'rtasida emas, har qanotda bir tomonga surilgan: asl bayroqda shunday.
+  en: '<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path fill="#c8102e" d="M0 0l30 20h-4.800L0 3.200zM60 40L30 20h4.800L60 36.800zM60 0L30 20v-3.200L55.200 0zM0 40l30-20v3.200L4.800 40z"/><path stroke="#fff" stroke-width="13.300" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>',
 }
-export const langRow = (): string => `<div class="langs" role="radiogroup" aria-label="${t('Til')}">${LANGS.map((l) => `<button type="button" role="radio" aria-checked="${l === LANG}" data-lang="${l}" lang="${l}"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[l]}</svg><span>${LANG_NAME[l]}</span></button>`).join('')}</div>`
+export const langRow = (): string => `<div class="langs" role="radiogroup" aria-label="${t('Til')}">${LANGS.map((l) => `<button type="button" role="radio" aria-checked="${l === LANG}" data-lang="${l}" lang="${l}"><i class="flag" aria-hidden="true"><svg viewBox="0 0 60 40">${FLAGS[l]}</svg></i><span>${LANG_NAME[l]}</span></button>`).join('')}</div>`
 export function onLang(root: HTMLElement): void {
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-lang]')

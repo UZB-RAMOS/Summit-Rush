@@ -28,12 +28,19 @@ async function open(context: BrowserContext): Promise<Page> {
 const gate = (page: Page) => page.locator('#gate')
 const garage = (page: Page) => page.waitForFunction(() => (window as unknown as Win).__game?.inMenu)
 const coins = (page: Page) => page.evaluate(() => (window as unknown as Win).__game!.save.data.coins)
+/** Boshlanish menyusidan akkaunt oynasiga o'tadi. */
+async function form(page: Page): Promise<void> {
+  await gate(page).locator('section').waitFor()
+  if (await gate(page).locator('.home').count()) await gate(page).locator('.face, .mine[data-mode]').first().click()
+}
 async function fill(page: Page, login: string, password: string): Promise<void> {
+  if (!(await page.locator('.sheet .entry').isVisible())) await form(page)
   await page.locator('input[name=login]').fill(login)
   await page.locator('input[name=password]').fill(password)
   await page.locator('.entry .enter').click()
 }
 async function create(page: Page, login: string, password: string): Promise<void> {
+  await form(page)
   await gate(page).getByRole('tab', { name: 'Yangi akkaunt' }).click()
   await fill(page, login, password)
   await garage(page)
@@ -48,6 +55,7 @@ test('akkaunt ochiladi: akkauntsiz yigʻilgan tanga va mashina unga oʻtadi, bos
   const [login, password] = ['a' + word(), word(6)]
   const phone = await device(browser, { coins: 4321, car: 'nexia', cars: { nexia: [1, 0, 0, 0, 0] }, best: { vodiy: 700 } })
   const one = await open(phone)
+  await form(one)
   await expect(gate(one)).toContainText('Yigʻgan tanga va mashinalaringiz akkauntga oʻtadi')
   await create(one, login, password)
   expect(await coins(one)).toBe(4321)
@@ -62,6 +70,7 @@ test('akkaunt ochiladi: akkauntsiz yigʻilgan tanga va mashina unga oʻtadi, bos
 
   const laptop = await device(browser)
   const two = await open(laptop)
+  await form(two)
   await gate(two).getByRole('tab', { name: 'Kirish' }).click()
   await fill(two, login, 'xato-' + password)
   await expect(gate(two).locator('.wrong')).toContainText('Parol notoʻgʻri.')
@@ -70,7 +79,7 @@ test('akkaunt ochiladi: akkauntsiz yigʻilgan tanga va mashina unga oʻtadi, bos
   await fill(two, login.toUpperCase(), password)
   await garage(two)
   expect(await coins(two)).toBe(4321)
-  await expect(two.locator('.spec h2')).toHaveText('Daymark')
+  await expect(two.locator('.spec h2')).toHaveText('Daymark 1.3')
   await Promise.all([phone.close(), laptop.close()])
 })
 
@@ -124,6 +133,7 @@ test('qurilma eng zoʻr akkauntni oʻzi ochadi, xotira tozalansa ham qurilmani s
   await page.locator('[data-acc=new]').click()
   await fill(page, poor, password)
   await expect(page.locator('.menu .who span')).toHaveText(poor)
+  await garage(page) // sekin kompyuterda nom o'yindan oldinroq chiqadi
   expect(await coins(page)).toBe(0)
   await page.close()
 
@@ -135,6 +145,7 @@ test('qurilma eng zoʻr akkauntni oʻzi ochadi, xotira tozalansa ham qurilmani s
   await sheet(again)
   await again.locator(`[data-login=${poor}]`).click()
   await expect(again.locator('.menu .who span')).toHaveText(poor)
+  await garage(again)
 
   await again.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('sinov', '1'); localStorage.setItem('sr:lang', 'uz') })
   await again.reload()
@@ -150,6 +161,7 @@ test('ikki qurilmada bir vaqtda oʻynalsa, ikkalasining tangasi ham qoladi', asy
   const one = await open(phone)
   await create(one, login, password)
   const two = await open(laptop)
+  await form(two)
   await gate(two).getByRole('tab', { name: 'Kirish' }).click()
   await fill(two, login, password)
   await garage(two)
@@ -196,6 +208,7 @@ test('internetsiz ochilgan akkaunt keyin serverga yetib boradi', async ({ browse
   expect(await page.evaluate(() => localStorage.getItem('sr:accounts'))).not.toContain('proof')
   const laptop = await device(browser)
   const two = await open(laptop)
+  await form(two)
   await gate(two).getByRole('tab', { name: 'Kirish' }).click()
   await fill(two, login, password)
   await garage(two)
@@ -222,6 +235,7 @@ test('parol almashtiriladi, akkaunt oʻchiriladi', async ({ browser }) => {
   await page.locator('.entry .enter').click()
   await expect(gate(page)).toBeVisible()
   await expect(gate(page).locator('.face')).toHaveCount(0)
+  await form(page)
   await gate(page).getByRole('tab', { name: 'Kirish' }).click()
   await fill(page, login, fresh)
   await expect(gate(page).locator('.wrong')).toContainText('Bunday login yoʻq.')
@@ -256,7 +270,8 @@ test('server hamma akkauntni unutsa, qurilma uni parolsiz tiklaydi va boshqa qur
     expect(await coins(one)).toBe(640)
     const two = await laptop.newPage()
     await two.goto(`${place}/game/?intro=0`)
-    await gate(two).getByRole('tab', { name: 'Kirish' }).click()
+    await form(two)
+  await gate(two).getByRole('tab', { name: 'Kirish' }).click()
     await fill(two, login, password)
     await garage(two)
     expect(await coins(two)).toBe(640)
@@ -273,14 +288,16 @@ test('til almashadi va eslab qolinadi, notoʻgʻri login tushuntiriladi, akkaunt
   for (const [lang, go, play] of [['ru', 'Создать и играть', 'Играть без аккаунта'], ['en', 'Create and play', 'Play without an account'], ['uz', 'Ochish va oʻynash', 'Akkauntsiz oʻynash']]) {
     if ((await page.locator('html').getAttribute('lang')) !== lang) await gate(page).locator(`[data-lang=${lang}]`).click()
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await expect(gate(page).locator('.start')).toHaveAccessibleName(play)
+    await form(page)
     await expect(gate(page).locator('.enter')).toHaveText(go)
-    await expect(gate(page).locator('.guest')).toHaveText(play)
   }
   await fill(page, 'ab', 'yetarli')
   await expect(gate(page).locator('.wrong')).toContainText('Login 3–16 belgi')
   await fill(page, 'yaxshi_login', '123')
   await expect(gate(page).locator('.wrong')).toContainText('kamida 6 belgi')
-  await gate(page).locator('.guest').click()
+  await gate(page).locator('.back').click()
+  await gate(page).locator('.start').click()
   await garage(page)
   await page.reload()
   await garage(page)

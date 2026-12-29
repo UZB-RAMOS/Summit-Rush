@@ -111,10 +111,10 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
     spans.push({ x0, y0: y, x1: x, y1: y, depth, low: [from, to] })
     go(11, 0)
   }
-  // Qiyin xaritada ko'priklar zichroq.
-  const gap = () => between(45, 110) * (1 - 0.15 * hard)
-  let next = 170 + between(0, 50)
-  const forks = Math.max(3, Math.round(length / 1000))
+  // Jar kam uchraydi: haydovchi yo'lning o'zidan zavqlansin. Qiyin xaritada ular sal zichroq.
+  const gap = () => between(420, 700) * (1 - 0.15 * hard)
+  let next = 320 + between(0, 120)
+  const forks = Math.max(2, Math.round(length / 1800))
   let last = -1
   while (x < length) {
     if (decks.length < forks && x > (length * (decks.length + 0.45)) / forks) { fork(); next = Math.max(next, x + 60); continue }
@@ -137,9 +137,9 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
       }
       case 1: { // to'lqinlar
         const n = 3 + Math.floor(rng() * 3)
-        const w = between(9, 14)
+        const w = between(14, 21)
         for (let i = 0; i < n; i++) {
-          const h = w * steep * between(0.3, 0.6) * power
+          const h = w * steep * between(0.16, 0.32) * power
           add(w, h)
           add(w, -h)
         }

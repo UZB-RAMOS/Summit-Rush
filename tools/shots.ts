@@ -30,7 +30,7 @@ const picture = async (name: string, page: Page) => save(name, await sharp(await
 
 /** Xaritadagi eng yaxshi kadr: mashina va joy. */
 const SCENES: Record<MapId, [car: CarKey, x: number]> = {
-  vodiy: ['cityCoupe', 474], qum: ['impuls', 1270], qor: ['piuma', 922], botqoq: ['offroad', 1062], neft: ['hyper', 1012], tuz: ['vespero', 1300],
+  vodiy: ['cityCoupe', 474], qum: ['impuls', 1270], qor: ['piuma', 922], botqoq: ['offroad', 1062], neft: ['hyper', 1012], tuz: ['vespero', 1300], samarqand: ['malibu', 620], shahar: ['hyper', 620],
 }
 
 const server = await createServer({

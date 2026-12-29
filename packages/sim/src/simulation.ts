@@ -3,6 +3,7 @@ import type { CarSpec } from '@sr/content'
 import { bridgeBelow, deckLine, DECK_THICKNESS, FRAIL, NOSE, patience, SAFE_SPEED, type BridgeState, type Line } from './decks.ts'
 import { clamp, dcos, dsin } from './dmath.ts'
 import type { ItemKind } from './items.ts'
+import { Steering } from './steer.ts'
 import { BOARDS, type Track } from './track.ts'
 import { DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
 
@@ -14,9 +15,13 @@ export const DT = 1 / 120
 const substeps = (spin: number) => (spin < 140 ? 2 : spin < 280 ? 4 : 6)
 /** Tomi yerga tegsa yurish shu zahoti tugaydi. Yonboshlab yoki qisilib qolgan mashinaga shuncha soniya beriladi. */
 export const TIPPED_S = 0.5
+/** Salto shundan qiya tushsa (yer bilan orasidagi burchak kosinusi, 65°), mashina o'nglanib ketmaydi — portlaydi. */
+const BOTCHED = 0.42
 export const WEDGED_S = 2
 /** Singan ko'prikdan tushayotgan mashinani bosib turilgan gaz ag'darib yubormasin: ikkala o'q shuncha soniya yerda tursa, pedal qaytadi. */
 const FALL = { most: 3, settled: 0.15 }
+/** Mashina o'rtasidan shuncha metr yondagi buyum ham olinadi: bitta qatorda yurgan mashina shu qatordagisini to'la oladi. */
+const REACH = 1.75
 const IDLE: Input = { gas: false, brake: false }
 export const CHECKPOINT_M = 500
 export const REWARD = { bridge: 10, checkpoint: 40, checkpointFuel: 0.3, finish: 150, air: 5, flip: 50, nextFlip: 120, clean: 1.25 }
@@ -26,7 +31,7 @@ const TAU = 6.283185307179586
 export type Status = 'running' | 'crashed' | 'empty' | 'finished'
 
 export type SimEvent =
-  | { kind: ItemKind; x: number; y: number; value: number }
+  | { kind: ItemKind; x: number; y: number; /** Qaysi qatorda turgan. */ z?: number; value: number }
   /** Ko'prik qirsilladi, sindi yoki undan eson-omon o'tildi. */
   | { kind: 'crack' | 'break' | 'crossed'; x: number; y: number; value: number }
   | { kind: 'checkpoint'; metres: number; value: number }
@@ -41,6 +46,8 @@ export interface SimState {
   distance: number
   /** 1 — to'la bak. */
   fuel: number
+  /** 1 — to'la nitro baloni. */
+  nitro: number
   /** Kabina mustahkamligi, 100 → 0. */
   cabin: number
   coins: number
@@ -48,6 +55,10 @@ export interface SimState {
   gems: number
   flips: number
   chassis: { x: number; y: number; angle: number }
+  /** Yo'l o'rtasidan yonga (o'ngga +), metr; burunning yonga burilishi, rad; rul −1…1. */
+  z: number
+  yaw: number
+  steer: number
   front: WheelState
   rear: WheelState
   speed: number
@@ -56,8 +67,6 @@ export interface SimState {
   throttle: number
   /** Turboning kuchi, 0…1. */
   boost: number
-  /** Uchish kuchining qolgani, 0…1. */
-  flight: number
   braking: boolean
   airborne: number
   /** Yonboshda yoki qimirlay olmay yotgan vaqt, soniya. */
@@ -86,6 +95,7 @@ export class Simulation {
   events: SimEvent[] = []
   private readonly reach: { x0: number; x1: number; y0: number; y1: number }
   private cursor = 0
+  private readonly steering = new Steering()
   /** Keyingi nazorat nuqtasining tartib raqami. */
   private checkpoint = 1
   private dry = 0
@@ -137,10 +147,10 @@ export class Simulation {
     }
     const v = this.vehicle
     this.state = {
-      tick: 0, time: 0, status: 'running', distance: 0, fuel: 1, cabin: 100, coins: 0, gems: 0, flips: 0,
-      chassis: { x: startX, y: v.chassis.translation().y, angle: 0 },
+      tick: 0, time: 0, status: 'running', distance: 0, fuel: 1, nitro: 1, cabin: 100, coins: 0, gems: 0, flips: 0,
+      chassis: { x: startX, y: v.chassis.translation().y, angle: 0 }, z: this.steering.z, yaw: 0, steer: 0,
       front: v.wheels.front.state, rear: v.wheels.rear.state,
-      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, boost: 0, flight: 1, braking: false, airborne: 0, stuck: 0,
+      speed: 0, rpm: v.rpm, gear: 1, throttle: 0, boost: 0, braking: false, airborne: 0, stuck: 0,
     }
   }
 
@@ -160,10 +170,16 @@ export class Simulation {
     next.taken.set(this.taken)
     Object.assign(next.state, { tick: Math.round(s.time / DT), time: s.time, distance: this.checkpointAt, coins: s.coins, gems: s.gems, flips: s.flips })
     next.checkpoint = this.checkpoint
+    next.steering.z = next.state.z = s.z
     next.digest = this.digest
     // Ko'priklar yangidan qurilgan, lekin o'tganlik mukofoti ikki marta berilmaydi.
     this.bridges.forEach((b, i) => { next.bridges[i].passed = b.passed })
     return next
+  }
+
+  /** Shu tartib raqamidan oldingi buyumlar ortda qolgan. */
+  get ahead(): number {
+    return this.cursor
   }
 
   took(i: number): boolean {
@@ -180,7 +196,7 @@ export class Simulation {
     const { state: s, vehicle: v } = this
     // Tugaganidan keyin mashina o'zi to'xtaydi, tugmalar ishlamaydi.
     const running = s.status === 'running'
-    const active = running ? (this.falling ? IDLE : input) : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
+    const active: Input = running ? (this.falling ? IDLE : input) : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
     this.crossBridges()
     const before = { x: v.chassis.linvel().x, y: v.chassis.linvel().y }
     const parts = substeps(Math.max(Math.abs(v.wheels.front.body.angvel()), Math.abs(v.wheels.rear.body.angvel())))
@@ -199,15 +215,20 @@ export class Simulation {
     s.chassis.x = p.x
     s.chassis.y = p.y
     s.chassis.angle = angle
+    // Havoda shu tugmalar mashinani aylantiradi; burilib turib sakragan bo'lsa, rul o'sha holatda kutadi.
+    this.steering.step((active.right ? 1 : 0) - (active.left ? 1 : 0), vel.x, v.wheels.front.state.contact || v.wheels.rear.state.contact, v.airborne > 0, v.wheels.front.state.surface, s.status === 'crashed', DT)
+    s.z = this.steering.z
+    s.yaw = this.steering.yaw
+    s.steer = this.steering.wheel
     s.speed = v.speed
     s.rpm = v.rpm
     s.gear = v.gear
     s.throttle = v.throttle
     s.boost = v.boost
-    s.flight = v.flight
     s.braking = v.braking
     s.airborne = v.airborne
     s.fuel = v.fuel
+    s.nitro = v.nitro
     if (s.status === 'running') {
       s.distance = Math.max(s.distance, p.x - this.track.startX)
       this.collect(p.x, p.y, dcos(angle), dsin(angle))
@@ -232,11 +253,11 @@ export class Simulation {
       if (s.distance >= this.track.length) {
         s.status = 'finished'
         s.coins += REWARD.finish
-      } else if (v.roofContact || s.stuck >= (upsideDown ? TIPPED_S : WEDGED_S)) s.status = 'crashed'
+      } else if (v.roofContact || this.botched(p.x, angle) || s.stuck >= (upsideDown ? TIPPED_S : WEDGED_S)) s.status = 'crashed'
       else if (this.still > 1.2 || this.dry > 12) s.status = 'empty'
     }
     // Tugagandan keyingi g'ildirab to'xtash natijaga kirmaydi.
-    if (running) for (const value of [p.x, p.y, angle, s.front.y, s.rear.y, s.front.angle, s.rear.angle, v.rpm, s.fuel, s.coins, s.cabin]) this.mix(value)
+    if (running) for (const value of [p.x, p.y, angle, s.front.y, s.rear.y, s.front.angle, s.rear.angle, v.rpm, s.fuel, s.nitro, s.coins, s.cabin, s.z, s.yaw]) this.mix(value)
   }
 
   /**
@@ -301,6 +322,19 @@ export class Simulation {
     return bridgeBelow(this.bridges, x, y)
   }
 
+  /** Salto o'xshamadi: g'ildiragi yoki kuzovi yerga tekkanda mashina yonboshlab yoki teskari turibdi. Yaqin atrofdagi eng mos qiyalik hisobga olinadi. */
+  private botched(x: number, angle: number): boolean {
+    const { vehicle: v, track } = this
+    if (!v.rolling || !(v.bodyContact || v.wheels.front.state.contact || v.wheels.rear.state.contact)) return false
+    const [c, s] = [dcos(angle), dsin(angle)]
+    if (c > BOTCHED) return false // ko'prik ustida yer qiyaligi hisobga olinmaydi
+    for (const dx of [-3, 0, 3]) {
+      const slope = track.slopeAt(x + dx)
+      if (c + s * slope > BOTCHED * Math.sqrt(1 + slope * slope)) return false
+    }
+    return true
+  }
+
   private damage(amount: number): void {
     this.state.cabin = Math.max(0, this.state.cabin - amount)
     this.events.push({ kind: 'damage', value: amount })
@@ -314,6 +348,7 @@ export class Simulation {
     for (let i = this.cursor; i < items.length && items[i].x < x + 4; i++) {
       const item = items[i]
       if (this.taken[i]) continue
+      if (item.z !== undefined && Math.abs(item.z - this.steering.z) > REACH) continue
       const dx = item.x - x
       const dy = item.y - y
       const lx = dx * c + dy * s
@@ -323,7 +358,7 @@ export class Simulation {
       if (item.kind === 'coin') this.state.coins += item.value
       else if (item.kind === 'gem') this.state.gems += item.value
       else this.state.fuel = this.vehicle.fuel = 1
-      this.events.push({ kind: item.kind, x: item.x, y: item.y, value: item.value })
+      this.events.push({ kind: item.kind, x: item.x, y: item.y, z: item.z, value: item.value })
     }
   }
 

@@ -338,6 +338,17 @@ export function fitParts({ fit, add }: Bench, style: Style = FACTORY): void {
   }
 }
 
+/** Egzoz og'zi: turbo olovi shu yerdan chiqadi. z — o'rtadan uzoqligi: 0 — bitta, o'rtada; manfiy — faqat chapda. */
+export function nozzle(fit: Fit, style: Style): [x: number, y: number, z: number] {
+  const { list, side } = pipes(fit, fit.width(fit.tail + 0.12), fit.under(fit.axles[1] - fit.arch[1] - 0.1), style)
+  if (side === 'tik') return [Math.max(fit.meta.cabin - 0.1, fit.tail + 0.16) - 0.09, fit.roof.y + 0.27, Math.min(fit.roof.half, fit.wide * 0.7)]
+  const stock = fit.meta.exhaust ?? []
+  const all = list.length ? list : fit.meta.flame ? [fit.meta.flame] : stock.length ? stock : [[0.45, fit.under(0) + 0.1]]
+  const mean = (i: number) => all.reduce((sum, p) => sum + p[i], 0) / all.length
+  const [z, y] = [mean(0), mean(1)]
+  return [(fit.find('rear', Math.abs(z), y)?.p[0] ?? fit.tail) + 0.03, y, z]
+}
+
 /** Tanlangan egzoz quvurlari; zavodniki model faylining o'zida. */
 function pipes(fit: Fit, w: number, ut: number, { exhaust: id }: Style): { list: [z: number, y: number, r: number][]; side: string } {
   if (!id) return { list: [], side: '' }

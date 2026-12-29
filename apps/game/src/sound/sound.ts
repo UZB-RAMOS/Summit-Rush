@@ -2,10 +2,10 @@ import type { CarKey, CarSpec, SurfaceKey } from '@sr/content'
 import { SURFACES } from '@sr/content'
 import type { SimEvent, SimState } from '@sr/sim'
 import type { Stage } from '../tape.ts'
-import type { Weather } from '../world/theme.ts'
+import type { Look } from '../world/climate.ts'
 import { RATE } from './dsp.ts'
 import { EFFECTS, LOOPS, type EffectName, type LoopName } from './effects.ts'
-import { engineSteps } from './engine.ts'
+import { engineSteps, VOICES, type Voice } from './engine.ts'
 import { Maker } from './maker.ts'
 
 type Roll = 'smooth' | 'gravel' | 'powder' | 'splash'
@@ -16,11 +16,41 @@ const ROLL: Record<SurfaceKey, [loop: Roll, gain: number]> = {
 }
 /** Chok oralig'i, metr: g'ildirak ustidan o'tganda «duk» etadi (rasmdagi choklar bilan mos). */
 const JOINTS: Partial<Record<SurfaceKey, [every: number, sound: 'plank' | 'plate']>> = { boards: [2.88, 'plank'], steel: [6, 'plate'] }
-const SKY: Partial<Record<Weather, [LoopName, number]>> = { rain: ['rain', 0.34], snow: ['gusts', 0.26], sand: ['gusts', 0.34] }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
 interface EngineNode { rpm: number; load: boolean; source: AudioBufferSourceNode; gain: GainNode }
+
+/** Kuzovning o'zida paydo bo'ladigan ovozlar: ularni oyna to'smaydi. */
+const OWN = new Set<LoopName>(['drum', 'drips', 'knock', 'grit'])
+
+/** Ob-havo halqalarining balandligi. inside — haydovchi salonda; speed — m/s. */
+export function airLevels({ air, day }: Pick<Look, 'air' | 'day'>, inside: boolean, speed: number): Partial<Record<LoopName, number>> {
+  const { rain, hail, wind, snow, dust, cover } = air
+  const wet = clamp(rain, 0, 1.3)
+  // Tez yurganda tomchi va qum old oynaga kuchliroq uriladi.
+  const rush = clamp(Math.abs(speed) / 40)
+  const gale = clamp(Math.max(wind - 0.6, 0) * 2.5) * clamp(Math.max(snow - 0.6, dust * 0.8, air.storm * 0.55))
+  // Kuchli yomg'ir gumburlashga aylanadi, mayda yomg'irda faqat yakka tomchilar eshitiladi.
+  const heavy = clamp((wet - 0.15) / 0.75, 0, 1.2)
+  return {
+    // Ko'chadagi shuvullash: salonda oyna ortida qoladi (filtr), shuning uchun u yerda pastroq.
+    rain: (inside ? 0.3 : 0.36) * wet,
+    pelt: (inside ? 0.26 : 0.4) * hail,
+    drum: inside ? 0.5 * heavy * (0.8 + 0.35 * rush) : 0,
+    drips: (inside ? 0.56 : 0.13) * Math.sqrt(clamp(wet)) * (1 - 0.35 * clamp(heavy)) * (0.75 + 0.5 * rush),
+    knock: (inside ? 0.58 : 0.16) * hail,
+    grit: (inside ? 0.17 : 0.14) * clamp(Math.max(dust, (snow - 0.8) * 0.9)) * (0.55 + 0.6 * rush),
+    howl: (inside ? 0.5 : 0.34) * gale,
+    gusts: 0.36 * clamp(Math.max(wind - 0.25, dust * 0.8, snow * 0.35)),
+    // Chigirtkalar faqat tinch tunda, sekin yurganda eshitiladi.
+    crickets: 0.12 * clamp(1 - day * 1.6) * clamp(1 - rain * 2 - snow * 2 - hail - dust - wind * 0.8 - cover * 0.3) * (1 - 0.7 * clamp(speed / 30)),
+  }
+}
+
+/** Salon ichida va tashqarida eshitiladigan eng baland chastota, Hz. */
+const MUFFLE = 1500
+const OPEN = 20000
 
 /**
  * O'yin ovozi. Brauzer ovozni birinchi bosishdan keyingina ochadi, shuning uchun hammasi unlock() dan boshlanadi.
@@ -36,7 +66,16 @@ export class Sound {
   private readonly loops = new Map<LoopName, { source: AudioBufferSourceNode; gain: GainNode }>()
   private engine: EngineNode[] = []
   private engineKey = ''
+  private voice: Voice | null = null
   private throttle = 0
+  /** Turbina bosimi, 0…1; undagi eng katta gaz va gaz qo'yilgandan beri o'tgan vaqt: qarsillash va klapan shundan. */
+  private pressure = 0
+  private push = 0
+  private gear = 0
+  private boost = 0
+  /** Uzatma almashganda dvigatel bir lahza «uziladi». */
+  private cut = 0
+  private backfires = 0
   private rpm = 0
   /** Aylanish o'zgarmay turgan vaqtning ulushi, 0…1: uzoq bir tekis yurishda dvigatel fonga chekinadi. */
   private steady = 0
@@ -46,13 +85,28 @@ export class Sound {
   private coinTurn = 0
   private joints = [0, 0]
   private status: SimState['status'] = 'running'
-  private weather: { kind: Weather }[] = []
+  /** Yo'ldagi osmon: yomg'ir, shamol va tun ovozi shunga qarab o'zgaradi. Garajda null. */
+  sky: Look | null = null
+
+  /** Tozalagichlar bosqichi (view'dan): har yarim aylanishda rezina oynada suriladi. 0 — o'chiq. */
+  wipers = 0
+  private stroke = 0
+
+  private outside!: BiquadFilterNode
+  private inside = false
 
   constructor(private muted: boolean, private enginePart: number) {
     const open = () => this.unlock()
     // iOS qo'ng'iroqdan keyin ovozni to'xtatib qo'yadi: har bosishda tekshiriladi.
     for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, open, { capture: true, passive: true })
     document.addEventListener('visibilitychange', () => { if (this.ctx) void (document.hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}) })
+  }
+
+  /** Haydovchi salonda o'tiribdimi. */
+  setInside(on: boolean): void {
+    if (on === this.inside) return
+    this.inside = on
+    if (this.ctx) this.outside.frequency.setTargetAtTime(on ? MUFFLE : OPEN, this.ctx.currentTime, 0.08)
   }
 
   private unlock(): void {
@@ -73,7 +127,13 @@ export class Sound {
     this.master.connect(limit).connect(ctx.destination)
     this.engineBus = ctx.createGain()
     this.engineBus.gain.value = this.enginePart
-    this.engineBus.connect(this.master)
+    // Tashqaridagi ovozlar shu filtrdan o'tadi: salon ichida oyna yopiq, motor bo'g'iq eshitiladi.
+    this.outside = ctx.createBiquadFilter()
+    this.outside.type = 'lowpass'
+    this.outside.Q.value = 0.4
+    this.outside.frequency.value = this.inside ? MUFFLE : OPEN
+    this.outside.connect(this.master)
+    this.engineBus.connect(this.outside)
     void this.warm()
   }
 
@@ -122,17 +182,18 @@ export class Sound {
   }
 
   private loop(name: LoopName): void {
-    if (!this.loops.has(name)) this.loops.set(name, this.spin(this.buffers.get(name)!, this.master))
+    if (!this.loops.has(name)) this.loops.set(name, this.spin(this.buffers.get(name)!, OWN.has(name) ? this.master : this.outside))
   }
 
-  play(name: EffectName, gain = 1, rate = 1, delay = 0): void {
+  /** far — tashqaridagi ovoz: salonda oyna ortidan bo'g'iq eshitiladi. */
+  play(name: EffectName, gain = 1, rate = 1, delay = 0, far = false): void {
     const { ctx } = this
     if (!ctx || this.muted || gain < 0.01) return
     const ready = this.buffers.get(name)
     if (!ready) {
       // Endi yasalyapti: tez tayyor bo'lsa chalinadi, kechiksa chalinmaydi (kadrdan ortda qolgan ovoz yomonroq).
       const asked = ctx.currentTime
-      void this.buffer(name).then(() => { if (ctx.currentTime - asked < 0.25) this.play(name, gain, rate, delay) })
+      void this.buffer(name).then(() => { if (ctx.currentTime - asked < 0.25) this.play(name, gain, rate, delay, far) })
       return
     }
     const source = ctx.createBufferSource()
@@ -140,14 +201,27 @@ export class Sound {
     source.playbackRate.value = rate
     const g = ctx.createGain()
     g.gain.value = gain
-    source.connect(g).connect(this.master)
+    source.connect(g).connect(far ? this.outside : this.master)
     source.start(ctx.currentTime + delay)
+  }
+
+  /** Garajda tinglash: ikki marta gaz berib, keyin oxirigacha aylantiradi. Lahza (soniya) uchun gaz va aylanish ulushi; tugasa null. */
+  static rev(t: number): { throttle: number; rev: number; boost: number } | null {
+    const plan: [at: number, throttle: number, rev: number][] = [[0, 0, 0], [0.45, 1, 0.02], [0.75, 0, 0.5], [1.25, 0, 0.12], [1.35, 1, 0.12], [1.68, 0, 0.62], [2.25, 0, 0.14], [2.35, 1, 0.14], [3.5, 1, 0.98], [3.9, 0, 0.98], [5.2, 0, 0]]
+    if (t > 5.4) return null
+    let i = 0
+    while (i < plan.length - 2 && t >= plan[i + 1][0]) i++
+    const [a, b] = [plan[i], plan[i + 1]]
+    const k = clamp((t - a[0]) / (b[0] - a[0]))
+    return { throttle: a[1], rev: a[2] + (b[2] - a[2]) * k * (2 - k), boost: 0 }
   }
 
   /** Yo'lga chiqishdan oldin mashinaning o'z dvigateli yasaladi. */
   async car(key: CarKey, spec: CarSpec): Promise<void> {
     if (!this.ctx || this.engineKey === key) return
     this.engineKey = key
+    this.voice = VOICES[key]
+    this.pressure = this.push = this.gear = 0
     const old = this.engine
     this.engine = []
     for (const e of old) { e.source.stop(); e.gain.disconnect() }
@@ -159,8 +233,9 @@ export class Sound {
     this.engine = made.map(({ rpm, load, x }) => ({ rpm, load, ...this.spin(this.wrap(x), this.engineBus) }))
   }
 
-  setWeather(list: { kind: Weather }[]): void {
-    this.weather = list
+  /** Momaqaldiroq: yaqin bo'lsa qarsillaydi, uzoqda gumburlaydi. */
+  thunder(near: number, delay: number): void {
+    this.play(near > 0.72 ? 'thunder' : 'rumble', (0.35 + 0.55 * near) * (this.inside ? 1.25 : 1), 0.88 + Math.random() * 0.24, delay, true)
   }
 
   /** Ovoz ochilgan, lekin dvigatel hali yasalmagan. */
@@ -203,7 +278,7 @@ export class Sound {
   /** Yangi yurish: oldingi parvoz va halokat holati unutiladi. */
   reset(): void {
     this.air = 0
-    this.throttle = 0
+    this.throttle = this.pressure = this.push = this.gear = this.boost = this.cut = 0
     this.rpm = 0
     this.status = 'running'
   }
@@ -230,13 +305,14 @@ export class Sound {
     this.slowRpm += (this.rpm - this.slowRpm) * Math.min(1, dt * 1.6)
     const calm = Math.abs(this.rpm - this.slowRpm) < this.rpm * 0.035
     this.steady = clamp(this.steady + (calm ? dt / 2.5 : -dt / 0.25))
+    if (alive) this.breathe(s, dt)
     // Haqiqiy dvigatel bir joyda qotib turmaydi: aylanish sal suzadi.
     const float = 1 + 0.006 * Math.sin(now * 2.3) + 0.004 * Math.sin(now * 5.9 + 1)
     const steps = this.engine.filter((e) => e.load).map((e) => e.rpm)
     let i = 0
     while (i < steps.length - 2 && this.rpm > steps[i + 1]) i++
     const w = steps.length > 1 ? clamp((this.rpm - steps[i]) / (steps[i + 1] - steps[i])) : 0
-    const loud = alive ? (0.5 + 0.5 * this.throttle) * (1 - 0.55 * this.steady) : 0
+    const loud = alive ? (0.5 + 0.5 * this.throttle) * (1 - 0.55 * this.steady) * (1 - 0.75 * this.cut) : 0
     for (const e of this.engine) {
       const at = steps.indexOf(e.rpm)
       const near = at === i ? Math.cos(w * 1.5708) : at === i + 1 ? Math.sin(w * 1.5708) : 0
@@ -253,18 +329,28 @@ export class Sound {
       const slip = Math.max(...wheels.map((x) => Math.abs(x.slip)))
       const slide = clamp((slip - 1.6) / 9)
       level[name] = gain * clamp(speed / 26) ** 1.2 + (surface.natural ? slide * 0.5 : 0)
+      // Ho'l yo'lda shina ostidan suv sachraydi.
+      const soaked = this.sky ? clamp(this.sky.air.wet * Math.min(1, this.sky.air.rain * 3 + 0.35)) : 0
+      if (soaked && name !== 'splash') level.splash = (surface.natural ? 0.16 : 0.34) * soaked * clamp(speed / 26) ** 1.2
       if (!surface.natural) level.scrub = slide * (name === 'splash' ? 0.12 : 0.34)
     }
     if (active) {
       level.wind = 0.5 * clamp(speed / 48) ** 2
-      level.jet = 0.42 * s.boost
-      for (const { kind } of this.weather) { const sky = SKY[kind]; if (sky) level[sky[0]] = sky[1] }
+      level.jet = 0.5 * s.boost
+      if (alive && this.voice?.turbo) level.spool = this.voice.turbo.whistle * 0.2 * this.pressure ** 1.6 * this.enginePart
+      const { sky } = this
+      if (sky) Object.assign(level, airLevels(sky, this.inside, speed))
+      this.wiped(this.wipers)
     }
     for (const [name, { source, gain }] of this.loops) {
       set(gain.gain, level[name] ?? 0, active ? 0.07 : 0.15)
       if (name === 'wind') set(source.playbackRate, 0.8 + Math.min(speed, 90) / 70, 0.2)
       else if (name === 'jet') set(source.playbackRate, 0.8 + 0.35 * s.boost + Math.min(speed, 90) / 300, 0.08)
-      else if (name !== 'rain' && name !== 'gusts') set(source.playbackRate, 0.72 + Math.min(speed, 80) / 60, 0.1)
+      else if (name === 'spool') set(source.playbackRate, 0.45 + 0.95 * this.pressure, 0.06)
+      else if (name === 'drips' || name === 'knock') set(source.playbackRate, 0.94 + 0.16 * clamp(speed / 40), 0.4)
+      else if (name === 'howl') set(source.playbackRate, 0.86 + 0.3 * clamp(speed / 45), 0.6)
+      else if (name === 'gusts') set(source.playbackRate, 0.85 + 0.35 * (this.sky?.air.wind ?? 0), 0.4)
+      else if (name !== 'rain' && name !== 'pelt' && name !== 'drum' && name !== 'grit' && name !== 'crickets') set(source.playbackRate, 0.72 + Math.min(speed, 80) / 60, 0.1)
     }
     if (!active) return
 
@@ -283,8 +369,52 @@ export class Sound {
     }
   }
 
+  private wiped(stage: number): void {
+    const half = stage > 0 ? Math.floor(stage * 2) : -1
+    if (half !== this.stroke && half >= 0 && stage > 0) this.play('wipe', this.inside ? 0.2 : 0.03, half % 2 ? 0.92 : 1.04)
+    this.stroke = half
+  }
+
+  /** Dvigatel atrofidagi ovozlar: turbina, klapan, quvurdagi qarsillash, uzatma va nitro. */
+  private breathe(s: SimState, dt: number): void {
+    const v = this.voice
+    if (!v) return
+    const part = this.enginePart / 0.55 // sozlamadagi «dvigatel ovozi» bularga ham tegishli
+    const high = clamp(this.rpm / 7000, 0, 1.2)
+    if (v.turbo) {
+      const want = s.throttle * clamp(high * 1.5 + s.boost * 0.4)
+      this.pressure += (want - this.pressure) * Math.min(1, dt / (want > this.pressure ? v.turbo.lag : 0.16))
+    }
+    this.push = Math.max(this.push - dt * 1.4, s.throttle * high)
+    const lifted = s.throttle < 0.15 && this.push > 0.42
+    if (lifted) {
+      if (v.turbo && this.pressure > 0.3) this.play(v.turbo.valve, clamp(this.pressure * v.turbo.whistle * 0.75) * part * 0.7, 0.88 + Math.random() * 0.24)
+      if (Math.random() < v.pops * 1.3) this.crackle(1 + Math.round(v.pops * 4 * Math.random() * high), 0.3 * v.pops * part, 0.05)
+      this.push = 0
+    }
+    // Uzatma yuqoriga o'tdi: kuchli mashinalarda qisqa zarba eshitiladi.
+    if (s.gear > this.gear && this.gear > 0 && s.throttle > 0.5) {
+      this.cut = 1
+      if (v.turbo && this.pressure > 0.55) this.play(v.turbo.valve, 0.22 * v.turbo.whistle * part, 1.15)
+      if (v.pops > 0.4) this.crackle(1, 0.34 * v.pops * part, 0.03)
+    }
+    this.gear = s.gear
+    this.cut = Math.max(0, this.cut - dt / 0.11)
+    if (s.boost > 0.15 && this.boost <= 0.15) this.play('ignite', 0.62, 0.92 + Math.random() * 0.16)
+    if (s.boost < 0.15 && this.boost >= 0.15) this.play('purge', 0.4, 0.95 + Math.random() * 0.1)
+    this.boost = s.boost
+  }
+
+  private crackle(count: number, gain: number, delay: number): void {
+    for (let i = 0; i < count; i++) {
+      this.backfires++
+      this.play(`pop${Math.floor(Math.random() * 3)}` as EffectName, gain * (0.55 + 0.6 * Math.random()), 0.85 + Math.random() * 0.35, delay)
+      delay += 0.05 + Math.random() * 0.12
+    }
+  }
+
   /** Sinov uchun: tayyorlik va haqiqiy balandliklar. */
   get debug() {
-    return { state: this.ctx?.state ?? 'yopiq', threaded: this.maker?.threaded ?? false, ctx: this.ctx, master: this.master as GainNode | undefined, engines: this.engine.length, engine: this.engine.reduce((m, e) => Math.max(m, e.gain.gain.value), 0), loops: Object.fromEntries([...this.loops].map(([k, l]) => [k, +l.gain.gain.value.toFixed(3)])) }
+    return { state: this.ctx?.state ?? 'yopiq', threaded: this.maker?.threaded ?? false, ctx: this.ctx, master: this.master as GainNode | undefined, engines: this.engine.length, pressure: +this.pressure.toFixed(2), backfires: this.backfires, engine: this.engine.reduce((m, e) => Math.max(m, e.gain.gain.value), 0), loops: Object.fromEntries([...this.loops].map(([k, l]) => [k, +l.gain.gain.value.toFixed(3)])) }
   }
 }

@@ -25,6 +25,7 @@ test('ovoz oʻchirilsa eslab qolinadi, M tugmasi qayta yoqadi', async ({ page })
   await page.waitForFunction(() => window.__game.sound.debug.master!.gain.value < 0.01)
   await page.reload()
   await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await page.waitForFunction(() => window.__game) // sekin kompyuterda tugma o'yindan oldin chiqadi
   await page.keyboard.press('m')
   await expect(button).toHaveAttribute('aria-pressed', 'true')
   await page.waitForFunction(() => window.__game.sound.debug.master!.gain.value > 0.9)
@@ -36,7 +37,7 @@ test('ovozlar alohida oqimda yasaladi, oqim yoʻq brauzerda ham ovoz bor', async
   await page.addInitScript(() => { Reflect.deleteProperty(window, 'Worker') })
   await page.reload()
   await page.getByRole('button', { name: 'Haydash', exact: true }).click()
-  await page.waitForFunction(() => window.__game.sound.debug.engines === 8 && Object.keys(window.__game.sound.debug.loops).length === 9)
+  await page.waitForFunction(() => window.__game.sound.debug.engines === 8 && Object.keys(window.__game.sound.debug.loops).length === 17)
   expect(await page.evaluate(() => window.__game.sound.debug.threaded)).toBe(false)
 })
 

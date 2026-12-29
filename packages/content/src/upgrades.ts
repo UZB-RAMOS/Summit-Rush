@@ -17,17 +17,18 @@ export function upgradeCost(car: Pick<CarSpec, 'price'>, level: number): number 
   return Math.round(((400 + car.price * 0.007) * 1.35 ** level) / 50) * 50
 }
 
-/** Dvigatelning har darajasi eng yuqori tezlikni ham 1,5 foiz oshiradi. */
-const TOP_PER_LEVEL = 0.015
+const POWER = 0.06
+/** Dvigatelning har darajasi eng yuqori tezlikni ham 2 foiz oshiradi. */
+const TOP_PER_LEVEL = 0.02
 
-/** Birga poygada hamma mashina shunchaga pasayadi: dvigatel, eng yuqori tezlik, turbo va uchish. */
-export const RACE_TRIM = { power: 0.92, top: 0.94, thrust: 0.85, wings: 0.85 }
+/** Birga poygada hamma mashina shunchaga pasayadi: dvigatel, eng yuqori tezlik va turbo. */
+export const RACE_TRIM = { power: 0.92, top: 0.94, thrust: 0.85 }
 
 /** Do'stlar bilan poygadagi mashina: hammaniki birdek ozgina pasaytirilgan. Yengillik, osma, ushlash va bak o'zgarmaydi. */
 export function raceTrim(car: CarSpec): CarSpec {
-  const { power, top, thrust, wings } = RACE_TRIM
+  const { power, top, thrust } = RACE_TRIM
   return {
-    ...car, thrust, wings,
+    ...car, thrust: car.thrust * thrust,
     horsepower: Math.round(car.horsepower * power),
     top: car.top * top,
     final: car.final / top,
@@ -39,20 +40,20 @@ export function raceTrim(car: CarSpec): CarSpec {
 export function upgraded(car: CarSpec, [e, t, s, f, a]: Levels): CarSpec {
   return {
     ...car,
-    horsepower: Math.round(car.horsepower * (1 + 0.05 * e)),
+    horsepower: Math.round(car.horsepower * (1 + POWER * e)),
     top: car.top * (1 + TOP_PER_LEVEL * e),
     final: car.final / (1 + TOP_PER_LEVEL * e),
-    engine: { ...car.engine, curve: car.engine.curve.map(([rpm, nm]) => [rpm, nm * (1 + 0.05 * e) * (1 + TOP_PER_LEVEL * e)]) },
-    grip: car.grip * (1 + 0.025 * t),
+    engine: { ...car.engine, curve: car.engine.curve.map(([rpm, nm]) => [rpm, nm * (1 + POWER * e) * (1 + TOP_PER_LEVEL * e)]) },
+    grip: car.grip * (1 + 0.035 * t),
     suspension: {
       ...car.suspension,
-      bump: car.suspension.bump * (1 + 0.03 * s),
+      bump: car.suspension.bump * (1 + 0.04 * s),
       frequencyHz: car.suspension.frequencyHz * (1 + 0.015 * s),
-      damping: car.suspension.damping * (1 + 0.045 * s),
+      damping: car.suspension.damping * (1 + 0.055 * s),
     },
-    tank: car.tank * (1 + 0.07 * f),
-    dragArea: car.dragArea * (1 - 0.02 * a),
-    downforceArea: car.downforceArea + 0.04 * a,
+    tank: car.tank * (1 + 0.1 * f),
+    dragArea: car.dragArea * (1 - 0.03 * a),
+    downforceArea: car.downforceArea + 0.07 * a,
     air: { accel: car.air.accel * (1 + 0.04 * a), maxSpin: car.air.maxSpin * (1 + 0.03 * a) },
   }
 }

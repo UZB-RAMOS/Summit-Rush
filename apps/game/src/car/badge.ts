@@ -118,6 +118,15 @@ export function drawBadge(g: CanvasRenderingContext2D, key: CarKey, w: number, h
   g.restore()
 }
 
+/** Faqat belgining o'zi, hozirgi rangda: rul va salon ekrani uchun. `r` — yarim eni. */
+export function drawMark(g: CanvasRenderingContext2D, key: CarKey, r: number): void {
+  g.save()
+  g.scale(r / 50, r / 50)
+  g.translate(-50, -50)
+  g.fill(new Path2D(MARKS[key][0]), 'evenodd')
+  g.restore()
+}
+
 const FONT = '"Sofia Sans Extra Condensed", "Sofia Sans", "Arial Narrow", system-ui, sans-serif'
 /** Xrom yozuv: eni balandligiga nisbatan shu son barobar. */
 const SCRIPT = 6.4

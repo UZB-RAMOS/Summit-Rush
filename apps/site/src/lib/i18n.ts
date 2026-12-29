@@ -15,7 +15,7 @@ export const GAME = '/game/'
 export const gameHref = (lang: Lang) => `${GAME}?lang=${lang}`
 
 export const MAP_SLUG: Record<MapId, string> = {
-  vodiy: 'yashil-vodiy', qum: 'qizil-qum', qor: 'oq-dovon', botqoq: 'botqoq-ormon', neft: 'neft-shahri', tuz: 'tuz-koli',
+  vodiy: 'yashil-vodiy', qum: 'qizil-qum', qor: 'oq-dovon', botqoq: 'botqoq-ormon', neft: 'neft-shahri', tuz: 'tuz-koli', samarqand: 'qadimiy-samarqand', shahar: 'tungi-shahar',
 }
 export const carHref = (lang: Lang, key: CarKey) => href(lang, `cars/${CARS[key].id}`)
 export const mapHref = (lang: Lang, id: MapId) => href(lang, `maps/${MAP_SLUG[id]}`)

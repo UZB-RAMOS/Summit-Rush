@@ -10,7 +10,7 @@ import { PHRASES } from '@sr/net'
 
 const SRC = join(import.meta.dirname, '../apps/game/src')
 /** Shu jadvallardagi matnlar ekranga t(o'zgaruvchi) orqali chiqadi. */
-const TABLES = new Set(['TABS', 'TASK_NAME', 'SHELVES', 'NAMES', 'SLIDERS', 'END', 'WHY', 'PAL_WHY', 'STATE', 'QUALITY', 'HOURS', 'AIRS'])
+const TABLES = new Set(['TABS', 'TASK_NAME', 'SHELVES', 'NAMES', 'SLIDERS', 'END', 'WHY', 'PAL_WHY', 'STATE', 'QUALITY', 'HOURS', 'SPELL_NAMES', 'GAINS'])
 type Node = { type: string } & Record<string, unknown>
 const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string'
 const children = (n: Node): Node[] => Object.values(n).flat().filter(isNode)
@@ -42,7 +42,7 @@ export function gameWords(): Set<string> {
     }
     walk(parseAst(readFileSync(join(SRC, f), 'utf8'), { lang: 'ts' }) as unknown as Node)
   }
-  for (const c of Object.values(CARS)) out.add(c.about)
+  for (const c of Object.values(CARS)) { out.add(c.about); out.add(c.kind) }
   for (const r of ROUTES) out.add(r.name)
   for (const u of UPGRADES) out.add(u.name)
   for (const [, name] of GROUPS) out.add(name)

@@ -22,20 +22,28 @@ test('ikkala pedal birga bosiladi, sirgʻalgan barmoq holatni buzmaydi', async (
   await touch('touchEnd', [gas]); await settle() // CDP: ro'yxatda ko'tarilgan barmoq beriladi
   expect(await game(page)).toMatchObject({ gas: false, brake: true })
   await touch('touchEnd', [brake]); await settle()
-  // Turbo tugmasi gazni ham o'zi bosadi: bitta barmoq kifoya.
-  const turbo = { ...(await at('Turbo')), id: 3 }
+  // Nitro tugmasi gazni ham o'zi bosadi: bitta barmoq kifoya.
+  const turbo = { ...(await at('Nitro')), id: 3 }
   await touch('touchStart', [turbo]); await settle()
   expect(await game(page)).toMatchObject({ turbo: true })
   await page.waitForFunction(() => window.__game.state.speed > 3 && window.__game.state.boost > 0.5)
   await touch('touchEnd', [turbo]); await settle()
   expect(await game(page)).toMatchObject({ turbo: false })
   expect(await game(page)).toMatchObject({ gas: false, brake: false })
+  // Rul: barmoq ko'tarilmasdan chapdan o'ngga sirg'aladi.
+  const left = { ...(await at('Chapga')), id: 4 }
+  await touch('touchStart', [left]); await settle()
+  await page.waitForFunction(() => window.__game.state.steer < 0)
+  await touch('touchMove', [{ ...left, x: (await at('Oʻngga')).x }])
+  await page.waitForFunction(() => window.__game.state.steer > 0)
+  await touch('touchEnd', [left])
+  await page.waitForFunction(() => window.__game.state.steer === 0)
 })
 
 test('telefon oʻlchamida pedallar ekranga sigʻadi va yoʻl surilmaydi', async ({ page }) => {
   await open(page)
   const { width, height } = page.viewportSize()!
-  for (const name of ['Gaz', 'Tormoz', 'Turbo', 'Pauza']) {
+  for (const name of ['Gaz', 'Tormoz', 'Nitro', 'Chapga', 'Oʻngga', 'Pauza']) {
     const b = (await page.getByRole('button', { name, exact: true }).first().boundingBox())!
     expect(b.x).toBeGreaterThanOrEqual(0)
     expect(b.y).toBeGreaterThanOrEqual(0)
@@ -46,7 +54,7 @@ test('telefon oʻlchamida pedallar ekranga sigʻadi va yoʻl surilmaydi', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }], ['oʻrta oyna', { width: 910, height: 680 }]] as const)
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['16:9', { width: 640, height: 360 }], ['uzun', { width: 915, height: 412 }], ['brauzer satri bilan', { width: 640, height: 304 }], ['oʻrta oyna', { width: 910, height: 680 }]] as const)
   test(`garaj ${name} ekranga sigʻadi, tugmalar ustma-ust tushmaydi`, async ({ page }) => {
     await page.setViewportSize(size)
     for (const coins of [1000, 0]) {
@@ -54,7 +62,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
       if (!coins) await page.getByRole('radio', { name: /Rockmule/ }).click()
       for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
         await tab(page, name)
-        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts button, .slots, .choices, .fit, .cars, .tasks')]
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts, .slots, .choices, .fit, .cars, .tasks')]
           .filter((e) => e.getClientRects().length && (e.textContent || e.className.includes('cars')))
           .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
         expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks li, .tasks button, .tasks h3')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([])
@@ -73,7 +81,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     }
   })
 
-for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }], ['planshet', { width: 820, height: 1180 }]] as const)
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['16:9', { width: 640, height: 360 }], ['uzun', { width: 915, height: 412 }], ['planshet', { width: 1180, height: 820 }]] as const)
   test(`olmosli narxlar va tasdiq oynasi ${name} ekranga sigʻadi, uch tilda`, async ({ page }) => {
     await page.setViewportSize(size)
     for (const lang of ['uz', 'ru', 'en']) {
@@ -107,7 +115,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     }
   })
 
-for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['tik', { width: 390, height: 844 }], ['kichik tik', { width: 360, height: 640 }]] as const)
+for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['16:9', { width: 640, height: 360 }], ['uzun', { width: 915, height: 412 }]] as const)
   test(`yangi oynalar ${name} ekranga sigʻadi`, async ({ page }) => {
     await page.setViewportSize(size)
     /** Ko'rinib turgan tugmalardan qaysi biri ekrandan yoki oynasidan chiqib ketgan yoki yozuvi o'ziga sig'magan. */
@@ -164,4 +172,18 @@ test('grafika darajasi yoki ekran oʻlchami oʻzgarsa, tasvir qoraymaydi: oʻlch
   }, how)
   expect(await change('grafika')).toEqual({ outside: 0, inside: true, changed: true })
   expect(await change('ekran')).toEqual({ outside: 0, inside: true, changed: true })
+})
+
+test('telefon tik ushlansa oʻyin yopiladi va pauza boʻladi, yotqizilsa davom etadi', async ({ page }) => {
+  await open(page)
+  const cover = page.getByRole('button', { name: /Telefonni yotqizing/ })
+  await expect(cover).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(cover).toBeVisible()
+  expect(await cover.evaluate((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height] })).toEqual([0, 0, 390, 844])
+  await expect.poll(() => page.evaluate(() => window.__game.paused)).toBe(true)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(cover).toBeHidden()
+  await page.getByRole('button', { name: 'Davom etish' }).click()
+  expect(await page.evaluate(() => window.__game.paused)).toBe(false)
 })

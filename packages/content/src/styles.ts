@@ -63,6 +63,22 @@ export const PAINTS: Paint[] = [
   { id: 'xrom', name: 'Xrom', price: 0, gems: 25, color: 0xe9eef4, finish: 'chrome' },
   { id: 'tilla', name: 'Tilla', price: 0, gems: 30, color: 0xf0b23a, finish: 'chrome' },
   { id: 'kahkashon', name: 'Kahkashon', price: 0, gems: 35, color: 0x24107a, shift: 0x0fb7d8, finish: 'stars' },
+  // Yangi ranglar doim oxiriga qo'shiladi; garajda ular oddiy ranglar yonida ko'rinadi.
+  { id: 'neon-yashil', name: 'Neon yashil', price: 900, color: 0x2ee65a, finish: 'gloss' },
+  { id: 'maysa', name: 'Maysa', price: 600, color: 0x3f9b2f, finish: 'gloss' },
+  { id: 'archa', name: 'Archa', price: 700, color: 0x0d4a2b, finish: 'metal' },
+  { id: 'osmon', name: 'Osmon', price: 600, color: 0x4aa8ee, finish: 'gloss' },
+  { id: 'dengiz', name: 'Dengiz', price: 700, color: 0x0e2f6e, finish: 'metal' },
+  { id: 'olcha', name: 'Olcha', price: 700, color: 0x6b0a24, finish: 'metal' },
+  { id: 'olov-qizil', name: 'Olov', price: 600, color: 0xe3190f, finish: 'gloss' },
+  { id: 'quyosh', name: 'Quyosh', price: 600, color: 0xffd91a, finish: 'gloss' },
+  { id: 'fuksiya', name: 'Fuksiya', price: 900, color: 0xe0189a, finish: 'gloss' },
+  { id: 'qahva', name: 'Qahva', price: 600, color: 0x5a3422, finish: 'metal' },
+  { id: 'sutrang', name: 'Sutrang', price: 600, color: 0xe6dcc6, finish: 'gloss' },
+  { id: 'mat-qizil', name: 'Qizil, mat', price: 1000, color: 0x9c1a1c, finish: 'matte' },
+  { id: 'mat-kok', name: 'Koʻk, mat', price: 1000, color: 0x24467e, finish: 'matte' },
+  { id: 'mat-yashil', name: 'Yashil, mat', price: 1000, color: 0x24603c, finish: 'matte' },
+  { id: 'zilol', name: 'Zilol, sadaf', price: 2000, color: 0x0fae6e, shift: 0x1a6fe0, finish: 'pearl' },
 ]
 
 /** Zavod oynasi — to'q parda. */

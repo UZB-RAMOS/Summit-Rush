@@ -110,23 +110,25 @@ test('WebGL2 boʻlmasa tushunarli xabar chiqadi', async ({ page }) => {
   await expect(page.getByText('WebGL2')).toBeVisible()
 })
 
-test('turbo boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi va benzinni koʻp yoqadi', async ({ page }) => {
+test('nitro boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi, hech qachon tugamaydi', async ({ page }) => {
   await open(page)
   /** Joyidan 3 soniya: necha metr va qancha benzin. Vaqt o'yin hisobida, kompyuter tezligiga bog'liq emas. */
   const go = async (k: string) => {
     await page.keyboard.press('KeyR')
     await page.waitForFunction(() => window.__game.state.tick < 30)
     await page.keyboard.down(k)
-    const got = await page.waitForFunction(() => { const s = window.__game.state; return s.time > 3 && { x: s.distance / s.time, burnt: (1 - s.fuel) / s.time, boost: s.boost } })
+    const got = await page.waitForFunction(() => { const s = window.__game.state; return s.time > 3 && { x: s.distance / s.time, burnt: (1 - s.fuel) / s.time, boost: s.boost, nitro: s.nitro } })
     await page.keyboard.up(k)
-    return (await got.jsonValue()) as { x: number; burnt: number; boost: number }
+    return (await got.jsonValue()) as { x: number; burnt: number; boost: number; nitro: number }
   }
   const plain = await go('ArrowRight')
   const turbo = await go('Space')
   expect(plain.boost).toBe(0)
   expect(turbo.boost).toBeGreaterThan(0.5)
   expect(turbo.x).toBeGreaterThan(plain.x * 1.1)
-  expect(turbo.burnt / plain.burnt).toBeGreaterThan(1.8)
+  expect(turbo.burnt / plain.burnt).toBeLessThan(1.1)
+  expect(plain.nitro).toBe(1)
+  expect(turbo.nitro).toBe(1) // nitro cheksiz
   await page.waitForFunction(() => window.__game.state.boost < 0.05 && !window.__game.input.gas)
 })
 

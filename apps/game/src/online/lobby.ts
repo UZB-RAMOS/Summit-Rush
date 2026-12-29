@@ -153,7 +153,7 @@ export class Lobby {
       const n = online.count
       return box(t('Onlayn poyga'), `<p class="here"><i></i>${n > 1 ? t('Hozir onlayn: {n}', { n }) : t('Hozir onlaynda faqat siz')}<span data-server></span></p>
         <div class="row two"><button class="main" data-net="quick">${PLAY}${t('Tez poyga')}</button><button data-net="open">${icon('people')}${t('Xona ochish')}</button></div>
-        <p>${t('Tez poygada raqib oʻzi topiladi. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz. Har kim oʻz mashinasida, tezlik, turbo va uchish hammada birdek ozgina pasaytirilgan.')}</p>
+        <p>${t('Tez poygada raqib oʻzi topiladi. Xonaga doʻstlaringizni havola yoki kod bilan chaqirasiz. Har kim oʻz mashinasida, tezlik va nitro hammada birdek ozgina pasaytirilgan.')}</p>
         <form><label for="room-code">${t('Doʻstingiz bergan xona kodi')}</label>
           <div class="row"><input id="room-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Masalan, {code}', { code: 'K7MP' })}" /><button>${icon('door')}${t('Kirish')}</button></div>
           <p class="wrong" role="alert">${t(WHY[online.refusal!] ?? '')}</p></form>

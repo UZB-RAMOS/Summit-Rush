@@ -22,8 +22,8 @@ export class BotDriver {
       sim.step(botInput(sim, this.pace))
       sim.events.length = 0
     }
-    const { chassis: c, front: f, rear: r, distance, status, tick } = sim.state
-    return { tick, metres: Math.min(distance, sim.track.length), state: status, v: [c.x, c.y, c.angle, f.x, f.y, r.x, r.y] }
+    const { chassis: c, front: f, rear: r, z, yaw, distance, status, tick } = sim.state
+    return { tick, metres: Math.min(distance, sim.track.length), state: status, v: [c.x, c.y, c.angle, f.x, f.y, r.x, r.y, z, yaw] }
   }
 
   free(): void {

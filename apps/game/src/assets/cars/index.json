@@ -1,152 +1,152 @@
 {
   "cityCoupe": {
-    "stamp": "5566bca075d0",
-    "width": 307,
+    "stamp": "f6fec913442b",
+    "width": 308,
     "height": 154
   },
   "nexia": {
-    "stamp": "bdf092e0eeae",
-    "width": 344,
+    "stamp": "1bdb66af4f0e",
+    "width": 346,
     "height": 162
   },
   "gentra": {
-    "stamp": "000f2ef10a47",
-    "width": 352,
+    "stamp": "d0944e674646",
+    "width": 355,
     "height": 152
   },
   "cobalt": {
-    "stamp": "413c6380a0a1",
-    "width": 344,
+    "stamp": "09dfe62d1b3a",
+    "width": 350,
     "height": 165
   },
   "malibu": {
-    "stamp": "baec9ecac2e3",
-    "width": 375,
+    "stamp": "d667ce7710f4",
+    "width": 379,
     "height": 150
   },
   "sedan": {
-    "stamp": "1104a31d744a",
-    "width": 369,
+    "stamp": "c8adb09c356d",
+    "width": 373,
     "height": 144
   },
   "camaro": {
-    "stamp": "ffe14fa405c4",
-    "width": 365,
+    "stamp": "c859d334a8fb",
+    "width": 370,
     "height": 145
   },
   "offroad": {
-    "stamp": "739a4f1bc5ff",
+    "stamp": "e99cc7f813b6",
     "width": 410,
     "height": 175
   },
   "supra": {
-    "stamp": "83c6b4a28a12",
-    "width": 336,
+    "stamp": "43bde15da8cb",
+    "width": 339,
     "height": 136
   },
   "cruiser": {
-    "stamp": "5d0591b8e20f",
+    "stamp": "10c2d2a03442",
     "width": 388,
     "height": 189
   },
   "escalade": {
-    "stamp": "1578c1518c30",
+    "stamp": "0f1cd8d9b952",
     "width": 417,
     "height": 195
   },
-  "regent": {
-    "stamp": "94ec7fb47d25",
-    "width": 415,
-    "height": 157
-  },
   "karvon": {
-    "stamp": "7ba8fd46ba75",
+    "stamp": "0d867df1b41b",
     "width": 394,
     "height": 184
   },
+  "regent": {
+    "stamp": "aef0178fd3b8",
+    "width": 419,
+    "height": 157
+  },
   "m8": {
-    "stamp": "338d35df68c2",
-    "width": 370,
+    "stamp": "b68deaa4023f",
+    "width": 376,
     "height": 145
   },
   "monolit": {
-    "stamp": "424fde7240f6",
+    "stamp": "03372b96fb63",
     "width": 378,
     "height": 193
   },
   "solenne": {
-    "stamp": "efd93ee90c5f",
-    "width": 384,
+    "stamp": "7509baceb477",
+    "width": 389,
     "height": 145
   },
   "vetta": {
-    "stamp": "8493ff21b378",
+    "stamp": "542f1d9de028",
     "width": 377,
     "height": 146
   },
   "palladio": {
-    "stamp": "c440ee740970",
-    "width": 376,
+    "stamp": "c6fad9f2c64a",
+    "width": 381,
     "height": 143
   },
   "hyper": {
-    "stamp": "8f38ef6ac0bd",
-    "width": 361,
-    "height": 129
-  },
-  "sado": {
-    "stamp": "03376e9140d2",
-    "width": 346,
+    "stamp": "042c095d9a55",
+    "width": 365,
     "height": 129
   },
   "serenat": {
-    "stamp": "8ce58b0f80da",
-    "width": 419,
+    "stamp": "a81ff9df956a",
+    "width": 423,
     "height": 162
   },
+  "sado": {
+    "stamp": "34df241fb026",
+    "width": 349,
+    "height": 129
+  },
   "aventador": {
-    "stamp": "84d4f3bd4c52",
+    "stamp": "44e23b1120ee",
     "width": 386,
     "height": 132
   },
   "vespero": {
-    "stamp": "a8126ab696d7",
-    "width": 363,
+    "stamp": "402b0de02725",
+    "width": 366,
     "height": 123
   },
   "zarba": {
-    "stamp": "8aed62d4a97b",
+    "stamp": "22752caee535",
     "width": 390,
     "height": 129
   },
   "trassa": {
-    "stamp": "6aa6f8a82ad1",
+    "stamp": "fd45feb197c7",
     "width": 404,
     "height": 143
   },
   "impuls": {
-    "stamp": "88e3c50edbfa",
+    "stamp": "f7f0ade87464",
     "width": 379,
     "height": 129
   },
   "piuma": {
-    "stamp": "cc5d477e83c3",
-    "width": 367,
-    "height": 121
-  },
-  "parsek": {
-    "stamp": "ba7586f69ef5",
-    "width": 360,
-    "height": 123
+    "stamp": "b3f07660dbb3",
+    "width": 373,
+    "height": 124
   },
   "libellula": {
-    "stamp": "d69afe6b575e",
+    "stamp": "37fe5880181e",
     "width": 374,
     "height": 117
   },
+  "parsek": {
+    "stamp": "0046f63afeb4",
+    "width": 363,
+    "height": 123
+  },
   "tovron": {
-    "stamp": "c9b62ff73a28",
-    "width": 367,
+    "stamp": "ebfa1125e866",
+    "width": 370,
     "height": 130
   }
 }

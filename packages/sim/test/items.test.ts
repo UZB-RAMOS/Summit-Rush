@@ -8,8 +8,8 @@ const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (
 const most = (t: ReturnType<typeof generateTrack>, bonus: number) =>
   (t.items.reduce((s, i) => s + (i.kind === 'coin' ? i.value : 0), 0) + t.spans.length * REWARD.bridge + Math.floor((t.length - 1) / CHECKPOINT_M) * REWARD.checkpoint + REWARD.finish) * bonus
 
-test('bitta yurishda 4000 tangadan oshmaydi, keyingi xarita esa koʻproq beradi', () => {
-  const all = ROUTES.map((r) => most(generateTrack(r.seed, r.length, r.hard, r.id), r.bonus))
+test('bitta yurishda 4000 tangadan oshmaydi, qiyinroq xarita esa koʻproq beradi', () => {
+  const all = [...ROUTES].sort((a, b) => a.hard - b.hard).map((r) => most(generateTrack(r.seed, r.length, r.hard, r.id), r.bonus))
   for (let i = 1; i < all.length; i++) expect(all[i]).toBeGreaterThan(all[i - 1])
   expect(all[0]).toBeGreaterThan(1500)
   expect(all.at(-1)).toBeLessThan(RUN_LIMIT)

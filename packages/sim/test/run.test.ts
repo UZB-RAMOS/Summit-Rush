@@ -1,6 +1,6 @@
-import { CARS, raceTrim, ROUTES, upgraded, upgradeCost, type Levels } from '@sr/content'
+import { CARS, raceTrim, ROUTES, surfaceId, upgraded, upgradeCost, type Levels } from '@sr/content'
 import { describe, expect, test } from 'vitest'
-import { botInput, DT, flatTrack, generateTrack, REWARD, Simulation, type Input, type Item, type SimEvent, type Track } from '../src/index.ts'
+import { botInput, DT, flatTrack, generateTrack, LANES, REWARD, SIDE_LIMIT, Simulation, START_LANE, type Input, type Item, type SimEvent, type Track } from '../src/index.ts'
 
 const car = CARS.cityCoupe
 const GAS: Input = { gas: true, brake: false }
@@ -125,9 +125,14 @@ describe('turbo', () => {
     expect(on(TURBO, 4).speed).toBeGreaterThan(on(GAS, 4).speed * 1.5)
   })
 
-  test('benzin oddiy yurishdan 2,5 barobar koʻp ketadi', () => {
-    const used = [GAS, TURBO].map((input) => on(input, 6).fuel - on(input, 9).fuel)
-    expect(used[1] / used[0]).toBeCloseTo(2.5, 1)
+  test('benzin oddiy gazdagidek ketadi', () => {
+    const used = [GAS, TURBO].map((input) => on(input, 1).fuel - on(input, 4).fuel)
+    expect(used[1] / used[0]).toBeCloseTo(1, 2)
+  })
+
+  test('cheksiz: bir daqiqa bosib turilsa ham yonaveradi', () => {
+    const sim = new Simulation({ track: withItems([], 9000), car })
+    for (let i = 0; i < 6; i++) { run(sim, TURBO, 10); sim.vehicle.fuel = 1; expect(sim.state.boost).toBe(1); expect(sim.state.nitro).toBe(1) }
   })
 
   test('tormoz bosilsa yoki benzin tugasa ishlamaydi', () => {
@@ -140,7 +145,7 @@ describe('turbo', () => {
 
 })
 
-describe('havoda uchish', () => {
+describe('havodagi turbo', () => {
   /** Yerdan `up` metr balandda, `speed` m/s tezlikda qo'yib yuborilgan mashina. */
   const aloft = (up = 8, speed = 20, spec = car) => {
     const sim = new Simulation({ track: withItems([], 6000), car: spec })
@@ -152,30 +157,30 @@ describe('havoda uchish', () => {
   const UP: Input = { gas: true, brake: false, turbo: true }
   const DOWN: Input = { gas: false, brake: true, turbo: true }
 
-  test('turbo havoda ham itaradi va mashinani ushlab turadi', () => {
-    const [plain, turbo] = [IDLE, TURBO].map((input) => { const s = aloft(); run(s, input, 1.2); return s.state })
+  test('faqat oldinga itaradi, mashinani koʻtarib turmaydi', () => {
+    const [plain, turbo, up] = [IDLE, TURBO, UP].map((input) => { const s = aloft(); run(s, input, 1); return s.state })
     expect(turbo.boost).toBe(1)
-    expect(turbo.chassis.y).toBeGreaterThan(plain.chassis.y + 4)
-    expect(turbo.speed).toBeGreaterThan(20 + 4)
+    expect(turbo.chassis.x).toBeGreaterThan(plain.chassis.x + 0.3)
+    expect(Math.abs(turbo.chassis.y - plain.chassis.y)).toBeLessThan(0.3)
+    expect(up.chassis.y).toBeLessThan(plain.chassis.y + 0.3)
   })
 
-  test('gaz bilan balandlaydi, tormoz bilan pastga shoʻngʻiydi', () => {
-    const at = [UP, TURBO, DOWN].map((input) => { const s = aloft(7); run(s, input, 1.7); return s.state.chassis })
-    expect(at[0].y).toBeGreaterThan(at[1].y + 1)
-    expect(at[1].y).toBeGreaterThan(at[2].y + 1)
-    expect(at[0].y).toBeGreaterThan(7)
-  })
-
-  test('turboda burnini tekis ushlaydi, agʻdarilib ketayotgan mashina ham oʻnglanadi', () => {
+  test('burnini oʻzi tekislaydi, agʻdarilib ketayotgan mashina ham oʻnglanadi', () => {
     for (const input of [TURBO, UP, DOWN]) {
       const sim = aloft(16)
-      run(sim, input, 2)
-      expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.75)
+      run(sim, input, 1.6)
+      expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.6)
     }
-    const sim = aloft(16)
+    const sim = aloft(24)
     lift(sim, 0, 1, 1.3)
-    run(sim, TURBO, 2.2)
-    expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.5)
+    run(sim, TURBO, 2)
+    expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.3)
+  })
+
+  test('gaz burunni koʻtaradi, tormoz tushiradi', () => {
+    const [up, flat, down] = [UP, TURBO, DOWN].map((input) => { const s = aloft(16); run(s, input, 1.2); return s.state.chassis.angle })
+    expect(up).toBeGreaterThan(flat + 0.2)
+    expect(down).toBeLessThan(flat - 0.2)
   })
 
   test('turbosiz gaz va tormoz avvalgidek aylantiradi: triklar joyida', () => {
@@ -185,37 +190,17 @@ describe('havoda uchish', () => {
     expect(sim.state.boost).toBe(0)
   })
 
-  test('uchish kuchi toʻrt soniyacha yetadi va yerda qayta toʻladi', () => {
-    const sim = aloft(16)
-    expect(sim.state.flight).toBe(1)
-    run(sim, UP, 2)
-    expect(sim.state.flight).toBeGreaterThan(0.3)
-    expect(sim.state.flight).toBeLessThan(0.65)
-    let flown = 2
-    while (sim.state.boost > 0 && flown < 9) { run(sim, UP, 0.1); flown += 0.1 }
-    expect(flown).toBeGreaterThan(3)
-    expect(flown).toBeLessThan(5)
-    expect(sim.state.flight).toBe(0)
-    // Kuch tugagach ham bosib turilgan turbo mashinani ag'darib yubormaydi.
-    while (!sim.state.rear.contact && sim.state.time < 30) { run(sim, UP, 0.1); expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.9) }
-    run(sim, IDLE, 4.5)
-    expect(sim.state.status).toBe('running')
-    expect(sim.state.flight).toBe(1)
-  })
-
-  test('osmonga chiqib ketmaydi va eng yuqori tezlikdan oshmaydi', () => {
+  test('eng yuqori tezlikdan oshmaydi', () => {
     for (const c of [car, CARS.tovron, CARS.karvon]) {
       const sim = aloft(10, c.top * 0.9, c)
-      let top = 0
       let fast = 0
-      while (sim.state.status === 'running' && sim.state.time < 10) { sim.step(UP); top = Math.max(top, sim.state.chassis.y); fast = Math.max(fast, sim.state.speed) }
-      expect(top).toBeLessThan(34)
+      while (sim.state.status === 'running' && sim.state.time < 10) { sim.step(UP); fast = Math.max(fast, sim.state.speed) }
       expect(fast).toBeLessThan(c.top * 1.12)
       sim.free()
     }
   })
 
-  test('benzin tugasa uchib boʻlmaydi', () => {
+  test('benzin tugasa ishlamaydi', () => {
     const sim = aloft(16)
     sim.vehicle.fuel = 0
     run(sim, UP, 1)
@@ -223,24 +208,22 @@ describe('havoda uchish', () => {
   })
 })
 
-test('birga poygada hamma mashina ozgina, birdek pasayadi: tezlik, turbo va uchish', () => {
+test('birga poygada hamma mashina ozgina, birdek pasayadi: tezlik va turbo', () => {
   for (const c of Object.values(CARS)) {
     const r = raceTrim(c)
     expect(r.top / c.top).toBeCloseTo(0.94)
     expect(r.horsepower / c.horsepower).toBeCloseTo(0.92, 1)
-    expect([r.thrust, r.wings]).toEqual([0.85, 0.85])
+    expect(r.thrust / c.thrust).toBeCloseTo(0.85)
     expect(r).toMatchObject({ mass: c.mass, grip: c.grip, tank: c.tank, hull: c.hull })
   }
-  const far = (spec: typeof car, input: Input, seconds: number, up = 0) => {
+  const far = (spec: typeof car, input: Input, seconds: number) => {
     const sim = new Simulation({ track: withItems([], 6000), car: spec })
-    if (up) lift(sim, up)
     run(sim, input, seconds)
     return sim.state.chassis
   }
   const ratio = far(raceTrim(car), TURBO, 8).x / far(car, TURBO, 8).x
   expect(ratio).toBeGreaterThan(0.8)
   expect(ratio).toBeLessThan(0.97)
-  expect(far(raceTrim(car), TURBO, 1.5, 9).y).toBeLessThan(far(car, TURBO, 1.5, 9).y)
 })
 
 describe('yaxshilash', () => {
@@ -282,11 +265,144 @@ describe('tezlik hayotdagi bilan bir xil', () => {
   })
 
   test('dvigatel darajasi eng yuqori tezlikni ham oshiradi', () => {
-    expect(upgraded(car, [10, 0, 0, 0, 0]).top / car.top).toBeCloseTo(1.15)
+    expect(upgraded(car, [10, 0, 0, 0, 0]).top / car.top).toBeCloseTo(1.2)
   })
 })
 
 test('yoʻllar ketma-ket ochiladi', () => {
   expect(ROUTES[0].unlock).toBe(0)
   for (let i = 1; i < ROUTES.length; i++) expect(ROUTES[i].unlock).toBeLessThanOrEqual(ROUTES[i - 1].length)
+})
+
+describe('ogʻirlik va yer', () => {
+  const swing = (key: 'karvon' | 'trassa') => {
+    const sim = new Simulation({ track: withItems([], 2500), car: CARS[key] })
+    run(sim, IDLE, 1)
+    let [squat, dive] = [0, 0]
+    while (sim.state.speed < 20) { sim.step(GAS); squat = Math.max(squat, sim.state.chassis.angle) }
+    while (sim.state.speed > 1) { sim.step({ gas: false, brake: true }); dive = Math.min(dive, sim.state.chassis.angle) }
+    return [squat, -dive]
+  }
+  test('gazda orqasi choʻkadi, tormozda oldi egiladi, ogʻir mashinada koʻproq', () => {
+    const [heavy, light] = [swing('karvon'), swing('trassa')]
+    for (const [i, least] of [0.05, 0.08].entries()) {
+      expect(heavy[i]).toBeGreaterThan(least)
+      expect(heavy[i]).toBeLessThan(0.2)
+      expect(heavy[i]).toBeGreaterThan(light[i] * 1.8)
+    }
+  })
+
+  test('qor va loyda gʻildirak koʻproq sirpanadi, gazni oʻlchab bosgan tezroq ketadi', () => {
+    const on = (key: string, careful: boolean) => {
+      const id = surfaceId(key as 'snow')
+      const flat = withItems([], 2500)
+      const sim = new Simulation({ track: { ...flat, surface: new Uint8Array(flat.xs.length).fill(id), surfaceAt: () => id }, car })
+      run(sim, IDLE, 0.5)
+      let spin = 0
+      while (sim.state.speed < 15 && sim.state.time < 40) {
+        const slip = Math.abs(sim.state.front.slip)
+        spin = Math.max(spin, slip)
+        sim.step({ gas: !careful || slip < 1, brake: false })
+      }
+      return { time: sim.state.time, spin }
+    }
+    for (const key of ['snow', 'mud']) {
+      expect(on(key, false).time).toBeGreaterThan(on('asphalt', false).time * 1.6)
+      expect(on(key, true).time).toBeLessThan(on(key, false).time * 0.95)
+    }
+  })
+})
+
+test('kuchli mashina nitro bilan ham yoʻldan uchib ketmaydi', () => {
+  for (const [key, map] of [['vetta', 7], ['hyper', 1], ['tovron', 0], ['libellula', 5]] as const) {
+    const r = ROUTES[map]
+    const sim = new Simulation({ track: generateTrack(r.seed, r.length, r.hard, r.id), car: CARS[key] })
+    let [air, long] = [0, 0]
+    while (sim.state.status === 'running' && sim.state.time < 200) { sim.step(TURBO); sim.vehicle.fuel = 1; long = Math.max(long, sim.state.airborne); if (sim.state.airborne > 0) air++ }
+    expect(long, key).toBeLessThan(4)
+    expect(air / sim.state.tick, key).toBeLessThan(0.6)
+    sim.free()
+  }
+})
+
+describe('rul', () => {
+  const LEFT: Input = { gas: true, brake: false, left: true }
+  const RIGHT: Input = { gas: true, brake: false, right: true }
+  const after = (input: Input, seconds: number, track = withItems([], 3000)) => { const sim = new Simulation({ track, car }); run(sim, input, seconds); return sim.state }
+
+  test('A chapga, D oʻngga buradi, rul qoʻyilsa mashina yoʻl boʻylab toʻgʻrilanadi', () => {
+    const [l, m, r] = [LEFT, GAS, RIGHT].map((i) => after(i, 3).z)
+    expect(l).toBeLessThan(m - 2)
+    expect(r).toBeGreaterThan(m + 2)
+    const sim = new Simulation({ track: withItems([], 3000), car })
+    run(sim, GAS, 3)
+    run(sim, LEFT, 0.4)
+    expect(sim.state.yaw).toBeLessThan(-0.05)
+    run(sim, GAS, 1)
+    expect(Math.abs(sim.state.yaw)).toBeLessThan(0.01)
+  })
+
+  test('yoʻldan chiqib ketmaydi, joyida turgan mashina yonga surilmaydi', () => {
+    expect(Math.abs(after(LEFT, 9).z)).toBeLessThanOrEqual(SIDE_LIMIT)
+    expect(after(RIGHT, 9).z).toBeLessThanOrEqual(SIDE_LIMIT)
+    expect(after({ gas: false, brake: false, left: true }, 2).z).toBeCloseTo(START_LANE, 1)
+  })
+
+  test('buyum faqat oʻz qatoridan olinadi', () => {
+    const lane = (z: number) => ({ ...item('coin', 60, 0.75, 5), z })
+    const coins = (z: number, input = GAS) => after(input, 7, withItems([lane(z)])).coins
+    expect(coins(START_LANE)).toBe(5)
+    expect(coins(LANES[0])).toBe(0)
+    expect(coins(LANES[0], LEFT)).toBe(5)
+  })
+
+  test('havoda A oldinga, D orqaga toʻliq salto qildiradi, qoʻyib yuborilsa oʻnglanadi', () => {
+    for (const [side, way] of [['right', 1], ['left', -1]] as const) for (const turbo of [false, true]) {
+      const sim = new Simulation({ track: withItems([], 6000), car: CARS.supra })
+      while (sim.state.speed < 45) sim.step(TURBO)
+      lift(sim, 40, 0, 0)
+      for (const b of sim.world.bodies.getAll()) b.setLinvel({ x: 45, y: 0 }, true)
+      const { z } = sim.state
+      let turned = 0
+      for (let i = 0; i < 400 && turned < 5; i++) { sim.step({ gas: false, brake: false, turbo, [side]: true }); turned += sim.vehicle.chassis.angvel() * way * DT }
+      expect(turned).toBeGreaterThanOrEqual(5)
+      run(sim, { gas: false, brake: false, turbo }, 0.7)
+      expect(Math.cos(sim.state.chassis.angle)).toBeGreaterThan(0.95)
+      expect(Math.abs(sim.state.z - z)).toBeLessThan(1)
+      sim.free()
+    }
+  })
+
+  test('oʻxshamagan salto: yonboshlab yoki teskari tushgan mashina portlaydi, tekis tushgani yuradi', () => {
+    for (const side of ['right', 'left'] as const) for (const up of [3, 5, 8]) for (const hold of [0.25, 0.4, 0.55, 0.7, 0.85, 1]) {
+      const sim = new Simulation({ track: withItems([], 6000), car: CARS.m8 })
+      run(sim, GAS, 2)
+      lift(sim, up)
+      for (const b of sim.world.bodies.getAll()) b.setLinvel({ x: 30, y: 3 }, true)
+      let tilt = 1
+      for (let t = 0; t < 6; t += DT) {
+        sim.step({ gas: false, brake: false, [side]: t < hold })
+        if (t > 0.2 && (sim.state.airborne === 0 || sim.vehicle.bodyContact)) { tilt = Math.cos(sim.state.chassis.angle); break }
+      }
+      if (tilt < 0.4) expect(sim.state.status).toBe('crashed')
+      else if (tilt > 0.9) { run(sim, GAS, 1); expect(sim.state.status).toBe('running') }
+      sim.free()
+    }
+  })
+
+  test('tez ketayotganda havoda gaz burunni koʻtaradi, tormoz tushiradi, lekin mashina agʻdarilmaydi', () => {
+    for (const turbo of [false, true]) {
+      const [up, down] = [true, false].map((gas) => {
+        const sim = new Simulation({ track: withItems([], 6000), car: CARS.supra })
+        while (sim.state.speed < 45) sim.step(TURBO)
+        lift(sim, 30, 0, 0)
+        for (const b of sim.world.bodies.getAll()) b.setLinvel({ x: 45, y: 0 }, true)
+        run(sim, { gas, brake: !gas, turbo }, 0.8)
+        return sim.state.chassis.angle
+      })
+      expect(up).toBeGreaterThan(0.25)
+      expect(down).toBeLessThan(-0.25)
+      expect(Math.max(up, -down)).toBeLessThan(0.8)
+    }
+  })
 })

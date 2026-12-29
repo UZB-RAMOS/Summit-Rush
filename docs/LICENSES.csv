@@ -2,6 +2,7 @@ fayl,manba,muallif,litsenziya
 apps/game/src/assets/cars/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/maps/*,"npm run portraits: oʻyinning oʻz xaritalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/scenes/*,"npm run scenes: oʻyin uchun kod bilan chizilgan orqa fon rasmlari (tools/scenes.ts)",Summit Rush,loyihaniki
+apps/game/src/assets/music/*,"tools/music: oʻyin uchun kod bilan noldan yozilgan kuylar, namuna va tayyor yozuvsiz",Summit Rush,loyihaniki
 apps/game/src/assets/start/*,"art/start: oʻyin egasi bergan rasm, undan tugmalar, avtomobil belgisi va raqami olib tashlangan",Summit Rush,oʻyin egasi bergan
 apps/game/src/assets/models/*,"art/cars: Blender'da oʻz skriptlarimiz bilan yasalgan mashina modellari, tayyor model va skansiz",Summit Rush,loyihaniki
 apps/game/src/car/*,"modelni yigʻuvchi, gʻildirak va tuning qismlarini chizuvchi kod",Summit Rush,loyihaniki

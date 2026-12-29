@@ -2,10 +2,11 @@ import type { ItemKind, Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { Stage } from './tape.ts'
 
-const MAX_COINS = 90
-const MAX_GEMS = 6
+const MAX_COINS = 200
+const MAX_GEMS = 8
 const GEM = new THREE.Color(0x7fe3ff)
-const AHEAD = 60
+/** Yondan qaralganda va yo'l bo'ylab qaralganda buyumlar shuncha metr oldindan ko'rinadi. */
+const AHEAD = { side: 60, along: 150 }
 const BEHIND = 34
 const COIN = { 1: new THREE.Color(0xf0b429), 5: new THREE.Color(0xff6a3d), 20: new THREE.Color(0xb48cff) } as Record<number, THREE.Color>
 
@@ -20,7 +21,7 @@ export class Items {
   private readonly coins: THREE.InstancedMesh
   private readonly gems: THREE.InstancedMesh
   private readonly cans: THREE.Group[] = []
-  private readonly fly: { mesh: THREE.Mesh; t: number; x: number; y: number }[] = []
+  private readonly fly: { mesh: THREE.Mesh; t: number; x: number; y: number; z: number }[] = []
   private track: Track
   private clock = 0
   /** O'z nuri bor materiallar va ularning kunduzgi kuchi. */
@@ -53,7 +54,7 @@ export class Items {
     this.gems.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     this.gems.frustumCulled = false
     this.group.add(this.gems)
-    for (let i = 0; i < 4; i++) this.cans.push(this.can())
+    for (let i = 0; i < 6; i++) this.cans.push(this.can())
     this.group.add(...this.cans)
     this.group.traverse((o) => {
       const m = o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial)
@@ -62,8 +63,8 @@ export class Items {
   }
 
   /** Tunda buyumlar o'z nuri bilan ko'rinadi: atrof yorug'i ularga yetmaydi. */
-  light(day: boolean): void {
-    for (const [m, power] of this.shining) m.emissiveIntensity = power * (day ? 1 : 1.75)
+  light(day: number): void {
+    for (const [m, power] of this.shining) m.emissiveIntensity = power * (1.75 - 0.75 * day)
   }
 
   /** Qizil kanistr: dasta, qopqoq va X shaklidagi qirra. */
@@ -90,16 +91,16 @@ export class Items {
   }
 
   /** Olingan buyum yuqoriga uchib, so'nadi. */
-  pop(kind: ItemKind, x: number, y: number, value: number): void {
+  pop(kind: ItemKind, x: number, y: number, z: number, value: number): void {
     if (this.fly.length > 14) return
     const color = kind === 'fuel' ? new THREE.Color(0xe0201b) : kind === 'gem' ? GEM : COIN[value]
     const mesh = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.6), transparent: true, depthWrite: false, fog: false }))
     this.group.add(mesh)
-    this.fly.push({ mesh, t: 0, x, y })
+    this.fly.push({ mesh, t: 0, x, y, z })
   }
   private readonly ringGeometry = new THREE.TorusGeometry(0.2, 0.018, 6, 28)
 
-  update(stage: Stage, x: number, dt: number): void {
+  update(stage: Stage, x: number, dt: number, along: boolean): void {
     this.clock += dt
     const { items } = this.track
     let from = 0
@@ -112,23 +113,23 @@ export class Items {
     let coins = 0
     let cans = 0
     let gems = 0
-    for (let i = from; i < items.length && items[i].x < x + AHEAD; i++) {
+    for (let i = from; i < items.length && items[i].x < x + (along ? AHEAD.along : AHEAD.side); i++) {
       const item = items[i]
       if (item.kind === 'coin') {
         if (stage.took(i) || coins >= MAX_COINS) continue
         // Tangalar to'lqin bo'lib aylanadi.
         this.q.setFromAxisAngle(this.up, this.clock * 2.6 - item.x * 0.28)
-        this.m.compose(this.v.set(item.x, item.y, 0), this.q, this.one)
+        this.m.compose(this.v.set(item.x, item.y, item.z ?? 0), this.q, this.one)
         this.coins.setMatrixAt(coins, this.m)
         this.coins.setColorAt(coins++, COIN[item.value])
       } else if (item.kind === 'gem') {
         if (stage.took(i) || gems >= MAX_GEMS) continue
         this.q.setFromAxisAngle(this.up, this.clock * 1.7 + item.x)
-        this.gems.setMatrixAt(gems++, this.m.compose(this.v.set(item.x, item.y + Math.sin(this.clock * 2.4 + item.x) * 0.06, 0), this.q, this.one))
+        this.gems.setMatrixAt(gems++, this.m.compose(this.v.set(item.x, item.y + Math.sin(this.clock * 2.4 + item.x) * 0.06, item.z ?? 0), this.q, this.one))
       } else {
         if (stage.took(i) || cans >= this.cans.length) continue
         const g = this.cans[cans++]
-        g.position.set(item.x, item.y + Math.sin(this.clock * 2.2 + item.x) * 0.05, 0)
+        g.position.set(item.x, item.y + Math.sin(this.clock * 2.2 + item.x) * 0.05, item.z ?? 0)
         g.rotation.y = Math.sin(this.clock * 1.1 + item.x) * 0.5
         g.visible = true
       }
@@ -148,7 +149,7 @@ export class Items {
         this.fly.splice(i, 1)
         continue
       }
-      f.mesh.position.set(f.x, f.y + f.t * 0.7, 0.9)
+      f.mesh.position.set(f.x, f.y + f.t * 0.7, f.z + 0.9)
       f.mesh.scale.setScalar(1 + f.t * 2)
       ;(f.mesh.material as THREE.MeshBasicMaterial).opacity = (1 - f.t) ** 2
     }

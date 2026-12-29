@@ -1,4 +1,4 @@
-import { type Frame, type NetCourse, type Ride, type Row, type ServerMessage } from '@sr/net'
+import { PLACE, type Frame, type NetCourse, type Ride, type Row, type ServerMessage } from '@sr/net'
 import { DT } from '@sr/sim'
 import { t } from '../lang/index.ts'
 import { nameText, shortName } from '../lang/names.ts'
@@ -18,7 +18,7 @@ export class Rival {
   private late = 0.1
   private delay = 0.15
   /** Hozir ko'rinib turgan joy: Frame.v bilan bir xil tartibda. */
-  readonly at = new Float64Array(7)
+  readonly at = new Float64Array(PLACE)
   seen = false
 
   constructor(readonly entry: Entry, readonly label: string, readonly short: string) {}
@@ -64,15 +64,15 @@ export class Rival {
       // Yangi joy kechikdi: oxirgi tezlikda yana chorak soniya yuradi, keyin kutadi.
       const p = frames[i - 1]
       const k = p && a.state === 'running' ? Math.min(0.25 / DT, Math.max(0, at0 - a.tick)) / (a.tick - p.tick) : 0
-      for (let j = 0; j < 7; j++) at[j] = a.v[j] + (p ? wrap(a.v[j] - p.v[j], j) : 0) * k
+      for (let j = 0; j < PLACE; j++) at[j] = a.v[j] + (p ? wrap(a.v[j] - p.v[j], j) : 0) * k
       return
     }
     const k = Math.min(1, Math.max(0, (at0 - a.tick) / (b.tick - a.tick)))
-    for (let j = 0; j < 7; j++) at[j] = a.v[j] + wrap(b.v[j] - a.v[j], j) * k
+    for (let j = 0; j < PLACE; j++) at[j] = a.v[j] + wrap(b.v[j] - a.v[j], j) * k
   }
 }
 /** Burchak eng yaqin tomondan buriladi. */
-const wrap = (d: number, j: number) => (j === 2 ? d - TAU * Math.round(d / TAU) : d)
+const wrap = (d: number, j: number) => (j === 2 || j === 8 ? d - TAU * Math.round(d / TAU) : d)
 
 /** Bitta onlayn poyga: kim qayerda, soat, o'rinlar. Fizika o'yinning o'zida qoladi. */
 export class NetRace {

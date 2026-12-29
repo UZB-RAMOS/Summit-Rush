@@ -1,152 +1,26 @@
 import * as THREE from 'three'
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { crown, fir, poplar, shrub } from './foliage.ts'
+import { CITY } from './city.ts'
+import { crown, fir, poplar, shrub, type Leaves } from './foliage.ts'
 import { hash } from './noise.ts'
+import { box, clump, join, limb, lump, pole, stone, tint, topped, type Paint, type PropShape } from './shapes.ts'
 import type { Prop } from './theme.ts'
 
-type V3 = [number, number, number]
-type Paint = number | ((x: number, y: number, z: number, ny: number) => THREE.Color)
+export type { PropShape } from './shapes.ts'
 
-/** Yorug'lik sochadigan qismlar alohida materialda: `glow` — nur, `solid` — oddiy yuza. */
-export interface PropShape { solid: THREE.BufferGeometry; glow?: THREE.BufferGeometry; /** Yo'l qiyaligiga ergashadi (panjara, quvur). */ along?: boolean; /** Ostidagi soya dog'i: radius yoki yarim bo'yi va yarim eni. */ shade?: number | [number, number]; /** Barg lavhalari: alohida, teshikli material. */ leafy?: boolean }
-
-const tint = new THREE.Color()
-/** Qismlarni bitta geometriyaga qo'shadi, rang uchlarda saqlanadi. */
-function join(parts: [THREE.BufferGeometry, Paint][]): THREE.BufferGeometry {
-  const pos: number[] = []
-  const nor: number[] = []
-  const col: number[] = []
-  for (const [source, paint] of parts) {
-    const g = source.index ? source.toNonIndexed() : source
-    const p = g.attributes.position
-    const n = g.attributes.normal
-    for (let i = 0; i < p.count; i++) {
-      const c = typeof paint === 'number' ? tint.set(paint) : paint(p.getX(i), p.getY(i), p.getZ(i), n.getY(i))
-      pos.push(p.getX(i), p.getY(i), p.getZ(i))
-      nor.push(n.getX(i), n.getY(i), n.getZ(i))
-      col.push(c.r, c.g, c.b)
-    }
-    if (g !== source) g.dispose()
-    source.dispose()
-  }
-  const out = new THREE.BufferGeometry()
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  return out
-}
-
-const box = (w: number, h: number, d: number, x: number, y: number, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
-const pole = (r0: number, r1: number, h: number, x = 0, y = 0, z = 0, sides = 6) => new THREE.CylinderGeometry(r1, r0, h, sides, 1).translate(x, y + h / 2, z)
-
-/** Notekis shar: toj, buta yoki tosh. */
-function lump(radius: number, detail: number, rough: number, squash: V3, at: V3, seed: number, soft = false): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(radius, detail)
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    // Bir nuqtadagi uchlar bir xil siljiydi, aks holda yuzada yoriq ochiladi.
-    const k = 1 + (hash(Math.round(p.getX(i) * 50) + Math.round(p.getY(i) * 50) * 977, Math.round(p.getZ(i) * 50) + seed * 7919) - 0.5) * rough
-    p.setXYZ(i, p.getX(i) * k * squash[0] + at[0], p.getY(i) * k * squash[1] + at[1], p.getZ(i) * k * squash[2] + at[2])
-  }
-  g.computeVertexNormals()
-  if (soft) {
-    // Barg to'plami: yorug'lik qirralarga emas, butun tojga tushadi.
-    const n = g.attributes.normal
-    const v = new THREE.Vector3()
-    for (let i = 0; i < p.count; i++) {
-      v.set((p.getX(i) - at[0]) / squash[0], (p.getY(i) - at[1]) / squash[1], (p.getZ(i) - at[2]) / squash[2]).normalize()
-      n.setXYZ(i, n.getX(i) * 0.35 + v.x, n.getY(i) * 0.35 + v.y, n.getZ(i) * 0.35 + v.z)
-    }
-    g.normalizeNormals()
-  }
-  return g
-}
-
-/** Yuqoriga qaragan yuzada qor yoki yorug'lik. */
-const topped = (base: number, top: number, from = 0.25, to = 0.6): Paint => {
-  const [a, b, out] = [new THREE.Color(base), new THREE.Color(top), new THREE.Color()]
-  return (_x, _y, _z, ny) => out.copy(a).lerp(b, THREE.MathUtils.smoothstep(ny, from, to))
-}
-const rising = (low: number, high: number, height: number): Paint => {
-  const [a, b, out] = [new THREE.Color(low), new THREE.Color(high), new THREE.Color()]
-  return (_x, y) => out.copy(a).lerp(b, Math.min(1, Math.max(0, y / height)))
-}
-
-const blade = (h: number, w: number, a: number, lean: number) => {
-  const [dx, dz] = [Math.cos(a), Math.sin(a)]
-  const g = new THREE.BufferGeometry()
-  const [bx, bz] = [dx * 0.06, dz * 0.06]
-  const [sx, sz] = [-dz * w, dx * w]
-  g.setAttribute('position', new THREE.Float32BufferAttribute([bx - sx, 0, bz - sz, bx + sx, 0, bz + sz, bx + dx * lean, h, bz + dz * lean], 3))
-  // Barg yorug'likni yerdek qabul qiladi, shuning uchun orqasi qorayib qolmaydi.
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))
-  return g
-}
-const clump = (n: number, h: number, w: number, lean: number, low: number, high: number, seed: number): PropShape => ({
-  solid: join(Array.from({ length: n }, (_, i): [THREE.BufferGeometry, Paint] => {
-    const k = 0.6 + hash(i, seed) * 0.6
-    return [blade(h * k, w, (i / n) * 6.283 + hash(i, seed + 1), lean * (0.4 + hash(i, seed + 2))), rising(low, high, h)]
-  })),
-})
-/** Egri shox: bir nechta ingichkalashib boruvchi bo'lak. */
-function limb(from: V3, dir: V3, length: number, r: number, parts: number, seed: number, color: number): [THREE.BufferGeometry, Paint][] {
-  const out: [THREE.BufferGeometry, Paint][] = []
-  const at = new THREE.Vector3(...from)
-  const d = new THREE.Vector3(...dir).normalize()
-  const up = new THREE.Vector3(0, 1, 0)
-  for (let i = 0; i < parts; i++) {
-    const l = length / parts
-    const [r0, r1] = [r * (1 - (i / parts) * 0.8), r * (1 - ((i + 1) / parts) * 0.8)]
-    const g = new THREE.CylinderGeometry(r1, r0, l * 1.06, 5, 1, true).translate(0, l / 2, 0)
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d)).translate(at.x, at.y, at.z)
-    out.push([g, color])
-    at.addScaledVector(d, l)
-    d.add(new THREE.Vector3(hash(i, seed) - 0.5, hash(i, seed + 1) * 0.35 - 0.05, hash(i, seed + 2) - 0.5).multiplyScalar(0.85)).normalize()
-  }
-  return out
-}
-
-/** Uch o'lchamli silliq shovqin, 0…1. */
-function grain(x: number, y: number, z: number, seed: number): number {
-  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)]
-  const ease = (t: number) => t * t * (3 - 2 * t)
-  const [u, v, w] = [ease(x - i), ease(y - j), ease(z - k)]
-  const at = (a: number, b: number, c: number) => hash(i + a + (j + b) * 157, k + c + seed * 311)
-  const mix = THREE.MathUtils.lerp
-  return mix(mix(mix(at(0, 0, 0), at(1, 0, 0), u), mix(at(0, 1, 0), at(1, 1, 0), u), v), mix(mix(at(0, 0, 1), at(1, 0, 1), u), mix(at(0, 1, 1), at(1, 1, 1), u), v), w)
-}
-/** Qoya: yirik singan tekisliklar, ustida mayda g'adir-budur va gorizontal qatlamlar. */
-function crag(radius: number, detail: number, squash: V3, at: V3, seed: number): THREE.BufferGeometry {
-  // Uchlar birlashtiriladi: yirik siniqlar qoladi, mayda uchburchaklar esa ko'rinmaydi.
-  const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('uv').deleteAttribute('normal'), 1e-3)
-  const p = g.attributes.position
-  const cuts = Array.from({ length: 11 }, (_, i) => new THREE.Vector3(hash(i, seed) - 0.5, (hash(i, seed + 1) - 0.4) * 0.9, hash(i, seed + 2) - 0.5).normalize().multiplyScalar(1 / (0.66 + hash(i, seed + 3) * 0.26)))
-  const v = new THREE.Vector3()
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i)
-    let r = 1
-    for (const c of cuts) r = Math.min(r, 1 / Math.max(1e-3, v.dot(c)))
-    const rough = (grain(v.x * 3 + 9, v.y * 3 + 9, v.z * 3 + 9, seed) - 0.5) * 0.2 + (grain(v.x * 7 + 9, v.y * 11 + 9, v.z * 7 + 9, seed) - 0.5) * 0.2
-    const layer = (grain(9, (v.y * r + 3) * 8, 9, seed) - 0.5) * 0.17
-    v.multiplyScalar(r * (1 + rough + layer) * radius)
-    p.setXYZ(i, v.x * squash[0] + at[0], v.y * squash[1] + at[1], v.z * squash[2] + at[2])
-  }
-  g.computeVertexNormals()
-  return g
-}
-const stone = (base: number, top: number, seed: number): PropShape => {
-  const [a, b, out] = [new THREE.Color(base), new THREE.Color(top), new THREE.Color()]
-  const paint: Paint = (x, y, z, ny) => out.copy(a).lerp(b, THREE.MathUtils.smoothstep(ny, 0.1, 0.8)).multiplyScalar(0.62 + 0.42 * grain(x * 2.5 + 20, y * 14 + 20, z * 2.5 + 20, seed) + 0.36 * grain(x * 9 + 20, y * 12 + 20, z * 9 + 20, seed + 3))
-  return { solid: join([[crag(0.72, 8, [1.3, 0.95, 1], [0, 0.18, 0], seed), paint], [crag(0.4, 5, [1.25, 0.8, 1], [0.78, 0.06, 0.34], seed + 40), paint]]), shade: 1.0 }
-}
+const PLANE: Leaves = { low: 0x34522a, high: 0x82964a, bark: 0x4d3d2d }
+const POPLAR: Leaves = { low: 0x38562c, high: 0x8c9d50, bark: 0x776d5c }
+const PINE: Leaves = { low: 0x254230, high: 0x587a45, bark: 0x46321f }
+const NIGHT: Leaves = { low: 0x15222c, high: 0x3a5560, bark: 0x2a2320 }
+const BUSH: Leaves = { low: 0x34522a, high: 0x7c8f47, bark: 0x4d3d2d }
 
 /** Bezaklar: bitta tur — bitta geometriya, shuning uchun yuzlab daraxt ham bir necha chaqiruvda chiziladi. */
 export const PROPS: Record<Prop, () => PropShape> = {
-  broadleaf: () => ({ solid: crown(3, 7.4, 6.6, { low: 0x34522a, high: 0x82964a, bark: 0x4d3d2d }), leafy: true, shade: 2.9 }),
-  poplar: () => ({ solid: poplar(9, 11.5, { low: 0x38562c, high: 0x8c9d50, bark: 0x776d5c }), leafy: true, shade: 1.5 }),
-  pine: () => ({ solid: fir(4, 9, 4.6, { low: 0x254230, high: 0x587a45, bark: 0x46321f }), leafy: true, shade: 2.2 }),
-  snowPine: () => ({ solid: fir(6, 8.4, 4.3, { low: 0x15222c, high: 0x3a5560, bark: 0x2a2320 }, 0xb9cbe6), leafy: true, shade: 2.0 }),
-  bush: () => ({ solid: shrub(5, { low: 0x34522a, high: 0x7c8f47, bark: 0x4d3d2d }), leafy: true, shade: 0.9 }),
+  ...CITY,
+  broadleaf: () => ({ solid: crown(3, 7.4, 6.6, PLANE), far: crown(3, 7.4, 6.6, PLANE, 0.28), leafy: true, shade: 2.9 }),
+  poplar: () => ({ solid: poplar(9, 11.5, POPLAR), far: poplar(9, 11.5, POPLAR, 0.28), leafy: true, shade: 1.5 }),
+  pine: () => ({ solid: fir(4, 9, 4.6, PINE), far: fir(4, 9, 4.6, PINE, undefined, true), leafy: true, shade: 2.2 }),
+  snowPine: () => ({ solid: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6), far: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6, true), leafy: true, shade: 2.0 }),
+  bush: () => ({ solid: shrub(5, BUSH), far: shrub(5, BUSH, 0.3), leafy: true, shade: 0.9 }),
   rock: () => stone(0x6b6f70, 0xa3a7a2, 11),
   redRock: () => stone(0x7c3b25, 0xcb8057, 12),
   snowRock: () => stone(0x3b475b, 0xc2d2ea, 13),
@@ -159,9 +33,14 @@ export const PROPS: Record<Prop, () => PropShape> = {
     })
     const heads = join(buds)
     const out = join([[solid, 0x5f8038], [heads, (x) => tint.set(x > 0.05 ? 0xf2ead2 : x > -0.1 ? 0xe8b93c : 0xd9534f)]])
-    return { solid: out }
+    return { solid: out, far: clump(7, 0.34, 0.03, 0.24, 0x4a6a2c, 0x9aa45c, 8).solid }
   },
   reed: () => clump(8, 1.15, 0.028, 0.3, 0x24331c, 0x7c8a4c, 4),
+  /** Trassa chetidagi po'lat to'siq: ikki bukilgan tasma, ustunchalar va qaytargich. */
+  rail: () => ({
+    solid: join([[box(4.02, 0.15, 0.03, 0, 0.6), 0xaeb4b8], [box(4.02, 0.05, 0.065, 0, 0.53, -0.02), 0x8b9196], [box(4.02, 0.15, 0.03, 0, 0.42), 0xa2a8ac], ...[-1, 1].map((x): [THREE.BufferGeometry, Paint] => [box(0.09, 0.86, 0.07, x, 0.12, -0.07), 0x72787d])]),
+    glow: join([[box(0.03, 0.05, 0.03, 0, 0.51, 0.03), 0xff9a3c]]), halo: 0, along: true, shade: [2.4, 0.4],
+  }),
   fence: () => ({ solid: join([[box(0.1, 1.05, 0.1, -2, 0.42), 0x8a6a48], [box(4.06, 0.1, 0.05, 0, 0.78), 0x9c7a55], [box(4.06, 0.1, 0.05, 0, 0.44), 0x94734f]]), along: true, shade: [2.5, 0.42] }),
   saxaul: () => {
     const parts: [THREE.BufferGeometry, Paint][] = limb([0, 0, 0], [0.2, 1, 0.1], 1.0, 0.1, 3, 5, 0x6d5140)

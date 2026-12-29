@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SKIN } from '../world/skin.ts'
 import { DECAL_GLSL } from './decal.ts'
 import { PANEL_GLSL } from './panels.ts'
 
@@ -82,6 +83,37 @@ vec2 stripReflection(vec3 p, vec3 r, float sharp, float broad) {
   return sum;
 }`
 
+/** Kuzov va oynadagi suv: yirik tomchilar turadi, yon tomonda jilg'alar oqadi. xy — yuza og'ishi, z — tomchi qalinligi. */
+const WET_GLSL = /* glsl */ `
+uniform float wet, wetTime;
+vec3 beads(vec2 q, float size, float fall) {
+  q *= size; q.y += fall;
+  vec2 cell = floor(q), at = fract(q) - .5;
+  vec3 h = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);
+  vec2 d = at - (h.xy - .5) * .44;
+  float r = mix(.07, .25, h.z * h.z);
+  float k = (1. - smoothstep(r * .55, r, length(d))) * step(.45, fract(h.x * 7.7 + h.y));
+  return vec3(d / max(r, .05) * k, k);
+}
+vec3 water(vec3 p, vec3 n) {
+  vec3 w = abs(n);
+  bool side = w.z > .62;
+  vec2 q = side ? p.xy : w.y > w.x ? p.xz : p.zy;
+  float far = length(fwidth(q));
+  vec3 a = beads(q, 15., 0.) * clamp(1.8 - far * 30., 0., 1.);
+  vec3 b = beads(q + 7.3, 34., 0.) * clamp(1.7 - far * 80., 0., 1.) * .8;
+  vec3 c = vec3(0.);
+  // Jilg'a: tor ustunlar bo'ylab pastga oqadi.
+  if (w.y < .75) {
+    float col = floor(q.x * 11.), seed = fract(sin(col * 91.7) * 4375.5);
+    float bendy = fract(q.x * 11. + .16 * sin(q.y * 21. + seed * 40.)) - .5;
+    float run = fract(q.y * 1.1 + wetTime * (.25 + .5 * seed) + seed * 7.);
+    float body = smoothstep(.17, .03, abs(bendy)) * smoothstep(0., .06, run) * smoothstep(.62, .08, run) * step(.5, seed) * .7;
+    c = vec3(bendy * 4. * body, 0., body);
+  }
+  return a + b + c;
+}`
+
 export interface Finish {
   /** Tiniq aks kuchi va yoyilgan aks kuchi. */
   coat: number
@@ -134,23 +166,26 @@ export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, l
     decal: { value: null }, decalOn: { value: 0 },
   }
   dials.set(material, own)
+  const damp = !!finish.gaps || !!finish.glass
   material.onBeforeCompile = (shader) => {
     // Raqamlar uniformda: hamma mashina bitta dasturni ishlatadi, garajda almashtirganda qotib qolmaydi.
-    Object.assign(shader.uniforms, lights.uniforms, own, { panels: { value: finish.gaps ?? null } })
+    Object.assign(shader.uniforms, lights.uniforms, own, damp ? { wet: SKIN.wet, wetTime: SKIN.wetTime } : null, { panels: { value: finish.gaps ?? null } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal, vLocalN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vLocalN = normal;')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal, vLocalN;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform sampler2D panels, decal; uniform float decalOn;${DECAL_GLSL}${PANEL_GLSL}` : ''}\n${LAMP_GLSL}\n
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal, vLocalN;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform sampler2D panels, decal; uniform float decalOn;${DECAL_GLSL}${PANEL_GLSL}` : ''}\n${LAMP_GLSL}\n${damp ? WET_GLSL : ''}
 float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
     if (finish.gaps)
       fragment = fragment.replace('#include <color_fragment>', `#include <color_fragment>
   float gapLine = 0.;
   {
-    gapLine = panelGap(panels, vLocal, vLocalN);
+    vec2 gap = panelGap(panels, vLocal, vLocalN);
+    gapLine = gap.x;
     float turned = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
     diffuseColor.rgb = mix(diffuseColor.rgb, finShift.rgb, finShift.a * smoothstep(.12, .72, turned));
     if (decalOn > 0.) diffuseColor.rgb = withDecal(diffuseColor.rgb, decal, vLocal, abs(vLocalN.z));
-    diffuseColor.rgb *= 1. - .95 * gapLine;
+    // Kuzov pasti yerga yaqin: osmon nuri kam tushadi. Tirqish qora qalam chizig'i emas, soya bo'lib ko'rinadi.
+    diffuseColor.rgb *= (1. - .86 * gapLine) * (1. - .16 * gap.y) * (1. - .22 * smoothstep(.45, -.2, vLocal.y));
   }`)
     fragment = fragment.replace('#include <opaque_fragment>', `
   {
@@ -162,15 +197,23 @@ float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yz
     vec3 nv = normalize(nonPerturbedNormal);
     vec3 nw = normalize(camRight * nv.x + camUp * nv.y + camBack * nv.z);
     vec3 view = normalize(pw - cameraPosition);
+    float bead = 0.;
+    vec3 drop = vec3(0.);
+    ${damp ? `if (wet > .02) {
+      drop = water(vLocal, vLocalN) * min(1., wet * 1.2);
+      bead = min(1., drop.z);
+      nw = normalize(nw + (camRight * drop.x + camUp * drop.y) * .55);
+    }` : ''}
     float facing = clamp(-dot(view, nw), 0., 1.);
     float fres = .055 + .945 * pow(1. - facing, 5.);
     // Egri qirrada normal bir pikselda keskin buriladi: aks shu miqdorda yoyiladi, uzuq chiziq chiqmaydi.
     float bend = min(length(fwidth(nw)) * 1.6, 1.5);
     vec3 bounce = reflect(view, nw);
     vec2 hit = stripReflection(pw, bounce, finA.z + bend, finA.w);
-    // Ufq chizig'i keskin: kuzovning har bir qirrasi shu chiziqda ko'rinadi.
-    float over = smoothstep(-.02 - bend * .3, .035 + bend * .3, bounce.y);
-    vec3 heaven = mix(skySoil, mix(skyLow, skyTop, sqrt(clamp(bounce.y, 0., 1.))), over);
+    // Ufq chizig'i biroz yoyiq: qirralar ko'rinadi, lekin yassi eshikda siniq-siniq dog' bo'lib qolmaydi.
+    float over = smoothstep(-.17 - bend * .3, .20 + bend * .3, bounce.y);
+    // Ildiz noldan emas, ufqdan sal pastdan boshlanadi: aynan ufqda u keskin sakrab, eshikda uzuq-uzuq yorqin chiziq qoldirardi.
+    vec3 heaven = mix(skySoil, mix(skyLow, skyTop, sqrt(clamp(bounce.y * .8 + .2, 0., 1.))), over);
     ${finish.gaps ? 'hit *= 1. - .97 * gapLine;' : ''}
     vec3 strip = vec3(1., .985, .96) * hit.x * finA.x * (.16 + fres);
     vec3 under = diffuse * hit.y * finA.y;
@@ -179,6 +222,15 @@ float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yz
     float size = length(fwidth(vLocal)) * 420.;
     float grain = hash31(floor(vLocal * 420.));
     under *= 1. + finFlake * (pow(grain, 6.) * 5. - .7) * clamp(1.6 - size, 0., 1.);` : ''}
+    ${damp ? `if (wet > .02) {
+      // Ho'l lak to'qroq va yaltiroqroq; har tomchining tepasida osmon, tagida soya.
+      outgoingLight *= 1. - wet * (.14 + .16 * bead);
+      strip *= 1. + .35 * wet;
+      // Tomchi linzadek: tepa cheti yorug', pasti soyali.
+      float rim = clamp(drop.y * 1.1 + .12, 0., 1.);
+      outgoingLight += (skyLow * .22 + strip * .5) * rim * bead * wet;
+      ${finish.glass ? 'diffuseColor.a = min(1., diffuseColor.a + bead * wet * .12);' : ''}
+    }` : ''}
     outgoingLight += strip + under + heaven * finSky * (.012 + .8 * fres)${finish.gaps ? ' * (1. - .9 * gapLine)' : ''};
     ${finish.glass ? 'diffuseColor.a = clamp(diffuseColor.a + dot(strip, vec3(.5)), 0., 1.);' : ''}
   }

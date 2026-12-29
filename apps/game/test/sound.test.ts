@@ -3,6 +3,8 @@ import { expect, test } from 'vitest'
 import { filter, level, RATE } from '../src/sound/dsp.ts'
 import { EFFECTS, LOOPS, type EffectName } from '../src/sound/effects.ts'
 import { engineLoop, engineSteps, VOICES } from '../src/sound/engine.ts'
+import { airLevels } from '../src/sound/sound.ts'
+import { print } from './voiceprint.ts'
 
 const names = Object.keys(EFFECTS) as EffectName[]
 const loops = new Set<string>(LOOPS)
@@ -49,7 +51,44 @@ test.each(CAR_KEYS)('%s: dvigatel ohangi aylanishga mos, sof ton emas', (key) =>
       const heard = filter(x.slice(), 'high', 420, 0.5, 0, 2)
       const harmonics = Array.from({ length: 10 }, (_, k) => share(heard, fire * (k + 1)))
       // Portlashlar seziladi: pastda alohida zarba, yuqorida ohang bo'lib. Lekin bitta tekis «g'uv» emas.
-      expect(pulse(heard, fire) + harmonics.reduce((a, b) => a + b)).toBeGreaterThan(0.1)
+      // Ikki quvurli motorda quloq har ikkinchi yoki to'rtinchi zarbani alohida ajratadi: V8 ning «g'udurlashi» shu.
+      const beat = Math.max(...[1, 2, 4].map((k) => pulse(heard, fire / k)))
+      expect(beat + harmonics.reduce((a, b) => a + b)).toBeGreaterThan(0.1)
       expect(Math.max(...harmonics)).toBeLessThan(0.7)
     }
+})
+
+test('30 ta mashinaning ovozi bir-biridan farq qiladi', () => {
+  const all = CAR_KEYS.map((key) => ({ key, mark: print(key) }))
+  const close: string[] = []
+  for (let i = 0; i < all.length; i++)
+    for (let j = 0; j < i; j++) {
+      const [a, b] = [all[i].mark, all[j].mark]
+      const apart = Math.sqrt(a.reduce((s, v, n) => s + (v - b[n]) ** 2, 0) / a.length)
+      if (apart < 4.5) close.push(`${CARS[all[i].key].name} va ${CARS[all[j].key].name}: ${apart.toFixed(1)} dB`)
+    }
+  expect(close).toEqual([])
+}, 30_000)
+
+const CALM = { cover: 0, rain: 0, hail: 0, snow: 0, dust: 0, leaves: 0, fog: 0, wind: 0, storm: 0, bow: 0, wet: 0, white: 0 }
+/** Ob-havo ovozi: kuzovning o'zidagilari ochiq, ko'chadagilari salonda oyna filtridan o'tib qo'shiladi. */
+function heard(air: Partial<typeof CALM>, inside: boolean): Float32Array {
+  const [own, out] = [new Float32Array(4 * RATE), new Float32Array(4 * RATE)]
+  for (const [name, gain] of Object.entries(airLevels({ air: { ...CALM, ...air }, day: 1 }, inside, 20))) {
+    if (!gain) continue
+    const x = EFFECTS[name as EffectName]()
+    const to = ['drum', 'drips', 'knock', 'grit'].includes(name) ? own : out
+    for (let i = 0; i < to.length; i++) to[i] += x[i % x.length] * gain
+  }
+  if (inside) filter(out, 'low', 1500, 0.4)
+  return own.map((v, i) => v + out[i])
+}
+const hiss = (x: Float32Array) => level(filter(x.slice(), 'high', 2500)) / level(filter(x.slice(), 'low', 900))
+
+test.each([['yomg‘ir', { rain: 0.8, cover: 0.88, wind: 0.35 }], ['do‘l', { hail: 1, rain: 0.2, wind: 0.5 }]] as const)('salonda %s tomga uriladi: shuvullash oynadan tashqarida qoladi', (_name, air) => {
+  const [inside, outside] = [heard(air, true), heard(air, false)]
+  expect(hiss(inside)).toBeLessThan(hiss(outside) * 0.35)
+  expect(level(inside)).toBeGreaterThan(level(outside))
+  const calm = airLevels({ air: CALM, day: 1 }, true, 20)
+  expect(Object.values(calm).every((v) => v === 0)).toBe(true)
 })

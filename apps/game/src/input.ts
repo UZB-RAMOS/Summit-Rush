@@ -1,18 +1,18 @@
 import type { Input } from '@sr/sim'
 
-const GAS_KEYS = ['ArrowRight', 'KeyD', 'ArrowUp', 'KeyW']
-const BRAKE_KEYS = ['ArrowLeft', 'KeyA', 'ArrowDown', 'KeyS']
+const KEYS = { gas: ['KeyW', 'ArrowUp', 'ArrowRight'], brake: ['KeyS', 'ArrowDown', 'ArrowLeft'], left: ['KeyA'], right: ['KeyD'] }
+const HELD = Object.values(KEYS).flat()
 /** Turbo: bo'shliq tugmasi. Oynalarda u tanlangan tugmani bosadi, shuning uchun faqat yo'lda ushlanadi. */
 const TURBO_KEY = 'Space'
 
-export type Pedal = 'gas' | 'brake' | 'turbo'
-const PEDALS: Pedal[] = ['gas', 'brake', 'turbo']
+export type Pedal = 'gas' | 'brake' | 'turbo' | 'left' | 'right'
+const PEDALS: Pedal[] = ['gas', 'brake', 'turbo', 'left', 'right']
 
 export type Action = 'restart' | 'pause' | 'mute'
 
 /** Klaviatura, sensor pedallar va gamepad bitta holatga yig'iladi. */
 export class Controls {
-  readonly input: Required<Input> = { gas: false, brake: false, turbo: false }
+  readonly input: Required<Input> = { gas: false, brake: false, turbo: false, left: false, right: false }
   private readonly keys = new Set<string>()
   private readonly touches = new Map<number, Pedal>()
   private readonly pedals: Partial<Record<Pedal, HTMLElement>> = {}
@@ -32,7 +32,7 @@ export class Controls {
         else if (!this.held) return
         this.keys.add(e.code)
         e.preventDefault()
-      } else if (GAS_KEYS.includes(e.code) || BRAKE_KEYS.includes(e.code)) {
+      } else if (HELD.includes(e.code)) {
         this.keys.add(e.code)
         e.preventDefault()
       } else if (!e.repeat && e.code === 'KeyR') onAction('restart')
@@ -66,30 +66,39 @@ export class Controls {
       this.touches.set(e.pointerId, kind)
       this.paint()
     })
+    // Bosh barmoq chap va o'ng tugma orasida ko'tarilmasdan sirg'aladi.
+    if (kind === 'left' || kind === 'right') el.addEventListener('pointermove', (e) => {
+      const [l, r] = [this.pedals.left, this.pedals.right]
+      if (!this.touches.has(e.pointerId) || !l || !r) return
+      const to = e.clientX < (l.getBoundingClientRect().right + r.getBoundingClientRect().left) / 2 ? 'left' : 'right'
+      if (this.touches.get(e.pointerId) === to) return
+      this.touches.set(e.pointerId, to)
+      this.paint()
+    })
     el.addEventListener('contextmenu', (e) => e.preventDefault())
   }
 
   /** Har kadrda chaqiriladi. */
   poll(): Required<Input> {
-    let gas = GAS_KEYS.some((k) => this.keys.has(k))
-    let brake = BRAKE_KEYS.some((k) => this.keys.has(k))
-    let turbo = this.keys.has(TURBO_KEY)
-    for (const kind of this.touches.values()) if (kind === 'gas') gas = true; else if (kind === 'brake') brake = true; else turbo = true
+    const { input } = this
+    const on = (keys: string[]) => keys.some((k) => this.keys.has(k))
+    for (const kind of ['gas', 'brake', 'left', 'right'] as const) input[kind] = on(KEYS[kind])
+    input.turbo = this.keys.has(TURBO_KEY)
+    for (const kind of this.touches.values()) input[kind] = true
     const pressed = new Set<number>()
     for (const pad of navigator.getGamepads?.() ?? []) {
       if (!pad || pad.mapping !== 'standard') continue
-      gas ||= (pad.buttons[7]?.value ?? 0) > 0.3
-      brake ||= (pad.buttons[6]?.value ?? 0) > 0.3
-      turbo ||= !!pad.buttons[0]?.pressed
+      input.gas ||= (pad.buttons[7]?.value ?? 0) > 0.3
+      input.brake ||= (pad.buttons[6]?.value ?? 0) > 0.3
+      input.turbo ||= !!pad.buttons[0]?.pressed
+      input.left ||= (pad.axes[0] ?? 0) < -0.35 || !!pad.buttons[14]?.pressed
+      input.right ||= (pad.axes[0] ?? 0) > 0.35 || !!pad.buttons[15]?.pressed
       for (const b of [3, 9]) if (pad.buttons[b]?.pressed) pressed.add(b)
     }
     if (pressed.has(3) && !this.padButtons.has(3)) this.onAction('restart')
     if (pressed.has(9) && !this.padButtons.has(9)) this.onAction('pause')
     this.padButtons = pressed
-    this.input.gas = gas
-    this.input.brake = brake
-    this.input.turbo = turbo
-    return this.input
+    return input
   }
 
   private lift(id: number): void {

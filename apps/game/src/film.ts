@@ -1,13 +1,13 @@
-import type { Air, Hour, Mood } from './world/theme.ts'
+import type { Hour, Mood, Spell } from './world/theme.ts'
 import { RATE, type Tape } from './tape.ts'
-import { clock } from './hud.ts'
 import { decimal, t } from './lang/index.ts'
 import { IN_APP } from './place.ts'
 import { icon, PLAY } from './symbols.ts'
+import { clock, SPELL_NAMES, SPELL_SIGNS } from './hud.ts'
 
 const SPEEDS = [1, 0.5, 0.25, 2, 4]
 const HOURS: [Hour | '', string][] = [['', 'Oʻzi'], ['day', 'Kunduz'], ['gold', 'Shom'], ['night', 'Tun']]
-const AIRS: [Air | '', string][] = [['', 'Oʻzi'], ['clear', 'Ochiq'], ['rain', 'Yomgʻir'], ['snow', 'Qor'], ['sand', 'Chang']]
+const AIRS: [Spell | '', string][] = [['', 'Oʻzi'], ...(Object.entries(SPELL_NAMES) as [Spell, string][])]
 
 const PAUSE = icon('pause')
 
@@ -43,7 +43,7 @@ export class Film {
       <div class="desk">
         <div class="scenes" hidden>
           <div role="radiogroup" aria-label="${t('Soat')}"><b>${t('Soat')}</b>${chips(HOURS, 'hour')}</div>
-          <div role="radiogroup" aria-label="${t('Ob-havo')}"><b>${t('Ob-havo')}</b>${chips(AIRS, 'air')}</div>
+          <div role="radiogroup" aria-label="${t('Ob-havo')}"><b>${t('Ob-havo')}</b>${AIRS.map(([v, name]) => `<button role="radio" data-air="${v}" aria-checked="${v === ''}" aria-label="${t(name)}" title="${t(name)}">${v && icon(SPELL_SIGNS[v])}<span>${t(name)}</span></button>`).join('')}</div>
         </div>
         <div class="reel">
           <button data-film="play" aria-label="${t('Yurgizish')}">${PLAY}</button>
@@ -62,7 +62,7 @@ export class Film {
       if (!b) return
       const { film, hour, air } = b.dataset
       if (hour !== undefined) this.paintMood({ ...this.mood, hour: (hour || null) as Hour | null })
-      else if (air !== undefined) this.paintMood({ ...this.mood, air: (air || null) as Air | null })
+      else if (air !== undefined) this.paintMood({ ...this.mood, air: (air || null) as Spell | null })
       else if (film === 'close') this.close()
       else if (film === 'play') this.play(!this.playing)
       else if (film === 'speed') this.pace(SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length])

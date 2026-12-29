@@ -22,7 +22,7 @@ function park(car: (typeof CARS)[keyof typeof CARS], t: Track = track) {
 describe('sinadigan koʻpriklar', () => {
   test.each(ROUTES)('$name: koʻprik yetarli, yoʻl bilan bir tekis, tagi jarlik', (r) => {
     const t = generateTrack(r.seed, r.length, r.hard, r.id)
-    expect(t.spans.length).toBeGreaterThanOrEqual(Math.floor(r.length / 340))
+    expect(t.spans.length).toBeGreaterThanOrEqual(Math.floor(r.length / 1000))
     t.spans.forEach((s, i) => {
       if (i) expect(s.x0 - t.spans[i - 1].x1).toBeGreaterThan(70)
       expect(s.x0).toBeGreaterThan(140)

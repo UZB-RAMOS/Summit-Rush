@@ -5,18 +5,20 @@ import * as THREE from 'three'
 import type { StripLights } from './car/strips.ts'
 import { Backdrop } from './world/backdrop.ts'
 import { createBridge } from './world/bridge.ts'
-import { EDGE, groundMaterial, ROAD, type GroundUniforms } from './world/ground.ts'
+import type { Look } from './world/climate.ts'
+import { ASIDE, EDGE, groundMaterial, lightGround, ROAD, type GroundUniforms } from './world/ground.ts'
 import { Spans } from './world/span.ts'
 import { hash } from './world/noise.ts'
 import { foliageMaterial } from './world/foliage.ts'
+import { Range } from './world/range.ts'
+import { grounded } from './world/relief.ts'
+import { weathered, type Rough } from './world/skin.ts'
 import { PROPS, type PropShape } from './world/props.ts'
-import { PATTERN, type Prop, type SurfaceLook, type Theme } from './world/theme.ts'
+import { PATTERN, type Prop, type Scatter, type SurfaceLook, type Theme } from './world/theme.ts'
 
 const CHUNK = 100
 /** Ko'ndalang qatorlar (z). */
-const ROWS = [17, 12, 8, 5.2, 3.9, EDGE + 0.1, ROAD, 1.6, 0, -1.6, -ROAD, -EDGE - 0.1, -4.2, -6, -10, -17, -28, -46]
-/** Studiya ustunlari oralig'i: harakat tezligi shulardan seziladi. */
-const POST = 26
+const ROWS = [21, 16, 12, 9.4, 8.1, EDGE + 0.1, ROAD, 3.6, 0, -3.6, -ROAD, -EDGE - 0.1, -8.4, -10.2, -14, -21, -32, -50]
 
 const C = { floor: new THREE.Color(0x0b0b0c), cut: new THREE.Color(0x070707) }
 const STUDIO: SurfaceLook = { color: 0x15171a, gloss: 1, pattern: 'plain', edge: [1.9, 1.86, 1.78], dust: 0x5b6066 }
@@ -25,7 +27,6 @@ const STUDIO: SurfaceLook = { color: 0x15171a, gloss: 1, pattern: 'plain', edge:
 const PLANKS: SurfaceLook = { color: 0x7d5730, gloss: 0.05, pattern: 'boards', edge: [0.9, 0.62, 0.08], dust: 0x8a765c }
 
 const TUBE = new THREE.Color(1.6, 1.57, 1.5)
-const SOFT = new THREE.Color(0.62, 0.61, 0.58)
 
 /** Tekis bo'lmagan dala: faqat ko'rinish, yo'lga tegmaydi. */
 function swell(x: number, z: number): number {
@@ -41,13 +42,13 @@ function swell(x: number, z: number): number {
   return at(23, 5) * 3 + at(7, 6) * 0.7
 }
 
-function groundHeight(track: Track, x: number, z: number, wild: boolean): number {
+export function groundHeight(track: Track, x: number, z: number, wild: boolean, round = false): number {
   const road = track.heightAt(x)
   const a = Math.abs(z)
   if (a <= ROAD) return road
   const d = a - ROAD
   const bump = wild ? swell(x, z) * Math.min(1, Math.max(0, d - 1.4) / 11) : 0
-  if (z > 0) return road - 0.05 - d * 0.16 - d * d * 0.035 + bump * 0.5
+  if (z > 0 && !round) return road - 0.05 - d * 0.16 - d * d * 0.035 + bump * 0.5
   // Orqada pol yo'l shaklidan asta tekis studiya poliga o'tadi.
   const smooth = (track.heightAt(x - 24) + track.heightAt(x - 10) + road + track.heightAt(x + 10) + track.heightAt(x + 24)) / 5
   const blend = Math.min(1, d / 24)
@@ -66,7 +67,23 @@ function spotTexture(): THREE.Texture {
   return new THREE.CanvasTexture(c)
 }
 
-interface PropKit { shape: PropShape; solid: THREE.Material; glow: THREE.Material }
+const HALO = new THREE.Color()
+/** Shamolda egiladigan mayda narsalar: balandligiga nisbatan qanchalik. */
+const SWAY: Partial<Record<Prop, number>> = { tuft: 0.62, flower: 0.7, reed: 0.42, flag: 0.06 }
+
+/** Toshi, devori va yog'ochi g'adir-budur narsalar. */
+const ROUGH: Partial<Record<Prop, Rough>> = {
+  rock: { size: 1.5, deep: 0.85 }, redRock: { size: 1.9, deep: 0.85 }, snowRock: { size: 1.6, deep: 0.55 }, saltHeap: { size: 1.4, deep: 0.45 },
+  deadTree: { size: 0.9, deep: 0.8, long: 3.2 }, fence: { size: 0.8, deep: 0.5, long: 0.4 }, clayWall: { size: 1.3, deep: 0.42 }, archGate: { size: 1.7, deep: 0.26 }, barrier: { size: 0.9, deep: 0.24 },
+}
+/** Yerga tegib turgan qismining qorayishi: balandligi (m) va kuchi. */
+const FOOT: Partial<Record<Prop, [height: number, amount: number]>> = {
+  broadleaf: [0.9, 0.5], poplar: [0.9, 0.5], pine: [0.9, 0.5], snowPine: [0.8, 0.4], cypress: [0.7, 0.45], litTree: [0.9, 0.4], deadTree: [1.2, 0.5], bush: [0.4, 0.4], saxaul: [0.5, 0.45],
+  rock: [0.42, 0.5], redRock: [0.42, 0.5], snowRock: [0.42, 0.45], saltHeap: [0.2, 0.3], fence: [0.32, 0.45], rail: [0.35, 0.45], clayWall: [0.5, 0.4], archGate: [1, 0.4], stall: [0.7, 0.4], jars: [0.25, 0.45],
+  tapchan: [0.4, 0.5], kiosk: [0.7, 0.4], barrier: [0.3, 0.4], container: [0.6, 0.45], tank: [1.4, 0.45], pipe: [0.5, 0.4], streetLamp: [0.4, 0.4], neonLamp: [0.4, 0.4],
+}
+
+interface PropKit { shape: PropShape; solid: THREE.Material; glow: THREE.MeshBasicMaterial }
 
 /** Yorug' harfli qora taxta. */
 function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
@@ -90,12 +107,14 @@ function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
 export class Terrain {
   readonly group = new THREE.Group()
   readonly uniforms: GroundUniforms = {
-    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, heading: { value: new THREE.Vector2(1, 0) }, glow: { value: 1 }, time: { value: 0 },
+    carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, heading: { value: new THREE.Vector3(1, 0, 0) }, glow: { value: 1 }, time: { value: 0 },
+    beam: { value: 0 }, skyTop: { value: new THREE.Color(0) }, skyHorizon: { value: new THREE.Color(0) }, sunColor: { value: new THREE.Color(0) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
   }
   /** SURFACES tartibida. */
   readonly looks: SurfaceLook[]
   private readonly backdrop: Backdrop | null = null
   readonly spans: Spans | null = null
+  private readonly range: Range | null = null
   private readonly props = new Map<Prop, PropKit>()
   private leaves: THREE.MeshStandardMaterial | null = null
   private readonly spot = spotTexture()
@@ -109,48 +128,63 @@ export class Terrain {
   private readonly led: THREE.MeshBasicMaterial
   private readonly tube = new THREE.MeshBasicMaterial({ color: TUBE, fog: false })
   private readonly metal = new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.5, metalness: 0.6 })
-  private readonly soft = new THREE.MeshBasicMaterial({ color: SOFT, fog: false })
-  private readonly panel = new THREE.BoxGeometry(1, 1, 0.2)
-  private readonly far = new THREE.MeshBasicMaterial({ color: 0x3b4046, fog: false })
   private readonly post = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, 0.5, 0)
-  private readonly lamp = new THREE.BoxGeometry(0.05, 1, 0.03).translate(0, 0.5, 0)
 
-  /** theme berilmasa — garajdagi studiya. */
-  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, sharp = true) {
-    this.ground = groundMaterial(lights, this.uniforms, theme)
+  /** open — ikki yonda haqiqiy 3D relyef bor: garajda va oddiy telefonda yo'q. theme berilmasa — neon salon: tashqari ko'rinmaydi, faqat poldagi aks sozlamalari kerak. */
+  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, sharp = true, readonly round = false, private readonly fine = sharp, open = false) {
+    this.ground = groundMaterial(lights, this.uniforms, theme, fine)
     this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
-    const bank: SurfaceLook | null = theme && { color: theme.bank, gloss: 0, pattern: 'plain', edge: [0, 0, 0], dust: theme.bank }
+    const bank: SurfaceLook | null = theme && { color: theme.bank, gloss: 0, pattern: 'earth', edge: [0, 0, 0], dust: theme.bank }
     this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (k.key === 'bank' ? bank : theme && k.key === 'boards' ? PLANKS : null) ?? STUDIO)
     if (theme) {
-      this.backdrop = new Backdrop(theme, track.seed, track.map, sharp)
+      this.backdrop = new Backdrop(theme, track.seed, track.map, sharp, round)
       this.group.add(this.backdrop.mesh)
       this.uniforms.glow.value = theme.spill
-      const height = (x: number, z: number) => groundHeight(track, x, z, true)
-      for (const d of track.decks) this.group.add(createBridge(d, height))
-      this.spans = new Spans(track, height, theme.stream)
+      const height = (x: number, z: number) => groundHeight(track, x, z, true, round)
+      for (const d of track.decks) this.group.add(createBridge(d, height, round))
+      this.spans = new Spans(track, height, theme.stream, round)
       this.group.add(this.spans.group)
+      if (open) {
+        this.range = new Range(track, height, round ? [1, -1] : [-1])
+        this.group.add(this.range.group)
+      }
     }
 
+    if (!theme) return
     this.gate(0, t('START'), '#f4f1ea', this.start)
     this.group.add(this.start)
     this.gate(track.length, t('MARRA'), '#ff3b30')
     for (let d = 500; d < track.length; d += 500) {
       const sign = board(`${d} m`, 2, 0.62, '#f4f1ea')
-      sign.position.set(d, track.heightAt(d) + 1.7, -4.4)
+      sign.position.set(d, track.heightAt(d) + 1.7, -ROAD - 1.3)
+      if (round) { sign.position.set(d - 0.08, track.heightAt(d) + 1.7, -ROAD - 1.8); sign.rotation.y = -Math.PI / 2 }
       const pole = new THREE.Mesh(this.post, this.metal)
       pole.scale.set(0.7, 1.6, 0.7)
-      pole.position.set(d, track.heightAt(d) - 0.2, -4.46)
+      pole.position.set(d, track.heightAt(d) - 0.2, -ROAD - (round ? 1.8 : 1.36))
       this.group.add(sign, pole)
     }
   }
 
-  dim(k: number): void {
-    if (this.theme || this.uniforms.glow.value === k) return
-    this.uniforms.glow.value = k
-    this.led.color.setScalar(k * k)
-    this.tube.color.copy(TUBE).multiplyScalar(k * k)
-    this.soft.color.copy(SOFT).multiplyScalar(k)
-    this.start.visible = k > 0.5
+  /** Shu lahzadagi osmon, yorug'lik va ob-havo; dt — bulutlar shu qadamda suriladi. */
+  apply(o: Look, dt: number): void {
+    lightGround(this.uniforms, o)
+    this.backdrop?.apply(o, dt)
+    this.range?.apply(o, this.theme!.fog[1])
+    // Ko'cha chiroqlari kunduz o'chadi, bulutli kunda xira yonadi.
+    const on = Math.min(1, 1 - o.day + 0.35 * o.air.cover)
+    this.pool.opacity = on
+    this.halo.opacity = 0.5 * on
+    for (const { glow } of this.props.values()) glow.color.setScalar(0.5 + 1.9 * on)
+  }
+
+  /** Narsalar haqiqiy soya tashlasa, ostidagi dog' faqat yerga tekkan joyni qoraytiradi. */
+  set shaded(on: boolean) { this.shade.opacity = on ? 0.5 : 0.7 }
+
+  /** Garaj binosi egallagan joy: ichida o't-daraxt, yo'l cheti va start darvozasi chizilmaydi. */
+  private indoor: [x0: number, x1: number, z0: number, z1: number] | null = null
+  set shelter(box: [x0: number, x1: number, z0: number, z1: number] | null) {
+    this.indoor = box
+    this.start.visible = !box
   }
 
   /** Yorug' chiziqdan iborat darvoza. */
@@ -159,16 +193,23 @@ export class Terrain {
     const solid = this.theme?.gate ?? null
     const light = solid === null ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5), fog: false }) : new THREE.MeshStandardMaterial({ color: solid, roughness: 0.6 })
     const thick = solid === null ? 0.05 : 0.16
+    // Haydovchi ko'zidan darvoza yo'lning ustidan o'tadi.
+    const wide = this.round ? (ROAD * 2 + 1.6) / 5 : 1
     const bar = (w: number, h: number, dx: number, dy: number) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, thick), light)
-      b.position.set(x + dx, y + dy, -3.75)
+      const b = new THREE.Mesh(this.round ? new THREE.BoxGeometry(thick, h, w > 1 ? w * wide : w) : new THREE.BoxGeometry(w, h, thick), light)
+      if (this.round) b.position.set(x, y + dy, dx * wide)
+      else b.position.set(x + dx, y + dy, -ROAD - 0.65)
       into.add(b)
     }
-    bar(thick, 4.5, -2.5, 2.25)
-    bar(thick, 4.5, 2.5, 2.25)
-    bar(5 + thick, thick, 0, 4.5)
-    const sign = board(text, 2.6, 0.72, color)
-    sign.position.set(x, y + 3.95, -3.74 + (solid === null ? 0 : 0.1))
+    // Keng yo'l ustidagi darvoza balandroq va yozuvi yirikroq.
+    const high = this.round ? 6 : 4.5
+    bar(thick, high, -2.5, high / 2)
+    bar(thick, high, 2.5, high / 2)
+    bar(5 + thick, thick, 0, high)
+    const k = this.round ? 1.9 : 1
+    const sign = board(text, 2.6 * k, 0.72 * k, color)
+    sign.position.set(x, y + 3.95, -ROAD - 0.64 + (solid === null ? 0 : 0.1))
+    if (this.round) { sign.position.set(x - 0.12, y + high - 0.95, 0); sign.rotation.y = -Math.PI / 2 }
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.012, ROAD * 2), new THREE.MeshBasicMaterial({ color: 0xb9b7b1 }))
     stripe.position.set(x, y + 0.008, 0)
     into.add(sign, stripe)
@@ -177,17 +218,35 @@ export class Terrain {
   /** Mashina atrofidagi bo'laklarni yaratadi, uzoqdagilarni o'chiradi. */
   update(x: number, time: number): void {
     this.uniforms.time.value = time
+    if (!this.theme) return
     if (this.backdrop) {
       // Ufq balandligi: atrofdagi 300 metrning o'rtachasi, shunda tog'lar tebranmaydi.
       let level = 0
       for (let i = -5; i <= 5; i++) level += this.track.heightAt(x + i * 30)
-      this.backdrop.update(level / 11, time)
+      this.backdrop.update(level / 11, time, x)
     }
+    this.range?.update(x)
     const now = Math.floor(x / CHUNK)
-    for (let k = now - 1; k <= now + 2; k++)
+    for (let k = now - 1; k <= now + (this.round ? 3 : 2); k++)
       if (!this.chunks.has(k) && (k + 1) * CHUNK > -TRACK_BEFORE - 100 && k * CHUNK < this.track.length + TRACK_AFTER + 100) this.build(k)
     for (const [k, g] of this.chunks)
-      if (k < now - 2 || k > now + 3) this.drop(k, g)
+      if (k < now - 2 || k > now + 4) this.drop(k, g)
+    if (now !== this.here) {
+      this.here = now
+      for (const [k, g] of this.chunks) this.detail(k, g)
+    }
+  }
+
+  private here = NaN
+  /** Yaqin bo'lakda to'liq daraxt va soyasi, 100 metrdan uzoqda — yengil nusxasi. */
+  private detail(k: number, g: THREE.Group): void {
+    const near = Math.abs(k - this.here) <= 1
+    for (const o of g.children) {
+      const pair = o.userData.pair as { solid: THREE.BufferGeometry; far?: THREE.BufferGeometry; casts: boolean } | undefined
+      if (!pair) continue
+      ;(o as THREE.InstancedMesh).geometry = near || !pair.far ? pair.solid : pair.far
+      o.castShadow = near && pair.casts
+    }
   }
 
   private drop(k: number, g: THREE.Group): void {
@@ -209,9 +268,10 @@ export class Terrain {
       m.dispose()
     })
     this.leaves?.map?.dispose()
+    this.range?.dispose()
     this.backdrop?.dispose()
-    for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
-    for (const m of [this.ground, this.led, this.tube, this.metal, this.soft, this.far, this.shade, this.pool, this.halo, this.spot, this.disc, this.panel, this.post, this.lamp]) m.dispose()
+    for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.far?.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
+    for (const m of [this.ground, this.led, this.tube, this.metal, this.shade, this.pool, this.halo, this.spot, this.disc, this.post]) m.dispose()
   }
 
   private build(k: number): void {
@@ -223,18 +283,21 @@ export class Terrain {
     this.group.add(g)
     this.chunks.set(k, g)
     if (this.theme) this.scatter(g, from, this.theme)
-    else this.studio(g, from)
+    this.detail(k, g)
   }
 
   private kit(prop: Prop): PropKit {
     let kit = this.props.get(prop)
     if (!kit) {
-      const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe'
+      const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe' || prop === 'jars'
       const shape = PROPS[prop]()
-      if (shape.leafy) this.leaves ??= foliageMaterial()
+      const foot = FOOT[prop]
+      if (foot) for (const g of [shape.solid, shape.far]) if (g) grounded(g, ...foot)
+      if (shape.leafy) this.leaves ??= weathered(foliageMaterial(), { sway: 0.085 })
+      const soft = SWAY[prop] ?? 0
       kit = {
         shape,
-        solid: shape.leafy ? this.leaves! : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: prop === 'tuft' || prop === 'flower' || prop === 'reed' || prop === 'flag' ? THREE.DoubleSide : THREE.FrontSide }),
+        solid: shape.leafy ? this.leaves! : weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: soft ? THREE.DoubleSide : THREE.FrontSide }), { sway: soft, snow: soft ? 0.45 : 1, rough: this.fine ? ROUGH[prop] : undefined }),
         glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) }),
       }
       this.props.set(prop, kit)
@@ -249,22 +312,41 @@ export class Terrain {
     const shades: THREE.Matrix4[] = []
     const pools: THREE.Matrix4[] = []
     const halos: number[] = []
-    const height = (x: number, z: number) => groundHeight(this.track, x, z, true)
-    theme.scatter.forEach(([prop, every, [z0, z1], [s0, s1]], n) => {
+    const tints: number[] = []
+    const lamp = new THREE.Color(theme.lamp ?? 0xffcd90)
+    const height = (x: number, z: number) => groundHeight(this.track, x, z, true, this.round)
+    // Haydovchi ko'zidan yo'lning ikki tomoni ham ko'rinadi: o'ng tomon ham o'z daraxt va narsalari bilan to'ladi.
+    const places = theme.scatter.flatMap(([kind, gap, [z0, z1], sizes], n): [Scatter, number, boolean][] => {
+      const shift = z0 > 0 ? ASIDE : -ASIDE
+      const p: Scatter = [kind, gap, [z0 + shift, z1 + shift], sizes]
+      if (!this.round) return [[p, n, false]]
+      const [prop, every, [a, b], size] = p
+      const lush = prop === 'tuft' || prop === 'flower' || prop === 'reed'
+      const step = lush ? every / 3 : a === b ? every : every / 1.3
+      const list: [Scatter, number, boolean][] = b > 0 ? [[[prop, step, [Math.min(-a, -b), Math.max(-a, -b)], size], n, false]] : [[[prop, step, [a, b], size], n, false]]
+      const [c, d] = list[0][0][2]
+      list.push([[prop, step, [-d, -c], size], n + 40, true])
+      return list
+    })
+    places.forEach(([[prop, every, [z0, z1], [s0, s1]], n, other]) => {
       const kit = this.kit(prop)
       const list: THREE.Matrix4[] = []
       const fixed = z0 === z1
+      // Katta narsalar jar labiga osilib qolmaydi.
+      const margin = fixed ? Math.max(0.5, kit.shape.along ? 0 : typeof kit.shape.shade === 'number' ? kit.shape.shade : (kit.shape.shade?.[0] ?? 0)) : 9
       for (let i = Math.ceil(from / every); i * every < from + CHUNK; i++) {
         const r = (k: number) => hash(i, n * 16 + k)
         const x = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
         const z = z0 + (z1 - z0) * r(2)
         const scale = s0 + (s1 - s0) * r(3)
+        const room = this.indoor
+        if (room && x > room[0] && x < room[1] && z > room[2] && z < room[3]) continue
         // Jar ichida va ko'prik oldida hech narsa o'smaydi: soy va belgi ochiq turadi.
-        if (this.track.spans.some((d) => x > d.x0 - (fixed ? 0.5 : 9) && x < d.x1 + (fixed ? 0.5 : 2) && (fixed || z > -24 || (x > d.low[0] - 6 && x < d.low[1] + 6)))) continue
+        if (this.track.spans.some((d) => x > d.x0 - margin && x < d.x1 + (fixed ? margin : 2) && (fixed || z > -24 || (x > d.low[0] - 6 && x < d.low[1] + 6)))) continue
         const y = height(x, z)
         const slope = (height(x + 0.6, z) - height(x - 0.6, z)) / 1.2
-        if (kit.shape.along) q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope))
-        else q.setFromAxisAngle(up, fixed ? 0 : r(4) * 6.283)
+        if (kit.shape.along) { q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope)); if (other) q.multiply(turn.setFromAxisAngle(up, Math.PI)) }
+        else q.setFromAxisAngle(up, fixed ? (other ? Math.PI : 0) + (this.round && /^neon[SPA]/.test(prop) ? (other ? 0.9 : -0.9) : 0) : r(4) * 6.283)
         list.push(new THREE.Matrix4().compose(at.set(x, y - 0.04, z), q, size.setScalar(scale)))
         if (kit.shape.shade) {
           normal.set(-slope, 1, -(height(x, z + 0.6) - height(x, z - 0.6)) / 1.2).normalize()
@@ -275,73 +357,51 @@ export class Terrain {
           const away = (0.3 * Math.min(rx, rz) * scale) / Math.hypot(sx, sz)
           shades.push(new THREE.Matrix4().compose(at.set(x - sx * away, y + 0.05, z - sz * away), turn.setFromUnitVectors(up, normal), size.set(rx * scale, 1, rz * scale)))
         }
-        if (kit.shape.glow) {
+        if (kit.shape.glow && kit.shape.halo !== 0) {
           // Chiroqning o'zi va ostidagi yorug' dog'.
           const box = kit.shape.glow.boundingBox ?? (kit.shape.glow.computeBoundingBox(), kit.shape.glow.boundingBox!)
           const c = box.getCenter(new THREE.Vector3())
-          halos.push(x + c.x * scale, y + c.y * scale, z + c.z * scale)
+          const back = other && fixed ? -1 : 1
+          halos.push(x + c.x * scale * back, y + c.y * scale, z + c.z * scale * back)
+          tints.push(...(kit.shape.halo ? HALO.set(kit.shape.halo) : lamp).toArray())
           if (c.y < 6.5) {
-            const [px, pz] = [x + c.x, z + c.z + 0.6]
+            const [px, pz] = [x + c.x, z + (c.z + 0.6) * back]
             pools.push(new THREE.Matrix4().compose(at.set(px, height(px, pz) + 0.06, pz), turn.setFromAxisAngle(size.set(0, 0, 1), Math.atan(slope)), size.setScalar(c.y > 4 ? 5.4 : 2.8)))
           }
         }
       }
-      for (const [geometry, material] of [[kit.shape.solid, kit.solid], [kit.shape.glow, kit.glow]] as const) this.instances(g, geometry, material, list)
+      const body = this.instances(g, kit.shape.solid, kit.solid, list)
+      if (body) body.userData.pair = { solid: kit.shape.solid, far: kit.shape.far, casts: !!kit.shape.shade || !!kit.shape.along || fixed }
+      this.instances(g, kit.shape.glow, kit.glow, list)
     })
     this.instances(g, this.disc, this.shade, shades, 2)
     if (!halos.length) return
-    const lamp = new THREE.Color(1, 0.62, 0.28)
     this.pool.color.copy(lamp).multiplyScalar(0.3)
     this.instances(g, this.disc, this.pool, pools, 2)
     const points = new THREE.BufferGeometry()
     points.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3))
-    points.setAttribute('color', new THREE.Float32BufferAttribute(halos.map((_, i) => [lamp.r, lamp.g, lamp.b][i % 3]), 3))
+    points.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3))
     const glow = new THREE.Points(points, this.halo)
     glow.renderOrder = 3
     g.add(glow)
   }
 
-  private instances(g: THREE.Group, geometry: THREE.BufferGeometry | undefined, material: THREE.Material, list: THREE.Matrix4[], order = 0): void {
-    if (!geometry || !list.length) return
+  private instances(g: THREE.Group, geometry: THREE.BufferGeometry | undefined, material: THREE.Material, list: THREE.Matrix4[], order = 0): THREE.InstancedMesh | null {
+    if (!geometry || !list.length) return null
     const mesh = new THREE.InstancedMesh(geometry, material, list.length)
     list.forEach((m, i) => mesh.setMatrixAt(i, m))
     mesh.computeBoundingSphere()
     mesh.renderOrder = order
     g.add(mesh)
-  }
-
-  private studio(g: THREE.Group, from: number): void {
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const place = (geometry: THREE.BufferGeometry, material: THREE.Material, items: [number, number, number, number, number, number][]) => {
-      if (!items.length) return
-      const mesh = new THREE.InstancedMesh(geometry, material, items.length)
-      items.forEach(([x, y, z, sx, sy, sz], i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(sx, sy, sz))))
-      mesh.computeBoundingSphere()
-      g.add(mesh)
-    }
-    const posts: [number, number, number, number, number, number][] = []
-    const lamps: typeof posts = []
-    const distant: typeof posts = []
-    for (let x = Math.ceil((from - POST / 2) / POST) * POST + POST / 2; x < from + CHUNK; x += POST) {
-      const y = groundHeight(this.track, x, -8, false)
-      posts.push([x, y - 0.5, -8, 1, 7.5, 1])
-      lamps.push([x, y + 3.6, -7.92, 1, 3.2, 1])
-    }
-    // Uzoqdagi xira chiroqlar qatori: chuqurlik va harakat sezilsin.
-    for (let x = Math.ceil(from / 17) * 17; x < from + CHUNK; x += 17) distant.push([x, groundHeight(this.track, x, -30, false) + 2.5, -30, 2.2, 6.5, 1])
-    // Shift ostidagi uzun panellar: kuzovda aks etadigan chiziqlarning o'zi.
-    const strips: typeof posts = []
-    for (let x = Math.ceil(from / 22) * 22; x < from + CHUNK; x += 22) strips.push([x, groundHeight(this.track, x, -17, false) + 7.4, -17, 14, 0.16, 1])
-    place(this.panel, this.soft, strips)
-    place(this.post, this.metal, posts)
-    place(this.lamp, this.tube, lamps)
-    place(this.lamp, this.far, distant)
+    return mesh
   }
 
   private landGeometry(from: number): THREE.BufferGeometry {
     const { theme } = this
-    const rows = theme ? [...ROWS.slice(0, 5), ...ROWS.slice(5, -3), -22, -30, -42, -58, -80] : ROWS
+    const left = [-26, -34, -46, -62, -84]
+    const all = theme ? [...ROWS.slice(0, -3), ...left] : ROWS
+    const half = all.filter((z) => z < 0)
+    const rows = this.round ? [...half.map((z) => -z).reverse(), 0, ...half] : all
     const nx = CHUNK + 1
     const nz = rows.length
     const pos = new Float32Array(nx * nz * 3)
@@ -357,10 +417,10 @@ export class Terrain {
       for (let j = 0; j < nz; j++) {
         const z = rows[j]
         const v = i * nz + j
-        pos.set([x, groundHeight(this.track, x, z, !!theme), z], v * 3)
+        pos.set([x, groundHeight(this.track, x, z, !!theme, this.round), z], v * 3)
         if (Math.abs(z) <= ROAD) c.set(s.color)
-        else if (z > 0) c.copy(theme ? near : C.cut)
-        else c.copy(near).lerp(far, Math.min(1, -z / 40))
+        else if (z > 0 && !this.round) c.copy(theme ? near : C.cut)
+        else c.copy(near).lerp(far, Math.min(1, Math.abs(z) / 40))
         col.set([c.r, c.g, c.b], v * 3)
         look.set([s.gloss, ...s.edge], v * 4)
         pattern[v] = PATTERN[s.pattern]
@@ -401,7 +461,7 @@ export class Terrain {
         }
         // Jar ustida chet chizig'i uziladi: yo'lni ko'prikning o'zi davom ettiradi.
         const gap = this.theme && this.track.spans.some((d) => x > d.x0 && x <= d.x1 + 0.99)
-        if (i && !gap) for (const s of [0, 1]) {
+        if (i && !gap && !(this.indoor && x > this.indoor[0] && x <= this.indoor[1] + 1)) for (const s of [0, 1]) {
           const a = base + (i - 1) * 3 + s
           index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4)
         }

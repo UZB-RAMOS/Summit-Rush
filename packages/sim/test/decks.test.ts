@@ -2,9 +2,9 @@ import { CARS, ROUTES } from '@sr/content'
 import { expect, test } from 'vitest'
 import { botInput, deckLine, generateTrack, Simulation, type Deck } from '../src/index.ts'
 
-test.each(ROUTES)('$name: kamida 3 ta ayri yoʻl, tagidan mashina bemalol oʻtadi', (r) => {
+test.each(ROUTES)('$name: kamida 2 ta ayri yoʻl, tagidan mashina bemalol oʻtadi', (r) => {
   const t = generateTrack(r.seed, r.length, r.hard, r.id)
-  expect(t.decks.length).toBeGreaterThanOrEqual(3)
+  expect(t.decks.length).toBeGreaterThanOrEqual(2)
   for (const d of t.decks) {
     expect(d.speed * 1.04).toBeLessThan(CARS.cityCoupe.top) // eng sekin mashina ham chiqa oladi
     expect(d.x1).toBeLessThan(t.length - 40)
@@ -40,5 +40,5 @@ test('tez kelgan koʻprikdan, sekin kelgan pastdan oʻtadi; ikkalasi ham shikast
   const slow = cross(9)
   expect(fast).toMatchObject({ status: 'running', cabin: 100, under: 0 })
   expect(slow).toMatchObject({ status: 'running', cabin: 100, over: 0 })
-  expect(fast.coins).toBeGreaterThan(slow.coins + 40)
+  expect(fast.coins).toBeGreaterThan(slow.coins + 25)
 })

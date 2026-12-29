@@ -1,10 +1,13 @@
 import { DAILY_TRIES } from '@sr/content'
 import { CHECKPOINT_M, type SimEvent, type SimState, type Tuning } from '@sr/sim'
+import { Dial, DIAL } from './dial.ts'
 import { decimal, money, t } from './lang/index.ts'
 import { coin, gem, SPEAKER } from './menu.ts'
 import { slotColor } from './online/lobby.ts'
 import { icon, PLAY, type Sign } from './symbols.ts'
-import { QUALITY, type Quality } from './view.ts'
+import { QUALITY, type Lens, type Quality } from './view.ts'
+import type { Look } from './world/climate.ts'
+import type { Spell, Wish } from './world/theme.ts'
 
 export interface HudEvents {
   restart(): void
@@ -14,8 +17,13 @@ export interface HudEvents {
   tune(tuning: Tuning): void
   quality(q: Quality | 'auto'): void
   mute(): void
+  /** Tanlangan ob-havo va kun vaqti. */
+  wish(w: Wish): void
+  /** Yo'l kamerasi. */
+  lens(l: Lens): void
   /** Dvigatel ovozining ulushi, 0…1. */
   engine(part: number): void
+  music(part: number): void
   /** Birinchi yiqilishdan keyingi tekin imkoniyat. */
   revive(): void
   /** Ikkinchi va undan keyingi yiqilish: reklama evaziga davom etish. */
@@ -63,6 +71,7 @@ export interface Result {
   tries: number | null
 }
 
+const TOUCH = matchMedia('(pointer: coarse)').matches
 const SLIDERS: { key: keyof Tuning; label: string; min: number; max: number }[] = [
   { key: 'power', label: 'Dvigatel kuchi', min: 0.5, max: 2 },
   { key: 'grip', label: 'Tishlashish', min: 0.4, max: 1.8 },
@@ -84,6 +93,12 @@ const END: Record<End, [string, Sign]> = { won: ['Marraga yetdingiz', 'finish'],
 export const ending = (s: SimState): End => (s.status === 'finished' ? 'won' : s.status === 'empty' ? 'empty' : 'roof')
 export const endTitle = (e: End): string => t(END[e][0])
 
+/** Ob-havo nomlari va belgilari: foto rejimida va yo'lda. */
+export const SPELL_NAMES: Record<Spell, string> = {
+  clear: 'Ochiq', cloudy: 'Bulutli', rain: 'Yomgʻir', storm: 'Momaqaldiroq', rainbow: 'Kamalak', wind: 'Shamol', fog: 'Tuman', snow: 'Qor', blizzard: 'Qor boʻroni', hail: 'Doʻl', sand: 'Chang boʻroni',
+}
+export const SPELL_SIGNS: Record<Spell, Sign> = { clear: 'sun', cloudy: 'cloudy', rain: 'rain', storm: 'storm', rainbow: 'rainbow', wind: 'wind', fog: 'fog', snow: 'snow', blizzard: 'blizzard', hail: 'hail', sand: 'dust' }
+
 /** Qayta start tugmasi. Kunlik trassada yonida qolgan urinishlar turadi, tugagan bo'lsa tugma yo'q. */
 const restart = (tries: number | null) => (tries === 0 ? [] : [['restart', t('Qayta start') + (tries === null ? '' : ` <small>${tries}/${DAILY_TRIES}</small>`)]])
 
@@ -94,11 +109,14 @@ export class Hud {
   readonly gas: HTMLElement
   readonly brake: HTMLElement
   readonly turbo: HTMLElement
+  readonly left: HTMLElement
+  readonly right: HTMLElement
   /** Reklama shu bo'sh joyda chiqadi (ads.ts). */
   readonly slot: HTMLElement
   private readonly root: HTMLElement
   private readonly $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!
   private readonly text = new Map<string, string>()
+  private readonly dial: Dial
   private airTimer = 0
   private warned = false
 
@@ -110,27 +128,32 @@ export class Hud {
         <div class="gauges">
           <div class="route" aria-hidden="true"><i></i></div><div class="dots" aria-hidden="true"></div>
           <div class="fuel" role="meter" aria-label="${t('Benzin')}" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3.5 20h12M7.5 7.5h4v3.5h-4zM14 11h2a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg><s><i></i></s></div>
+          <div class="sky" role="img"><span></span><b data-t="hour"></b></div>
         </div>
         <div class="gain">${coin}<b data-t="coins">0</b>${gem}<b data-t="gems">0</b></div>
         <button class="halt" data-a="pause" aria-label="${t('Pauza')}">${icon('pause')}</button>
       </div>
       <div class="air" aria-live="off"></div>
       <div class="count" aria-live="off"></div>
-      <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('left')}<span>${t('Tormoz')}</span></div>
-      <div class="dash">
-        <svg viewBox="0 0 120 66" aria-hidden="true"><path class="bg" d="M12 60a48 48 0 0 1 96 0"/><path class="rpm" pathLength="100" d="M12 60a48 48 0 0 1 96 0"/><path class="wing bg" d="M20 60a40 40 0 0 1 80 0"/><path class="wing" pathLength="100" d="M20 60a40 40 0 0 1 80 0"/></svg>
-        <b data-t="speed">0</b><span>${t('km/soat')}</span><em data-t="gear">1</em>
-      </div>
-      <div class="pedal turbo" role="button" aria-label="${t('Turbo')}"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="wing" pathLength="100" cx="50" cy="50" r="47"/></svg>${icon('flame')}<span>${t('Turbo')}</span></div>
-      <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('right')}<span>${t('Gaz')}</span></div>
-      <ul class="hint"><li><kbd>${icon('right')}</kbd>${t('gaz')}</li><li><kbd>${icon('left')}</kbd>${t('tormoz')}</li><li><kbd class="wide" aria-label="Space">${icon('space')}</kbd>${t('turbo')}</li></ul>
+      <div class="pedal left" role="button" aria-label="${t('Chapga')}">${icon('left')}</div>
+      <div class="pedal right" role="button" aria-label="${t('Oʻngga')}">${icon('right')}</div>
+      <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('down')}<span>${t('Tormoz')}</span></div>
+      ${DIAL}
+      <div class="pedal turbo" role="button" aria-label="${t('Nitro')}">${icon('flame')}<span>${t('Nitro')}</span></div>
+      <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('up')}<span>${t('Gaz')}</span></div>
+      <ul class="hint"><li><kbd>W</kbd>${t('gaz')}</li><li><kbd>S</kbd>${t('tormoz')}</li><li><kbd>A</kbd><kbd>D</kbd>${t('burilish')}</li><li><kbd class="wide" aria-label="Space">${icon('space')}</kbd>${t('nitro')}</li></ul>
       <div class="finger" aria-hidden="true">${icon('hand')}</div>
       <aside class="tuning" hidden>
         <header><h2>${t('Sozlash')}</h2><span class="fps"><b data-t="fps">–</b> FPS</span><button data-a="tuning-close" aria-label="${t('Yopish')}">${icon('cross')}</button></header>
         <label><span>${t('Dvigatel ovozi')}</span><output data-o="engine"></output>
           <input type="range" min="0" max="100" step="5" data-engine></label>
+        <label><span>${t('Muzika')}</span><output data-o="music"></output>
+          <input type="range" min="0" max="100" step="5" data-music></label>
         <label class="q"><span>${t('Arvoh mashina')}</span><input type="checkbox" data-ghost></label>
-        <label class="q"><span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(v.label)}</option>`).join('')}</select></label>
+        <label class="q"><span>${t('Kamera')}</span><select data-lens><option value="seat">${t('Salondan')}</option><option value="solid">3D</option><option value="side">${t('Yondan')}</option></select></label>
+        <label class="q"><span>${t('Ob-havo')}</span><select data-air><option value="own">${t('Xaritaning oʻzi')}</option><option value="turn">${t('Almashib turadi')}</option>${Object.entries(SPELL_NAMES).map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></label>
+        <label class="q"><span>${t('Kun vaqti')}</span><select data-hour><option value="turn">${t('Almashib turadi')}</option><option value="day">${t('Kunduz')}</option><option value="gold">${t('Shom')}</option><option value="night">${t('Tun')}</option></select></label>
+        <label class="q"><span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(TOUCH ? v.phone : v.label)}</option>`).join('')}</select></label>
         <details><summary>${icon('wrench')}${t('Sinov sozlamasi')}</summary>
           <p>${t('Oʻzgartirilgan mashina tanga yigʻmaydi.')}</p>
           ${SLIDERS.map((s) => `<label><span>${t(s.label)}</span><output data-o="${s.key}"></output>
@@ -138,12 +161,14 @@ export class Hud {
           <button data-a="reset">${icon('restart')}${t('Asl holat')}</button></details>
       </aside>
       <div class="modal" hidden role="dialog" aria-modal="true"><div>
-        <h1></h1><p></p><dl></dl><div class="slot" role="region" aria-label="${t('Reklama')}" hidden></div><div class="row"></div><div class="quick"><button data-a="mute" class="sound" aria-label="${t('Ovoz')}" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button><button data-a="tuning" aria-label="${t('Sozlash')}">${icon('sliders')}</button></div><textarea class="manual" rows="3" readonly hidden aria-label="${t('Nusxalash uchun matn')}"></textarea></div></div>
-      <div class="rotate">${icon('phone')}<span>${t('Telefonni yotqizing: yoʻl koʻproq koʻrinadi')}</span></div>`
+        <h1></h1><p></p><dl></dl><div class="slot" role="region" aria-label="${t('Reklama')}" hidden></div><div class="row"></div><div class="quick"><button data-a="mute" class="sound" aria-label="${t('Ovoz')}" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button><button data-a="tuning" aria-label="${t('Sozlash')}">${icon('sliders')}</button></div><textarea class="manual" rows="3" readonly hidden aria-label="${t('Nusxalash uchun matn')}"></textarea></div></div>`
     this.gas = this.$('.gas')
     this.brake = this.$('.brake')
     this.turbo = this.$('.pedal.turbo')
+    this.left = this.$('.pedal.left')
+    this.right = this.$('.pedal.right')
     this.slot = this.$('.slot')
+    this.dial = new Dial(this.$('.dash'))
 
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLElement>('[data-a]')
@@ -168,7 +193,14 @@ export class Hud {
         this.setEngine(part)
         events.engine(part)
       }
+      if ((e.target as HTMLElement).matches('[data-music]')) {
+        const part = Number((e.target as HTMLInputElement).value) / 100
+        this.setMusic(part)
+        events.music(part)
+      }
       if ((e.target as HTMLElement).matches('[data-ghost]')) events.ghost((e.target as HTMLInputElement).checked)
+      if ((e.target as HTMLElement).matches('[data-lens]')) events.lens((e.target as HTMLSelectElement).value as Lens)
+      if ((e.target as HTMLElement).matches('[data-air], [data-hour]')) events.wish({ air: this.$<HTMLSelectElement>('[data-air]').value, hour: this.$<HTMLSelectElement>('[data-hour]').value } as Wish)
       if ((e.target as HTMLElement).matches('[data-q]')) events.quality((e.target as HTMLSelectElement).value as Quality)
     })
     // Slayder strelka tugmalarini o'ziga olib qo'ymasin.
@@ -179,8 +211,21 @@ export class Hud {
   private length = 1
   private readonly readTuning: () => Tuning
 
-  setQualityChoice(q: string): void {
-    this.$<HTMLSelectElement>('[data-q]').value = q
+  /** found — avtomatik rejim telefonni qaysi turga qo'shgani. */
+  setQualityChoice(q: string, found: Quality | null): void {
+    const list = this.$<HTMLSelectElement>('[data-q]')
+    if (found) list.options[0].textContent = `${t('Avtomatik')}: ${t(QUALITY[found].phone).toLowerCase()}`
+    list.value = q
+  }
+
+  setLens(l: Lens): void {
+    this.$<HTMLSelectElement>('[data-lens]').value = l
+    this.root.classList.toggle('seated', l === 'seat') // salonning o'z asboblari bor
+  }
+
+  setWish(w: Wish): void {
+    this.$<HTMLSelectElement>('[data-air]').value = w.air
+    this.$<HTMLSelectElement>('[data-hour]').value = w.hour
   }
 
   setGhost(on: boolean): void {
@@ -195,6 +240,11 @@ export class Hud {
   setEngine(part: number): void {
     this.$<HTMLInputElement>('[data-engine]').value = String(Math.round(part * 100))
     this.$('[data-o="engine"]').textContent = `${Math.round(part * 100)}%`
+  }
+
+  setMusic(part: number): void {
+    this.$<HTMLInputElement>('[data-music]').value = String(Math.round(part * 100))
+    this.$('[data-o="music"]').textContent = `${Math.round(part * 100)}%`
   }
 
   private action(a: string): void {
@@ -255,16 +305,13 @@ export class Hud {
     this.$('.best').hidden = !best
     this.set('distance', String(Math.floor(s.distance)))
     this.set('best', best)
-    this.set('speed', String(Math.round(Math.abs(s.speed) * 3.6)))
+    const kmh = Math.abs(s.speed) * 3.6
+    this.set('speed', String(Math.round(kmh)))
+    this.dial.update(kmh, s.rpm / redline, s.boost, s.nitro)
     this.set('gear', s.gear === -1 ? 'R' : String(s.gear))
-    this.$('.rpm').style.strokeDashoffset = String(100 - Math.min(100, (s.rpm / redline) * 100))
     this.$('.route i').style.transform = `scaleX(${Math.min(1, s.distance / this.length)})`
     this.set('coins', money(s.coins))
     this.set('gems', String(s.gems))
-    this.root.classList.toggle('boosting', s.boost > 0.3)
-    // Uchish kuchi: spidometr ichidagi va turbo tugmasi atrofidagi muz rang yoy.
-    this.root.style.setProperty('--wing', String(Math.round(100 - s.flight * 100)))
-    this.root.classList.toggle('flying', s.flight < 0.995)
     const fuel = this.$('.fuel')
     fuel.style.setProperty('--v', s.fuel.toFixed(3))
     fuel.setAttribute('aria-valuenow', String(Math.round(s.fuel * 100)))
@@ -274,6 +321,19 @@ export class Hud {
     this.airTimer -= dt
     if (flight > 0.8 && this.airTimer < 0.75) this.say('jump', t('{n} s', { n: decimal(flight, 1) }), 0.7)
     this.$('.air').classList.toggle('on', this.airTimer > 0)
+  }
+
+  private spell = ''
+  /** O'yindagi soat va ob-havo belgisi. Tunda ochiq havo — oy. */
+  sky(o: Look): void {
+    const minutes = Math.floor((o.hour * 60) / 10) * 10
+    this.set('hour', `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`)
+    const sign = o.spell === 'clear' && o.day < 0.5 ? 'moon' : SPELL_SIGNS[o.spell]
+    if (sign + o.spell === this.spell) return
+    this.spell = sign + o.spell
+    const el = this.$('.sky')
+    el.querySelector('span')!.innerHTML = icon(sign)
+    el.setAttribute('aria-label', t(SPELL_NAMES[o.spell]))
   }
 
   /** Onlayn poyga: tuning va qayta start yo'q, raqiblar yo'l chizig'ida nuqta bo'lib turadi. */
@@ -300,11 +360,6 @@ export class Hud {
     this.set('fps', String(Math.round(value)))
   }
 
-  /** Birinchi sakrashlarda: turbo havoda uchirishi eslatiladi. */
-  fly(): void {
-    this.say('flame', t('Turbo bosing: uchasiz'), 1.1, 'ice')
-  }
-
   private say(sign: Sign, text: string, seconds = 1.4, mood: '' | 'good' | 'bad' | 'ice' = ''): void {
     const el = this.$('.air')
     el.innerHTML = `${icon(sign)}<span>${text}</span>`
@@ -325,9 +380,10 @@ export class Hud {
     else if (e.kind === 'break') this.say('broken', '', 1.2, 'bad')
   }
 
-  /** Yangi yurish. */
-  reset(length: number): void {
+  /** Yangi yurish: yo'l uzunligi va mashinaning eng yuqori tezligi (km/soat). */
+  reset(length: number, kmh: number): void {
     this.length = length
+    this.dial.car(kmh)
     this.warned = false
     this.airTimer = 0
     // Nazorat nuqtalari yo'l chizig'ida belgilanadi.

@@ -75,7 +75,7 @@ export class Board {
     if (day !== this.today && !(day === this.today - 1 && now - dayStart(this.today) < LATE_MS)) return 'late'
     const read = decodeReplay(code)
     const c = dailyCourse(dayStart(day))
-    if (!read || !belongs(read.replay, c, { car: c.car, levels: c.levels }) || CARS[c.car].id !== read.replay.car) return 'bad-run'
+    if (!read || !belongs(read.replay, c, { car: c.car, levels: c.levels }, false) || CARS[c.car].id !== read.replay.car) return 'bad-run'
     const { metres } = read
     const { ticks } = read.replay
     const id = trace(who)

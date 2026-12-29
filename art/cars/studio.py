@@ -15,12 +15,12 @@ LOOK = {  # rang, metall, g'adir, lak, shaffoflik, yorug'lik
     'glass': ((0.004, 0.005, 0.006), 0, 0.03, 0, 0.62, None), 'tint': ((0.002, 0.003, 0.004), 0, 0.03, 0, 0.9, None),
     'clear': ((0.03, 0.035, 0.04), 0, 0.02, 0, 0.16, None), 'ruby': ((0.25, 0.003, 0.004), 0, 0.04, 0, 0.6, None),
     'cell': ((0.03, 0.034, 0.04), 0.75, 0.3, 0, 1, None), 'chrome': ((0.55, 0.57, 0.6), 1, 0.12, 0, 1, None),
-    'bowl': ((0.62, 0.65, 0.68), 0.7, 0.22, 0, 1, (0.5, 0.48, 0.44)), 'head': ((0.8, 0.85, 0.9), 0, 0.3, 0, 1, (1, 0.97, 0.92)), 'tail': ((0.4, 0.01, 0.01), 0, 0.3, 0, 1, (1, 0.02, 0.01)),
+    'head': ((0.8, 0.85, 0.9), 0, 0.3, 0, 1, (1, 0.97, 0.92)), 'tail': ((0.4, 0.01, 0.01), 0, 0.3, 0, 1, (1, 0.02, 0.01)),
     'lens': ((0.02, 0.03, 0.035), 0.4, 0.05, 0, 1, None), 'hex': ((0.02, 0.021, 0.023), 0.3, 0.5, 0, 1, None),
     'seat': ((0.012, 0.012, 0.013), 0, 0.7, 0, 1, None), 'amber': ((0.5, 0.12, 0.01), 0, 0.3, 0, 1, None),
-    'red': ((0.62, 0.012, 0.012), 0.2, 0.3, 0.6, 1, (1, 0.02, 0.01)),
-    'rubber': ((0.008, 0.008, 0.009), 0, 0.85, 0, 1, None), 'rim': ((0.42, 0.44, 0.46), 0.45, 0.3, 0, 1, None), 'rimback': ((0.05, 0.053, 0.056), 0.4, 0.4, 0, 1, None),
-    'rotor': ((0.05, 0.052, 0.055), 0.6, 0.35, 0, 1, None), 'caliper': ((0.6, 0.03, 0.02), 0, 0.35, 0.5, 1, None), 'silver': ((0.45, 0.46, 0.48), 0.9, 0.25, 0.6, 1, None),
+    'red': ((0.42, 0.008, 0.010), 0, 0.35, 0.6, 1, None),
+    'rubber': ((0.008, 0.008, 0.009), 0, 0.85, 0, 1, None), 'rim': ((0.42, 0.44, 0.46), 0.9, 0.25, 0, 1, None), 'rimback': ((0.05, 0.053, 0.056), 0.8, 0.4, 0, 1, None),
+    'rotor': ((0.2, 0.21, 0.22), 0.9, 0.35, 0, 1, None), 'caliper': ((0.6, 0.03, 0.02), 0, 0.35, 0.5, 1, None), 'silver': ((0.45, 0.46, 0.48), 0.9, 0.25, 0.6, 1, None),
 }
 
 
@@ -37,7 +37,7 @@ def material(name, meta):
     for k, v in (('Base Color', (*c, 1)), ('Metallic', metal), ('Roughness', rough), ('Coat Weight', coat), ('Coat Roughness', 0.03), ('Alpha', alpha)):
         p.inputs[k].default_value = v
     if glow:
-        p.inputs['Emission Color'].default_value = (*glow, 1); p.inputs['Emission Strength'].default_value = {'head': 4, 'bowl': 0.35, 'red': 0.25}.get(base, 2.2)
+        p.inputs['Emission Color'].default_value = (*glow, 1); p.inputs['Emission Strength'].default_value = 4 if base == 'head' else 2.2
     if alpha < 1 and hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
     m.diffuse_color = (*c, 1)
     return m

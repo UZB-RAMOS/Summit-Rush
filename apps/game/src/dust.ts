@@ -43,10 +43,10 @@ export class Dust {
     ;(this.points.material as THREE.ShaderMaterial).uniforms.light.value.copy(light)
   }
 
-  emit(x: number, y: number, vx: number, vy: number, color: THREE.Color, body = 1): void {
+  emit(x: number, y: number, vx: number, vy: number, color: THREE.Color, body = 1, z = 0): void {
     const i = this.next
     this.next = (i + 1) % MAX
-    this.pos.set([x, y, (Math.random() < 0.5 ? -1 : 1) * 0.7 + (Math.random() - 0.5) * 0.3], i * 3)
+    this.pos.set([x, y, z + (Math.random() < 0.5 ? -1 : 1) * 0.7 + (Math.random() - 0.5) * 0.3], i * 3)
     this.vel.set([vx + (Math.random() - 0.5) * 1.6, vy + Math.random() * 1.4, (Math.random() - 0.5) * 1.2], i * 3)
     this.tint.set([color.r, color.g, color.b], i * 3)
     this.age[i] = 0
