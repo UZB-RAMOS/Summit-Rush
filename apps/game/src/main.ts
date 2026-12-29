@@ -60,7 +60,8 @@ async function player(): Promise<Hello> {
   let failed: Entered | null = null
   if (back) {
     const r: Entered = back === 'failed' ? { ok: false, why: 'google' } : await google(back)
-    if (r.ok) return picked(r.login)
+    // `to` — ochiq akkauntga Google ulandi: bu kirish emas, grafika qayta so'ralmaydi.
+    if (r.ok) return back !== 'failed' && back.to ? { greet: r.login } : picked(r.login)
     if (r.why === 'fresh' && back !== 'failed' && !back.to) fresh = back
     else failed = r.why === 'fresh' ? { ok: false, why: 'google' } : r
   }
