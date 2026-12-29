@@ -520,3 +520,9 @@
 @media (max-width: 1500px) { .parts button { padding: 11px 12px; } .parts span:not(.sr) { font-size: 21px; } .parts b { font-size: 14px; padding: 5px 8px; } .parts p { font-size: 12px; } .parts p strong { font-size: 14px; } }
 @media (max-width: 1250px) { .parts button { flex: 0 0 232px; } }
 @media (max-height: 520px) { .parts button { height: 84px; flex: 0 0 206px; padding: 7px 10px; gap: 1px 8px; border-radius: 9px; } .parts span:not(.sr) { font-size: 17px; } .parts em { font-size: 11px; } .parts i { height: 6px; } .parts b { padding: 3px 7px; font-size: 13px; } .parts b .coin, .parts b .ico { display: inline-block; } .parts p strong { font-size: 13px; } .parts p { font-size: 11px; } }
+/* O'yinni to'liq yuklab olish: foizi tugmaning o'zida to'ladi. */
+.load-all { --p: 0; background-image: linear-gradient(90deg, rgb(70 198 127 / 0.38) calc(var(--p) * 100%), transparent 0) !important; }
+.load-all[data-step='ready'] .ico { color: #46c67f; }
+.load-all small { color: var(--dim); font-size: 14px; }
+.more .load-all { grid-column: 1 / -1; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; }
+.more .load-all .ico { width: 22px; }

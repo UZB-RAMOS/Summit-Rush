@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { skipGraphics } from './helpers.ts'
 
 const EMPTY = { cookies: [], origins: [] }
 const word = (n = 5) => randomBytes(n).toString('hex')
@@ -18,6 +19,7 @@ async function device(browser: Browser, save?: Record<string, unknown>, lang = '
     if (l) localStorage.setItem('sr:lang', l)
     if (s) localStorage.setItem('sr:save', s)
   }, [save ? JSON.stringify(save) : '', lang])
+  await skipGraphics(context)
   return context
 }
 async function open(context: BrowserContext): Promise<Page> {

@@ -46,9 +46,9 @@ test('band login, notoʻgʻri parol va terib koʻrish', async () => {
 test('saqlash: raqam mos kelmasa ustidan yozilmaydi, begona qurilma tegolmaydi', async () => {
   const { a } = make()
   await a.handle({ do: 'join', id: id(1), login: 'gani', proof: proof(1), data: save(1) }, 'ip', DEV)
-  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(2) }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(2) }, 'ip', DEV)).toEqual({ ok: true, rev: 2, perks: {} })
   expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(3) }, 'ip', DEV)).toMatchObject({ why: 'conflict', account: { rev: 2, data: save(2) } })
-  expect(await a.handle({ do: 'save', id: id(1), rev: 2, data: {} }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 2, data: {} }, 'ip', DEV)).toEqual({ ok: true, rev: 2, perks: {} })
   // Javobi yetib bormagan yuborish: belgisi bor, qayta ochish ham xato bermaydi.
   await a.handle({ do: 'save', id: id(1), rev: 2, data: save(4), mark: id(7) }, 'ip', DEV)
   expect(await a.handle({ do: 'save', id: id(1), rev: 2, data: save(5) }, 'ip', DEV)).toMatchObject({ why: 'conflict', account: { rev: 3, marks: [id(7)] } })
@@ -82,7 +82,7 @@ test('kompyuterdagi kod bilan telefonda parolsiz ochiladi: kod bir martalik, mud
   expect(await a.handle({ do: 'code', code: 'AAAAAA' }, 'ip2', '')).toEqual({ ok: false, why: 'code' })
   const got = await a.handle({ do: 'code', code: code!.toLowerCase() }, 'ip2', '')
   expect(got).toMatchObject({ ok: true, account: { login: 'ali', data: save(7) } })
-  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(8) }, 'ip2', got.device!)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(8) }, 'ip2', got.device!)).toEqual({ ok: true, rev: 2, perks: {} })
   expect(await a.handle({ do: 'code', code }, 'ip3', '')).toMatchObject({ why: 'code' })
   // Yangi kod olinsa eskisi kuyadi, muddati o'tgani ham ishlamaydi.
   const [one, two] = [await a.handle({ do: 'link', id: id(1) }, 'ip', DEV), await a.handle({ do: 'link', id: id(1) }, 'ip', DEV)]
@@ -114,7 +114,7 @@ const back = (n: number, login: string, p: string, data: unknown = {}) => ({ do:
 test('server unutgan akkaunt qurilmadagi nusxadan parolsiz tiklanadi, keyin parol bilan boshqa qurilmadan ham kiriladi', async () => {
   const { dir, a } = make()
   expect(await a.handle(back(1, 'Ali_01', proof(1), save(70)), 'ip', DEV)).toMatchObject({ ok: true, rev: 1 })
-  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(80) }, 'ip', DEV)).toEqual({ ok: true, rev: 2 })
+  expect(await a.handle({ do: 'save', id: id(1), rev: 1, data: save(80) }, 'ip', DEV)).toEqual({ ok: true, rev: 2, perks: {} })
   const b = new Accounts(dir, () => clock)
   expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(2) }, 'ip', '')).toMatchObject({ why: 'wrong' })
   expect(await b.handle({ do: 'enter', login: 'ali_01', proof: proof(1) }, 'ip', '')).toMatchObject({ ok: true, account: { login: 'Ali_01', data: save(80), marks: [id(8)] } })
@@ -205,4 +205,36 @@ test('ilova: cookie oʻrniga kalit javobda keladi', async () => {
   const joined = await ask({ do: 'join', id: id(5), login: 'ilova_1', proof: proof(1), data: {} }, { origin })
   expect(joined).toMatchObject({ status: 200, cookie: '', cors: origin })
   expect((await ask({ do: 'device', device: joined.reply.device }, { origin })).reply.accounts).toHaveLength(1)
+})
+
+test('Premium: kodni faqat ega chiqaradi, kod bir marta va faqat shu mavsumga ishlaydi, qurilma uni oʻziga yozib ololmaydi', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sr-prem-'))
+  let now = Date.UTC(2027, 0, 10)
+  const open = () => new Accounts(dir, () => now, undefined, undefined, 'Ega')
+  let a = open()
+  const [one, two, boss] = ['1', '2', '3'].map((x) => x.repeat(64))
+  await a.handle({ do: 'join', id: id(1), login: 'Bir', proof: proof(1), data: { save: JSON.stringify({ pass: [1], owner: true }) } }, 'a', one)
+  await a.handle({ do: 'join', id: id(2), login: 'Ikki', proof: proof(2), data: {} }, 'b', two)
+  await a.handle({ do: 'join', id: id(3), login: 'ega', proof: proof(3), data: {} }, 'c', boss)
+  expect(await a.handle({ do: 'mint', id: id(1), count: 1 }, 'a', one)).toMatchObject({ ok: false, why: 'stranger' })
+  expect(await a.handle({ do: 'mint', id: id(3), count: 1 }, 'a', one)).toMatchObject({ ok: false, why: 'stranger' })
+  expect((await a.handle({ do: 'save', id: id(1), rev: 1, data: {}, mark: '' }, 'a', one)).perks).toEqual({})
+  const made = await a.handle({ do: 'mint', id: id(3), count: 3 }, 'c', boss)
+  expect(made).toMatchObject({ ok: true, made: 3, used: 0 })
+  expect(made.codes![0]).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){2}$/)
+  expect(readFileSync(join(dir, 'premium.json'), 'utf8')).not.toContain(made.codes![0].replaceAll('-', ''))
+  a = open()
+  const season = 2027 * 12
+  expect(await a.handle({ do: 'redeem', id: id(1), code: made.codes![0].toLowerCase().replaceAll('-', ' ') }, 'a', one)).toMatchObject({ ok: true, perks: { pass: [season] } })
+  expect(await a.handle({ do: 'redeem', id: id(2), code: made.codes![0] }, 'b', two)).toMatchObject({ ok: false, why: 'code' })
+  // Oyi olingan bo'lsa ikkinchi kod kuyib ketmaydi.
+  expect(await a.handle({ do: 'redeem', id: id(1), code: made.codes![1] }, 'a', one)).toMatchObject({ ok: false, why: 'taken' })
+  now = Date.UTC(2027, 0, 28)
+  expect(await a.handle({ do: 'redeem', id: id(1), code: made.codes![1] }, 'a', one)).toMatchObject({ ok: true, perks: { pass: [season, season + 1] } })
+  expect((await a.handle({ do: 'enter', login: 'bir', proof: proof(1) }, 'z', '9'.repeat(64))).account).toMatchObject({ pass: [season, season + 1] })
+  expect(await a.handle({ do: 'mint', id: id(3), count: 0 }, 'c', boss)).toMatchObject({ made: 3, used: 2, codes: [] })
+  // Terib ko'rish to'xtatiladi.
+  let last
+  for (let i = 0; i < 12; i++) last = await a.handle({ do: 'redeem', id: id(2), code: 'AAAABBBBCCCC' }, 'q', two)
+  expect(last).toMatchObject({ why: 'busy' })
 })

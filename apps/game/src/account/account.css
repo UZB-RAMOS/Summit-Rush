@@ -234,3 +234,49 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 }
 @media (max-height: 335px) and (orientation: landscape) { #gate .home:has(.faces) .logo { width: 40%; } #gate .home:has(.faces) .start { min-height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .art img, .hero, .beam, .sparks i, #gate :is(section, .home > *, .start::before, .start::after, .enter::before, .enter::after) { animation: none !important; } }
+
+/* Login va parol tavsiyasi */
+.entry .idea { justify-self: start; min-height: 44px; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 9px; border-radius: 6px; background: var(--fill); color: var(--cream); font: 600 16px/1.15 var(--font); text-align: left; }
+.entry .idea:hover { background: rgb(242 244 246 / 0.16); }
+.entry .idea .ico { width: 24px; color: var(--gold); }
+.entry .keep { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); }
+
+/* Grafika tanlash: akkaunt ochilganda va kirilganda. */
+#graphics { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow-y: auto; padding: calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px); background: rgb(6 6 7 / 0.9); color: var(--cream); animation: shade 0.25s; touch-action: pan-y; }
+#graphics > div { width: min(1040px, 100%); }
+#graphics h1 { font: 800 clamp(32px, 7vh, 54px)/0.95 var(--head); }
+#graphics p { margin-top: 14px; font-size: 15px; color: var(--dim); }
+#graphics .levels { margin-top: 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#graphics button { position: relative; padding: 20px 18px 18px; display: grid; justify-items: start; align-content: start; gap: 10px; border-radius: 8px; background: #181b1f; box-shadow: inset 0 0 0 1px var(--edge); text-align: left; }
+#graphics button:is(:hover, :focus-visible) { background: #22262b; box-shadow: inset 0 0 0 2px var(--cream); outline: 0; }
+#graphics .best { box-shadow: inset 0 0 0 2px var(--gold); }
+#graphics b { font: 800 38px/0.95 var(--head); }
+#graphics span { font-size: 17px; line-height: 1.32; }
+#graphics small { margin-top: 4px; padding-top: 11px; width: 100%; display: flex; gap: 9px; border-top: 1px solid var(--edge); font-size: 15px; line-height: 1.32; color: var(--dim); }
+#graphics small .ico { width: 20px; align-self: flex-start; }
+#graphics em { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 4px; background: var(--gold); color: #1a1405; font: 700 15px/1 var(--font); }
+#graphics .bars { display: flex; align-items: end; gap: 4px; height: 30px; }
+#graphics .bars s { width: 9px; height: 34%; border-radius: 2px; background: rgb(242 244 246 / 0.2); }
+#graphics .bars s:nth-child(2) { height: 67%; }
+#graphics .bars s:nth-child(3) { height: 100%; }
+#graphics .bars .on { background: var(--cream); }
+@media (max-height: 520px) and (orientation: landscape) {
+  #graphics .levels { margin-top: 10px; gap: 8px; }
+  #graphics h1 { font-size: 28px; }
+  #graphics button { padding: 11px 12px; gap: 6px; }
+  #graphics .bars { position: absolute; top: 12px; right: 12px; height: 20px; }
+  #graphics .bars s { width: 6px; }
+  #graphics b { font-size: 27px; }
+  #graphics span { font-size: 14px; }
+  #graphics small { padding-top: 7px; margin-top: 0; font-size: 13px; }
+  #graphics em { font-size: 13px; }
+  #graphics p { margin-top: 8px; font-size: 13px; }
+  .entry .idea { min-height: 40px; font-size: 14px; }
+  .entry .keep { font-size: 13px; }
+}
+@media (orientation: portrait) and (max-width: 700px) { #graphics .levels { grid-template-columns: minmax(0, 1fr); } }
+#gate .fetch { align-self: center; min-height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 9px; border-radius: 6px; background-color: rgb(8 9 14 / 0.58); font-size: 16px; color: rgb(255 255 255 / 0.86); }
+#gate .fetch:hover { color: #fff; }
+#gate .fetch .ico { width: 20px; }
+#gate .told { margin: 0; text-align: center; font-size: 15px; color: #fff; text-shadow: 0 1px 6px #000; }
+#gate .told:empty { display: none; }

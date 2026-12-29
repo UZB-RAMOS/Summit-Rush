@@ -1,9 +1,10 @@
-import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, ROUTES, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { DICE, kitSample, sample } from './icons.ts'
 import { decimal, money, t } from './lang/index.ts'
-import type { Quote, Save } from './save.ts'
+import { passLevel, type Quote, type Save } from './save.ts'
+import { loadButton, onLoadButton } from './offlineButton.ts'
 import { icon, PLAY, type Sign } from './symbols.ts'
 import type { Frame } from './view.ts'
 
@@ -29,6 +30,8 @@ export interface MenuEvents {
   route(): void
   /** Yangi mashina olindi. */
   bought(): void
+  /** Premium oynasi. */
+  premium(page?: 'missions' | 'buy'): void
   /** Tanga yetmadi, olmos bilan yetadi: o'yinchidan so'raladi. */
   swap(cost: Cost, quote: Quote, done: (yes: boolean) => void): void
 }
@@ -79,12 +82,12 @@ const TABS = [
 ] as const
 /** Harfsiz ham tanilsin: har yaxshilash va har vazifaning o'z belgisi bor. */
 const PART_SIGN: Sign[] = ['engine', 'tyre', 'spring', 'fuel', 'wind']
-const TASK_SIGN: Record<Stat, Sign> = {
+export const TASK_SIGN: Record<Stat, Sign> = {
   metres: 'road', finishes: 'finish', flips: 'flip', clean: 'check', air: 'jump', speed: 'speed', cans: 'fuel', bridges: 'bridge',
   coins: 'wallet', daily: 'calendar', cars: 'car', maps: 'map', upgrades: 'wrench', styled: 'roller', races: 'globe', wins: 'crown',
 }
 /** Kartadagi qisqa nom; to'liq maqsadi ekran o'quvchisiga va ustiga borilganda aytiladi. */
-const TASK_NAME: Record<Stat, string> = {
+export const TASK_NAME: Record<Stat, string> = {
   metres: 'Yurish', finishes: 'Marra', flips: 'Aylanish', clean: 'Toza qoʻnish', air: 'Parvoz', speed: 'Tezlik', cans: 'Benzin', bridges: 'Koʻprik',
   coins: 'Tanga', daily: 'Kunlik trassa', cars: 'Mashina', maps: 'Xarita', upgrades: 'Kuchaytirish', styled: 'Tuning', races: 'Poyga', wins: 'Gʻalaba',
 }
@@ -103,7 +106,7 @@ function gain(car: CarSpec, levels: Levels, part: number): string {
 }
 
 /** Garajdagi tartib: oddiy ranglar, mat, sadaf, oxirida olmoslilari. */
-const order = (p: { gems?: number; finish?: string }): number => (p.gems ? 9 : p.finish === 'pearl' ? 2 : p.finish === 'matte' ? 1 : 0)
+const order = (p: { gems?: number; season?: number; finish?: string }): number => (p.season ? -1 : p.gems ? 9 : p.finish === 'pearl' ? 2 : p.finish === 'matte' ? 1 : 0)
 
 const GROUP_SIGN: Record<Group | 'kits', Sign> = { kits: 'dice', rang: 'roller', kuzov: 'car', gildirak: 'tyre', nur: 'lamp' }
 export type Tab = (typeof TABS)[number][0]
@@ -147,6 +150,7 @@ export class Menu {
     this.root.innerHTML = `
       <header><h1>${onSite ? `<a href="../">${BRAND.name}</a>` : BRAND.name}</h1>
         <button class="rank"><b></b></button>
+        <button class="crown">${icon('crown')}<b></b><em hidden></em></button>
         <p class="purse">${coin}<b></b><span class="sr">${t('tanga')}</span>${gem}<b class="gems"></b><span class="sr">${t('olmos')}</span></p>
         <button class="gear burger" aria-label="${t('Menyu')}" aria-expanded="false" aria-controls="more">${icon('grid')}<em hidden></em></button></header>
       <nav class="more" id="more" aria-label="${t('Menyu')}" hidden>
@@ -157,6 +161,7 @@ export class Menu {
         <button data-a="mute" class="sound" aria-label="${t('Ovoz')}" aria-pressed="true"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg><span>${t('Ovoz')}</span></button>
         <button data-a="tuning" aria-label="${t('Sozlash')}">${icon('sliders')}<span>${t('Sozlash')}</span></button>
         <button data-a="info" aria-label="${t('Oʻyin haqida')}">${icon('info')}<span>${t('Maʼlumot')}</span></button>
+        ${loadButton('')}
       </nav>
       <p class="hello" role="status" hidden></p>
       <div class="spec"><h2></h2><p class="kind"></p><dl class="stats"></dl><div class="ask"><button class="why" aria-label="${t('Mashina haqida')}" aria-expanded="false">${icon('info')}</button><button class="listen" aria-label="${t('Ovozini eshitish')}" title="${t('Ovozini eshitish')}"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg></button></div><div class="story" hidden><p class="facts"></p><p class="about"></p></div></div>
@@ -174,11 +179,12 @@ export class Menu {
         <div class="panel tasks" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks"><div class="lane"></div></div>
       </div>`
     parent.append(this.root)
+    onLoadButton(this.root, (text) => { this.unfold(false); this.hello(text) })
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('button')
       const burger = !!b?.classList.contains('burger')
-      if (b?.dataset.a !== 'mute') this.unfold(burger && !!this.$('.more').hidden)
-      if (!b || burger) return
+      if (b?.dataset.a !== 'mute' && b?.dataset.load === undefined) this.unfold(burger && !!this.$('.more').hidden)
+      if (!b || burger || b.dataset.load !== undefined) return
       const { car, part, route, tab, group, slot, look, kit, claim } = b.dataset
       if (car) this.select(car as CarKey)
       else if (part) this.upgrade(Number(part))
@@ -193,6 +199,8 @@ export class Menu {
       else if (b.classList.contains('undo')) { this.untry(); this.events.sound('pick'); this.paint() }
       else if (b.classList.contains('ticket')) this.go('routes')
       else if (b.classList.contains('rank')) { this.go('tasks'); this.$('.tasks .lane').scrollLeft = 0 }
+      else if (b.classList.contains('crown')) this.events.premium()
+      else if (b.dataset.pass) this.events.premium(b.dataset.pass as 'missions' | 'buy')
       else if (b.classList.contains('raise')) this.raise()
       else if (b.classList.contains('why')) this.explain(!!this.$('.story').hidden)
       else if (b.classList.contains('listen')) this.events.listen()
@@ -413,7 +421,7 @@ export class Menu {
     const any = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
     this.kit = id
     this.trying = id === 'dice'
-      ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts.filter((p) => !p.gems)).id : ''])) as Style
+      ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts.filter((p) => !p.gems && !p.season)).id : ''])) as Style
       : { ...FACTORY, ...KITS.find((k) => k.id === id)!.style }
     this.events.sound('pick')
     this.events.dress(this.look)
@@ -421,7 +429,22 @@ export class Menu {
     this.refocus(`[data-kit="${id}"]`)
   }
 
+  /** Premium oynasidan: mavsum qismi shu yerda sinab ko'riladi. */
+  tryPart(slot: Slot, id: string): void {
+    this.go('looks')
+    this.pickGroup(TUNING.find((x) => x.slot === slot)!.group)
+    this.pickSlot(slot)
+    this.pickLook(id)
+    this.reveal()
+  }
+
+  /** Sinab ko'rilayotganlar ichida hali berilmagan mavsum qismi bor. */
+  private get sealed(): boolean {
+    return (Object.entries(this.trying) as [Slot, string][]).some(([slot, id]) => partSeason(slot, id) > 0 && !this.save.hasPart(this.shown, slot, id))
+  }
+
   private fit(): void {
+    if (this.sealed) return this.events.premium()
     const cost = this.save.costOf(this.shown, this.trying)
     this.deal(cost, this.group === 'kits' ? '[data-kit][aria-checked="true"]' : '[data-look][aria-checked="true"]', (swap) => {
       if (!this.save.fitAll(this.shown, this.trying, swap)) return
@@ -508,6 +531,16 @@ this.$('.stats').innerHTML = this.compare(now)
     badge.hidden = !waiting
     badge.innerHTML = `${waiting}<span class="sr">, ${t('tayyor mukofotlar')}</span>`
 
+    const pass = save.pass()
+    const level = passLevel(pass)
+    const crown = this.$('.crown')
+    crown.querySelector('b')!.textContent = String(level)
+    crown.classList.toggle('mine', save.premium(pass.season))
+    crown.setAttribute('aria-label', `${BRAND.name} Premium, ${t('{n}-daraja', { n: level })}`)
+    const prizes = save.passReady().length
+    crown.querySelector('em')!.hidden = !prizes
+    crown.querySelector('em')!.textContent = String(prizes)
+
     if (this.tab === 'cars') this.paintCars()
     else if (this.tab === 'parts') this.paintParts()
     else if (this.tab === 'looks') this.paintLooks()
@@ -593,11 +626,13 @@ this.$('.stats').innerHTML = this.compare(now)
     } else {
       const { parts, stock: plain } = TUNING.find((x) => x.slot === slot)!
       const on = this.look[slot]
+      // Mavsum qismlaridan olinganlari va shu oynikigina ko'rinadi.
+      const { month } = seasonById(save.pass().season)
       // Noyoblari doim oxirida, yangi oddiy ranglar esa o'z qatorida.
-      choices.innerHTML = [null, ...[...parts].sort((a, b) => order(a) - order(b))].map((p) => {
+      choices.innerHTML = [null, ...parts.filter((p) => !p.season || p.season === month || save.hasPart(shown, slot, p.id)).sort((a, b) => order(a) - order(b))].map((p) => {
         const id = p?.id ?? ''
         const has = mine && save.hasPart(shown, slot, id)
-        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${!p ? '' : has ? `${icon('check')}${t('Sizniki')}` : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
+        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : p?.season ? 'class="royal"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${!p ? '' : has ? `${icon('check')}${t('Sizniki')}` : p.season ? `${icon('crown')}Premium` : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
       }).join('')
     }
     choices.scrollLeft = at
@@ -606,7 +641,8 @@ this.$('.stats').innerHTML = this.compare(now)
     const cost = save.costOf(shown, trying)
     const quote = save.quote(cost)
     fit.disabled = !mine || !count || !quote.ok
-    fit.innerHTML = !mine ? icon('cart') + t('Avval mashinani oling') : !count ? icon('check') + t('Oʻrnatilgan') : !quote.ok ? t('Yana {n} kerak', { n: sum(quote.lack) }) : icon('check') + t('Oʻrnatish') + (cost.coins || cost.gems ? sum(quote) : '')
+    fit.classList.toggle('royal', this.sealed)
+    fit.innerHTML = !mine ? icon('cart') + t('Avval mashinani oling') : !count ? icon('check') + t('Oʻrnatilgan') : this.sealed ? `${icon('crown')}Premium` : !quote.ok ? t('Yana {n} kerak', { n: sum(quote.lack) }) : icon('check') + t('Oʻrnatish') + (cost.coins || cost.gems ? sum(quote) : '')
     this.$('.undo').hidden = !count
   }
 
@@ -639,6 +675,18 @@ this.$('.stats').innerHTML = this.compare(now)
       const goal = t(x.ladder.goal, { n: money(x.goal) })
       return card(x.ready ? 'ready' : '', icon(TASK_SIGN[stat]), t(TASK_NAME[stat]), goal, `<b>${amount(Math.min(x.now, x.goal))}</b> / ${money(x.goal)}${unit && ` ${t(unit)}`}`, bar(x.now / x.goal), x.ready ? take(stat, x.reward) : coin + money(x.reward))
     })
+    // Shu oylik missiyalar: Premium olinmaguncha faqat oddiylari, keyin Premiumnikilar ham.
+    const missions = save.missions()
+    // Bir xil turdagi missiyadan faqat eng yaqini chiqadi.
+    const pick = (paid: boolean) => missions.filter((m) => m.paid === paid && !m.done).sort((a, b) => b.now / b.goal - a.now / a.goal).filter((m, i, all) => all.findIndex((x) => x.stat === m.stat) === i).slice(0, 3)
+    const month = [...pick(false), ...(missions.some((m) => m.open && m.paid) ? pick(true) : [])].map((m) => {
+      const { goal, unit } = missionText(m.stat)
+      const tail = unit && m.stat !== 'speed' ? ` ${t(unit)}` : ''
+      return card(m.paid ? 'royal' : 'month', icon(TASK_SIGN[m.stat]), t(TASK_NAME[m.stat]), t(goal, { n: money(m.goal) }), `<b>${amount(m.now)}</b> / ${money(m.goal)}${tail}`, bar(m.now / m.goal), `${icon('crown')}+${m.xp}`)
+    })
+    month.push(save.premium(save.data.pass.season)
+      ? `<li class="all royal"><button data-pass="missions">${icon('crown')}<span>${t('Hamma missiyalar')}</span></button></li>`
+      : `<li class="all royal"><button data-pass="buy">${icon('crown')}<span>${t('Premium missiyalar')}</span></button></li>`)
     const lane = this.$('.tasks .lane')
     const at = lane.scrollLeft
     lane.innerHTML = `<ul>
@@ -647,7 +695,7 @@ this.$('.stats').innerHTML = this.compare(now)
         `${gem}<b>${Math.min(gems, next.cost)}</b> / ${next.cost}`, bar(gems / next.cost), next.ready ? `<button class="raise">${icon('up')}${prize}</button>` : prize!)
         : card('level', `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: level }), t('Eng yuqori daraja'), icon('check'), bar(1), '')}
       ${card(`gift${ready ? ' ready' : ''}`, icon('gift'), t('Sovgʻa'), t('Kunlik mukofot'), t(ready ? 'Bugun' : 'Ertaga'), `<s class="days" aria-hidden="true">${GIFTS.map((_, i) => `<i style="--v:${+(i < step || (i === step && ready))}"></i>`).join('')}</s>`, ready ? take('gift', GIFTS[step]) : coin + money(GIFTS[step]))}
-      ${list.join('')}</ul>`
+      ${list.slice(0, waiting).join('')}${month.join('')}${list.slice(waiting).join('')}</ul>`
     lane.scrollLeft = at
   }
 }

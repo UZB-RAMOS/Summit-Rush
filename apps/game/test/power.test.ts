@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { gauge, Pacer, SCALES } from '../src/power.ts'
+import { gauge, gaugeDesk, Pacer, SCALES } from '../src/power.ts'
 
 test.each([
   ['Adreno (TM) 506', 'low'], ['Adreno (TM) 610', 'low'], ['ANGLE (Qualcomm, Adreno (TM) 613, OpenGL ES 3.2)', 'low'], ['PowerVR Rogue GE8320', 'low'],
@@ -71,4 +71,11 @@ test('kadrni ekran cheklasa, kompyuterda grafika tushmaydi; oʻyin ulgurmasa tus
   expect(run(9)).toBe('high')
   expect(run(25)).toBe('low')
   expect(run(Infinity)).toBe('low')
+})
+
+test('kompyuterga tavsiya: alohida videokarta kuchli, protsessor ichidagisi oʻrtacha', () => {
+  const of = (name: string) => gaugeDesk(`ANGLE (${name} Direct3D11 vs_5_0 ps_5_0, D3D11)`)
+  for (const name of ['NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU', 'AMD, AMD Radeon RX 6600M', 'AMD, AMD Radeon(TM) RX 580', 'Intel, Intel(R) Arc(TM) A770 Graphics', 'Apple, ANGLE Metal Renderer: Apple M2']) expect(of(name), name).toBe('high')
+  for (const name of ['AMD, AMD Radeon 740M Graphics', 'AMD, AMD Radeon(TM) Graphics', 'AMD, AMD Radeon(TM) Vega 8 Graphics', 'Intel, Intel(R) UHD Graphics 620', 'Intel, Intel(R) Iris(R) Xe Graphics', 'Intel, Intel(R) Arc(TM) Graphics']) expect(of(name), name).toBe('medium')
+  expect(of('Google, Vulkan 1.3.0 (SwiftShader Device)')).toBe('low')
 })

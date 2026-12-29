@@ -22,6 +22,7 @@ const server = await startServer({
   site: resolve(process.env.SITE_DIR ?? join(here, '../../site/dist')),
   data: resolve(process.env.DATA_DIR ?? join(here, '../data')),
   also: (process.env.ALSO ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  owner: process.env.OWNER_LOGIN?.trim() || undefined,
   google: process.env.GOOGLE_CLIENT_ID ? { id: process.env.GOOGLE_CLIENT_ID.trim(), certs: process.env.GOOGLE_CERTS || undefined } : undefined,
   database: process.env.DATABASE_URL || undefined,
   maxBots: number('MAX_BOTS', 12),

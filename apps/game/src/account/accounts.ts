@@ -5,6 +5,7 @@ import { mergeEntries } from '../merge.ts'
 import { apiPlace, APART } from '../place.ts'
 import { parse, read, worth } from '../save.ts'
 import { currentOwner, dump, fill, peek, store, useOwner, wipe } from '../store.ts'
+import { weak } from './ideas.ts'
 import type { GoogleBack } from './google.ts'
 
 /** Shu qurilmada kirilgan akkaunt. Parolning o'zi ham, serverga ketadigan izi ham (`proof`) saqlanmaydi: faqat `lock`. */
@@ -24,10 +25,13 @@ export interface Known {
   google?: boolean
   /** Parol hali qo'yilmagan: faqat Google bilan kiriladi. */
   bare?: boolean
+  /** Premium olingan mavsumlar va egalik: serverdan oxirgi kelgani (internetsiz ham ishlashi uchun). */
+  pass?: number[]
+  owner?: true
   /** Faqat server ochilguncha: akkaunt u yerda ro'yxatdan o'tgach o'chiriladi. */
   proof?: string
 }
-export type Why = 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full' | 'nobody' | 'code' | 'fresh' | 'google'
+export type Why = 'weak' | 'login' | 'password' | 'taken' | 'wrong' | 'busy' | 'offline' | 'full' | 'nobody' | 'code' | 'fresh' | 'google'
 export type Entered = { ok: true; login: string } | { ok: false; why: Why }
 
 const NOW = 'sr:now'
@@ -133,7 +137,7 @@ function land(view: AccountView, lock: { salt: string; lock: string }, from = ''
   if (Object.keys(old).length) all = mergeEntries(null, old, all)
   if (!fill(view.id, all)) return false
   setBase(view.id, view.data)
-  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare })
+  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare, pass: view.pass, owner: view.owner })
 }
 const namesake = (login: string) => accounts().find((a) => a.login.toLowerCase() === login.toLowerCase())
 /** Server cookie orqali tanigan akkauntning paroli bu yerda noma'lum: uni faqat server tekshiradi. */
@@ -142,7 +146,7 @@ const wrongFor = (a: Known, proof: string) => a.lock !== UNKNOWN && sha256(proof
 const lockFor = (proof: string) => { const salt = random(8); return { salt, lock: sha256(proof + salt) } }
 
 const badLogin = (login: string, password: string): Why | null =>
-  !LOGIN.test(login) ? 'login' : password.length < PASSWORD_MIN || password.length > PASSWORD_MAX ? 'password' : null
+  !LOGIN.test(login) ? 'login' : password.length < PASSWORD_MIN || password.length > PASSWORD_MAX ? 'password' : weak(login, password) ? 'weak' : null
 
 /** Login band ekan: egasi shu odamning o'zi bo'lsa (paroli to'g'ri), o'sha akkaunt ochiladi va akkauntsiz yig'ilgani unga qo'shiladi. */
 async function own(login: string, password: string): Promise<Entered> {
@@ -274,6 +278,23 @@ export async function enterByCode(code: string): Promise<Entered> {
   if (!land(reply.account, same ? { salt: same.salt, lock: same.lock } : { salt: random(8), lock: UNKNOWN }, old && old.id !== reply.account.id ? old.id : '')) return { ok: false, why: 'full' }
   settle(reply.account.id)
   return { ok: true, login: reply.account.login }
+}
+
+/** Premium kodi. `had` — shu mavsum allaqachon olingan. */
+export async function redeem(code: string): Promise<'ok' | 'code' | 'busy' | 'offline' | 'had'> {
+  const id = currentOwner()
+  if (!id) return 'offline'
+  const reply = await insist(id, { do: 'redeem', id, code })
+  if (!reply) return 'offline'
+  if (!reply.ok) return reply.why === 'busy' ? 'busy' : reply.why === 'taken' ? 'had' : 'code'
+  change(id, { pass: reply.perks?.pass, owner: reply.perks?.owner })
+  return 'ok'
+}
+/** O'yin egasi uchun yangi Premium kodlari; 0 — faqat hisobi. */
+export async function mint(count: number): Promise<{ codes: string[]; made: number; used: number } | null> {
+  const id = currentOwner()
+  const reply = id ? await ask({ do: 'mint', id, count }) : null
+  return reply?.ok ? { codes: reply.codes ?? [], made: reply.made ?? 0, used: reply.used ?? 0 } : null
 }
 
 /** Parolsiz: shu qurilmada chiqilmagan akkaunt. */

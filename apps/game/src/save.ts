@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, DAILY_TRIES, FACTORY, GEM_COINS, GIFTS, LADDERS, LEVEL_MAPS, levelCoins, levelCost, MAX_LEVEL, NO_UPGRADES, partGems, partPrice, PEAKS, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Route, type Slot, type Stat, type Style } from '@sr/content'
+import { CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
 import { store } from './store.ts'
 
 /** Yozuv shaklining tartib raqami. Shakl o'zgarsa oshiriladi va eskisini o'qish `read` da qoladi. */
@@ -23,7 +23,28 @@ export interface Data {
   gift: { day: number; step: number }
   /** Kunlik trassaga oxirgi chiqilgan kun va o'sha kungi urinishlar soni. */
   daily: { day: number; runs: number }
+  /** Mavsum qismlari ("slot:id"): bir marta olinadi, hamma mashinaga yaraydi. */
+  skins: string[]
+  pass: Pass
 }
+
+/** Shu oylik mavsumdagi yutuq. Ball alohida yozilmaydi: yo'l va bajarilgan missiyalardan chiqadi. */
+export interface Pass {
+  season: number
+  /** Yo'ldan yig'ilgan ball, uning oxirgi kuni va o'sha kungi qismi. */
+  road: number
+  day: number
+  today: number
+  /** Missiyalardagi hisob. */
+  tasks: Record<string, number>
+  /** Mukofoti olingan darajalar: bepul va Premium qatorida. */
+  free: number[]
+  paid: number[]
+}
+export const newPass = (season: number): Pass => ({ season, road: 0, day: 0, today: 0, tasks: {}, free: [], paid: [] })
+/** Mavsumda yig'ilgan ball. */
+export const passXp = (p: Pass): number => p.road + (p.season ? missionsOf(p.season).reduce((n, m) => n + ((p.tasks[m.id] ?? 0) >= m.goal ? m.xp : 0), 0) : 0)
+export const passLevel = (p: Pass): number => Math.min(PASS_LEVELS, Math.floor(passXp(p) / PASS_XP))
 
 /** Narvonning hozirgi pog'onasi; rung — uning tartib raqami, 0 dan. */
 export interface Task { ladder: Ladder; goal: number; reward: number; now: number; ready: boolean; rung: number }
@@ -78,7 +99,8 @@ export function parse(text: string | null): Raw | null {
   } catch { return null }
 }
 
-const KNOWN = new Set(['v', 'coins', 'gems', 'level', 'cars', 'car', 'route', 'best', 'styles', 'stats', 'done', 'gift', 'daily'])
+const KNOWN = new Set(['v', 'coins', 'gems', 'level', 'cars', 'car', 'route', 'best', 'styles', 'stats', 'done', 'gift', 'daily', 'skins', 'pass'])
+const PART = /^[a-z]{2,20}:[a-z][\w-]{0,30}$/
 const MINE = (k: string) => !CAR_KEYS.includes(k as CarKey) && !Object.hasOwn(RETIRED, k) && /^\w{1,30}$/.test(k)
 /** Bu versiya tanimaydigan yozuvlar (yangiroq o'yinniki): tegilmaydi va qaytarib yoziladi. */
 function strange(raw: Raw): Raw {
@@ -88,20 +110,36 @@ function strange(raw: Raw): Raw {
   for (const [k, one] of Object.entries(table(raw.styles))) {
     const got = table(one).got
     if (!CAR_KEYS.includes(k as CarKey) || !Array.isArray(got)) continue
-    const list = got.filter((g): g is string => typeof g === 'string' && /^[a-z]{2,20}:[a-z][\w-]{0,30}$/.test(g) && !knownPart(g)).slice(0, 200)
+    const list = got.filter((g): g is string => typeof g === 'string' && PART.test(g) && !knownPart(g)).slice(0, 200)
     if (list.length) parts[k] = list
   }
-  return { ...out, cars: only(raw.cars), styles: only(raw.styles), parts }
+  const skins = (Array.isArray(raw.skins) ? raw.skins : []).filter((g): g is string => typeof g === 'string' && PART.test(g) && !knownPart(g)).slice(0, 500)
+  return { ...out, cars: only(raw.cars), styles: only(raw.styles), parts, skins }
 }
 const knownPart = (g: string) => {
   const [slot, id] = g.split(':')
   return SLOTS.includes(slot as Slot) && !!id && partPrice(slot as Slot, id) !== null
 }
 
+/** Mavsum qismimi. */
+const seasonal = (g: string) => { const [slot, id] = g.split(':'); return SLOTS.includes(slot as Slot) && !!id && partSeason(slot as Slot, id) > 0 }
+
+function readPass(raw: Raw): Pass {
+  const season = whole(raw.season, 1e6)
+  if (!season) return newPass(0)
+  const levels = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= PASS_LEVELS))].sort((a, b) => a - b) : [])
+  const tasks: Record<string, number> = {}
+  for (const m of missionsOf(season)) {
+    const v = table(raw.tasks)[m.id]
+    if (typeof v === 'number' && v > 0 && Number.isFinite(v)) tasks[m.id] = Math.min(v, m.goal)
+  }
+  return { season, road: whole(raw.road, 31 * ROAD_DAY), day: whole(raw.day, 1e6), today: whole(raw.today, ROAD_DAY), tasks, free: levels(raw.free), paid: levels(raw.paid) }
+}
+
 function write(data: Data, extra: Raw): string {
-  const { cars, styles, parts, ...rest } = extra as { cars: Raw; styles: Raw; parts: Record<string, string[]> }
+  const { cars, styles, parts, skins, ...rest } = extra as { cars: Raw; styles: Raw; parts: Record<string, string[]>; skins: string[] }
   const dressed = Object.fromEntries(Object.entries(data.styles).map(([k, one]) => [k, { on: one!.on, got: [...one!.got, ...(parts[k] ?? [])] }]))
-  return JSON.stringify({ ...rest, ...data, v: SAVE_VERSION, cars: { ...cars, ...data.cars }, styles: { ...styles, ...dressed } })
+  return JSON.stringify({ ...rest, ...data, v: SAVE_VERSION, skins: [...data.skins, ...skins], cars: { ...cars, ...data.cars }, styles: { ...styles, ...dressed } })
 }
 /** Yozuv matni; `from` dagi notanish maydonlar ham saqlanadi. */
 export const textOf = (data: Data, from: Raw): string => write(data, strange(from))
@@ -123,14 +161,15 @@ export function read(raw: Raw): Data {
   const car = CAR_KEYS.includes(raw.car as CarKey) && cars[raw.car as CarKey] ? (raw.car as CarKey) : 'cityCoupe'
   const wanted = RENAMED[raw.route as string] ?? raw.route
   const route = ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
+  const skins = Array.isArray(raw.skins) ? [...new Set(raw.skins.filter((g): g is string => typeof g === 'string' && seasonal(g)))] : []
   const styles: Data['styles'] = {}
   const dressed = (raw.styles ?? {}) as Record<string, { on?: Record<string, unknown>; got?: unknown } | null>
   for (const k of CAR_KEYS) {
     const one = cars[k] && dressed[k]
     if (!one || typeof one !== 'object') continue
-    const got = Array.isArray(one.got) ? [...new Set(one.got.filter((g): g is string => typeof g === 'string'))].filter(knownPart) : []
+    const got = Array.isArray(one.got) ? [...new Set(one.got.filter((g): g is string => typeof g === 'string'))].filter((g) => knownPart(g) && !seasonal(g)) : []
     const on = { ...FACTORY }
-    for (const s of SLOTS) if (got.includes(`${s}:${one.on?.[s]}`)) on[s] = one.on![s] as string
+    for (const s of SLOTS) if ([...got, ...skins].includes(`${s}:${one.on?.[s]}`)) on[s] = one.on![s] as string
     styles[k] = { on, got }
   }
   const stats: Data['stats'] = {}
@@ -142,7 +181,7 @@ export function read(raw: Raw): Data {
   }
   const gift = (raw.gift ?? {}) as Record<string, unknown>
   const daily = table(raw.daily)
-  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) } }
+  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) }, skins, pass: readPass(table(raw.pass)) }
 }
 
 /** Bitta mashinaga sarflangani, tangada: narxi, darajalari va tuning qismlari. */
@@ -169,6 +208,8 @@ export class Save {
 
   /** Har yozilgandan keyin: akkaunt serverga yuboriladi. */
   onwrite: () => void = () => {}
+  /** Shu mavsumning Premiumi olinganmi: buni server aytadi (`account/accounts.ts`). */
+  premium: (season: number) => boolean = () => false
   private extra: Raw
 
   constructor() {
@@ -285,7 +326,7 @@ export class Save {
 
   /** Bu qism shu mashina uchun olinganmi (zavod holati doim bor). */
   hasPart(key: CarKey, slot: Slot, id: string): boolean {
-    return id === '' || !!this.data.styles[key]?.got.includes(`${slot}:${id}`)
+    return id === '' || this.data.skins.includes(`${slot}:${id}`) || !!this.data.styles[key]?.got.includes(`${slot}:${id}`)
   }
 
   /** Tanlangan qismlardan hali olinmaganlarining umumiy narxi. */
@@ -301,7 +342,7 @@ export class Save {
   /** Bir nechta qismni birga oladi va o'rnatadi: puli hammasiga yetmasa, hech biri olinmaydi. */
   fitAll(key: CarKey, wish: Partial<Style>, swap = false): boolean {
     const parts = Object.entries(wish) as [Slot, string][]
-    if (!this.owns(key) || parts.some(([slot, id]) => partPrice(slot, id) === null) || !this.pay(this.costOf(key, wish), swap)) return false
+    if (!this.owns(key) || parts.some(([slot, id]) => partPrice(slot, id) === null || (partSeason(slot, id) > 0 && !this.hasPart(key, slot, id))) || !this.pay(this.costOf(key, wish), swap)) return false
     const mine = (this.data.styles[key] ??= { on: { ...FACTORY }, got: [] })
     for (const [slot, id] of parts) {
       if (!this.hasPart(key, slot, id)) {
@@ -368,6 +409,83 @@ export class Save {
     this.data.coins += GIFTS[step]
     this.write()
     return GIFTS[step]
+  }
+
+  /**
+   * Hozirgi mavsum. Oy almashgan bo'lsa, o'tgan oyda yetilgan, lekin olinmagan mukofotlar avval hamyonga tushadi:
+   * hech narsa yonib ketmaydi. Soat orqaga surilgan bo'lsa, eski mavsumga qaytilmaydi.
+   */
+  pass(now = Date.now()): Pass {
+    const { id } = seasonAt(now)
+    if (this.data.pass.season < id) {
+      this.takeAll()
+      this.data.pass = newPass(id)
+      this.write()
+    }
+    return this.data.pass
+  }
+
+  /** Olsa bo'ladigan darajalar. */
+  passReady(): { level: number; paid: boolean }[] {
+    const p = this.data.pass
+    const top = passLevel(p)
+    const month = seasonById(p.season).month
+    return [false, true].flatMap((paid) => (paid && !this.premium(p.season) ? [] : Array.from({ length: top }, (_, i) => i + 1)
+      .filter((l) => !(paid ? p.paid : p.free).includes(l) && passReward(month, l, paid)).map((level) => ({ level, paid }))))
+  }
+
+  /** Bitta darajaning mukofoti; hali yetilmagan yoki olingan bo'lsa — null. */
+  takePass(level: number, paid: boolean): Reward | null {
+    if (!this.passReady().some((r) => r.level === level && r.paid === paid)) return null
+    const reward = this.give(level, paid)
+    this.write()
+    return reward
+  }
+  /** Tayyor mukofotlarning hammasi. */
+  takePassAll(): Reward[] {
+    const got = this.takeAll()
+    if (got.length) this.write()
+    return got
+  }
+  private takeAll(): Reward[] {
+    return this.data.pass.season ? this.passReady().map((r) => this.give(r.level, r.paid)) : []
+  }
+  private give(level: number, paid: boolean): Reward {
+    const p = this.data.pass
+    const reward = passReward(seasonById(p.season).month, level, paid)!
+    ;(paid ? p.paid : p.free).push(level)
+    if ('coins' in reward) this.data.coins += reward.coins
+    else if ('gems' in reward) this.data.gems += reward.gems
+    else if (!this.data.skins.includes(reward.part)) this.data.skins.push(reward.part)
+    return reward
+  }
+
+  /** Mavsum missiyalari: ochilgan haftalarniki. Premium missiyalar faqat Premium olinganda ochiq. */
+  missions(now = Date.now()): (Mission & { now: number; done: boolean; open: boolean })[] {
+    const p = this.pass(now)
+    const week = weekAt(seasonById(p.season), now)
+    return missionsOf(p.season).filter((m) => m.week <= week).map((m) => ({ ...m, now: p.tasks[m.id] ?? 0, done: (p.tasks[m.id] ?? 0) >= m.goal, open: !m.paid || this.premium(p.season) }))
+  }
+
+  /** Yurishdan keyin mavsum hisobi. Bajarilgan missiyalar va oshgan ball qaytadi. */
+  progress(add: Partial<Record<Stat, number>>, now = Date.now()): { xp: number; done: Mission[] } {
+    const p = this.pass(now)
+    const before = passXp(p)
+    const day = dayOf(now)
+    if (p.day !== day) Object.assign(p, { day, today: 0 })
+    const road = Math.min(ROAD_DAY - p.today, Math.floor((add.metres ?? 0) / ROAD_METRES))
+    if (road > 0) { p.today += road; p.road += road }
+    const done: Mission[] = []
+    for (const m of this.missions(now)) {
+      if (!m.open || m.done) continue
+      const v = (add[m.stat] ?? 0) / (m.stat === 'metres' ? 1000 : 1)
+      const next = Math.min(m.goal, isPeak(m.stat) ? Math.max(m.now, v) : m.now + v)
+      if (next <= 0) continue
+      p.tasks[m.id] = next
+      if (next >= m.goal) done.push(m)
+    }
+    this.write()
+    return { xp: passXp(p) - before, done }
   }
 
   /** Shu kunning trassasiga yana necha marta chiqish mumkin. */

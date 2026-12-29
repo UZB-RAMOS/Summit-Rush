@@ -2,6 +2,7 @@ import { t } from '../lang/index.ts'
 import { apiPlace, IN_APP, noServer, publicPlace } from '../place.ts'
 import { icon, type Sign } from '../symbols.ts'
 import { changePassword, create, deviceCode, enter, enterByCode, erase, known, leave, ranked, relogin, resume, signedIn, summary, type Entered } from './accounts.ts'
+import { chooseGraphics } from '../graphics.ts'
 import { fields, langRow, onEntry, onLang } from './form.ts'
 import { card } from './gate.ts'
 import { goGoogle, googleButton, googleId, googleReady } from './google.ts'
@@ -40,7 +41,7 @@ export class AccountSheet {
       else if (a === 'pick') { if (resume(b!.dataset.id!)) location.reload(); else this.open('in', b!.dataset.login) }
       else this.open(a as Page)
     })
-    onEntry(this.root, ({ login, password, old, code }) => (this.page === 'code' ? enterByCode(code) : this.send(login, password, old)), () => (this.page === 'pass' ? this.open('home') : location.reload()))
+    onEntry(this.root, ({ login, password, old, code }) => (this.page === 'code' ? enterByCode(code) : this.send(login, password, old)), () => (this.page === 'pass' ? this.open('home') : ['new', 'in', 'code'].includes(this.page) ? void chooseGraphics().then(() => location.reload()) : location.reload()))
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close() })
   }
 

@@ -62,6 +62,14 @@ setAds({ show: async (joy) => { /* reklamani `joy` elementida ko‘rsatish */ re
 
 `'watched'` qaytsa (reklama oxirigacha ko‘rildi), yurish davom etadi, `'closed'` yoki `'none'` qaytsa yo‘q. Ulangan kuni saytdagi “reklama yo‘q” degan jumlalar, maxfiylik sahifasi va `apps/site/public/_headers` dagi ruxsatlar ham o‘zgartirilishi kerak.
 
+## Premium
+
+Har oyning 1-kuni Toshkent vaqti bilan 00:00 da yangi mavsum boshlanadi: 50 daraja, bepul va pullik mukofotlar, har hafta yangi missiyalar. Qoidalari `packages/content/src/premium.ts` da, 12 oylik bezaklar bir yildan keyin takrorlanadi. Kod chiqarish va sotish: [docs/RENDER.md](docs/RENDER.md).
+
+## Internetsiz o‘ynash
+
+«O‘yinni yuklab olish» tugmasi hamma faylni (20 MB atrofida) brauzer xotirasiga oladi. Ro‘yxat va xizmatchini `tools/offline.ts` yig‘ishda yozadi, yangi nusxa chiqsa ortda o‘zi yangilanadi. `npm run dev` da va Android ilovasida bu tugma yo‘q.
+
 ## Saqlash
 
 Saqlangan yozuv yangilanishda yo‘qolmaydi: `apps/game/src/save.ts` eski shaklni yangisiga o‘tkazadi, noma’lum qiymatni o‘chirmaydi va buzuq yozuvning nusxasini olib qo‘yadi. `apps/game/test/owned.json` — o‘yinchida bo‘lishi mumkin bo‘lgan hamma mashina, qism, xarita va hisoblar ro‘yxati. Undan hech narsa o‘chirilmaydi, yangisi qo‘shiladi: biror narsa o‘yindan tushib qolsa, test yiqiladi. Akkauntlar serverda qanday saqlanishi: [docs/ONLINE.md](docs/ONLINE.md).

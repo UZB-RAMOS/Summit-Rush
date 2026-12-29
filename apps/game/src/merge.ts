@@ -1,6 +1,6 @@
-import { CARS, DAILY_TRIES, GIFTS, isRare, KITS, LADDERS, levelCoins, levelCost, NO_UPGRADES, partGems, partPrice, PEAKS, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
+import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
 import type { Entries } from '@sr/net'
-import { parse, read, textOf, type Data } from './save.ts'
+import { newPass, parse, read, textOf, type Data, type Pass } from './save.ts'
 
 /** Ikkala qurilmada ham olingan qismlarning narxi. Noyob to'plam bilan sovg'a kelgan qismga tanga to'lanmagan, demak qaytmaydi ham. */
 function doubled(mine: string[], theirs: string[], base: string[]): Cost {
@@ -14,6 +14,35 @@ function doubled(mine: string[], theirs: string[], base: string[]): Cost {
     if (!gifts.includes(g)) cost.coins += partPrice(slot, id) ?? 0
   }
   return cost
+}
+
+/** Mavsum: ikkala qurilmadagi ball va missiyalar qo'shiladi, olingan mukofotlar birlashadi. */
+function mergePass(base: Pass | undefined, a: Pass, b: Pass): { pass: Pass; coins: number; gems: number } {
+  if (a.season !== b.season) return { pass: a.season > b.season ? a : b, coins: 0, gems: 0 }
+  const o = base?.season === a.season ? base : null
+  const from = o ?? newPass(a.season)
+  const sum = (x: number, y: number, z: number) => (o || !base ? Math.max(x, y, o ? x + y - z : 0) : x + y)
+  const day = Math.max(a.day, b.day)
+  const [p, q, r] = [a, b, from].map((d) => (d.day === day ? d.today : 0))
+  const tasks: Pass['tasks'] = {}
+  for (const m of a.season ? missionsOf(a.season) : []) {
+    const [x, y, z] = [a, b, from].map((d) => d.tasks[m.id] ?? 0)
+    const v = isPeak(m.stat) ? Math.max(x, y) : Math.min(m.goal, sum(x, y, z))
+    if (v > 0) tasks[m.id] = v
+  }
+  // Ikkala qurilmada ham olingan daraja: ikkinchi mukofoti qaytarib olinadi.
+  let [coins, gems] = [0, 0]
+  const both = (paid: boolean) => {
+    const [x, y, z] = [a, b, from].map((d) => (paid ? d.paid : d.free))
+    for (const l of x) {
+      if (!y.includes(l) || z.includes(l)) continue
+      const reward = passReward(seasonById(a.season).month, l, paid)
+      if (reward && 'coins' in reward) coins += reward.coins
+      if (reward && 'gems' in reward) gems += reward.gems
+    }
+    return [...new Set([...x, ...y])].sort((n, m) => n - m)
+  }
+  return { pass: { season: a.season, road: sum(a.road, b.road, from.road), day, today: Math.min(ROAD_DAY, sum(p, q, r)), tasks, free: both(false), paid: both(true) }, coins, gems }
 }
 
 /**
@@ -55,6 +84,9 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
   if (mine.gift.day === theirs.gift.day && mine.gift.day !== base?.gift.day) twice -= GIFTS[(base?.gift.step ?? 0) % GIFTS.length]
   // Ikkala qurilmada ham olingan daraja: bittasining olmosi qaytadi, ikkinchi mukofoti esa olinadi.
   for (let l = base?.level ?? 1; l < Math.min(mine.level, theirs.level); l++) { again += levelCost(l); twice -= levelCoins(l + 1) }
+  const season = mergePass(base?.pass, mine.pass, theirs.pass)
+  twice -= season.coins
+  again -= season.gems
   const gems = base ? theirs.gems + mine.gems - base.gems + again : Math.max(mine.gems, theirs.gems)
   // Kunlik trassa: ikkala qurilmadagi urinishlar qo'shiladi.
   const day = Math.max(mine.daily.day, theirs.daily.day)
@@ -66,6 +98,7 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
     coins: Math.min(1e9, Math.max(0, coins)), gems: Math.min(1e6, Math.max(0, gems)), level: Math.max(mine.level, theirs.level), cars, styles, stats, done, best, car: mine.car, route: mine.route,
     gift: { day: Math.max(mine.gift.day, theirs.gift.day), step: Math.max(mine.gift.step, theirs.gift.step) },
     daily: { day, runs: Math.min(DAILY_TRIES, base ? runs + others - before : Math.max(runs, others)) },
+    skins: [...new Set([...theirs.skins, ...mine.skins])], pass: season.pass,
   }
 }
 

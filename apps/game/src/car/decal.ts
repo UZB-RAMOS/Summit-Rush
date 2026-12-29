@@ -1,4 +1,4 @@
-import type { Style } from '@sr/content'
+import { STRIPES, type Art, type Style } from '@sr/content'
 import * as THREE from 'three'
 import type { Fit } from './fit.ts'
 
@@ -124,6 +124,151 @@ function rosette(g: Draw, x: number, y: number, r: number, petals: number, tones
   ring(r * 0.36, heart, petals, 0.28)
   ring(r * 0.16, core, 8, 0)
   g.globalCompositeOperation = 'source-over'
+}
+
+const star = (g: Draw, x: number, y: number, r: number, points: number, deep: number, turn = 0) =>
+  poly(g, Array.from({ length: points * 2 }, (_, k) => { const a = turn + (k / points) * Math.PI; const d = k % 2 ? r * deep : r; return [x + Math.cos(a) * d, y + Math.sin(a) * d] }))
+const tube = (g: Draw, points: number[][], width: number) => {
+  g.lineWidth = width
+  g.beginPath()
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+  g.stroke()
+}
+
+/**
+ * Mavsum naqshlari. Hammasi orqadan zich boshlanib, tumshuqqa qarab siyraklashadi: bo'yoqning o'zi ham ko'rinib turadi.
+ * Ranglar: [bosh, juft, yorug'].
+ */
+const SEASON: Record<Art, (g: Draw, c: string[], x0: number, x1: number, y0: number, y1: number, luck: () => number) => void> = {
+  snow(g, [, pair, light], x0, x1, y0, y1, luck) {
+    g.lineCap = 'round'
+    for (let i = 0; i < 58; i++) {
+      const [x, y, r] = [mix(x0, x1, luck() ** 1.35), mix(y0, y1, luck()), 0.05 + 0.15 * luck() ** 2]
+      const turn = luck()
+      g.strokeStyle = i % 3 ? light : pair
+      for (let k = 0; k < 6; k++) {
+        const a = turn + (k * Math.PI) / 3
+        const at = (d: number) => [x + Math.cos(a) * d * r, y + Math.sin(a) * d * r]
+        tube(g, [[x, y], at(1)], r * 0.06)
+        for (const d of [0.42, 0.7]) for (const s of [-1, 1]) {
+          const [px, py] = at(d)
+          tube(g, [[px, py], [px + Math.cos(a + s * 0.95) * r * 0.26, py + Math.sin(a + s * 0.95) * r * 0.26]], r * 0.05)
+        }
+      }
+    }
+  },
+  claw(g, [, pair, light], x0, x1, y0, y1, luck) {
+    const n = 15
+    for (let i = 0; i < n; i++) for (const up of [0, 1]) {
+      const x = mix(x0, x1, (i + up * 0.5) / n)
+      const [tall, wide] = [(y1 - y0) * (0.3 + 0.3 * luck()) * (1 - 0.35 * (i / n)), 0.05 + 0.055 * luck()]
+      const [from, dir] = up ? [y1, -1] : [y0, 1]
+      const lean = 0.1 + 0.16 * luck()
+      g.fillStyle = i % 4 === 1 ? light : pair
+      g.beginPath()
+      g.moveTo(x - wide, from)
+      g.quadraticCurveTo(x + lean * 0.2, from + dir * tall * 0.5, x + lean, from + dir * tall)
+      g.quadraticCurveTo(x + lean * 0.75 + wide * 0.5, from + dir * tall * 0.45, x + wide, from)
+      g.fill()
+    }
+  },
+  bloom(g, [main, pair, light], x0, x1, y0, y1, luck) {
+    for (let i = 0; i < 62; i++) {
+      const [x, y, r] = [mix(x0, x1, luck() ** 1.4), mix(y0, y1, luck()), 0.05 + 0.13 * luck() ** 1.8]
+      const turn = luck() * 6
+      for (const [k, color] of [[1, i % 3 ? pair : light], [0.62, i % 3 ? light : pair]] as const) {
+        g.fillStyle = color
+        for (let p = 0; p < 5; p++) {
+          const a = turn + (p / 5) * Math.PI * 2 + (k < 1 ? 0.6 : 0)
+          g.beginPath(); g.ellipse(x + Math.cos(a) * r * 0.55 * k, y + Math.sin(a) * r * 0.55 * k, r * 0.48 * k, r * 0.33 * k, a, 0, 7); g.fill()
+        }
+      }
+      g.fillStyle = main
+      g.beginPath(); g.arc(x, y, r * 0.15, 0, 7); g.fill()
+    }
+  },
+  bolt(g, [, pair, light], x0, x1, y0, y1, luck) {
+    g.lineJoin = 'miter'
+    for (let i = 0; i < 9; i++) {
+      let [x, y] = [x0, mix(y0, y1, (i + 0.5) / 9)]
+      const end = mix(x0, x1, 0.55 + 0.45 * luck())
+      const path = [[x, y]]
+      while (x < end) { x += 0.1 + 0.17 * luck(); y += (luck() - 0.5) * 0.24; path.push([x, y]) }
+      const wide = 0.016 + 0.03 * luck()
+      g.strokeStyle = pair
+      g.globalAlpha = 0.35; tube(g, path, wide * 2.6)
+      g.globalAlpha = 1; tube(g, path, wide)
+      g.strokeStyle = light; tube(g, path, wide * 0.34)
+      const knot = path[Math.floor(path.length * 0.55)]
+      g.strokeStyle = pair; tube(g, [knot, [knot[0] + 0.14, knot[1] + 0.1], [knot[0] + 0.2, knot[1] + 0.06], [knot[0] + 0.36, knot[1] + 0.17]], wide * 0.5)
+    }
+  },
+  wave(g, [, pair, light], x0, x1, y0, y1) {
+    const rows = 8
+    for (let j = 0; j < rows; j++) {
+      const base = mix(y0, y1, (j + 0.2) / rows)
+      const high = (y1 - y0) / rows
+      const end = mix(x0, x1, 1 - 0.07 * ((j * 3) % 7))
+      const line = (x: number, d: number) => base + d + Math.sin(x * 5.2 + j * 1.7) * high * 0.42 + Math.sin(x * 11 + j) * high * 0.1
+      const xs = Array.from({ length: 90 }, (_, i) => mix(x0, end, i / 89))
+      const slim = (x: number) => 1 - ((x - x0) / (end - x0)) ** 2
+      g.fillStyle = j % 3 === 1 ? light : pair
+      poly(g, [...xs.map((x) => [x, line(x, 0)]), ...[...xs].reverse().map((x) => [x, line(x, high * 0.46 * slim(x))])])
+      g.fillStyle = light
+      poly(g, [...xs.map((x) => [x, line(x, high * 0.56)]), ...[...xs].reverse().map((x) => [x, line(x, high * (0.56 + 0.1 * slim(x)))])])
+    }
+  },
+  scale(g, [main, pair, light], x0, x1, y0, y1, luck) {
+    const r = 0.075
+    for (let i = Math.ceil((x1 - x0) / r); i >= 0; i--) for (let j = 0; j * r * 1.7 < y1 - y0 + r * 2; j++) {
+      const [x, y] = [x0 + i * r, y0 + (j + (i % 2) / 2) * r * 1.7]
+      const t = (x - x0) / (x1 - x0)
+      if (luck() < t * 1.25 - 0.35) continue
+      const fill = g.createRadialGradient(x - r * 0.4, y, 0, x, y, r)
+      fill.addColorStop(0, luck() > 0.86 ? light : pair); fill.addColorStop(0.72, pair); fill.addColorStop(1, main)
+      g.fillStyle = fill
+      g.beginPath(); g.arc(x, y, r * 0.96, 0, 7); g.fill()
+      g.strokeStyle = '#0008'; g.lineWidth = r * 0.09
+      g.beginPath(); g.arc(x, y, r * 0.93, -1.4, 1.4); g.stroke()
+    }
+  },
+  comet(g, [, pair, light], x0, x1, y0, y1, luck) {
+    for (let i = 0; i < 46; i++) {
+      const [x, y, r] = [mix(x0 + 0.5, x1, luck()), mix(y0, y1, luck()), 0.008 + 0.028 * luck() ** 2]
+      const long = r * (22 + 30 * luck())
+      const tail = g.createLinearGradient(x - long, y, x, y)
+      tail.addColorStop(0, pair + '00'); tail.addColorStop(0.7, pair + 'aa'); tail.addColorStop(1, light)
+      g.fillStyle = tail
+      poly(g, [[x - long, y + long * 0.12], [x, y - r], [x + r * 0.5, y], [x, y + r]])
+      g.fillStyle = light
+      star(g, x, y, r * 2.1, 4, 0.24)
+    }
+  },
+  weave(g, [main, pair, light], x0, x1, y0, y1) {
+    const [w, h] = [0.2, 0.17]
+    for (let i = 0; i * w < x1 - x0; i++) for (let j = 0; j * h < y1 - y0 + h; j++) {
+      const [x, y] = [x0 + (i + 0.5) * w, y0 + (j + (i % 2) / 2) * h]
+      const k = 1 - 0.75 * ((x - x0) / (x1 - x0)) ** 1.5
+      ;[[1, pair], [0.74, main], [0.52, light], [0.26, pair]].forEach(([d, color]) => {
+        const [a, b] = [(w / 2) * (d as number) * k, h * 0.92 * (d as number) * k]
+        g.fillStyle = color as string
+        poly(g, [[x - a, y], [x, y - b / 2], [x + a, y], [x, y + b / 2]])
+      })
+    }
+  },
+  leaf(g, [, pair, light], x0, x1, y0, y1, luck) {
+    for (let i = 0; i < 92; i++) {
+      const [x, y, r] = [mix(x0, x1, luck() ** 1.3), mix(y0, y1, luck()), 0.05 + 0.09 * luck()]
+      g.save()
+      g.translate(x, y); g.rotate(luck() * 6.3)
+      g.fillStyle = ['#c4381a', pair, light, pair][i % 4]
+      g.beginPath(); g.moveTo(-r, 0); g.quadraticCurveTo(0, -r * 0.85, r, 0); g.quadraticCurveTo(0, r * 0.85, -r, 0); g.fill()
+      g.strokeStyle = '#3a1606'
+      tube(g, [[-r * 1.3, 0], [r * 0.8, 0]], r * 0.06)
+      for (const d of [-0.35, 0, 0.35]) for (const s of [-1, 1]) tube(g, [[d * r, 0], [(d + 0.28) * r, s * r * 0.24]], r * 0.045)
+      g.restore()
+    }
+  },
 }
 
 interface Sheet { side(f: (g: Draw) => void): void; top(f: (g: Draw) => void): void }
@@ -286,6 +431,17 @@ function draw(sheet: Sheet, fit: Fit, style: Style, ink: string, natural: boolea
     }
     sheet.side((g) => sky(g, tail - 0.1, nose + 0.1, sill - 0.1, 1.2))
     sheet.top((g) => sky(g, tail - 0.1, nose + 0.1, -0.95, 0.95))
+  } else {
+    const season = STRIPES.find((s) => s.id === stripe)
+    if (season?.art) {
+      // O'yinchi naqsh rangini tanlagan bo'lsa, juft rang o'rniga o'sha tushadi.
+      const [main, pair, light] = season.tones!.map(hex)
+      const tones = [main, natural ? pair : ink, light]
+      const luck = dice(53)
+      const paint = (x0: number, x1: number, y0: number, y1: number) => (g: Draw) => { SEASON[season.art!](g, tones, x0, x1, y0, y1, luck); g.globalAlpha = 1 }
+      sheet.side(paint(tail - 0.1, nose + 0.1, sill - 0.1, 1.2))
+      sheet.top(paint(tail - 0.1, nose + 0.1, -0.95, 0.95))
+    }
   }
   if (hood === 'karbon' || hood === 'panjara' || hood === 'motor') sheet.top((g) => {
     const wide = (x: number) => fit.width(Math.min(x, nose - 0.25)) * mix(0.76, 0.6, Math.max(0, (x - front) / (nose - front)) ** 1.6)

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { BRAND } from '../../packages/content/src/brand.ts'
+import { offline } from '../../tools/offline.ts'
 import { rapierWasm } from '../../tools/rapier-wasm.ts'
 
 /** Bosh ekranga qo'yiladigan o'yin: nomi bitta joydan (brand.ts) olinadi. */
@@ -18,7 +19,7 @@ const brand = (): Plugin => ({
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',
-  plugins: [brand(), rapierWasm()],
+  plugins: [brand(), rapierWasm(), offline()],
   build: { target: 'es2022', outDir: 'dist', emptyOutDir: true },
   // Onlayn server alohida turadi (npm run site): ishlab chiqishda so'rov unga uzatiladi.
   server: { port: 5190, fs: { allow: ['../..'] }, proxy: { '/ws': { target: process.env.SR_SERVER ?? 'ws://localhost:4321', ws: true }, '/api': { target: (process.env.SR_SERVER ?? 'ws://localhost:4321').replace(/^ws/, 'http') } } },

@@ -5,7 +5,7 @@ import postgres from 'postgres'
 import { watch } from './disk.ts'
 
 /** Bazadagi nom faylga aylanadi, shuning uchun faqat server o'zi yozadigan nomlar o'tadi. */
-const NAME = /^(accounts\/[0-9a-f]{16}|erased|board-\d{1,6}|friends-[0-9A-Z])\.json$/
+const NAME = /^(accounts\/[0-9a-f]{16}|erased|premium|board-\d{1,6}|friends-[0-9A-Z])\.json$/
 /** Baza javob bermasa, so'rovlar uni shuncha vaqt kutib o'tirmaydi. */
 const PAUSE = 5000
 const TRIES = 4

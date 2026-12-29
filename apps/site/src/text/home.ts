@@ -78,11 +78,11 @@ export const HOME = {
     ],
   } as Text<[string, string][]>,
   photoAlt: { uz: 'O‘yindagi foto rejimi: qizil mashina shom yorug‘ida', ru: 'Фоторежим в игре: красная машина на закате', en: 'Photo mode in the game: a red car at sunset' },
-  honestTitle: { uz: 'Pulga ustunlik sotilmaydi', ru: 'Преимущество здесь не продаётся', en: 'You cannot buy an advantage' },
+  honestTitle: { uz: 'Nima bepul, nima pullik', ru: 'Что бесплатно, а что нет', en: 'What is free and what is not' },
   honestText: {
-    uz: 'O‘yinda xarid yo‘q, reklama ham hozircha yo‘q. Mashina va qismlar faqat yo‘lda yig‘ilgan tanga va olmosga olinadi. Bu saytda o‘ylab topilgan baho, sharh yoki o‘yinchilar sonini ham ko‘rmaysiz.',
-    ru: 'В игре нет покупок, рекламы пока тоже нет. Машины и детали покупаются только за монеты и алмазы, собранные на дороге. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
-    en: 'There are no purchases, and for now no ads either. Cars and parts cost only the coins and diamonds you pick up on the road. You will not find invented ratings, reviews or player counts on this site either.',
+    uz: 'Hamma mashina va xarita bepul ochiladi: tanga va olmos yo‘lda yig‘iladi. Bitta pullik narsa bor: xohlagan odam oylik Premium oladi, u bezaklar, missiyalar, qo‘shimcha tanga va olmos beradi. Reklama hozircha yo‘q. Bu saytda o‘ylab topilgan baho, sharh yoki o‘yinchilar sonini ham ko‘rmaysiz.',
+    ru: 'Все машины и карты открываются бесплатно: монеты и алмазы собираются на дороге. Платное здесь одно: месячный Премиум по желанию, он даёт украшения, миссии, дополнительные монеты и алмазы. Рекламы пока нет. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
+    en: 'Every car and map can be unlocked for free with the coins and diamonds you pick up on the road. One thing costs money: an optional monthly Premium with decorations, missions and extra coins and diamonds. There are no ads for now. You will not find invented ratings, reviews or player counts on this site either.',
   },
   heroAlt: { uz: 'Havorang Dashling yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Голубая Dashling поднимается в гору, позади заснеженные горы', en: 'A light blue Dashling climbing a hill road with snowy mountains behind' },
 }

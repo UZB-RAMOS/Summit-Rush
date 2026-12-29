@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import type { Simulation } from '../packages/sim/src/index.ts'
 
 export interface GameHandle {
@@ -45,6 +45,8 @@ export async function openMenu(page: Page, save: Record<string, unknown> | strin
   await page.waitForFunction(() => window.__game?.inMenu)
   return problems
 }
+/** Akkauntga kirilganda chiqadigan grafika oynasi: sinovlarda tavsiya etilgani o'zi tanlanadi. */
+export const skipGraphics = (context: BrowserContext): Promise<unknown> => context.addInitScript(() => { setInterval(() => document.querySelector<HTMLElement>('#graphics .best')?.click(), 100) })
 /** Yuqoridagi bitta belgi ostidagi tugma: do'stlar, onlayn, kunlik trassa, akkaunt, ovoz, sozlash, ma'lumot. */
 export async function more(page: Page, name: string | RegExp): Promise<void> {
   const button = page.locator('.more').getByRole('button', { name })

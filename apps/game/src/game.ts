@@ -26,9 +26,10 @@ import { onlineTicket, signedIn } from './account/accounts.ts'
 import { AccountSheet } from './account/sheet.ts'
 import { awake, buzz, fill, isUpright, keepStore, onUpright } from './handset.ts'
 import { store } from './store.ts'
+import { Premium } from './premium.ts'
 import { Swap } from './swap.ts'
 import { Tape } from './tape.ts'
-import { gauge, Pacer } from './power.ts'
+import { gauge, gaugeDesk, Pacer } from './power.ts'
 import { capture, createPose, INTRO_S, View, type Pose, type Quality } from './view.ts'
 
 /** Xaritaga chiqqanda kameraning orqaga chekinishi: garage 0,45 dan 0 gacha, soniya. */
@@ -73,6 +74,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   document.title = BRAND.name
   const params = new URLSearchParams(location.search)
   const save = new Save()
+  save.premium = (season) => !!signedIn()?.pass?.includes(season)
   let bot = params.has('bot')
   // Manzildagi urug' — sinov trassasi: rekordi alohida, yangi yo'l ochmaydi.
   const wanted = Number(params.get('seed'))
@@ -133,7 +135,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   let pacer = new Pacer('high', 'high', 1)
   const auto = (gpu: string) => {
     const { deviceMemory: memory, hardwareConcurrency: cores } = navigator as Navigator & { deviceMemory?: number }
-    return coarse ? Pacer.parse(store.get('power'), gauge({ gpu, memory, cores })) : pacer
+    return coarse ? Pacer.parse(store.get('power'), gauge({ gpu, memory, cores })) : new Pacer(gaugeDesk(gpu, memory), 'high', 1)
   }
   const view = new View(canvas, track, key, car, coarse, inMenu, (gpu) => { pacer = auto(gpu); return choice === 'auto' ? pacer.level : choice }, save.style(key))
   /** Hozirgi sozlamani ko'rinishga va sozlash oynasiga qo'yadi. */
@@ -186,6 +188,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   /** Yig'ilgan tangani hamyonga o'tkazadi. Sozlangan mashina va bot tanga yig'maydi. */
   const earned = () => (tuned || bot ? 0 : runCoins(sim.state.coins, course.bonus))
   const gems = () => (tuned || bot ? 0 : sim.state.gems)
+  /** Shu yurishda bajarilgan missiyalarning bali. */
+  let scored = 0
   const bank = () => {
     const total = earned()
     if (total > banked || gems() > bankedGems) save.earn(Math.max(0, total - banked), Math.max(0, gems() - bankedGems))
@@ -195,13 +199,17 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       if (metres > counted) plus('metres', metres - counted)
       if (total > banked) plus('coins', total - banked)
       counted = Math.max(counted, metres)
-      if (Object.keys(tally).length) save.count(tally)
+      if (Object.keys(tally).length) {
+        save.count(tally)
+        scored += save.progress(tally).done.reduce((n, m) => n + m.xp, 0)
+      }
       tally = {}
     }
     banked = Math.max(banked, total)
   }
   const restart = () => {
     bank()
+    scored = 0
     view.pass(tape.track.map, sim.state.tick * DT) // osmon to'xtagan soatidan davom etadi
     sim.free()
     sim = new Simulation({ track, car, tuning: race ? { ...DEFAULT_TUNING } : tuning })
@@ -462,6 +470,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     // Bu yurish to'ldirgan vazifalar: mukofoti garajda olinadi.
     const fresh = tuned || bot ? [] : save.tasks().filter((x) => x.ready && !before.has(x.ladder.stat))
     if (fresh.length) notes.push(t('Vazifa bajarildi, mukofoti garajda.'))
+    if (scored) notes.push(t('Missiya bajarildi: +{n} ball.', { n: scored }))
     if (tries() === 0) notes.push(t('Bugungi urinishlar tugadi, yangi trassa ertaga.'))
     hud.showResult(s, {
       longestAir, note: notes.join(' '), coins: earned(), gems: gems(),
@@ -604,6 +613,13 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const lobby = new Lobby(ui, online, cover, () => CAR_KEYS.filter((k) => save.owns(k)))
   const info = new Info(ui, cover)
   const swap = new Swap(ui, cover)
+  const premium = new Premium(ui, save, {
+    toggle: cover,
+    sound: (kind) => sound.play(kind === 'buy' ? 'coins' : 'tick', 0.55),
+    changed: () => { menu.refresh(); if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
+    preview: (slot, id) => menu.tryPart(slot, id),
+    account: () => account.show(),
+  })
   const friends = new FriendsSheet(ui, online, {
     toggle: cover,
     room(act) { lobby.show(); act() },
@@ -641,6 +657,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     pose: (slot) => view.pose(slot),
     route: () => outside(),
     bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
+    premium: (page) => premium.show(page),
     swap: (cost, quote, done) => swap.show(cost, quote, save.data.gems, done),
   })
   // Akkaunt: har yozuvdan keyin serverga ketadi, boshqa qurilmadagi yutuq shu yerga keladi.
@@ -648,6 +665,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   let warned = false
   const tell = () => {
     account.paint()
+    premium.paint()
     const alert = sync?.state === 'taken' || sync?.state === 'stranger'
     menu.account(owner?.login ?? '', alert)
     // Akkaunt serverga ulanmay qolgan: qaysi tugmani bosishni qidirib yurmasin, parol darrov so'raladi.

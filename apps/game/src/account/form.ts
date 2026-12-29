@@ -1,11 +1,13 @@
 import { PASSWORD_MAX, PASSWORD_MIN } from '@sr/net'
 import { chooseLang, LANG, LANG_NAME, LANGS, t, type Lang } from '../lang/index.ts'
 import { icon, PLAY } from '../symbols.ts'
+import { loginIdea, passwordIdea } from './ideas.ts'
 import type { Entered, Why } from './accounts.ts'
 
 const WHY: Record<Why, string> = {
   login: 'Login 3–16 belgi boʻlsin: lotin harflari, raqam yoki pastki chiziq.',
   password: 'Parol kamida 6 belgi boʻlsin.',
+  weak: 'Bu parolni topish oson. Boshqasini yozing yoki tavsiyani oling.',
   taken: 'Bu login band. Oʻzingizniki boʻlsa, paroli notoʻgʻri; boʻlmasa, boshqa login yozing.',
   wrong: 'Parol notoʻgʻri. Koʻzcha belgisini bosib, yozganingizni tekshiring.',
   nobody: 'Bunday login yoʻq. Yozilishini tekshiring yoki yangi akkaunt oching.',
@@ -48,6 +50,7 @@ export function fields({ login = '', fixed, fresh, old, only, code, go, note }: 
       <input name="login" value="${login}" required minlength="3" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${t('Login')}" /></label>`}
     ${old ? pass('old', t('Hozirgi parol'), 'current-password') : ''}
     ${only || code ? '' : pass('password', t(old ? 'Yangi parol' : 'Parol'), fresh ? 'new-password' : 'current-password')}
+    ${fresh && !only ? `<button type="button" class="idea" data-idea>${icon('dice')}<span>${t(fixed ? 'Kuchli parol tavsiya qilish' : 'Kuchli login va parol tavsiya qilish')}</span></button><p class="keep" hidden>${icon('photo')}${t('Yozib oling yoki rasmga tushiring.')}</p>` : ''}
     <p class="wrong" role="alert"></p>
     ${note ? `<p class="fine">${note}</p>` : ''}
     <button class="enter">${PLAY}<span>${go}</span></button></form>`
@@ -56,6 +59,20 @@ export function fields({ login = '', fixed, fresh, old, only, code, go, note }: 
 /** Ko'zcha tugmasi va yuborish: ishlayotgan paytda tugma band turadi, xato maydon ostida chiqadi. */
 export function onEntry(root: HTMLElement, send: (v: { login: string; password: string; old: string; code: string }) => Promise<Entered>, done: (r: Entered) => void): void {
   root.addEventListener('click', (e) => {
+    const idea = (e.target as Element).closest('[data-idea]')
+    if (idea) {
+      const form = idea.closest('form')!
+      const login = form.querySelector<HTMLInputElement>('input[name=login]:not([type=hidden])')
+      // Odam o'zi yozgan loginga tegilmaydi, band chiqqaniga esa yangisi beriladi.
+      if (login && (!login.value.trim() || login.dataset.offered === login.value || form.querySelector('.wrong')!.textContent)) login.value = login.dataset.offered = loginIdea()
+      const password = form.querySelector<HTMLInputElement>('input[name=password]')!
+      password.value = passwordIdea()
+      password.type = 'text'
+      password.parentElement!.querySelector('[data-eye]')!.setAttribute('aria-pressed', 'true')
+      form.querySelector('.wrong')!.textContent = ''
+      form.querySelector<HTMLElement>('.keep')!.hidden = false
+      return
+    }
     const eye = (e.target as Element).closest<HTMLElement>('[data-eye]')
     if (!eye) return
     e.preventDefault()

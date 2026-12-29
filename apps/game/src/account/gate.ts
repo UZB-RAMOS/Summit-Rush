@@ -1,6 +1,8 @@
 import { t } from '../lang/index.ts'
 import { coin, money, PICTURES, SPEAKER } from '../menu.ts'
 import { icon, PLAY } from '../symbols.ts'
+import { chooseGraphics } from '../graphics.ts'
+import { loadButton, onLoadButton } from '../offlineButton.ts'
 import { music } from '../sound/music.ts'
 import { store } from '../store.ts'
 import { title } from './art.ts'
@@ -43,14 +45,16 @@ export function gate(back: GoogleBack | null = null, failed: Entered | null = nu
           ${here.length ? `<button type="button" class="start" data-pick="${here[0].login}">${PLAY}<span>${t('Kirish')}</span></button>
           <button type="button" class="mine" data-guest>${icon('car')}<span>${t('Akkauntsiz oʻynash')}</span></button>`
           : `<button type="button" class="start" data-guest aria-label="${t('Akkauntsiz oʻynash')}">${PLAY}<span>${t('Oʻynash')}</span></button>
-          <button type="button" class="mine" data-mode="new">${icon('person')}<span>${t('Akkaunt')}</span></button>`}</section>`
+          <button type="button" class="mine" data-mode="new">${icon('person')}<span>${t('Akkaunt')}</span></button>`}${loadButton('fetch')}<p class="told" role="status"></p></section>`
         : `<section class="panel"><div class="bar"><button type="button" class="back" data-mode="${plain ? 'home' : 'in'}" aria-label="${t('Orqaga')}">${icon('back')}</button>
           ${plain ? `<div class="modes" role="tablist">${tab('new', 'plus', t('Yangi akkaunt'))}${tab('in', 'door', t('Kirish'))}</div>` : `<h2>${t(mode === 'code' ? 'Kod bilan kirish' : 'Oʻyindagi nomingiz')}</h2>`}</div>
           ${mode === 'in' ? faces : ''}
           ${mode === 'code' ? fields({ code: true, go: t('Kirish va oʻynash'), note }) : mode === 'name' ? fields({ login: nick, only: true, go: t('Ochish va oʻynash'), note }) : fields({ login: mode === 'in' ? login : '', fresh: mode === 'new', go: t(mode === 'new' ? 'Ochish va oʻynash' : 'Kirish va oʻynash'), note })}
           ${plain ? `${googleReady() ? googleButton() : ''}<div class="other"><button type="button" class="guest" data-mode="code">${icon('phone')}<span>${t('Kod bilan kirish')}</span></button></div>` : ''}</section>`}`
     }
-    const finish = (r: Entered) => {
+    const finish = async (r: Entered) => {
+      if (r.ok && r.login) await chooseGraphics()
+      quiet()
       ignite()
       root.classList.add('gone')
       setTimeout(() => root.remove(), 400)
@@ -74,6 +78,7 @@ export function gate(back: GoogleBack | null = null, failed: Entered | null = nu
       if (b.dataset.pick || mode === 'code' || !matchMedia('(pointer: coarse)').matches) root.querySelector<HTMLInputElement>(b.dataset.pick ? '[name=password]' : mode === 'code' ? '[name=code]' : '[name=login]')?.focus()
     })
     onLang(root)
+    const quiet = onLoadButton(root, (text) => { const p = root.querySelector('.told'); if (p) p.textContent = text })
     onEntry(root, ({ login, password, code }) => (mode === 'code' ? enterByCode(code) : mode === 'name' ? google(back!, login) : mode === 'new' ? create(login, password) : enter(login, password)), finish)
     paint()
     if (failed) root.querySelector('.wrong')!.textContent = reason(failed)

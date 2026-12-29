@@ -1,8 +1,8 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
-import { dayOf } from '@sr/content'
-import { cleanFriendCode, CODE_LETTERS, ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, type AccountView, type ApiReply, type Entries } from '@sr/net'
+import { boughtAt, dayOf, seasonAt } from '@sr/content'
+import { cleanFriendCode, CODE_LETTERS, ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, MINT_MAX, PREMIUM_CODE_LENGTH, type AccountView, type ApiReply, type Entries, type Perks } from '@sr/net'
 import { put, remove } from './disk.ts'
 import type { Google } from './google.ts'
 
@@ -13,13 +13,15 @@ const MAX_MARKS = 30
 const MAX_ACCOUNTS = 200_000
 /** Shuncha oxirgi o'chirilgan akkauntning raqami eslab qolinadi. */
 const MAX_ERASED = 50_000
+/** Hali ishlatilmagan Premium kodlari ko'pi bilan. */
+const MAX_CODES = 5000
 const MINUTE = 60_000
 /** Boshqa qurilmada ochish kodi shuncha vaqt yaraydi. */
 const CODE_MS = 10 * MINUTE
 /** Onlayn belgisi shuncha vaqt yaraydi: o'yin uni olgan zahoti ishlatadi. */
 const TICKET_MS = 2 * MINUTE
 /** Shu vaqt ichida ruxsat berilgan urinishlar: [soni, oyna]. Maktabda butun sinf bitta manzilda o'tiradi, shuning uchun manzilniki keng. */
-const LIMITS = { join: [60, 60 * MINUTE], enter: [120, 10 * MINUTE], login: [24, 15 * MINUTE], ask: [1200, MINUTE] } as const
+const LIMITS = { join: [60, 60 * MINUTE], enter: [120, 10 * MINUTE], login: [24, 15 * MINUTE], redeem: [10, 15 * MINUTE], ask: [1200, MINUTE] } as const
 
 interface Account {
   id: string
@@ -39,8 +41,12 @@ interface Account {
   /** Oxirgi kirilgan kun; soati saqlanmaydi. */
   seen: number
   marks: string[]
+  /** Premium olingan mavsumlar. */
+  pass?: number[]
   data: Entries
 }
+/** Premium kodlari (premium.json): kodning o'zi emas, izi turadi. */
+interface Codes { open: string[]; used: number; made: number }
 /** Xotirada faqat ro'yxat turadi, yozuvlar fayldan o'qiladi. */
 interface Entry { id: string; login: string; seen: number; devices: string[]; google?: string }
 
@@ -50,6 +56,8 @@ const trace = (key: string) => createHash('sha256').update(`qurilma:${key}`).dig
 const lockOf = (proof: string, salt: string) => new Promise<string>((ok, no) => scrypt(proof, salt, 32, { N: 16384, r: 8, p: 1 }, (e, key) => (e ? no(e) : ok(key.toString('hex')))))
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 const right = async (proof: string, a: Account) => same(await lockOf(a.pre ? createHash('sha256').update(proof + a.pre).digest('hex') : proof, a.salt), a.lock)
+/** Odam kodni chiziqchali, bo'shliqli yoki kichik harfda yozishi mumkin. */
+const codeTrace = (code: string) => createHash('sha256').update(`premium:${code.toUpperCase().replace(/[^0-9A-Z]/g, '')}`).digest('hex')
 const isText = (v: unknown): v is string => typeof v === 'string'
 
 /** So'rovdagi yozuvlar: begona kalit yoki juda katta matn butun so'rovni rad etadi. */
@@ -78,7 +86,7 @@ export class Accounts {
   private queue: Promise<unknown> = Promise.resolve()
 
   /** `news` — bazadan kelgan yangi fayllar nomi (vault.ts): har so'rovdan oldin so'raladi. */
-  constructor(private readonly data: string, private readonly now: () => number, private readonly news?: () => Promise<string[]>, private readonly google?: Google) {
+  constructor(private readonly data: string, private readonly now: () => number, private readonly news?: () => Promise<string[]>, private readonly google?: Google, private readonly owner = '') {
     this.dir = join(data, 'accounts')
     mkdirSync(this.dir, { recursive: true })
     this.erased = this.loadErased()
@@ -98,6 +106,22 @@ export class Accounts {
   loginOf(ticket: string): string | null {
     const t = this.tickets.get(ticket)
     return (t && t.until > this.now() && this.byId.get(t.id)?.login) || null
+  }
+
+  private codesLeft(): Codes {
+    try {
+      const v = JSON.parse(readFileSync(join(this.data, 'premium.json'), 'utf8')) as Codes
+      if (Array.isArray(v.open) && Number.isInteger(v.made) && Number.isInteger(v.used)) return v
+      throw new Error('yozuv toʻliq emas')
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { open: [], used: 0, made: 0 }
+      throw e // ustidan yozib yuborilsa, sotilgan kodlar yo'qoladi
+    }
+  }
+
+  /** Fayldagi bu maydonlarni faqat server yozadi: qurilmadan kelgan yozuvlar (data) ularga tegmaydi. */
+  private perks(a: Account): Perks {
+    return { ...(a.pass?.length ? { pass: a.pass } : {}), ...(this.owner && a.login.toLowerCase() === this.owner.toLowerCase() ? { owner: true } : {}) }
   }
 
   private path(id: string): string {
@@ -181,7 +205,7 @@ export class Accounts {
   }
 
   private view(a: Account): AccountView {
-    return { id: a.id, login: a.login, rev: a.rev, data: a.data, marks: a.marks ?? [], line: a.line, ...(a.google ? { google: true } : {}), ...(a.lock ? {} : { bare: true }) }
+    return { id: a.id, login: a.login, rev: a.rev, data: a.data, marks: a.marks ?? [], line: a.line, ...(a.google ? { google: true } : {}), ...(a.lock ? {} : { bare: true }), ...this.perks(a) }
   }
 
   private async open(id: string, login: string, key: string, data: Entries, mark: string, more: Pick<Account, 'pre' | 'marks' | 'google'> = { marks: [] }): Promise<ApiReply> {
@@ -321,7 +345,7 @@ export class Accounts {
       if (m.rev !== a.rev) return { ok: false, why: 'conflict', account: this.view(a) }
       if (!Object.keys(data).length) {
         if (a.seen !== dayOf(this.now())) this.keep(a)
-        return { ok: true, rev: a.rev }
+        return { ok: true, rev: a.rev, perks: this.perks(a) }
       }
       const all = { ...a.data, ...data }
       if (size(all) > MAX_ENTRIES) return no('bad')
@@ -329,7 +353,37 @@ export class Accounts {
       a.rev++
       if (isText(m.mark) && ID.test(m.mark)) a.marks = [...(a.marks ?? []), m.mark].slice(-MAX_MARKS)
       this.keep(a)
-      return { ok: true, rev: a.rev }
+      return { ok: true, rev: a.rev, perks: this.perks(a) }
+    }
+    if (m.do === 'redeem') {
+      if (!isText(m.code) || m.code.length > 40) return no('code')
+      if (!this.allowed('redeem', ip) || !this.allowed('redeem', a.id)) return no('busy')
+      const codes = this.codesLeft()
+      const at = codes.open.indexOf(codeTrace(m.code))
+      if (at < 0) return no('code')
+      const seasons = boughtAt(this.now())
+      // Shu oyniki allaqachon bor: kod kuyib ketmaydi, keyingi oyga qoladi.
+      if (seasons.every((s) => a.pass?.includes(s))) return no('taken')
+      // Avval akkaunt yoziladi: server shu orada to'xtasa, odam pulini yo'qotmaydi.
+      a.pass = [...new Set([...(a.pass ?? []).filter((s) => s >= seasonAt(this.now()).id - 24), ...seasons])]
+      this.keep(a)
+      codes.open.splice(at, 1)
+      codes.used++
+      put(join(this.data, 'premium.json'), JSON.stringify(codes))
+      return { ok: true, perks: this.perks(a) }
+    }
+    if (m.do === 'mint') {
+      if (!this.perks(a).owner) return no('stranger')
+      if (!Number.isInteger(m.count) || (m.count as number) < 0 || (m.count as number) > MINT_MAX) return no('bad')
+      const codes = this.codesLeft()
+      if (codes.open.length + (m.count as number) > MAX_CODES) return no('busy')
+      const fresh = Array.from({ length: m.count as number }, () => Array.from({ length: PREMIUM_CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join(''))
+      if (fresh.length) {
+        codes.open.push(...fresh.map(codeTrace))
+        codes.made += fresh.length
+        put(join(this.data, 'premium.json'), JSON.stringify(codes))
+      }
+      return { ok: true, codes: fresh.map((c) => c.match(/.{4}/g)!.join('-')), made: codes.made, used: codes.used }
     }
     if (m.do === 'leave') {
       a.devices = a.devices.filter((d) => d !== mark)

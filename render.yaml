@@ -30,6 +30,9 @@ services:
       # O'yinning GitHub Pages'dagi nusxasi ham shu akkauntlar bilan ishlaydi.
       - key: ALSO
         value: https://uzb-ramos.github.io
+      # O'yin egasining logini: shu akkaunt o'yin ichida Premium kodlarini chiqaradi. Qiymati Render panelida yoziladi (docs/RENDER.md).
+      - key: OWNER_LOGIN
+        sync: false
       # Maxfiylik sahifasida server joyi to'g'ri yozilishi uchun (apps/site/src/owner.ts).
       - key: SERVER_AT
         value: frankfurt

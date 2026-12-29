@@ -2,12 +2,14 @@ import './style.css'
 import './menu.css'
 import './online/online.css'
 import './account/account.css'
+import './premium.css'
 import { loadWords, t } from './lang/index.ts'
 import type { Entered } from './account/accounts.ts'
 import { art, title } from './account/art.ts'
 import type { GoogleBack } from './account/google.ts'
 import { stage } from './account/stage.ts'
 import { onlyWide } from './handset.ts'
+import { startOffline } from './offline.ts'
 import { apiPlace, IN_APP } from './place.ts'
 import { music, OPENING } from './sound/music.ts'
 
@@ -30,6 +32,11 @@ function hasWebGL2(): boolean {
 
 /** Garajda chiqadigan salom: akkaunt nomi yoki Google bilan kirish chiqmaganining sababi. */
 interface Hello { greet?: string; said?: string }
+/** Akkauntga hozirgina kirildi: qurilma kuchiga mos grafika so'raladi. */
+async function picked(login: string): Promise<Hello> {
+  await (await import('./graphics.ts')).chooseGraphics()
+  return { greet: login }
+}
 /** Kim o'ynaydi: Google'dan qaytgan odam, qurilmadagi eng zo'r akkaunt, bo'lmasa kirish oynasi chiqadi. */
 async function player(): Promise<Hello> {
   const query = new URLSearchParams(location.search)
@@ -43,7 +50,7 @@ async function player(): Promise<Hello> {
   if (code) {
     history.replaceState(null, '', location.pathname + location.search)
     const r = await enterByCode(code)
-    if (r.ok) return { greet: r.login }
+    if (r.ok) return picked(r.login)
     const who = await find()
     if (who) return { said: (await import('./account/form.ts')).reason(r) }
     return ask(null, r)
@@ -53,7 +60,7 @@ async function player(): Promise<Hello> {
   let failed: Entered | null = null
   if (back) {
     const r: Entered = back === 'failed' ? { ok: false, why: 'google' } : await google(back)
-    if (r.ok) return { greet: r.login }
+    if (r.ok) return picked(r.login)
     if (r.why === 'fresh' && back !== 'failed' && !back.to) fresh = back
     else failed = r.why === 'fresh' ? { ok: false, why: 'google' } : r
   }
@@ -75,6 +82,7 @@ async function ask(fresh: GoogleBack | null, failed: Entered | null): Promise<He
 async function run(): Promise<void> {
   await loadWords()
   onlyWide()
+  void startOffline()
   boot.setAttribute('aria-label', t('Yuklanmoqda…'))
   boot.innerHTML = `${art()}<div class="load">${title()}<p><span>${t('Yuklanmoqda…')}</span><i></i></p></div>`
   if (typeof WebAssembly === 'undefined' || !hasWebGL2()) {

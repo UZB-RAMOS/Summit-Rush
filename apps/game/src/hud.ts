@@ -71,7 +71,6 @@ export interface Result {
   tries: number | null
 }
 
-const TOUCH = matchMedia('(pointer: coarse)').matches
 const SLIDERS: { key: keyof Tuning; label: string; min: number; max: number }[] = [
   { key: 'power', label: 'Dvigatel kuchi', min: 0.5, max: 2 },
   { key: 'grip', label: 'Tishlashish', min: 0.4, max: 1.8 },
@@ -153,7 +152,7 @@ export class Hud {
         <label class="q"><span>${t('Kamera')}</span><select data-lens><option value="seat">${t('Salondan')}</option><option value="solid">3D</option><option value="side">${t('Yondan')}</option></select></label>
         <label class="q"><span>${t('Ob-havo')}</span><select data-air><option value="own">${t('Xaritaning oʻzi')}</option><option value="turn">${t('Almashib turadi')}</option>${Object.entries(SPELL_NAMES).map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></label>
         <label class="q"><span>${t('Kun vaqti')}</span><select data-hour><option value="turn">${t('Almashib turadi')}</option><option value="day">${t('Kunduz')}</option><option value="gold">${t('Shom')}</option><option value="night">${t('Tun')}</option></select></label>
-        <label class="q"><span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(TOUCH ? v.phone : v.label)}</option>`).join('')}</select></label>
+        <label class="q"><span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(v.label)}</option>`).join('')}</select></label>
         <details><summary>${icon('wrench')}${t('Sinov sozlamasi')}</summary>
           <p>${t('Oʻzgartirilgan mashina tanga yigʻmaydi.')}</p>
           ${SLIDERS.map((s) => `<label><span>${t(s.label)}</span><output data-o="${s.key}"></output>
@@ -214,7 +213,7 @@ export class Hud {
   /** found — avtomatik rejim telefonni qaysi turga qo'shgani. */
   setQualityChoice(q: string, found: Quality | null): void {
     const list = this.$<HTMLSelectElement>('[data-q]')
-    if (found) list.options[0].textContent = `${t('Avtomatik')}: ${t(QUALITY[found].phone).toLowerCase()}`
+    if (found) list.options[0].textContent = `${t('Avtomatik')}: ${t(QUALITY[found].label).toLowerCase()}`
     list.value = q
   }
 

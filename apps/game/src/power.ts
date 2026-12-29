@@ -34,6 +34,13 @@ export function gauge({ gpu, memory, cores }: Handset): Quality {
   return (cores ?? 8) <= 4 ? 'low' : 'medium'
 }
 
+/** Kompyuter: alohida videokarta va Apple M — kuchli, protsessor ichidagisi (Intel, Radeon 740M, Vega) — o'rtacha, videokartasiz — yengil. */
+export function gaugeDesk(gpu: string, memory = 8): Quality {
+  const name = gpu.toLowerCase().replaceAll(/\((tm|r)\)/g, '')
+  if (memory <= 2 || /swiftshader|llvmpipe|software|basic render/.test(name)) return 'low'
+  return /nvidia|geforce|radeon (rx|pro)\b|\barc [ab]\d{3}|apple m/.test(name) ? 'high' : 'medium'
+}
+
 /** Rasm tiniqligi shu ulushlarga tushadi: kadrlar soniga eng ko'p shu ta'sir qiladi, yo'lda almashsa ham sezilmaydi. */
 export const SCALES = [1, 0.86, 0.74, 0.62] as const
 const ORDER: Quality[] = ['low', 'medium', 'high']

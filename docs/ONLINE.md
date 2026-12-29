@@ -26,6 +26,7 @@ npm run site
 | `SITE_DIR` | `apps/site/dist` | Beriladigan sayt papkasi |
 | `DATA_DIR` | `apps/server/data` | Kunlik reyting (`board-<kun>.json`, 7 kundan keyin o‘zi o‘chadi) do‘stlar bo‘limi (`friends-<belgi>.json`) va akkauntlar (`accounts/<belgi>.json`, o‘chirilganlari raqami `erased.json`). Server ko‘chirilsa, shu papkani ham olib o‘ting |
 | `MAX_BOTS` | `12` | Butun serverdagi kompyuter raqiblar chegarasi: ular protsessorni eng ko‘p ishlatadi |
+| `OWNER_LOGIN` | bo‘sh | O‘yin egasining logini: shu akkaunt Premium kodlarini chiqaradi ([RENDER.md](RENDER.md)) |
 | `RACE_M` | xaritaga qarab | Hamma poyga uchun bir xil uzunlik. Faqat sinov uchun |
 | `TRUST_PROXY` | o‘chiq | `1` bo‘lsa, o‘yinchi manzili `X-Forwarded-For` ning oxirgi qiymatidan olinadi. Faqat oldida o‘z proksingiz turganda yoqing |
 

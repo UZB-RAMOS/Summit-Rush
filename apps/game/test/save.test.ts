@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, DAILY_TRIES, FACTORY, GEM_COINS, GIFTS, LADDERS, LEVEL_MAPS, levelCoins, levelCost, PAINTS, partGems, partPrice, PEAKS, RETIRED, ROUTES, SLOTS, STATS, TOP_LEVEL, TUNING, upgradeCost, type Slot } from '@sr/content'
+import { CAR_KEYS, CARS, DAILY_TRIES, FACTORY, GEM_COINS, GIFTS, LADDERS, LEVEL_MAPS, levelCoins, levelCost, PAINTS, partGems, partPrice, partSeason, PEAKS, RETIRED, ROUTES, SLOTS, STATS, TOP_LEVEL, TUNING, upgradeCost, type Slot } from '@sr/content'
 import { beforeEach, expect, test } from 'vitest'
 import { accentOf, contrast, paintColor } from '../src/accent.ts'
 import { spoilerOf } from '../src/car/extras.ts'
@@ -84,8 +84,8 @@ test('vazifa: yigʻindi qoʻshiladi, choʻqqi eng kattasi boʻladi, mukofot bir 
 test('oʻyin yangilansa ham olingan narsa yoʻqolmaydi: eski mashina, qism va xaritalar roʻyxatda turadi', () => {
   // owned.json — oʻyinchilarda bor boʻlishi mumkin boʻlgan hamma narsa. Undan hech narsa oʻchirilmaydi, faqat qoʻshiladi.
   for (const k of owned.cars) expect(CAR_KEYS.includes(k as never) || k in RETIRED, k).toBe(true)
-  for (const p of owned.parts) { const [slot, id] = p.split(':') as [Slot, string]; expect((partPrice(slot, id) ?? 0) + partGems(slot, id), p).toBeGreaterThan(0) }
-  expect(TUNING.flatMap((t) => t.parts.map((p) => `${t.slot}:${p.id}`)).filter((p) => !owned.parts.includes(p)), 'yangi qismni owned.json ga qoʻshing').toEqual([])
+  for (const p of [...owned.parts, ...owned.skins]) { const [slot, id] = p.split(':') as [Slot, string]; expect((partPrice(slot, id) ?? 0) + partGems(slot, id) + partSeason(slot, id), p).toBeGreaterThan(0) }
+  expect(TUNING.flatMap((t) => t.parts.map((p) => `${t.slot}:${p.id}`)).filter((p) => !owned.parts.includes(p) && !owned.skins.includes(p)), 'yangi qismni owned.json ga qoʻshing').toEqual([])
   for (const m of owned.maps) expect(ROUTES.some((r) => r.id === m), m).toBe(true)
   for (const s of owned.stats) expect(STATS.includes(s as never), s).toBe(true)
   expect(CAR_KEYS.filter((k) => !owned.cars.includes(k)), 'yangi mashinani owned.json ga qoʻshing').toEqual([])
@@ -93,7 +93,7 @@ test('oʻyin yangilansa ham olingan narsa yoʻqolmaydi: eski mashina, qism va xa
   const all = {
     coins: 123_456, car: 'tovron', route: 'tuz', cars: Object.fromEntries(owned.cars.map((k, i) => [k, [i % 11, 10, 0, 3, 1]])),
     best: Object.fromEntries(ROUTES.map((r) => [r.id, r.length])), styles: { tovron: { on: { paint: 'anor' }, got: owned.parts } },
-    stats: Object.fromEntries(owned.stats.map((s) => [s, 5])), done: { flips: 1 }, gift: { day: 20_000, step: 9 },
+    stats: Object.fromEntries(owned.stats.map((s) => [s, 5])), done: { flips: 1 }, gift: { day: 20_000, step: 9 }, skins: owned.skins,
   }
   const save = load(all)
   save.earn(1)
@@ -198,8 +198,8 @@ test('tuning roʻyxati: id takrorlanmaydi, hamma qismning narxi bor, zavod holat
   expect(TUNING.map((t) => t.slot)).toEqual([...SLOTS])
   for (const { slot, parts } of TUNING) {
     expect(new Set(parts.map((p) => p.id)).size).toBe(parts.length)
-    // Har qism yo tangaga, yo olmosga sotiladi: ikkalasiga emas.
-    for (const p of parts) expect([partPrice(slot, p.id)! > 0, partGems(slot, p.id) > 0].filter(Boolean), `${slot}/${p.id}`).toHaveLength(1)
+    // Har qism yo tangaga, yo olmosga sotiladi, yo mavsum mukofoti: faqat bittasi.
+    for (const p of parts) expect([partPrice(slot, p.id)! > 0, partGems(slot, p.id) > 0, partSeason(slot, p.id) > 0].filter(Boolean), `${slot}/${p.id}`).toHaveLength(1)
     expect(partPrice(slot, '')).toBe(0)
   }
 })

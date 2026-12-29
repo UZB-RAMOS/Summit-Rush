@@ -33,6 +33,8 @@ export interface ServerOptions {
   also?: string[]
   /** Google Cloud'dagi ilova raqami (Client ID): berilsa, Google bilan kirish yoqiladi. `certs` — kalitlar manzili (sinovda almashtiriladi). */
   google?: { id: string; certs?: string }
+  /** O'yin egasining logini: faqat shu akkaunt Premium kodlarini chiqaradi. */
+  owner?: string
   judge: Judge
   maxBots: number
   length?: number
@@ -53,7 +55,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const vault = o.database ? await Vault.open(o.database, o.data) : null
   const board = new Board(o.data, o.judge, now)
   const friends = new Friends(o.data, now)
-  const accounts = new Accounts(o.data, now, vault ? () => vault.fresh() : undefined, o.google && new Google(o.google.id, now, o.google.certs))
+  const accounts = new Accounts(o.data, now, vault ? () => vault.fresh() : undefined, o.google && new Google(o.google.id, now, o.google.certs), o.owner)
   const site = existsSync(join(o.site, 'index.html')) ? serveSite(o.site) : null
   const address = lanAddress()
   const hub = new Hub({ now, judge: o.judge, board, friends, loginOf: (ticket) => accounts.loginOf(ticket), maxBots: o.maxBots, length: o.length, place: o.place, ...(address && site ? { lan: `http://${address}:${o.port}/game/` } : {}) })

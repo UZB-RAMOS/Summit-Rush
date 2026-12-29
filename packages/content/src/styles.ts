@@ -1,3 +1,5 @@
+import { THEMES, type Art } from './premium.ts'
+
 /**
  * Tuning: faqat ko'rinish. Tezlik, tishlashish va benzinga ta'sir qilmaydi.
  * Oddiy qismlar o'yin tangasiga, noyoblari (`gems`) yo'ldan yig'ilgan olmosga olinadi.
@@ -20,7 +22,11 @@ export interface Part {
   price: number
   /** Noyob qism: faqat olmosga sotiladi. */
   gems?: number
+  /** Mavsum qismi (oy, 1–12): sotilmaydi, Premium darajasida beriladi va hamma mashinaga yaraydi. */
+  season?: number
 }
+/** art — mavsum naqshi, tones — uning ranglari. */
+export interface Stripe extends Part { art?: Art; tones?: [number, number, number] }
 export interface Paint extends Part {
   /** sRGB. */
   color: number
@@ -152,7 +158,7 @@ export const CALIPERS: Tone[] = [
 ]
 
 /** Kuzovdagi naqsh. */
-export const STRIPES: Part[] = [
+export const STRIPES: Stripe[] = [
   { id: 'poyga', name: 'Qoʻsh chiziq', price: 600 },
   { id: 'yakka', name: 'Yakka chiziq', price: 500 },
   { id: 'yon', name: 'Yon chiziq', price: 500 },
@@ -274,6 +280,26 @@ export const HELMETS: Tone[] = [
   { id: 'oltin', name: 'Oltin', price: 500, color: 0xe0a828 },
 ]
 
+// Mavsum qismlari doim ro'yxat oxirida. Har oyda o'nta: ranglari bitta mavzudan.
+THEMES.forEach(({ name, art, main, pair, light, first, last, plate }, i) => {
+  const base = { id: `oy${i + 1}`, name, price: 0, season: i + 1 }
+  PAINTS.push({ ...base, color: main, shift: first === 'pearl' ? pair : undefined, finish: first })
+  PAINTS.push({ ...base, id: `${base.id}-b`, color: main, shift: last === 'chrome' ? undefined : pair, finish: last })
+  STRIPES.push({ ...base, art, tones: [main, pair, light] })
+  INKS.push({ ...base, color: pair })
+  TINTS.push({ ...base, color: shade(main, 0.45), opacity: 0.94, mirror: 1 })
+  RIMS.push({ ...base, color: pair })
+  CALIPERS.push({ ...base, color: pair })
+  LAMPS.push({ ...base, color: light })
+  NEONS.push({ ...base, color: main === 0x16171b || main === 0x3c444f ? light : main, to: pair })
+  SMOKES.push({ ...base, color: light, to: pair })
+  HELMETS.push({ ...base, color: main })
+  PLATES.push({ ...base, name: plate })
+})
+function shade(color: number, k: number): number {
+  return [16, 8, 0].reduce((n, s) => n | (Math.round(((color >> s) & 255) * k) << s), 0)
+}
+
 export const GROUPS = [['rang', 'Rang'], ['kuzov', 'Kuzov'], ['gildirak', 'Gʻildirak'], ['nur', 'Chiroq va tutun']] as const
 export type Group = (typeof GROUPS)[number][0]
 /** Bo'limlar: garajdagi tartibi, nomi va zavod holatining nomi. */
@@ -342,6 +368,9 @@ export function partPrice(slot: Slot, id: string): number | null {
 }
 /** Noyob qismning olmosdagi narxi; oddiy va noma'lum qismda 0. */
 export const partGems = (slot: Slot, id: string): number => find(TUNING.find((t) => t.slot === slot)!.parts, id)?.gems ?? 0
+
+/** Mavsum qismining oyi; oddiy qismda 0. */
+export const partSeason = (slot: Slot, id: string): number => find(TUNING.find((t) => t.slot === slot)!.parts, id)?.season ?? 0
 
 const partsIn = (style: Partial<Style>) => Object.entries(style) as [Slot, string][]
 /** Olmosga sotiladigan to'plam. */

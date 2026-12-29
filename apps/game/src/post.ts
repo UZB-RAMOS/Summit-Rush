@@ -45,7 +45,35 @@ const RAYS = `varying vec2 at; uniform sampler2D from; uniform vec2 sun; uniform
     for (int i = 0; i < 12; i++) { float k = 1. - float(i) / 16.; sum += texture2D(from, at + go * float(i)).r * k; all += k; }
     gl_FragColor = vec4(sum / all, 0., 0., 1.); }`
 
-const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays; uniform vec3 dark, light, beam; uniform vec4 tone; uniform float glow, wide, soft; uniform vec4 rush; uniform vec2 way, px;
+/**
+ * Tirqish soyasi (faqat «Qiyin» grafikada): mashina tagi, g'ildirak qanoti, daraxt ostidagi burchaklar tabiiy qorayadi.
+ * Har piksel atrofidagi chuqurlik yarim sferada to'qqiz nuqtada tekshiriladi.
+ */
+const NOOK = `varying vec2 at; uniform sampler2D deep; uniform vec2 px, lens; uniform vec2 span;
+  float far(vec2 uv){ float z = texture2D(deep, uv).r * 2. - 1.; return 2. * span.x * span.y / (span.y + span.x - z * (span.y - span.x)); }
+  vec3 spot(vec2 uv){ float d = far(uv); return vec3((uv * 2. - 1.) * lens * d, -d); }
+  void main(){
+    vec3 p = spot(at);
+    if (-p.z > 90.) { gl_FragColor = vec4(1.); return; }
+    vec3 r = spot(at + vec2(px.x, 0.)) - p, l = p - spot(at - vec2(px.x, 0.)), u = spot(at + vec2(0., px.y)) - p, d = p - spot(at - vec2(0., px.y));
+    vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+    float reach = .55 + -p.z * .012, turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, sum = 0.;
+    for (int i = 0; i < 9; i++) {
+      float k = (float(i) + .5) / 9., a = turn + float(i) * 2.39996;
+      vec3 v = spot(at + vec2(cos(a), sin(a)) * sqrt(k) * reach / (lens * -p.z * 2.)) - p;
+      float len = length(v);
+      sum += max(dot(n, v) / max(len, 1e-3) - .12, 0.) * (1. - smoothstep(reach * .7, reach * 1.7, len));
+    }
+    float ao = clamp(1. - sum / 9. * 2.1, 0., 1.);
+    gl_FragColor = vec4(mix(ao, 1., smoothstep(55., 90., -p.z)), 0., 0., 1.); }`
+/** Donador soyani silliqlaydi; chuqurligi boshqa joydan rang olinmaydi, shuning uchun qirralar toza qoladi. */
+const CALM = `varying vec2 at; uniform sampler2D from, deep; uniform vec2 px; uniform vec2 span;
+  float far(vec2 uv){ float z = texture2D(deep, uv).r * 2. - 1.; return 2. * span.x * span.y / (span.y + span.x - z * (span.y - span.x)); }
+  void main(){ float here = far(at), sum = 0., all = 0.;
+    for (int i = 0; i < 9; i++) { vec2 uv = at + vec2(float(i - i / 3 * 3) - 1., float(i / 3) - 1.) * px * 1.5; float w = max(0., 1. - abs(far(uv) - here) / (here * .02 + .06)) + 1e-4; sum += texture2D(from, uv).r * w; all += w; }
+    gl_FragColor = vec4(sum / all, 0., 0., 1.); }`
+
+const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; uniform float nook; uniform vec3 dark, light, beam; uniform vec4 tone; uniform float glow, wide, soft; uniform vec4 rush; uniform vec2 way, px;
   #include <common>
   #include <tonemapping_pars_fragment>
   float grain(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -69,6 +97,8 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays; uniform vec3
   }
   void main(){
     vec3 c = soft > .5 ? smoothed() : texture2D(frame, at).rgb;
+    // Tirqish soyasi: o'zi nur sochadigan yorqin joylarga tushmaydi.
+    if (nook > .5) c *= mix(texture2D(nooks, at).r, 1., smoothstep(.9, 2., top(c)));
     // Tezlik: mashina atrofi tiniq qoladi, chetlar yo'nalish bo'ylab cho'ziladi.
     if (rush.w > .001) {
       vec2 off = at - rush.xy;
@@ -115,6 +145,9 @@ export class Post {
   private readonly down: THREE.ShaderMaterial
   private readonly up: THREE.ShaderMaterial
   private readonly last: THREE.ShaderMaterial
+  private readonly nooks: THREE.WebGLRenderTarget[]
+  private readonly nook: THREE.ShaderMaterial
+  private readonly calm: THREE.ShaderMaterial
   private readonly now: Grade = structuredClone(HALL)
   private speed = 0
   private lift = 0
@@ -140,6 +173,11 @@ export class Post {
       tone: { value: new THREE.Vector4(1, 1, 0, 0) }, glow: { value: 0 }, soft: { value: 0 }, px: { value: new THREE.Vector2() }, wide, rush: { value: new THREE.Vector4(0.5, 0.5, 0.2, 0) }, way: { value: new THREE.Vector2() },
       toneMappingExposure: { value: 1 },
     })
+    this.nooks = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }))
+    const [span, px] = [{ value: new THREE.Vector2() }, { value: new THREE.Vector2() }]
+    this.nook = make(NOOK, { deep: { value: null }, px, lens: { value: new THREE.Vector2() }, span })
+    this.calm = make(CALM, { from: { value: this.nooks[0].texture }, deep: { value: null }, px, span })
+    Object.assign(this.last.uniforms, { nooks: { value: this.nooks[1].texture }, nook: { value: 0 } })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
     this.sheet = new THREE.Mesh(g, this.last)
@@ -150,6 +188,14 @@ export class Post {
   /** Ekran o'lchami, piksel. */
   resize(w: number, h: number): void {
     const samples = !this.fine ? 0 : w * h > 4.5e6 ? 2 : 4
+    if (this.fine !== !!this.frame.depthTexture) {
+      this.frame.dispose()
+      this.frame.depthTexture?.dispose()
+      this.frame.depthTexture = this.fine ? new THREE.DepthTexture(w, h, THREE.UnsignedIntType) : null
+      this.nook.uniforms.deep.value = this.calm.uniforms.deep.value = this.frame.depthTexture
+    }
+    this.nook.uniforms.px.value.set(2.5 / w, 2.5 / h)
+    this.nooks.forEach((t) => (this.fine ? t.setSize(Math.ceil(w / 2.5), Math.ceil(h / 2.5)) : t.setSize(4, 4)))
     if (this.frame.samples !== samples) { this.frame.dispose(); this.frame.samples = samples }
     this.frame.setSize(w, h)
     this.steps.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))))
@@ -193,7 +239,7 @@ export class Post {
   }
 
   /** Chizilgan kadrni ekranga chiqaradi. */
-  show(): void {
+  show(camera: THREE.PerspectiveCamera): void {
     const { renderer, steps, down, up, last, now } = this
     const [clear, shadows] = [renderer.autoClear, renderer.shadowMap.autoUpdate]
     renderer.autoClear = false
@@ -211,7 +257,14 @@ export class Post {
       up.uniforms.gain.value = 0.92
       this.pass(up, steps[i - 1])
     }
-    if (Math.max(this.beam.r, this.beam.g, this.beam.b) > 0.004) {
+    last.uniforms.nook.value = +this.fine
+    if (this.fine) {
+      this.nook.uniforms.span.value.set(camera.near, camera.far)
+      this.nook.uniforms.lens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5])
+      this.pass(this.nook, this.nooks[0])
+      this.pass(this.calm, this.nooks[1])
+    }
+    if (this.fine && Math.max(this.beam.r, this.beam.g, this.beam.b) > 0.004) {
       const [a, b] = this.shafts
       this.pass(this.open, a)
       this.ray.uniforms.from.value = a.texture
@@ -225,7 +278,7 @@ export class Post {
     u.dark.value.set(...now.dark)
     u.light.value.set(...now.light)
     u.tone.value.set(now.contrast, now.rich, now.edge, this.lift)
-    u.glow.value = now.glow
+    u.glow.value = now.glow * (this.fine ? 1.25 : 0.8)
     u.toneMappingExposure.value = renderer.toneMappingExposure
     this.pass(last, null)
     renderer.autoClear = clear
@@ -233,8 +286,9 @@ export class Post {
   }
 
   dispose(): void {
-    for (const t of [this.frame, ...this.steps, ...this.shafts]) t.dispose()
-    for (const m of [this.down, this.up, this.last, this.open, this.ray]) m.dispose()
+    for (const t of [this.frame, ...this.steps, ...this.shafts, ...this.nooks]) t.dispose()
+    this.frame.depthTexture?.dispose()
+    for (const m of [this.down, this.up, this.last, this.open, this.ray, this.nook, this.calm]) m.dispose()
     this.sheet.geometry.dispose()
   }
 }

@@ -18,6 +18,20 @@ Server har yozuvni diskka ham, bazaga ham yozadi (`apps/server/src/vault.ts`), y
 
 Yangi bazaga akkauntlar o‘zi ko‘chmaydi: eskisidan `pg_dump` bilan olinadi yoki har akkaunt egasi o‘yinni o‘z qurilmasida ochganda tiklanadi.
 
+## Premium kodlarini sotish
+
+To‘lov tizimi (Payme, Click) ulanmagan: buning uchun ular bilan shartnoma kerak. Shuning uchun Premium kod bilan ochiladi: o‘yinchi Telegram’da yozadi, siz pulni qabul qilib, unga bitta kod berasiz.
+
+1. O‘yinda o‘zingizga akkaunt oching (hozirgisi ham bo‘ladi). **Avval akkaunt, keyin 2-qadam**: aks holda o‘sha loginni boshqa odam ochib olishi mumkin.
+2. Render’da **summit-rush → Environment → Add variable**: nomi `OWNER_LOGIN`, qiymati loginingiz. Saqlang, server o‘zi qayta yoqiladi.
+3. O‘yinda toj belgisini bosing → **Kodlar** → 1, 5 yoki 10 ta kod. Kodlar bir marta ko‘rsatiladi: saqlab qo‘ying.
+
+Har kod bitta akkauntga, bir marta, shu oy uchun ishlaydi. Oyning oxirgi 7 kunida ochilsa, keyingi oy ham qo‘shiladi. Kod serverda ochiq holda turmaydi, faqat muhri.
+
+Narx: `packages/content/src/premium.ts` dagi `PREMIUM_PRICE` (hozir `null`, oynada narx chiqmaydi). Telegram nomi shu yerda, `PREMIUM_SELLER`. Muzokara gaplarini repoga yozmang: u ochiq.
+
+Premium akkaunt bilan birga bazada turadi. Bazani 2027-01-24 gacha `pg_dump` bilan ko‘chirmasangiz, pul to‘lagan odam Premiumini yo‘qotadi: qurilmadan tiklangan akkauntda u bo‘lmaydi.
+
 ## Google bilan kirish
 
 **Hozir o‘chiq:** o‘yin egasi 2026-12-25 da kerak emas dedi, tugma hech kimga ko‘rinmaydi. Kodi tayyor turibdi: serverda `GOOGLE_CLIENT_ID` qo‘yilsa, tugma o‘zi chiqadi. Shunda saytning maxfiylik sahifasiga ham Google haqida yozish shart (`apps/site/src/text/pages.ts`). Google Cloud faqat ikki bosqichli tasdiqlash yoqilgan hisobni kiritadi. Raqamni olish tartibi:

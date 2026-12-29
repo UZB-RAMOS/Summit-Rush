@@ -32,11 +32,11 @@ import { chipName, Meter } from './power.ts'
 import { prepareWreck, rehearseWreck, wreckCar, wreckSamples, type Ruin } from './wreck.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
-/** phone, phoneRatio — telefonda: nomi va rasm tiniqligi (ekran kichik, piksel zich, shuning uchun son kattaroq). */
-export const QUALITY: Record<Quality, { label: string; phone: string; pixelRatio: number; phoneRatio: number; shadow: number; /** Yo'lda soya maydonining yarim eni, metr. */ reach: number; reflection: number; weather: number; /** Osmon aksi eng kamida shuncha soniyada yangilanadi. */ sky: number }> = {
-  low: { label: 'Past', phone: 'Oddiy telefon', pixelRatio: 0.8, phoneRatio: 1.25, shadow: 0, reach: 7, reflection: 0, weather: 0.35, sky: 1 },
-  medium: { label: 'Oʻrta', phone: 'Oʻrtacha telefon', pixelRatio: 0.9, phoneRatio: 1.6, shadow: 2048, reach: 18, reflection: 0.4, weather: 0.7, sky: 0.5 },
-  high: { label: 'Yuqori', phone: 'Zoʻr telefon', pixelRatio: 2, phoneRatio: 2.25, shadow: 3072, reach: 24, reflection: 0.5, weather: 1, sky: 0.25 },
+/** phoneRatio — telefondagi rasm tiniqligi (ekran kichik, piksel zich, shuning uchun son kattaroq). */
+export const QUALITY: Record<Quality, { label: string; pixelRatio: number; phoneRatio: number; shadow: number; /** Yo'lda soya maydonining yarim eni, metr. */ reach: number; reflection: number; weather: number; /** Osmon aksi eng kamida shuncha soniyada yangilanadi. */ sky: number }> = {
+  low: { label: 'Yengil', pixelRatio: 0.8, phoneRatio: 1.15, shadow: 0, reach: 7, reflection: 0, weather: 0.25, sky: 1 },
+  medium: { label: 'Oʻrtacha', pixelRatio: 1.25, phoneRatio: 1.75, shadow: 2048, reach: 18, reflection: 0.4, weather: 0.7, sky: 0.5 },
+  high: { label: 'Qiyin', pixelRatio: 2, phoneRatio: 2.25, shadow: 4096, reach: 30, reflection: 0.75, weather: 1, sky: 0.16 },
 }
 
 /** Bitta fizika qadamidagi ko'rinadigan holat nusxasi (silliqlash uchun). */
@@ -204,7 +204,7 @@ export class View {
     this.track = track
     this.spec = spec
     this.model0 = key
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: touch, powerPreference: 'high-performance' })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
     this.quality = grade(chipName(this.renderer.getContext()))
     this.meter = touch ? null : new Meter(this.renderer.getContext() as WebGL2RenderingContext)
     // Neutral xarita qizil bo'yoqni to'q sariqqa burib yubormaydi.
@@ -261,7 +261,7 @@ export class View {
       this.dust.setLight(this.air)
       SKIN.wet.value = SKIN.white.value = 0
     }
-    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, this.quality !== 'low', !hall && this.seen !== 'side', !this.touch || this.quality !== 'low', !hall && this.seen !== 'side' && (!this.touch || this.quality !== 'low'))
+    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, this.quality !== 'low', !hall && this.seen !== 'side', this.quality !== 'low', !hall && this.seen !== 'side' && this.quality !== 'low')
     t.uniforms.carReflection.value = this.target.texture
     if (hall) this.worlds.set(hall, t)
     t.shaded = !hall && QUALITY[this.quality].shadow > 0
@@ -741,10 +741,10 @@ export class View {
 
   private graded = false
 
-  /** Oxirgi ishlov (rang, nur taralishi, tezlik). Oddiy telefonda yo'q: u yerda kadr to'g'ridan-to'g'ri ekranga chiziladi. */
+  /** Oxirgi ishlov (rang, nur taralishi, tezlik). Yengil grafikada va o'rtacha telefonda yo'q: u yerda kadr to'g'ridan-to'g'ri ekranga chiziladi. */
   private post: Post | null = null
   private finish(): void {
-    const on = this.rich || !this.touch
+    const on = this.rich
     if (on !== !!this.post) {
       this.post?.dispose()
       this.post = on ? new Post(this.renderer) : null
@@ -763,7 +763,7 @@ export class View {
   private jolt = 0
   private get rich(): boolean { return this.fancy && this.quality !== 'low' }
   /** Kompyuter yoki zo'r telefon: mayda qismlar va rasmlar to'liq. */
-  private get fancy(): boolean { return !this.touch || this.quality === 'high' }
+  private get fancy(): boolean { return this.touch ? this.quality === 'high' : this.quality !== 'low' }
   /** Holat orqaga qaytsa (qayta start, davom etish, lentani surish) mashina yana butun. */
   private wreck(want: Crash | null, stage: Stage): void {
     if (want === this.ruined) return
@@ -1043,7 +1043,7 @@ export class View {
     const at = this.gaze.setFromMatrixPosition(car.body.matrixWorld).project(camera)
     post.rush(fast, at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, this.seen === 'side', dt)
     this.shine(post)
-    post.show()
+    post.show(camera)
   }
 
   /** Yuqoridan tumshuq oldiga, eshik bo'ylab pastga, so'ng garaj turishiga. `weight` — o'yin kamerasi bilan aralashma. */

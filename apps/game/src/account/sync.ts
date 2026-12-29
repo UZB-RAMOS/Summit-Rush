@@ -80,8 +80,10 @@ export class Sync {
     if (reply.ok) {
       if (asking) { store.remove('sent'); return true }
       if (some) setBase(id, { ...baseOf(id), ...now })
-      change(id, { rev: reply.rev ?? a.rev })
+      const perks = JSON.stringify([a.pass, a.owner]) !== JSON.stringify([reply.perks?.pass, reply.perks?.owner])
+      change(id, { rev: reply.rev ?? a.rev, ...(reply.perks ? { pass: reply.perks.pass, owner: reply.perks.owner } : {}) })
       store.remove('sent')
+      if (reply.perks && perks) this.changed()
       this.show('saved')
       return false
     }
@@ -97,7 +99,7 @@ export class Sync {
     if (all.save !== mine.save) this.save.adopt(all.save)
     setBase(id, theirs)
     store.remove('sent')
-    change(id, { rev, line: reply.account.line })
+    change(id, { rev, line: reply.account.line, pass: reply.account.pass, owner: reply.account.owner })
     this.changed()
     return true
   }

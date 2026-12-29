@@ -1,4 +1,4 @@
-import { NEONS, PAINTS, RIMS, TINTS, type Part, type Slot, type Style, type Tone, type Wheels } from '@sr/content'
+import { NEONS, PAINTS, RIMS, TINTS, type Part, type Slot, type Style, type Tone, type Wheels, type Stripe } from '@sr/content'
 
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
 const polar = (r: number, a: number) => `${(12 + Math.cos(a) * r).toFixed(1)} ${(12 + Math.sin(a) * r).toFixed(1)}`
@@ -75,6 +75,23 @@ const SWATCH: Record<string, string> = {
   yulduz: 'radial-gradient(circle at 24% 30%, #fff 0 5%, transparent 8%), radial-gradient(circle at 70% 24%, #fff 0 3%, transparent 6%), radial-gradient(circle at 56% 70%, #fff 0 6%, transparent 9%), radial-gradient(circle at 86% 78%, #bfe9ff 0 4%, transparent 7%), linear-gradient(120deg, #24107a, #b02fa8 55%, #1590c8)',
 }
 
+/** Mavsum naqshi: turiga mos shakl, o'z ranglarida. */
+function seasonSwatch({ art, tones }: Stripe): string {
+  const [a, b, c] = tones!.map(hex)
+  const spots = (size: number, one: string, two: string) => `radial-gradient(circle, ${one} 0 22%, transparent 25%) 0 0 / ${size}px ${size}px, radial-gradient(circle, ${two} 0 16%, transparent 19%) ${size / 2}px ${size / 2}px / ${size}px ${size}px, ${a}`
+  switch (art!) {
+    case 'snow': return `repeating-conic-gradient(from 25deg, ${c} 0 5%, ${a} 0 16.667%)`
+    case 'claw': return `repeating-linear-gradient(102deg, ${a} 0 5px, ${b} 6px 9px, ${a} 10px 12px)`
+    case 'bloom': return spots(13, b, c)
+    case 'bolt': return `linear-gradient(115deg, ${a} 40%, ${b} 41% 46%, ${c} 47% 50%, ${b} 51% 56%, ${a} 57%)`
+    case 'wave': return `repeating-radial-gradient(ellipse at 50% 130%, ${a} 0 4px, ${b} 5px 7px, ${c} 8px 9px)`
+    case 'scale': return `radial-gradient(circle at 0 50%, ${b} 0 52%, ${a} 60%) 0 0 / 9px 9px`
+    case 'comet': return `linear-gradient(150deg, ${a} 34%, ${b} 46%, ${c} 50%, ${a} 53%)`
+    case 'weave': return `repeating-conic-gradient(from 45deg, ${b} 0 25%, ${a} 0 50%) 0 0 / 11px 11px`
+    case 'leaf': return spots(11, b, '#c4381a')
+  }
+}
+
 const dot = (background: string, cls = '') => `<i class="dot ${cls}" style="background:${background}"></i>`
 
 /** Tasodifiy ko'rinish: soqqa. */
@@ -96,7 +113,7 @@ export function sample(slot: Slot, part: Part | null, stock: string): string {
   if (slot === 'size') return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" stroke="#6b7078"/><circle cx="12" cy="12" r="${({ kichik: 5, katta: 8, ulkan: 9.2 } as Record<string, number>)[part?.id ?? ''] ?? 6.8}"/><path d="M12 12v.01"/></svg>`
   if (slot === 'tyre') return `<svg viewBox="0 0 24 24" aria-hidden="true">${TYRE[part?.id ?? '']}</svg>`
   if (slot === 'spoiler') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TAILS[part?.id ?? '']}"/>${part?.id === 'yoq' ? '<path d="M3 4l6 6M9 4l-6 6"/>' : part ? '' : '<path d="M3 7l2.500 2.500L10 4"/>'}</svg>`
-  if (slot === 'stripe') return part ? `<i class="swatch" style="background:${SWATCH[part.id]}"></i>` : '<i class="swatch" style="background:#4c535c"></i>'
+  if (slot === 'stripe') return part ? `<i class="swatch" style="background:${SWATCH[part.id] ?? seasonSwatch(part as Stripe)}"></i>` : '<i class="swatch" style="background:#4c535c"></i>'
   if (slot === 'plate') return `<i class="tag${part?.gems ? ' rare' : ''}">${part?.name ?? ''}</i>`
   if (!part) return ['neon', 'smoke'].includes(slot) ? dot('none', 'empty') : dot(slot === 'tint' ? '#0a0b0d' : slot === 'ink' ? 'linear-gradient(135deg, #f0f1f2 50%, #121316 50%)' : slot === 'helmet' ? '#ff8a14' : stock)
   if (slot === 'paint') {

@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { createSign, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { skipGraphics } from './helpers.ts'
 
 /**
  * Google bilan kirish, haqiqiy Google'siz: uning o'rnida shu yerda yasalgan kalit turadi.
@@ -41,6 +42,7 @@ async function device(browser: Browser, sub: string, coins = 0): Promise<Browser
     const back = new URLSearchParams(sub ? { state: q.get('state')!, id_token: token(sub, q.get('nonce')!) } : { state: q.get('state')!, error: 'access_denied' })
     return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${q.get('redirect_uri')}#${back}`)})</script>` })
   })
+  await skipGraphics(context)
   return context
 }
 async function open(context: BrowserContext): Promise<Page> {
