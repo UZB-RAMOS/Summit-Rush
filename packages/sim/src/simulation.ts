@@ -5,7 +5,7 @@ import { clamp, dcos, dsin } from './dmath.ts'
 import type { ItemKind } from './items.ts'
 import { Steering } from './steer.ts'
 import { BOARDS, type Track } from './track.ts'
-import { DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
+import { DASH, DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
 
 export const DT = 1 / 120
 /**
@@ -25,6 +25,11 @@ const REACH = 1.75
 const IDLE: Input = { gas: false, brake: false }
 export const CHECKPOINT_M = 500
 export const REWARD = { bridge: 10, checkpoint: 40, checkpointFuel: 0.3, finish: 150, air: 5, flip: 50, nextFlip: 120, clean: 1.25 }
+/**
+ * Silliq qo'nish: shuncha soniya uchgan mashinaning ikkala g'ildiragi `gap` soniya ichida yerga tegsa, u oldinga otiladi.
+ * Ketma-ket silliq qo'nishlar sanaladi: har biri trik tangasini `step` ga ko'paytiradi, `most` tagacha. Qiyshiq qo'nish hisobni nolga tushiradi.
+ */
+export const SMOOTH = { air: 0.6, gap: 0.03, step: 0.25, most: 5 }
 const TAU = 6.283185307179586
 
 /** empty — benzin tugab to'xtadi. */
@@ -36,6 +41,8 @@ export type SimEvent =
   | { kind: 'crack' | 'break' | 'crossed'; x: number; y: number; value: number }
   | { kind: 'checkpoint'; metres: number; value: number }
   | { kind: 'trick'; flips: number; air: number; clean: boolean; value: number }
+  /** Silliq qo'nildi; `value` — ketma-ket nechanchisi. */
+  | { kind: 'smooth'; value: number }
   | { kind: 'damage'; value: number }
 
 export interface SimState {
@@ -67,6 +74,10 @@ export interface SimState {
   throttle: number
   /** Turboning kuchi, 0…1. */
   boost: number
+  /** Silliq qo'nishdan keyingi otilishning qolgani, 1 → 0. */
+  dash?: number
+  /** Ketma-ket silliq qo'nishlar soni. */
+  combo?: number
   braking: boolean
   airborne: number
   /** Yonboshda yoki qimirlay olmay yotgan vaqt, soniya. */
@@ -204,7 +215,7 @@ export class Simulation {
     for (let i = 0; i < parts; i++) {
       v.control(active, DT / parts)
       this.world.step()
-      v.read()
+      v.read(DT / parts)
     }
 
     const p = v.chassis.translation()
@@ -225,6 +236,7 @@ export class Simulation {
     s.gear = v.gear
     s.throttle = v.throttle
     s.boost = v.boost
+    s.dash = v.dash / DASH.time
     s.braking = v.braking
     s.airborne = v.airborne
     s.fuel = v.fuel
@@ -387,14 +399,22 @@ export class Simulation {
     if (v.roofContact) { t.air = t.turn = 0; t.settle = -1; return }
     if (t.settle < 0) { t.settle = 0; t.clean = false }
     t.settle += DT
-    if (front && rear && t.settle < 0.13) t.clean = true
+    if (front && rear && !t.clean && t.settle < SMOOTH.gap) {
+      t.clean = true
+      if (t.air >= SMOOTH.air && dcos(angle) > 0.3) {
+        s.combo = Math.min(SMOOTH.most, (s.combo ?? 0) + 1)
+        v.dash = DASH.time
+        this.events.push({ kind: 'smooth', value: s.combo })
+      }
+    }
     if (t.settle < 0.35) return
+    if (!t.clean && t.air >= SMOOTH.air) s.combo = 0
     const turn = Math.abs(t.turn)
     const flips = Math.floor((turn + 0.9) / TAU)
     let value = t.air >= 1 ? REWARD.air * (1 + Math.floor((t.air - 1) / 0.5)) : 0
     if (flips > 0) value += REWARD.flip + (flips - 1) * REWARD.nextFlip
     if (value > 0 && dcos(angle) > 0.3) {
-      value = Math.round(value * (t.clean ? REWARD.clean : 1))
+      value = Math.round(value * (t.clean ? REWARD.clean + SMOOTH.step * Math.max(0, (s.combo ?? 0) - 1) : 1))
       s.coins += value
       s.flips += flips
       this.events.push({ kind: 'trick', flips, air: t.air, clean: t.clean, value })

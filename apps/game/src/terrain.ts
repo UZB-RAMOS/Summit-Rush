@@ -6,10 +6,12 @@ import type { StripLights } from './car/strips.ts'
 import { Backdrop } from './world/backdrop.ts'
 import { createBridge } from './world/bridge.ts'
 import type { Look } from './world/climate.ts'
-import { ASIDE, EDGE, groundMaterial, lightGround, ROAD, type GroundUniforms } from './world/ground.ts'
+import { ASIDE, EDGE, groundMaterial, lightGround, ROAD, type GroundUniforms, type Tier } from './world/ground.ts'
 import { Spans } from './world/span.ts'
 import { hash } from './world/noise.ts'
 import { foliageMaterial } from './world/foliage.ts'
+import { PLAIN, SMALL } from './world/plain.ts'
+import { backlit, Turf } from './world/turf.ts'
 import { Range } from './world/range.ts'
 import { grounded } from './world/relief.ts'
 import { weathered, type Rough } from './world/skin.ts'
@@ -117,27 +119,31 @@ export class Terrain {
   private readonly range: Range | null = null
   private readonly props = new Map<Prop, PropKit>()
   private leaves: THREE.MeshStandardMaterial | null = null
+  private flat: THREE.MeshLambertMaterial | null = null
   private readonly spot = spotTexture()
   private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
-  private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.68, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   private readonly pool = new THREE.MeshBasicMaterial({ map: this.spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   private readonly halo = new THREE.PointsMaterial({ map: this.spot, size: 2.6, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true })
   private readonly start = new THREE.Group()
   private readonly chunks = new Map<number, THREE.Group>()
-  private readonly ground: THREE.MeshStandardMaterial
+  private readonly ground: THREE.Material
+  private turf: Turf | null = null
   private readonly led: THREE.MeshBasicMaterial
   private readonly tube = new THREE.MeshBasicMaterial({ color: TUBE, fog: false })
   private readonly metal = new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.5, metalness: 0.6 })
   private readonly post = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, 0.5, 0)
 
   /** open — ikki yonda haqiqiy 3D relyef bor: garajda va oddiy telefonda yo'q. theme berilmasa — neon salon: tashqari ko'rinmaydi, faqat poldagi aks sozlamalari kerak. */
-  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, sharp = true, readonly round = false, private readonly fine = sharp, open = false) {
-    this.ground = groundMaterial(lights, this.uniforms, theme, fine)
+  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, readonly tier: Tier = 1, readonly round = false, open = false, thin = 1) {
+    this.ground = groundMaterial(lights, this.uniforms, theme, tier)
     this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
     const bank: SurfaceLook | null = theme && { color: theme.bank, gloss: 0, pattern: 'earth', edge: [0, 0, 0], dust: theme.bank }
     this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (k.key === 'bank' ? bank : theme && k.key === 'boards' ? PLANKS : null) ?? STUDIO)
+    // «Qiyin»da quruq asfalt va g'isht ham silliq: mashina va osmon yo'lda aks etadi.
+    if (theme && tier === 2) this.looks = this.looks.map((l) => (l.pattern === 'tarmac' || l.pattern === 'paving' ? { ...l, gloss: Math.max(l.gloss, 0.36) } : l))
     if (theme) {
-      this.backdrop = new Backdrop(theme, track.seed, track.map, sharp, round)
+      this.backdrop = new Backdrop(theme, track.seed, track.map, tier, round)
       this.group.add(this.backdrop.mesh)
       this.uniforms.glow.value = theme.spill
       const height = (x: number, z: number) => groundHeight(track, x, z, true, round)
@@ -147,6 +153,10 @@ export class Terrain {
       if (open) {
         this.range = new Range(track, height, round ? [1, -1] : [-1])
         this.group.add(this.range.group)
+      }
+      if (tier === 2) {
+        this.turf = new Turf(track.map, this.uniforms, height, (x, z) => this.open(x, z, 1), EDGE + 0.3, round, thin)
+        this.group.add(this.turf.group)
       }
     }
 
@@ -169,16 +179,13 @@ export class Terrain {
   apply(o: Look, dt: number): void {
     lightGround(this.uniforms, o)
     this.backdrop?.apply(o, dt)
-    this.range?.apply(o, this.theme!.fog[1])
+    this.range?.apply(o, this.theme!.fog[1] * (this.tier === 2 ? 0.6 : 0.85))
     // Ko'cha chiroqlari kunduz o'chadi, bulutli kunda xira yonadi.
     const on = Math.min(1, 1 - o.day + 0.35 * o.air.cover)
     this.pool.opacity = on
     this.halo.opacity = 0.5 * on
     for (const { glow } of this.props.values()) glow.color.setScalar(0.5 + 1.9 * on)
   }
-
-  /** Narsalar haqiqiy soya tashlasa, ostidagi dog' faqat yerga tekkan joyni qoraytiradi. */
-  set shaded(on: boolean) { this.shade.opacity = on ? 0.5 : 0.7 }
 
   /** Garaj binosi egallagan joy: ichida o't-daraxt, yo'l cheti va start darvozasi chizilmaydi. */
   private indoor: [x0: number, x1: number, z0: number, z1: number] | null = null
@@ -226,6 +233,7 @@ export class Terrain {
       this.backdrop.update(level / 11, time, x)
     }
     this.range?.update(x)
+    this.turf?.update(x)
     const now = Math.floor(x / CHUNK)
     for (let k = now - 1; k <= now + (this.round ? 3 : 2); k++)
       if (!this.chunks.has(k) && (k + 1) * CHUNK > -TRACK_BEFORE - 100 && k * CHUNK < this.track.length + TRACK_AFTER + 100) this.build(k)
@@ -235,6 +243,13 @@ export class Terrain {
       this.here = now
       for (const [k, g] of this.chunks) this.detail(k, g)
     }
+  }
+
+  /** Shu nuqtada o't va daraxt o'sadimi: garaj, jar va ko'prik oldi bo'sh qoladi. */
+  private open(x: number, z: number, margin: number, fixed = false): boolean {
+    const room = this.indoor
+    if (room && x > room[0] && x < room[1] && z > room[2] && z < room[3]) return false
+    return !this.track.spans.some((d) => x > d.x0 - margin && x < d.x1 + (fixed ? margin : 2) && (fixed || z > -24 || (x > d.low[0] - 6 && x < d.low[1] + 6)))
   }
 
   private here = NaN
@@ -268,6 +283,8 @@ export class Terrain {
       m.dispose()
     })
     this.leaves?.map?.dispose()
+    this.flat?.dispose()
+    this.turf?.dispose()
     this.range?.dispose()
     this.backdrop?.dispose()
     for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.far?.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
@@ -290,14 +307,16 @@ export class Terrain {
     let kit = this.props.get(prop)
     if (!kit) {
       const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe' || prop === 'jars'
-      const shape = PROPS[prop]()
+      const simple = this.tier ? undefined : PLAIN[prop]
+      const shape = simple ? { ...PROPS[prop](), solid: simple(), far: undefined, leafy: false } : PROPS[prop](this.tier === 2)
+      if (!this.tier && shape.far) { shape.solid.dispose(); shape.solid = shape.far; shape.far = undefined }
       const foot = FOOT[prop]
       if (foot) for (const g of [shape.solid, shape.far]) if (g) grounded(g, ...foot)
-      if (shape.leafy) this.leaves ??= weathered(foliageMaterial(), { sway: 0.085 })
+      if (shape.leafy) this.leaves ??= weathered(backlit(foliageMaterial(), this.uniforms, this.tier === 2 ? 0.95 : 0.55), { sway: 0.085 })
       const soft = SWAY[prop] ?? 0
       kit = {
         shape,
-        solid: shape.leafy ? this.leaves! : weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: soft ? THREE.DoubleSide : THREE.FrontSide }), { sway: soft, snow: soft ? 0.45 : 1, rough: this.fine ? ROUGH[prop] : undefined }),
+        solid: !this.tier ? (this.flat ??= weathered(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { snow: 0.7 })) : shape.leafy ? this.leaves! : weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: soft ? THREE.DoubleSide : THREE.FrontSide }), { sway: soft, snow: soft ? 0.45 : 1, rough: this.tier ? ROUGH[prop] : undefined }),
         glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) }),
       }
       this.props.set(prop, kit)
@@ -329,6 +348,7 @@ export class Terrain {
       return list
     })
     places.forEach(([[prop, every, [z0, z1], [s0, s1]], n, other]) => {
+      if (!this.tier && SMALL.has(prop)) return
       const kit = this.kit(prop)
       const list: THREE.Matrix4[] = []
       const fixed = z0 === z1
@@ -339,10 +359,7 @@ export class Terrain {
         const x = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
         const z = z0 + (z1 - z0) * r(2)
         const scale = s0 + (s1 - s0) * r(3)
-        const room = this.indoor
-        if (room && x > room[0] && x < room[1] && z > room[2] && z < room[3]) continue
-        // Jar ichida va ko'prik oldida hech narsa o'smaydi: soy va belgi ochiq turadi.
-        if (this.track.spans.some((d) => x > d.x0 - margin && x < d.x1 + (fixed ? margin : 2) && (fixed || z > -24 || (x > d.low[0] - 6 && x < d.low[1] + 6)))) continue
+        if (!this.open(x, z, margin, fixed)) continue
         const y = height(x, z)
         const slope = (height(x + 0.6, z) - height(x - 0.6, z)) / 1.2
         if (kit.shape.along) { q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope)); if (other) q.multiply(turn.setFromAxisAngle(up, Math.PI)) }

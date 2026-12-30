@@ -79,3 +79,12 @@ test('kompyuterga tavsiya: alohida videokarta kuchli, protsessor ichidagisi oʻr
   for (const name of ['AMD, AMD Radeon 740M Graphics', 'AMD, AMD Radeon(TM) Graphics', 'AMD, AMD Radeon(TM) Vega 8 Graphics', 'Intel, Intel(R) UHD Graphics 620', 'Intel, Intel(R) Iris(R) Xe Graphics', 'Intel, Intel(R) Arc(TM) Graphics']) expect(of(name), name).toBe('medium')
   expect(of('Google, Vulkan 1.3.0 (SwiftShader Device)')).toBe('low')
 })
+
+test('oʻyinchi tanlagan daraja tushmaydi: sekin kompyuterda faqat tiniqlik pasayadi, tezida oʻzgarmaydi', () => {
+  const slow = new Pacer('high', 'high', undefined, true)
+  for (let s = 0; s < 60; s += 0.5) slow.sample(22, 0.5, true)
+  expect([slow.level, slow.scale]).toEqual(['high', 0.62])
+  const fast = new Pacer('high', 'high', undefined, true)
+  for (let s = 0; s < 60; s += 0.5) fast.sample(60, 0.5, true)
+  expect([fast.level, fast.scale]).toEqual(['high', 1])
+})

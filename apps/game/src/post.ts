@@ -74,6 +74,8 @@ const CALM = `varying vec2 at; uniform sampler2D from, deep; uniform vec2 px; un
     gl_FragColor = vec4(sum / all, 0., 0., 1.); }`
 
 const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; uniform float nook; uniform vec3 dark, light, beam; uniform vec4 tone; uniform float glow, wide, soft; uniform vec4 rush; uniform vec2 way, px;
+  uniform sampler2D deep; uniform vec2 span, lens; uniform vec4 mist; uniform vec3 sunTint, sunAt; uniform float focus; uniform vec4 low; uniform float drift; uniform mat4 toWorld;
+  float far(vec2 uv){ float z = texture2D(deep, uv).r * 2. - 1.; return 2. * span.x * span.y / (span.y + span.x - z * (span.y - span.x)); }
   #include <common>
   #include <tonemapping_pars_fragment>
   float grain(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -95,10 +97,80 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
     }
     return m / max(1. - top(m), .01);
   }
+  vec3 spot(vec2 uv){ float d = far(uv); return vec3((uv * 2. - 1.) * lens * d, -d); }
+  // Yo'ldagi aks: nur ekrandagi chuqurlik bo'ylab yuradi, nimaga tegsa, o'shaning rangi olinadi. Hech narsaga tegmasa — ufqning o'zi.
+  vec4 mirrored(vec3 p, vec3 n, float j){
+    vec3 go = reflect(normalize(p), n), q = p;
+    float stride = .5 + -p.z * .02;
+    vec2 uv = at;
+    bool met = false;
+    for (int i = 0; i < 18; i++) {
+      q += go * stride * (i == 0 ? .5 + j * .5 : 1.);
+      stride *= 1.25;
+      if (q.z > -.2) return vec4(0.);
+      uv = q.xy / (-q.z * lens) * .5 + .5;
+      if (uv.x < 0. || uv.x > 1. || uv.y > 1. || uv.y < 0.) return vec4(0.);
+      float d = far(uv), over = -q.z - d;
+      if (over > 0. && over < stride * 1.6 + .4) { met = true; break; }
+    }
+    // Tekkan joy yarmiga bo'lib aniqlanadi: katta qadamda ham aks zinapoya bo'lmaydi.
+    if (met) for (int i = 0; i < 4; i++) {
+      stride *= .5;
+      q += go * (-q.z > far(uv) ? -stride : stride) * .8;
+      uv = q.xy / (-q.z * lens) * .5 + .5;
+    }
+    vec2 edge = smoothstep(vec2(0.), vec2(.12), uv) * smoothstep(vec2(0.), vec2(.12), 1. - uv);
+    if (texture2D(frame, uv).a > 1.01) return vec4(0.);
+    // Yuza silliq emas: aks tik yo'nalishda yoyiladi.
+    vec3 seen = vec3(0.);
+    for (int i = -2; i <= 2; i++) seen += min(texture2D(frame, uv + vec2(0., px.y * 3. * float(i))).rgb, vec3(3.));
+    return vec4(seen / 5., edge.x * edge.y);
+  }
+  float puff(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5453);
+    return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
   void main(){
     vec3 c = soft > .5 ? smoothed() : texture2D(frame, at).rgb;
+    if (nook > .5) {
+      // Tiniqlik: mayda tafsilot (barg, asfalt donasi, kuzov choki) sal o'tkirlashadi, qirralar atrofida oq hoshiya chiqmaydi.
+      vec3 round_ = (texture2D(frame, at + vec2(px.x, 0.)).rgb + texture2D(frame, at - vec2(px.x, 0.)).rgb + texture2D(frame, at + vec2(0., px.y)).rgb + texture2D(frame, at - vec2(0., px.y)).rgb) * .25;
+      c += clamp((c - round_) * .4, -c * .16, c * .16 + .004);
+    }
     // Tirqish soyasi: o'zi nur sochadigan yorqin joylarga tushmaydi.
     if (nook > .5) c *= mix(texture2D(nooks, at).r, 1., smoothstep(.9, 2., top(c)));
+    if (nook > .5) {
+      float d = far(at), shiny = texture2D(frame, at).a - 1.;
+      if (shiny > .03 && shiny < 1.05 && d < 90.) {
+        vec3 p = spot(at), a = spot(at + vec2(px.x * 3., 0.)) - p, b = spot(at + vec2(0., px.y * 3.)) - p, n = normalize(cross(a, b));
+        vec4 sum = mirrored(p, n, grain(gl_FragCoord.xy));
+        sum.rgb *= sum.a;
+        float fres = mix(.1, .42, smoothstep(.45, .9, shiny)) + .6 * pow(1. - clamp(dot(normalize(-p), n), 0., 1.), 3.);
+        float k = fres * shiny * .85;
+        c = c * (1. - sum.a * k * .6) + sum.rgb * k;
+      }
+      // Kameraga juda yaqin o't va shoxlar fokusdan tashqarida: nigoh mashinada qoladi.
+      if (focus > 0.) {
+        float off = smoothstep(.74, .4, d / focus);
+        if (off > .01) {
+          vec3 sum = c; float turn = grain(gl_FragCoord.xy) * 6.283;
+          for (int i = 0; i < 12; i++) { float a = turn + float(i) * 2.39996; sum += min(texture2D(frame, at + vec2(cos(a) / wide, sin(a)) * sqrt((float(i) + .5) / 12.) * .011 * off).rgb, vec3(4.)); }
+          c = sum / 13.;
+        }
+      }
+      // Havo pardasi: uzoqdagi daraxt va qirlar ufq rangiga singadi, quyosh tomonda iliqroq.
+      if (mist.w > 0. && d < span.y * .95) {
+        vec3 to = normalize(vec3((at * 2. - 1.) * lens, -1.));
+        float warm = pow(max(dot(to, sunAt), 0.), 3.);
+        c = mix(c, mist.rgb + sunTint * (.02 + .3 * warm), (1. - exp(-pow(max(d - 24., 0.) / 130., 1.4))) * mist.w);
+      }
+      // Yer bag'rlab yotgan tuman: past joyda qalin, tepaga ko'tarilgan sari yo'qoladi, sekin suzadi.
+      if (low.x > .001 && d < span.y * .95) {
+        vec3 w = (toWorld * vec4(spot(at), 1.)).xyz;
+        float lump = puff(w.xz * .06 + drift * vec2(.05, .02)) * .65 + puff(w.xz * .19 - drift * vec2(.03, .05)) * .35;
+        float thick = low.x * exp(-max(w.y - low.y, 0.) / low.z) * smoothstep(9., 60., d) * smoothstep(.12, .8, lump);
+        c = mix(c, mist.rgb * low.w + sunTint * .03, clamp(thick, 0., .85));
+      }
+    }
     // Tezlik: mashina atrofi tiniq qoladi, chetlar yo'nalish bo'ylab cho'ziladi.
     if (rush.w > .001) {
       vec2 off = at - rush.xy;
@@ -154,6 +226,8 @@ export class Post {
 
   /** Kuchli videokartada qirralar chizish paytida silliqlanadi, qolganlarida — oxirgi ishlovda: bu bir necha barobar yengil. */
   fine = false
+  /** Qurilma ulgurmayapti: qirra silliqlash ikki barobar yengil. */
+  lean = false
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.frame = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })
@@ -177,7 +251,11 @@ export class Post {
     const [span, px] = [{ value: new THREE.Vector2() }, { value: new THREE.Vector2() }]
     this.nook = make(NOOK, { deep: { value: null }, px, lens: { value: new THREE.Vector2() }, span })
     this.calm = make(CALM, { from: { value: this.nooks[0].texture }, deep: { value: null }, px, span })
-    Object.assign(this.last.uniforms, { nooks: { value: this.nooks[1].texture }, nook: { value: 0 } })
+    Object.assign(this.last.uniforms, {
+      nooks: { value: this.nooks[1].texture }, nook: { value: 0 }, deep: this.nook.uniforms.deep, span, lens: this.nook.uniforms.lens,
+      mist: { value: new THREE.Vector4() }, sunTint: { value: new THREE.Color(0) }, sunAt: { value: new THREE.Vector3(0, 0, -1) }, focus: { value: 0 },
+      low: { value: new THREE.Vector4(0, 0, 1, 1) }, drift: { value: 0 }, toWorld: { value: new THREE.Matrix4() },
+    })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
     this.sheet = new THREE.Mesh(g, this.last)
@@ -187,7 +265,7 @@ export class Post {
 
   /** Ekran o'lchami, piksel. */
   resize(w: number, h: number): void {
-    const samples = !this.fine ? 0 : w * h > 4.5e6 ? 2 : 4
+    const samples = !this.fine ? 0 : this.lean || w * h > 4.5e6 ? 2 : 4
     if (this.fine !== !!this.frame.depthTexture) {
       this.frame.dispose()
       this.frame.depthTexture?.dispose()
@@ -223,6 +301,25 @@ export class Post {
   sun(x: number, y: number, color: THREE.Color): void {
     this.open.uniforms.sun.value.set(x, y)
     this.beam.copy(color)
+  }
+
+  private readonly sunWay = new THREE.Vector3()
+  /** Havo pardasi («Qiyin»): `power` — kuchi, `focus` — kameradan mashinagacha masofa, 0 — hamma narsa tiniq. */
+  veil(power: number, color: THREE.Color, sun: THREE.Color, way: THREE.Vector3, focus: number): void {
+    const u = this.last.uniforms
+    u.mist.value.set(color.r, color.g, color.b, power)
+    u.sunTint.value.copy(sun)
+    this.sunWay.copy(way)
+    u.focus.value = focus
+  }
+  /** Yer bag'rlagan tuman: quyuqligi, yo'l sathi, qalinligi (m), rangining yorug'ligi. */
+  ground(power: number, y: number, tall: number, bright: number, time: number): void {
+    this.last.uniforms.low.value.set(power, y, tall, bright)
+    this.last.uniforms.drift.value = time
+  }
+  /** Garajda havo pardasi va yaqin xiralik yo'q. */
+  unveil(): void {
+    this.last.uniforms.mist.value.w = this.last.uniforms.focus.value = this.last.uniforms.low.value.x = 0
   }
 
   /** Tezlik xiraligi: `power` 0…1, `x`, `y` — mashinaning ekrandagi joyi, `side` — yon kamera (hamma narsa bir tomonga cho'ziladi). */
@@ -261,6 +358,8 @@ export class Post {
     if (this.fine) {
       this.nook.uniforms.span.value.set(camera.near, camera.far)
       this.nook.uniforms.lens.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5])
+      last.uniforms.sunAt.value.copy(this.sunWay).transformDirection(camera.matrixWorldInverse)
+      last.uniforms.toWorld.value.copy(camera.matrixWorld)
       this.pass(this.nook, this.nooks[0])
       this.pass(this.calm, this.nooks[1])
     }
@@ -277,8 +376,10 @@ export class Post {
     const u = last.uniforms
     u.dark.value.set(...now.dark)
     u.light.value.set(...now.light)
-    u.tone.value.set(now.contrast, now.rich, now.edge, this.lift)
-    u.glow.value = now.glow * (this.fine ? 1.25 : 0.8)
+    // «Oʻrtacha»da rang ohangi yengil, «Qiyin»da kinodagidek to'liq.
+    const k = this.fine ? 1.25 : 0.45
+    u.tone.value.set(1 + (now.contrast - 1) * k, 1 + (now.rich - 1) * k, now.edge * k, this.lift)
+    u.glow.value = now.glow * (this.fine ? 1.35 : 0.55)
     u.toneMappingExposure.value = renderer.toneMappingExposure
     this.pass(last, null)
     renderer.autoClear = clear

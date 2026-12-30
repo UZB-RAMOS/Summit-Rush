@@ -319,9 +319,14 @@ export class Hud {
     this.warned = s.fuel < 0.25 && (this.warned || s.fuel > 0)
     this.airTimer -= dt
     if (flight > 0.8 && this.airTimer < 0.75) this.say('jump', t('{n} s', { n: decimal(flight, 1) }), 0.7)
+    // Pedalni bosib turib ag'darilayotgan yangi o'yinchiga: qo'yib yuborsa, mashina o'zi tekislanadi.
+    if (this.hints > 0 && s.airborne > 0.3 && (s.throttle > 0.5 || s.braking) && Math.cos(s.chassis.angle) < 0.7 && !this.hinted) { this.hinted = true; this.hints--; this.say('flip', t('Qoʻyib yuboring!'), 1.2, 'bad') }
+    if (s.airborne === 0) this.hinted = false
     this.$('.air').classList.toggle('on', this.airTimer > 0)
   }
 
+  private hints = 3
+  private hinted = false
   private spell = ''
   /** O'yindagi soat va ob-havo belgisi. Tunda ochiq havo — oy. */
   sky(o: Look): void {
@@ -370,7 +375,9 @@ export class Hud {
 
   /** Yurishdagi hodisalar: trik, nazorat nuqtasi, zarba. */
   event(e: SimEvent): void {
-    if (e.kind === 'trick') this.say(e.flips ? 'flip' : 'jump', `${e.flips ? `×${e.flips}` : t('{n} s', { n: decimal(e.air, 1) })} ${plus(e.value)}`, 1.5, 'good')
+    if (e.kind === 'trick') this.hints -= e.flips ? 9 : 0
+    if (e.kind === 'smooth') { if (e.value > 1) this.say('flame', `${t('Silliq')} ×${e.value}`, 0.9, 'ice') }
+    else if (e.kind === 'trick') this.say(e.flips ? 'flip' : 'jump', `${e.flips ? `×${e.flips}` : t('{n} s', { n: decimal(e.air, 1) })} ${plus(e.value)}`, 1.5, 'good')
     else if (e.kind === 'checkpoint') this.say('flag', `${t('{n} m', { n: money(e.metres) })} ${plus(e.value)}`, 1.6, 'good')
     else if (e.kind === 'gem') this.say('gem', '+1', 0.9, 'ice')
     else if (e.kind === 'fuel') this.say('fuel', '+', 0.9, 'good')
@@ -385,6 +392,8 @@ export class Hud {
     this.dial.car(kmh)
     this.warned = false
     this.airTimer = 0
+    this.hinted = false
+    this.hints = Math.min(this.hints, 2) + (this.hints > 0 ? 1 : 0)
     // Nazorat nuqtalari yo'l chizig'ida belgilanadi.
     this.$('.route').style.setProperty('--step', `${(CHECKPOINT_M / length) * 100}%`)
   }

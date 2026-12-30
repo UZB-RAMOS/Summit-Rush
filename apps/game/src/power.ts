@@ -67,7 +67,7 @@ export class Pacer {
   private goal = 54
 
   /** steps — tiniqlik pog'onalari soni. Kompyuterda bitta: ekrani yirik, xira rasm darrov ko'rinadi. */
-  constructor(public level: Quality, private roof: Quality = 'high', private readonly steps: number = SCALES.length) {
+  constructor(public level: Quality, private roof: Quality = 'high', private readonly steps: number = SCALES.length, /** Darajani o'yinchining o'zi tanlagan: faqat tiniqlik moslashadi. */ private readonly fixed = false) {
     if (ORDER.indexOf(level) > ORDER.indexOf(roof)) this.level = roof
   }
 
@@ -116,7 +116,7 @@ export class Pacer {
       if (this.trial > 0) this.floor = this.at
       return true
     }
-    if (this.level === 'low') return false
+    if (this.level === 'low' || this.fixed) return false
     this.level = this.roof = ORDER[ORDER.indexOf(this.level) - 1]
     this.at = this.floor = 0
     return true

@@ -14,13 +14,13 @@ const NIGHT: Leaves = { low: 0x15222c, high: 0x3a5560, bark: 0x2a2320 }
 const BUSH: Leaves = { low: 0x34522a, high: 0x7c8f47, bark: 0x4d3d2d }
 
 /** Bezaklar: bitta tur — bitta geometriya, shuning uchun yuzlab daraxt ham bir necha chaqiruvda chiziladi. */
-export const PROPS: Record<Prop, () => PropShape> = {
+export const PROPS: Record<Prop, (rich?: boolean) => PropShape> = {
   ...CITY,
-  broadleaf: () => ({ solid: crown(3, 7.4, 6.6, PLANE), far: crown(3, 7.4, 6.6, PLANE, 0.28), leafy: true, shade: 2.9 }),
-  poplar: () => ({ solid: poplar(9, 11.5, POPLAR), far: poplar(9, 11.5, POPLAR, 0.28), leafy: true, shade: 1.5 }),
+  broadleaf: (rich) => ({ solid: crown(3, 7.4, 6.6, PLANE, rich ? 2.2 : 0.6), far: crown(3, 7.4, 6.6, PLANE, 0.28), leafy: true, shade: 2.9 }),
+  poplar: (rich) => ({ solid: poplar(9, 11.5, POPLAR, rich ? 2 : 0.6), far: poplar(9, 11.5, POPLAR, 0.28), leafy: true, shade: 1.5 }),
   pine: () => ({ solid: fir(4, 9, 4.6, PINE), far: fir(4, 9, 4.6, PINE, undefined, true), leafy: true, shade: 2.2 }),
   snowPine: () => ({ solid: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6), far: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6, true), leafy: true, shade: 2.0 }),
-  bush: () => ({ solid: shrub(5, BUSH), far: shrub(5, BUSH, 0.3), leafy: true, shade: 0.9 }),
+  bush: (rich) => ({ solid: shrub(5, BUSH, rich ? 2 : 0.7), far: shrub(5, BUSH, 0.3), leafy: true, shade: 0.9 }),
   rock: () => stone(0x6b6f70, 0xa3a7a2, 11),
   redRock: () => stone(0x7c3b25, 0xcb8057, 12),
   snowRock: () => stone(0x3b475b, 0xc2d2ea, 13),

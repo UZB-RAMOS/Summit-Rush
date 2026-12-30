@@ -2,7 +2,7 @@
  * Garaj qatoridagi va saytdagi mashinalar shu yerda suratga olinadi. O'yin bu faylni yuklamaydi:
  * uni faqat `npm run portraits` va `npm run shots` brauzerda chaqiradi.
  */
-import { CARS, type CarKey } from '@sr/content'
+import { CARS, FACTORY, type CarKey, type Style } from '@sr/content'
 import * as THREE from 'three'
 import { createCar, INSIDE } from '../carModel.ts'
 import { studioEnvironment } from '../studio.ts'
@@ -15,7 +15,7 @@ const OVER = 3 // yirik chizib kichraytiriladi: qirralar silliq chiqadi
 const [W, H] = [6.4, 2.9]
 
 /** px — 1 metr necha piksel; yaw, pitch — kamera burchagi. Sayt uchun kattarog'i olinadi (tools/shots.ts). */
-export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13 } = {}): Promise<{ url: string; width: number; height: number }> {
+export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13, style = {} as Partial<Style> } = {}): Promise<{ url: string; width: number; height: number }> {
   const canvas = document.createElement('canvas')
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.toneMapping = THREE.NeutralToneMapping
@@ -37,7 +37,7 @@ export async function portrait(key: CarKey, { px = PX, yaw = 0.42, pitch = 0.13 
   lights.upload()
 
   await loadModel(key)
-  const car = createCar(key, CARS[key], lights, 1)
+  const car = createCar(key, CARS[key], lights, 1, { ...FACTORY, ...style })
   const { front, rear } = CARS[key].axle
   for (const g of [car.front, car.frontHub]) g.position.x = front
   for (const g of [car.rear, car.rearHub]) g.position.x = rear

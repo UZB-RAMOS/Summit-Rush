@@ -32,7 +32,7 @@ export class Beams {
 
   update(car: CarModel | null, o: Look | null, angle: number, glow: number, x: number, y: number, side: number, eye: THREE.Vector3): void {
     const thick = o ? 0.13 + 0.75 * Math.min(1, Math.max(o.air.fog, o.air.dust * 0.7, o.air.rain * 0.4, o.air.snow * 0.35)) : 0
-    const power = car && o ? Math.min(1, o.beam) * thick * glow * (1 - 0.6 * o.day) : 0
+    const power = car && o ? Math.min(1, o.beam) * thick * glow * Math.max(0, 1 - o.day * (1.15 - 0.6 * Math.max(o.air.fog, o.air.dust))) : 0
     this.mesh.visible = power > 0.01
     if (!this.mesh.visible) return
     const at = car!.lamp

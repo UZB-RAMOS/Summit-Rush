@@ -1,6 +1,6 @@
 import { DAILY, DAILY_LENGTH, routeById, ROUTES, RUN_LIMIT, runCoins } from '@sr/content'
 import { describe, expect, test } from 'vitest'
-import { CHECKPOINT_M, COINS, deckLine, generateTrack, REWARD } from '../src/index.ts'
+import { CHECKPOINT_M, COINS, deckLine, generateTrack, REWARD, UP } from '../src/index.ts'
 
 const tracks = Array.from({ length: 60 }, (_, i) => generateTrack(i + 1, 3000, (i % 3) / 2, ROUTES[i % ROUTES.length].id))
 
@@ -52,15 +52,14 @@ describe('yoʻldagi buyumlar', () => {
       for (const c of t.items.filter((i) => i.kind === 'fuel')) expect(t.spans.some((s) => c.x > s.x0 - 3 && c.x < s.x1 + 3)).toBe(false)
   })
 
-  test('tangalar yer ustida va kuzov yetadigan balandlikda', () => {
+  test('tanga, olmos va kanistrlarning hammasi yerda yoki koʻprik ustida turadi: havoda hech narsa yoʻq', () => {
     for (const r of ROUTES) {
       const t = generateTrack(r.seed, r.length, r.hard, r.id)
-      for (const c of t.items.filter((i) => i.kind === 'coin')) {
+      for (const c of t.items) {
         const deck = [...t.decks, ...t.spans].find((d) => c.x > d.x0 && c.x < d.x1 && c.y > deckLine(d, c.x))
         const up = c.y - (deck ? deckLine(deck, c.x) : t.heightAt(c.x))
-        expect(up).toBeGreaterThan(0.5)
-        expect(up).toBeLessThan(3.5)
-        expect(COINS).toContain(c.value)
+        expect(up).toBeCloseTo(UP[c.kind], 6)
+        if (c.kind === 'coin') expect(COINS).toContain(c.value)
       }
     }
   })

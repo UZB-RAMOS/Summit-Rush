@@ -1,6 +1,6 @@
 /**
  * Garajdagi kichik rasmlar: mashinalar va xaritalar. O'yinning o'zidan olinadi.
- * Ishga tushirish: npm run portraits [-- maps | cars]  (faqat xaritalar yoki faqat mashinalar; apps/game/src/assets/cars va maps ni qayta yozadi)
+ * Ishga tushirish: npm run portraits [-- maps | cars | seasons]  (faqat xaritalar yoki faqat mashinalar; apps/game/src/assets/cars va maps ni qayta yozadi. `-- seasons` — Premium oynasidagi 12 mashina)
  */
 import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from '@playwright/test'
 import { createServer } from 'vite'
 import { CAR_KEYS, CARS, type CarKey } from '../packages/content/src/cars.ts'
+import { FACES, seasonPart } from '../packages/content/src/premium.ts'
 import { ROUTES, type Route } from '../packages/content/src/routes.ts'
 
 /** Model o'zgarsa, belgi ham o'zgaradi: eskirgan rasmni test shundan topadi. */
@@ -64,7 +65,22 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     await page.goto(new URL('robots.txt', origin).href)
     const index: Record<string, { stamp: string; width: number; height: number }> = {}
     const files: [string, Buffer][] = [] // hammasi tayyor bo'lgach yoziladi: xato chiqsa, eski rasmlar butun qoladi
-    const only = process.argv[2] === 'maps'
+    const only = process.argv[2] === 'maps' || process.argv[2] === 'seasons'
+    if (!process.argv[2] || process.argv[2] === 'seasons') {
+      const to = new URL('../passes/', dir)
+      mkdirSync(to, { recursive: true })
+      for (const [i, key] of FACES.entries()) {
+        const style: Record<string, string> = { paint: seasonPart(i + 1, 'paint', true).split(':')[1] }
+        for (const slot of ['stripe', 'rim', 'caliper', 'lamps', 'tint', 'plate']) style[slot] = seasonPart(i + 1, slot).split(':')[1]
+        const r = await page.evaluate(async ([k, look]) => {
+          const path = '/src/car/portrait.ts'
+          return (await import(/* @vite-ignore */ path)).portrait(k, { px: 170, yaw: 0.62, pitch: 0.16, style: look })
+        }, [key, style] as const)
+        const bytes = Buffer.from(r.url.split(',')[1], 'base64')
+        writeFileSync(new URL(`oy${i + 1}.webp`, to), bytes)
+        console.log(`oy${i + 1}`, key, `${r.width}×${r.height}`, `${(bytes.length / 1024).toFixed(1)} KB`)
+      }
+    }
     for (const key of only ? [] : CAR_KEYS) {
       const r = await page.evaluate(async (k) => {
         const path = '/src/car/portrait.ts'
@@ -85,7 +101,7 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     const scenes: [string, Buffer][] = []
     const maps = new URL('../maps/', dir)
     mkdirSync(maps, { recursive: true })
-    for (const r of process.argv[2] === 'cars' ? [] : ROUTES) {
+    for (const r of ['cars', 'seasons'].includes(process.argv[2]) ? [] : ROUTES) {
       const bytes = await landscape(page, origin, r)
       scenes.push([`../maps/${r.id}.webp`, bytes])
       console.log(r.name, `${(bytes.length / 1024).toFixed(1)} KB`)

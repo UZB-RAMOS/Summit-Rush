@@ -1,10 +1,17 @@
-import type { ItemKind, Track } from '@sr/sim'
+import { UP, type Item, type ItemKind, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { Stage } from './tape.ts'
 
 const MAX_COINS = 200
 const MAX_GEMS = 8
+const MAX_SPOTS = MAX_COINS + MAX_GEMS + 6
+/** Chizilgan o'lchamga nisbatan kattalik: yo'lda uzoqdan ham ko'rinsin. */
+const SIZE = { coin: 1.25, gem: 1.75 }
+/** Tagidagi dog'ning yarim eni, metr. */
+const SPOT: Record<ItemKind, number> = { coin: 0.38, gem: 0.85, fuel: 0.5 }
 const GEM = new THREE.Color(0x7fe3ff)
+const DARK = new THREE.Color(0x05070a)
+const GLOW = new THREE.Color(0x35c8ff)
 /** Yondan qaralganda va yo'l bo'ylab qaralganda buyumlar shuncha metr oldindan ko'rinadi. */
 const AHEAD = { side: 60, along: 150 }
 const BEHIND = 34
@@ -20,6 +27,8 @@ export class Items {
   readonly group = new THREE.Group()
   private readonly coins: THREE.InstancedMesh
   private readonly gems: THREE.InstancedMesh
+  /** Tagidagi soya: buyum yerda turgani shundan bilinadi. Olmosniki o'z nurida. */
+  private readonly spots: THREE.InstancedMesh
   private readonly cans: THREE.Group[] = []
   private readonly fly: { mesh: THREE.Mesh; t: number; x: number; y: number; z: number }[] = []
   private track: Track
@@ -29,7 +38,7 @@ export class Items {
   private readonly m = new THREE.Matrix4()
   private readonly q = new THREE.Quaternion()
   private readonly v = new THREE.Vector3()
-  private readonly one = new THREE.Vector3(1, 1, 1)
+  private readonly size = new THREE.Vector3()
   private readonly up = new THREE.Vector3(0, 1, 0)
 
   constructor(track: Track) {
@@ -47,13 +56,22 @@ export class Items {
     this.coins.setColorAt(0, COIN[1])
     this.coins.frustumCulled = false
     this.group.add(this.coins)
-    // Olmos: qirralari tekis yaltiraydi, tangadan ikki barobar katta va shakli boshqa.
+    // Olmos: qirralari tekis yaltiraydi, tangadan uch barobar katta va shakli boshqa.
     const cut = new THREE.LatheGeometry([[0, -0.34], [0.29, 0.06], [0.19, 0.2], [0, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)), 8).toNonIndexed()
     cut.computeVertexNormals()
     this.gems = new THREE.InstancedMesh(cut, new THREE.MeshStandardMaterial({ color: GEM, metalness: 0.35, roughness: 0.08, emissive: 0x2fb4ff, emissiveIntensity: 0.55, flatShading: true }), MAX_GEMS)
     this.gems.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     this.gems.frustumCulled = false
     this.group.add(this.gems)
+    this.spots = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      vertexShader: 'varying vec2 at; varying vec3 tone; void main() { at = uv * 2. - 1.; tone = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 at; varying vec3 tone; void main() { float k = max(0., 1. - length(at)); gl_FragColor = vec4(tone, k * k * (3. - 2. * k) * .62); }',
+    }), MAX_SPOTS)
+    this.spots.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+    this.spots.setColorAt(0, DARK)
+    this.spots.frustumCulled = false
+    this.group.add(this.spots)
     for (let i = 0; i < 6; i++) this.cans.push(this.can())
     this.group.add(...this.cans)
     this.group.traverse((o) => {
@@ -100,6 +118,19 @@ export class Items {
   }
   private readonly ringGeometry = new THREE.TorusGeometry(0.2, 0.018, 6, 28)
 
+  /** Buyum turgan yuza: ko'prikda bo'lsa — ko'prikniki. */
+  private spot(i: number, item: Item): void {
+    if (i >= MAX_SPOTS) return
+    const ground = item.y - UP[item.kind]
+    let slope = this.track.slopeAt(item.x)
+    if (ground > this.track.heightAt(item.x) + 0.3)
+      for (const list of [this.track.spans, this.track.decks]) for (const d of list) if (item.x > d.x0 && item.x < d.x1) slope = (d.y1 - d.y0) / (d.x1 - d.x0)
+    this.q.setFromAxisAngle(this.across, Math.atan(slope))
+    this.spots.setMatrixAt(i, this.m.compose(this.v.set(item.x, ground + 0.03, item.z ?? 0), this.q, this.size.setScalar(SPOT[item.kind])))
+    this.spots.setColorAt(i, item.kind === 'gem' ? GLOW : DARK)
+  }
+  private readonly across = new THREE.Vector3(0, 0, 1)
+
   update(stage: Stage, x: number, dt: number, along: boolean): void {
     this.clock += dt
     const { items } = this.track
@@ -113,27 +144,34 @@ export class Items {
     let coins = 0
     let cans = 0
     let gems = 0
+    let spots = 0
     for (let i = from; i < items.length && items[i].x < x + (along ? AHEAD.along : AHEAD.side); i++) {
       const item = items[i]
       if (item.kind === 'coin') {
         if (stage.took(i) || coins >= MAX_COINS) continue
+        this.spot(spots++, item)
         // Tangalar to'lqin bo'lib aylanadi.
         this.q.setFromAxisAngle(this.up, this.clock * 2.6 - item.x * 0.28)
-        this.m.compose(this.v.set(item.x, item.y, item.z ?? 0), this.q, this.one)
+        this.m.compose(this.v.set(item.x, item.y, item.z ?? 0), this.q, this.size.setScalar(SIZE.coin))
         this.coins.setMatrixAt(coins, this.m)
         this.coins.setColorAt(coins++, COIN[item.value])
       } else if (item.kind === 'gem') {
         if (stage.took(i) || gems >= MAX_GEMS) continue
+        this.spot(spots++, item)
         this.q.setFromAxisAngle(this.up, this.clock * 1.7 + item.x)
-        this.gems.setMatrixAt(gems++, this.m.compose(this.v.set(item.x, item.y + Math.sin(this.clock * 2.4 + item.x) * 0.06, item.z ?? 0), this.q, this.one))
+        this.gems.setMatrixAt(gems++, this.m.compose(this.v.set(item.x, item.y + Math.sin(this.clock * 2.4 + item.x) * 0.05, item.z ?? 0), this.q, this.size.setScalar(SIZE.gem)))
       } else {
         if (stage.took(i) || cans >= this.cans.length) continue
+        this.spot(spots++, item)
         const g = this.cans[cans++]
         g.position.set(item.x, item.y + Math.sin(this.clock * 2.2 + item.x) * 0.05, item.z ?? 0)
         g.rotation.y = Math.sin(this.clock * 1.1 + item.x) * 0.5
         g.visible = true
       }
     }
+    this.spots.count = Math.min(spots, MAX_SPOTS)
+    this.spots.instanceMatrix.needsUpdate = true
+    this.spots.instanceColor!.needsUpdate = true
     this.coins.count = coins
     this.coins.instanceMatrix.needsUpdate = true
     this.coins.instanceColor!.needsUpdate = true

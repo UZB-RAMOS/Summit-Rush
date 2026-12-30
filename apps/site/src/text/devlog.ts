@@ -6,6 +6,20 @@ export interface Post { slug: string; date: string; title: Text; lead: Text; bod
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
   {
+    slug: 'landing-matters-again', date: '2026-12-29', picture: 'drive',
+    title: { uz: 'Sakrash va qo‘nish yana haydovchining qo‘lida', ru: 'Прыжок и посадка снова зависят от водителя', en: 'Jumps and landings are back in your hands' },
+    lead: {
+      uz: 'Gazni bosib turgan mashina marraga o‘zi yetib borayotgan ekan. Fizikani qayta sozladik: endi havoda pedalni vaqtida qo‘yib yuborish kerak.',
+      ru: 'Оказалось, машина доезжала до финиша сама, стоило просто держать газ. Мы перенастроили физику: теперь в воздухе нужно вовремя отпускать педаль.',
+      en: 'It turned out you could just hold the gas and the car would reach the finish by itself. We retuned the physics: now you need to let go of the pedal in time.',
+    },
+    body: {
+      uz: ['O‘lchab ko‘rdik: gazni bosib qo‘yib, boshqa hech narsa qilmagan haydovchi 18 yurishdan 16 tasida marraga yetdi. Mashina havoda o‘zi tekislanar edi. Endi gaz va nitro burunni ko‘taradi, tormoz tushiradi, qo‘yib yuborsangiz mashina asta to‘g‘rilanadi.', '## Koptokdek sakramaydi', 'Balanddan tushgan mashina tekis yerda ham qayta sakrab, tezligini yo‘qotardi. Osma endi zarbani yutadi, bitta g‘ildirak sal oldin tegsa ham mashina ag‘darilib ketmaydi.', '## Silliq qo‘nish', 'Ikkala g‘ildirakka birdan qo‘nsangiz, mashina oldinga otiladi. Ketma-ket silliq qo‘nishlar tangani ko‘paytiradi. O‘yin endi yondan ko‘rinishda ochiladi, salon ichidan ko‘rinish sozlamalarda qoldi.', '## Tangalar yerda', 'Tanga va olmoslar endi havoda emas, yo‘lning o‘zida turadi, olmos esa kattaroq bo‘ldi. Premium oynasida esa mavsum bo‘yog‘idagi mashina ko‘rinadi.'],
+      ru: ['Мы проверили: водитель, который держал газ и больше ничего не делал, дошёл до финиша в 16 заездах из 18. Машина выравнивалась в воздухе сама. Теперь газ и нитро поднимают нос, тормоз опускает, а если отпустить педали, машина понемногу выровняется.', '## Больше не скачет как мяч', 'После высокого прыжка машина отскакивала даже от ровной дороги и теряла скорость. Теперь подвеска гасит удар, и машина не переворачивается, если одно колесо коснулось земли чуть раньше.', '## Мягкая посадка', 'Приземлитесь на обе оси сразу, и машину бросит вперёд. Мягкие посадки подряд увеличивают награду. Игра теперь открывается с видом сбоку, а вид из салона остался в настройках.', '## Монеты на дороге', 'Монеты и кристаллы теперь лежат на самой дороге, а не висят в воздухе, и кристаллы стали крупнее. В окне Премиума теперь видна машина в раскраске сезона.'],
+      en: ['We measured it: a driver who held the gas and did nothing else finished 16 runs out of 18, because the car levelled itself in the air. Now gas and nitro lift the nose, brake drops it, and if you let go the car slowly straightens out.', '## No more bouncing like a ball', 'After a high jump the car used to bounce even off a flat road and lose speed. The suspension now soaks up the hit, and the car no longer tips over when one wheel lands slightly early.', '## Smooth landings', 'Land on both axles at once and the car shoots forward. Smooth landings in a row raise the reward. The game now opens in side view; the view from inside the car is still there in the settings.', '## Coins on the road', 'Coins and gems now sit on the road itself instead of hanging in the air, and gems are bigger. The Premium window now shows a car in the season paint.'],
+    },
+  },
+  {
     slug: 'lanes-badges-and-one-account', date: '2026-12-29', picture: 'cars', cars: ['cityCoupe', 'nexia', 'karvon', 'supra', 'm8', 'vetta', 'piuma', 'tovron'],
     title: { uz: 'To‘rt qatorli yo‘l, o‘z nishonlarimiz va bitta akkaunt', ru: 'Четыре полосы, свои эмблемы и один аккаунт', en: 'Four lanes, badges of our own and one account' },
     lead: {

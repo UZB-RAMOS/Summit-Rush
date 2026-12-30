@@ -272,6 +272,7 @@ export class Sound {
     else if (e.kind === 'crossed') this.play('coin0', 0.24, 1.05)
     else if (e.kind === 'damage') this.play('crunch', clamp(e.value / 30, 0.12, 0.8), 0.9 + Math.random() * 0.2)
     else if (e.kind === 'checkpoint') this.play('coins', 0.45)
+    else if (e.kind === 'smooth') this.play('purge', 0.3, 1 + e.value * 0.07)
     else if (e.kind === 'trick') this.play('coins', 0.32, 1.06)
   }
 

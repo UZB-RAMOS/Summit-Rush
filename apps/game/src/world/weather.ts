@@ -4,8 +4,8 @@ import { hash } from './noise.ts'
 export type Falling = 'snow' | 'rain' | 'hail' | 'sand' | 'leaves' | 'fireflies' | 'pollen'
 /** Zarra xossalari: tezlik (m/s), shamol qo'shadigan tezlik, uzunlik (s) yoki o'lcham (m), rang, tebranish, eng ko'p soni. */
 const KINDS: Record<Falling, { v: [number, number, number]; gale: [number, number, number]; size: number; color: number; alpha: number; line: boolean; sway: number; count: number; add?: boolean; leaf?: boolean }> = {
-  snow: { v: [-1.6, -2.3, 0.3], gale: [-15, -1.2, 1.4], size: 0.115, color: 0xf2f6ff, alpha: 0.95, line: false, sway: 0.55, count: 1700 },
-  rain: { v: [-2, -17, 0.4], gale: [-7, -2, 1], size: 0.042, color: 0xcfe0ee, alpha: 0.5, line: true, sway: 0, count: 1400 },
+  snow: { v: [-1.6, -2.3, 0.3], gale: [-15, -1.2, 1.4], size: 0.075, color: 0xf2f6ff, alpha: 0.9, line: false, sway: 0.55, count: 1700 },
+  rain: { v: [-2, -17, 0.4], gale: [-7, -2, 1], size: 0.03, color: 0xcfe0ee, alpha: 0.34, line: true, sway: 0, count: 1400 },
   hail: { v: [-1.6, -19, 0.3], gale: [-6, -1, 0.8], size: 0.07, color: 0xf7faff, alpha: 1, line: false, sway: 0, count: 800 },
   sand: { v: [-4, -0.4, 0.4], gale: [-19, -0.5, 1.2], size: 0.05, color: 0xf2cf9a, alpha: 0.6, line: true, sway: 0.25, count: 900 },
   leaves: { v: [-2, -0.9, 0.2], gale: [-10, -0.2, 0.8], size: 0.2, color: 0xc9913a, alpha: 1, line: false, sway: 1.1, count: 170, leaf: true },
@@ -57,7 +57,7 @@ export class WeatherField {
           ${k.line ? 'p -= (v - rush) * size * seed.w; a *= 1. - seed.w * .85;' : ''}
           vec4 m = viewMatrix * vec4(p, 1.);
           // Kameraga tegib turgan zarra yirik oq dog' bo'lib chiqmasin.
-          a *= smoothstep(2., 5., -m.z) * step(p.z, wall);
+          a *= smoothstep(2.5, 8., -m.z) * step(p.z, wall);
           gl_Position = projectionMatrix * m;
           gl_PointSize = max(1.5, size * (.6 + .7 * seed.z) * scale / -m.z);
         }`,
@@ -68,7 +68,7 @@ export class WeatherField {
           vec2 q = (gl_PointCoord - .5) * 2.; float s = sin(turn), o = cos(turn); q = vec2(q.x * o - q.y * s, q.x * s + q.y * o);
           float flip = .3 + .7 * abs(cos(turn * .7 + own * 9.));
           if (abs(q.y) > .52 * flip * (1. - q.x * q.x)) discard;
-          c = mix(c, c.gbr * vec3(1.1, 1.3, .5), step(.6, own) * .55) * (.62 + .5 * flip);` : k.line ? '' : 'k *= smoothstep(1., .25, length(gl_PointCoord - .5) * 2.);'}
+          c = mix(c, c.gbr * vec3(1.1, 1.3, .5), step(.6, own) * .55) * (.62 + .5 * flip);` : k.line ? '' : 'k *= exp(-dot(gl_PointCoord - .5, gl_PointCoord - .5) * 14.) * smoothstep(1., .8, length(gl_PointCoord - .5) * 2.);'}
           if (k < .01) discard; gl_FragColor = vec4(c * light, k);
         #include <colorspace_fragment>
         }`,

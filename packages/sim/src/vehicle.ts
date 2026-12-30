@@ -1,5 +1,6 @@
 import * as RAPIER from '@dimforge/rapier2d-deterministic'
 import { SURFACES, type CarSpec, type SurfaceId } from '@sr/content'
+import { deckLine } from './decks.ts'
 import { clamp, dcos, dsin } from './dmath.ts'
 import type { Track } from './track.ts'
 
@@ -37,9 +38,8 @@ const SHIFT_TIME = 0.14
  * Nitro (kodda turbo) cheksiz: qancha bosilsa, shuncha yonadi va benzinni oddiy gazdek sarflaydi.
  * Mashinani qo'shimcha itarish, m/s²: yerda `push`, havoda `air`.
  * Havoda u faqat oldinga itaradi, ko'tarib turmaydi: sakrash haqiqiy yoy bo'lib chiqadi.
- * `nose` — havoda turbo bosilganda burun qo'nadigan yerga nisbatan qayoqqa qaraydi: [tormoz, hech narsa, gaz], rad.
  */
-export const TURBO = { push: 4.5, air: 1.5, nose: [-0.5, 0.05, 0.5] }
+export const TURBO = { push: 4.5, air: 1.5 }
 /**
  * Osma siqilgan sari qattiqlashadi va qaytishda sekinlashadi: mashina qo'nganda cho'kadi, lekin tubiga urilmaydi va qayta sakramaydi.
  * `spring` — oxirida prujina kuchi necha statik yukka ko'payadi, `squash` — oxirida siqilish so'ndirgichi necha barobar,
@@ -59,25 +59,36 @@ const SLIP = { hold: 1.08, from: 0.6, at: 6, loose: 2.2 }
 /** Eng yuqori tezlikdan oshgan har m/s uchun tormozlanish, m/s²: tik tushishda ham mashina belgilangan tezlikda qoladi. */
 const OVERSPEED = 4
 /**
- * Yo'lga yopishish: do'ngda mashina salto qilishga yetarli uchadi, lekin osmonga otilib ketmaydi.
- * `from` m/s dan boshlab, har `per` m/s da havodagi tortishish bir g ga oshadi (`most` g gacha); g'ildirak yerda bo'lganda
- * do'ng ustida mashinani uloqtiradigan markazdan qochma kuchning `keep` g dan ortig'i ham shu chegaragacha qaytariladi.
- * Pastga tushayotganda qo'shimcha kuch ko'pi bilan `fall` g: mashina yerga urilmaydi. Taxta tramplinda `deck` m/s gacha tegilmaydi,
- * undan tezroq uchib chiqqani esa `leap` m/s da bir g dan og'irlashadi.
- * Sekin yurganda va tramplinda sakrash o'z holicha qoladi.
+ * Yo'lga yopishish. Yerda: do'ng ustida mashinani uloqtiradigan markazdan qochma kuchning `keep` g dan ortig'i `most` g gacha qaytariladi.
+ * Havoda: tez uchgan mashina og'irroq bo'ladi, `from` m/s dan boshlab har `per` m/s da bir g, ko'pi bilan `air` g.
+ * Bu qo'shimcha yerdan uzilgan ondagi tezlikdan bir marta hisoblanadi va yerga tushguncha o'zgarmaydi: sakrash tekis yoy bo'lib chiqadi,
+ * mashina chiqishda pastga tortilib, tushishda muallaq qolmaydi. Taxta tramplinda `deck` m/s gacha tegilmaydi, tezrog'i `leap` m/s da bir g dan og'irlashadi.
  */
-const STICK = { from: 20, per: 30, most: 2, keep: 2, reach: 5, wing: 0.25, fall: 0.2, deck: 18, leap: 20 }
+const STICK = { from: 20, per: 45, air: 0.8, most: 2, keep: 2, reach: 5, wing: 0.25, deck: 18, leap: 20, leapMost: 1.5 }
 /**
- * Tez ketayotganda (`fast` m/s dan) havoda gaz va tormoz burunni oldinga yoki orqaga `nose` rad gacha og'diradi, lekin mashina o'zi ag'darilib ketmaydi.
- * Pedal bosilmasa u uchib chiqqan holicha `late` soniya ketadi, keyin asta qo'nadigan yerga to'g'rilanadi. Sekinroqda to'liq salto qilsa bo'ladi.
+ * Havoda gaz (nitro ham) burunni ko'taradi, tormoz tushiradi — bosib turilsa, to'liq aylanadi. Hamma tezlikda bir xil.
+ * Pedal qo'yib yuborilsa mashina qo'nadigan yerga o'zi to'g'rilanadi: `pull` va `calm` — kuchi va tinchlanishi, `limit` — havodagi
+ * aylanish tezlanishiga nisbatan eng katta kuchi, `late` — shuncha soniyada to'la kuchga chiqadi, `most` — moslanadigan eng tik qiyalik, rad.
  */
-const TILT = { fast: 24, nose: 0.4, late: 0.4, most: 0.7, pull: 19, calm: 7.5, limit: 3.3 }
+const LEVEL = { pull: 9, calm: 6, limit: 1.5, late: 0.45, most: 0.7 }
+/**
+ * Bitta o'q oldin tegsa, osma zarbasi mashinani ag'darib yubormaydi: yerga nisbatan `tilt` rad dan kam qiyshaygan bo'lsa,
+ * `spin` rad/s dan ortiq aylanish `calm` tezlikda so'ndiriladi. Qiyshiqroq tushgani o'z holicha ag'dariladi.
+ */
+const LAND = { tilt: 0.75, spin: 1.2, calm: 40 }
+/**
+ * Osma zarbani yutadi: yerga tushgan mashina koptokdek qayta sakramaydi. Tekkandan keyin `time` soniya davomida yerdan
+ * uzoqlashish tezligi ko'pi bilan `least` + tushish tezligining `share` ulushi bo'ladi, ortig'i so'nadi.
+ */
+const SOAK = { time: 0.25, least: 0.8, share: 0.05 }
+/** Silliq qo'nish mukofoti: mashina shuncha soniya qo'shimcha itariladi, m/s². Eng yuqori tezlikdan biroz oshishi ham mumkin. */
+export const DASH = { time: 0.7, push: 5, over: 1.06 }
 /**
  * Salto: havoda rul tugmalari mashinani aylantiradi (o'ngga — orqaga, chapga — oldinga), nitro bosib turganda ham.
  * `spin` va `accel` — mashinaning havodagi aylanish tezligi va tezlanishiga nisbatan; `wait` — yerdan uzilgach shuncha soniyadan keyin,
  * mayda sakrashda rul rul bo'lib qoladi. Tugma qo'yilsa, mashina `ahead` soniyadan keyin turadigan burchagiga eng yaqin tomondan to'g'rilanadi.
  */
-export const FLIP = { spin: 1.7, accel: 4.4, wait: 0.12, ahead: 0.22, limit: 5 }
+export const FLIP = { spin: 1.7, accel: 4.4, wait: 0.12, ahead: 0.22, pull: 19, calm: 7.5, limit: 5 }
 
 export interface WheelState {
   x: number; y: number; angle: number
@@ -124,8 +135,14 @@ export class Vehicle {
   solids: RAPIER.Collider[] = []
   /** Mashina ko'prik ustida bo'lsa — uning yer turi, aks holda −1. */
   plank: SurfaceId = -1
-  /** Tramplindan uchib chiqqan va hali yerga tushmagan. */
-  private leap = false
+  /** Shu parvozda tortishishga qo'shilgan og'irlik, m/s²: yerdan uzilgan onda aniqlanadi. */
+  private weight = 0
+  /** Silliq qo'nishdan keyingi itarish yana shuncha soniya davom etadi. */
+  dash = 0
+  /** Oxirgi tushish tezligi va zarba yutilishiga qolgan vaqt. */
+  private fall = 0
+  private soak = 0
+  private hardest = 0
   /** Shu parvozda rul bilan aylantirilgan. */
   private flipped = false
   /** Salto qilib yurgan mashina hali yerga tushmadi. */
@@ -160,7 +177,9 @@ export class Vehicle {
       return world.createCollider(
         desc.setDensity(0).setFriction(friction).setRestitution(0.05).setCollisionGroups(CAR_GROUPS), this.chassis)
     }
-    this.hull = shape(car.hull, 0.35)
+    this.hull = shape(car.hull, 0.2)
+    // Osma tubiga yetib, tagi yerga tekkan mashina birdan to'xtab qolmaydi: temir yerda sirpanadi.
+    this.hull.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Multiply)
     this.cabin = shape(car.cabin, 0.45)
 
     const base = car.axle.front - car.axle.rear
@@ -308,11 +327,14 @@ export class Vehicle {
     const speedAbs = Math.sqrt(v2)
     const drag = 0.5 * 1.2 * car.dragArea * speedAbs * dt
     const down = 0.5 * 1.2 * car.downforceArea * v2 * dt
-    const over = grounded ? Math.max(0, this.speed - car.top) * OVERSPEED * car.mass * dt : 0
-    const push = this.boost * (grounded ? TURBO.push : TURBO.air) * thrust * clamp((car.top - (grounded ? this.speed : speedAbs)) / (car.top * 0.05), 0, 1) * car.mass * dt
+    const top = this.dash > 0 ? car.top * DASH.over : car.top
+    const over = grounded ? Math.max(0, this.speed - top) * OVERSPEED * car.mass * dt : 0
+    const room = clamp((top - (grounded ? this.speed : speedAbs)) / (car.top * 0.05), 0, 1)
+    const push = (this.boost * (grounded ? TURBO.push : TURBO.air) * thrust + (grounded && this.dash > 0 && !wantsBrake ? DASH.push : 0)) * room * car.mass * dt
+    this.dash = Math.max(0, this.dash - dt)
     chassis.applyImpulse({ x: -v.x * drag + fy * down + fx * (push - over), y: -v.y * drag - fx * down + (grounded ? fy : Math.min(0, fy)) * push - fy * over }, true)
 
-    const hold = this.stick(chassis.translation().x, v.x, v.y, grounded) * car.mass * dt
+    const hold = this.stick(chassis.translation().x, v.x, grounded) * car.mass * dt
     if (hold > 0) chassis.applyImpulse({ x: 0, y: -hold }, true)
 
     // Havodagi boshqaruv: gaz — old qism yuqoriga, tormoz — pastga.
@@ -323,52 +345,84 @@ export class Vehicle {
     this.last = this.speed
     this.surge += (pull - this.surge) * Math.min(1, dt * LEAN.smooth)
     if (both) chassis.applyTorqueImpulse(this.surge * car.mass * LEAN.share * clamp(1 + ((car.mass - 1600) / 1600) * LEAN.heavy, 0.55, 1.8) * dt, true)
+    if (grounded && !both && !this.bodyContact) {
+      const spin = chassis.angvel()
+      const over = spin - clamp(spin, -LAND.spin, LAND.spin)
+      const slope = this.grade(chassis.translation().x)
+      // Burchak farqining kosinusi: mashina yo'nalishi (fx, fy) bilan yer yo'nalishi (1, slope) orasida.
+      if (over !== 0 && fx + fy * slope > dcos(LAND.tilt) * Math.sqrt(1 + slope * slope)) chassis.applyTorqueImpulse(-over * Math.min(1, LAND.calm * dt) * car.inertia, true)
+    }
     const authority = grounded ? (both ? 0 : 0.35) : clamp(this.airborne / 0.08, 0, 1)
     if (authority > 0) {
       const spin = chassis.angvel()
-      // Havoda turbo gaz emas: burun qayoqqa qarashini gaz va tormoz tanlaydi.
-      const blown = turbo && this.fuel > 0
       const flip = grounded ? 0 : (right ? 1 : 0) - (left ? 1 : 0)
       this.flipped = !grounded && (this.flipped || (flip !== 0 && this.airborne > FLIP.wait))
-      const flying = !grounded && (blown || this.flipped || Math.abs(v.x) > TILT.fast)
-      const dir = ((flying ? gas : input.gas) ? 1 : 0) - (input.brake ? 1 : 0)
+      // Saltodan keyin nitro bosib turilsa ham mashina o'nglanadi: barmoqni nitrodan olish shart emas.
+      const dir = ((this.flipped ? gas : input.gas) ? 1 : 0) - (input.brake ? 1 : 0)
       const { accel, maxSpin } = car.air
       let a = 0
       if (flip !== 0 && this.flipped) a = clamp((flip * maxSpin * FLIP.spin - spin) * 8, -accel * FLIP.accel, accel * FLIP.accel)
-      else if (flying) {
+      else if (dir !== 0) a = spin * dir < maxSpin ? dir * accel * (spin * dir < 0 ? 1.7 : 1) : 0
+      else if (grounded) a = -spin * 1.1
+      else {
         // Burun qo'nadigan joyning qiyaligiga moslanadi: ag'darilib ketayotgan mashina ham eng yaqin tomondan o'nglanadi.
-        const nose = blown ? TURBO.nose[dir + 1] : dir * TILT.nose
-        const off = clamp(this.track.slopeAt(chassis.translation().x + v.x * 0.4) + nose, -TILT.most, TILT.most) - angle
+        const off = clamp(this.grade(chassis.translation().x + v.x * 0.4), -LEVEL.most, LEVEL.most) - angle
         const turn = off - TAU * Math.round((off - (this.flipped ? spin * FLIP.ahead : 0)) / TAU)
-        const firm = dir !== 0 || turn * turn > 0.5 ? 1 : 0.45 + 0.55 * clamp(this.airborne / TILT.late, 0, 1)
-        const limit = accel * (this.flipped ? FLIP.limit : TILT.limit)
-        a = clamp(turn * TILT.pull * firm - spin * TILT.calm, -limit, limit)
-      } else if (dir !== 0 && spin * dir < maxSpin) a = dir * accel * (spin * dir < 0 ? 1.7 : 1)
-      else if (dir === 0) a = -spin * 1.1
+        const limit = accel * (this.flipped ? FLIP.limit : LEVEL.limit * clamp(this.airborne / LEVEL.late, 0.3, 1))
+        a = this.flipped ? clamp(turn * FLIP.pull - spin * FLIP.calm, -limit, limit) : clamp(turn * LEVEL.pull - spin * LEVEL.calm, -limit, limit)
+      }
       chassis.applyTorqueImpulse(a * authority * tuning.air * car.inertia * dt, true)
     }
   }
 
+  /** Mashina tushadigan yo'lning qiyaligi: ko'prikdan balandda bo'lsa — ko'prikniki, tagidagi jarniki emas. */
+  private grade(x: number): number {
+    const { y } = this.chassis.translation()
+    for (const list of [this.track.spans, this.track.decks]) for (const d of list)
+      if (x > d.x0 && x < d.x1 && y > deckLine(d, x)) return (d.y1 - d.y0) / (d.x1 - d.x0)
+    return this.track.slopeAt(x)
+  }
+
+  /** Fizika qadamidan keyin: qo'nish zarbasidan qayta sakrash so'ndiriladi. */
+  private absorb(dt: number): void {
+    const { chassis } = this
+    const slope = this.grade(chassis.translation().x)
+    const n = Math.sqrt(1 + slope * slope)
+    const v = chassis.linvel()
+    const away = (v.y - v.x * slope) / n
+    const touch = this.bodyContact || this.wheels.front.state.contact || this.wheels.rear.state.contact
+    if (!touch && this.soak === 0) { this.fall = -away; return }
+    if (this.fall > 2) { this.soak = SOAK.time; this.hardest = this.fall; this.fall = 0 }
+    if (this.soak === 0) return
+    this.soak = Math.max(0, this.soak - dt)
+    const extra = away - SOAK.least - SOAK.share * this.hardest
+    if (extra <= 0) return
+    for (const w of [this.wheels.front, this.wheels.rear]) for (const b of [w.hub, w.body]) this.slow(b, (extra * slope) / n, -extra / n)
+    this.slow(chassis, (extra * slope) / n, -extra / n)
+  }
+
+  private slow(b: RAPIER.RigidBody, x: number, y: number): void {
+    const v = b.linvel()
+    b.setLinvel({ x: v.x + x, y: v.y + y }, true)
+  }
+
   /** Mashinani yo'lga bosib turadigan qo'shimcha tezlanish, m/s². */
-  private stick(x: number, vx: number, vy: number, grounded: boolean): number {
+  private stick(x: number, vx: number, grounded: boolean): number {
+    if (!grounded) return this.weight
+    const g = G * this.tuning.gravity
+    const heavy = 1 + STICK.wing * Math.min(1, this.car.downforceArea)
     // Taxta tramplindan baland ko'prikka chiqish uchun sakrash kerak.
     const ramp = this.track.decks.some((d) => x > d.foot && x < d.x0 + 4)
-    const fast = Math.abs(vx) - (ramp ? STICK.deck : STICK.from)
-    // Tramplindan uchgan mashina yerga tushguncha shu hisobda qoladi.
-    this.leap = ramp || (this.leap && !grounded)
-    if (fast <= 0 || (ramp && grounded)) return 0
-    const g = G * this.tuning.gravity
-    // Tramplindan tez uchib chiqqan mashina ham tezroq qaytadi.
-    const most = clamp(fast / (this.leap ? STICK.leap : STICK.per), 0, this.leap ? STICK.most * 1.5 : STICK.most) * g * (1 + STICK.wing * Math.min(1, this.car.downforceArea))
-    if (!grounded) return Math.min(most, STICK.fall * g + STICK.most * g * clamp((vy - vx * this.track.slopeAt(x)) / 3, 0, 1))
-    if (this.plank >= 0) return 0
+    const fast = Math.max(0, Math.abs(vx) - (ramp ? STICK.deck : STICK.from))
+    this.weight = (ramp ? clamp(fast / STICK.leap, 0, STICK.leapMost) : clamp(fast / STICK.per, 0, STICK.air)) * g * heavy
+    if (ramp || fast === 0 || this.plank >= 0) return 0
     const { reach } = STICK
     const bend = (2 * this.track.heightAt(x) - this.track.heightAt(x - reach) - this.track.heightAt(x + reach)) / (reach * reach)
-    return clamp(vx * vx * bend - STICK.keep * g, 0, most)
+    return clamp(vx * vx * bend - STICK.keep * g, 0, STICK.most * g * heavy)
   }
 
   /** Fizika qadamidan KEYIN chaqiriladi: holatni o'qiydi. */
-  read(): void {
+  read(dt: number): void {
     const { chassis, car } = this
     const angle = chassis.rotation()
     const c = dcos(angle)
@@ -389,6 +443,7 @@ export class Vehicle {
     }
     this.roofContact = this.touches(this.cabin)
     this.bodyContact = this.roofContact || this.touches(this.hull)
+    if (!this.roofContact) this.absorb(dt)
   }
 
   private setGear(gear: number): void {

@@ -21,13 +21,13 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
     expect([...CAR_KEYS].sort((a, b) => CARS[b].tank - CARS[a].tank).slice(0, 5)).toContain('karvon')
     expect(Math.min(GUIDE.cars.karvon.climb.mud, GUIDE.cars.karvon.climb.snow)).toBe(50)
     expect(Math.abs(GUIDE.cars.sedan.climb.asphalt - GUIDE.cars.cityCoupe.climb.asphalt)).toBeLessThanOrEqual(1)
-    expect(place('monolit', 'qor')).toBeLessThan(3)
+    expect(place('monolit', 'qor')).toBeLessThan(4)
     for (const id of ['qum', 'tuz'] as const) expect(GUIDE.cars.impuls.maps[id].time - Math.min(...CAR_KEYS.map((k) => GUIDE.cars[k].maps[id].time))).toBeLessThan(3)
     expect(best((k) => -CARS[k].tank)).toBe('zarba')
     expect(best((k) => -GUIDE.cars[k].stock.stop)).toBe('libellula')
     const steep = CAR_KEYS.filter((k) => GUIDE.cars[k].climb.asphalt > 100)
     expect(steep).toContain('hyper')
-    expect(steep).toHaveLength(4)
+    expect(steep).toHaveLength(CAR_KEYS.length / 2)
     expect(GUIDE.cars.zarba.maps.vodiy.time - Math.min(...CAR_KEYS.map((k) => GUIDE.cars[k].maps.vodiy.time))).toBeLessThan(1.5)
     expect(best((k) => CARS[k].price)).toBe('tovron')
     for (const r of ROUTES) expect(GUIDE.cars.serenat.maps[r.id].fuel).toBeGreaterThanOrEqual(0.74)
@@ -44,6 +44,7 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
       expect(CAR_TEXT.tovron.tip[lang]).toContain(String(Math.round(CARS.tovron.top * 3.6)))
       expect(CAR_TEXT.libellula.tip[lang]).toContain(num(lang, GUIDE.cars.libellula.stock.stop, 1))
       expect(CAR_TEXT.parsek.tip[lang]).toContain(`${GUIDE.cars.parsek.climb.asphalt}%`)
+      expect(CAR_TEXT.parsek.tip[lang]).toContain(`${GUIDE.cars.parsek.climb.snow}%`)
     }
   })
   it('qoʻllanmadagi mukofot va narxlar oʻyindagidek', () => {

@@ -56,9 +56,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   monolit: {
     about: about('monolit', 'Угловатый тяжёлый внедорожник. Проедет везде, но бензина не жалеет.', 'A heavy, boxy off-roader. Gets through anything and drinks fuel doing it.'),
     tip: {
-      uz: 'Sinovda Oq dovon marrasiga eng tez yetgan ikki mashinaning biri. Baki kichik, shuning uchun qizil kanistrlarni o‘tkazib yubormang.',
-      ru: 'Одна из двух самых быстрых машин в тестовых заездах через Белый перевал. Бак небольшой, поэтому не пропускайте красные канистры.',
-      en: 'One of the two quickest cars in our test runs over White Pass. The tank is small, so never drive past a red can.',
+      uz: 'Sinovda Oq dovon marrasiga eng tez yetgan uch mashinaning biri. Baki kichik, shuning uchun qizil kanistrlarni o‘tkazib yubormang.',
+      ru: 'Одна из трёх самых быстрых машин в тестовых заездах через Белый перевал. Бак небольшой, поэтому не пропускайте красные канистры.',
+      en: 'One of the three quickest cars in our test runs over White Pass. The tank is small, so never drive past a red can.',
     },
   },
   sado: {
@@ -72,9 +72,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   hyper: {
     about: about('hyper', 'Низкий клиновидный гиперкар. Полный привод, очень быстрый, не боится самых крутых подъёмов.', 'A low wedge of a hypercar. All-wheel drive, very fast, and happy on the steepest climbs.'),
     tip: {
-      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi to‘rtta mashinagina qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
-      ru: 'С места берёт асфальтовый подъём круче 100%, на это способны всего четыре машины в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
-      en: 'From a standstill it climbs asphalt steeper than 100%, which only four cars here can do. The tank is small, so lift off once you are over the top.',
+      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi mashinalarning yarmigina qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
+      ru: 'С места берёт асфальтовый подъём круче 100%, на это способна лишь половина машин в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
+      en: 'From a standstill it climbs asphalt steeper than 100%, which only half the cars here can do. The tank is small, so lift off once you are over the top.',
     },
   },
   palladio: {
@@ -160,9 +160,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   parsek: {
     about: about('parsek', 'Длинный хвост, воздух её почти не держит. Тянут только задние колёса.', 'A long tail that slips through the air. Rear-wheel drive only.'),
     tip: {
-      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: joyidan faqat 91% gacha qiyalikka chiqadi. Tepalikni sekin emas, tezlik bilan oling.',
-      ru: 'Одна из самых дорогих, но не лучшая во всём: с места берёт подъём только до 91%. Заезжайте в гору с разгона, а не на малом ходу.',
-      en: 'One of the dearest cars here, yet not best at everything: from a standstill it manages grades up to 91% only. Take hills with speed, not at a crawl.',
+      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: asfaltda joyidan 129% qiyalikka chiqadi, qorda esa atigi 34%. Qorli tepalikni sekin emas, tezlik bilan oling.',
+      ru: 'Одна из самых дорогих, но не лучшая во всём: на асфальте с места берёт подъём до 129%, а на снегу всего 34%. В снежную гору заезжайте с разгона.',
+      en: 'One of the dearest cars here, yet not best at everything: from a standstill it climbs 129% on asphalt but just 34% on snow. Take snowy hills with speed, not at a crawl.',
     },
   },
   nexia: {

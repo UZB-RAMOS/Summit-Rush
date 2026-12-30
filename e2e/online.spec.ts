@@ -226,7 +226,7 @@ test('doʻstlar: havola, qabul, sovgʻa, chaqiruv, birga poyga hisobi va oʻchir
   // Do'st yakka yurayotgan paytda chaqiriladi va bitta bosishda xonaga kiradi.
   await pals(b.page).getByRole('button', { name: 'Yopish' }).click()
   await b.page.getByRole('button', { name: 'Haydash' }).click()
-  await expect(pals(a.page).getByText('yakka yuryapti')).toBeVisible()
+  await expect(pals(a.page).getByText('yakka yuryapti')).toBeVisible({ timeout: 25_000 }) // holat yo'l yuklangach yuboriladi: ikki o'yin ochiq kompyuterda bu uzoqroq
   await pals(a.page).getByRole('button', { name: 'Chaqirish', exact: true }).click()
   await b.page.getByRole('alert').getByRole('button', { name: 'Qoʻshilish' }).click()
   await a.page.getByRole('checkbox', { name: /kompyuter raqib/ }).uncheck()

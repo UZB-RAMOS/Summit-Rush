@@ -13,7 +13,7 @@ const SNOW = 'vec3(.8, .85, .93)'
 export interface Rough { size: number; deep: number; long?: number }
 
 /** sway — balandligi oshgan sari shamolda egiladi (barg, o't, bayroq). snow — ustini qor qoplaydi. */
-export function weathered<T extends THREE.MeshStandardMaterial>(material: T, { sway = 0, snow = 1, rough }: { sway?: number; snow?: number; rough?: Rough } = {}): T {
+export function weathered<T extends THREE.MeshStandardMaterial | THREE.MeshLambertMaterial>(material: T, { sway = 0, snow = 1, rough }: { sway?: number; snow?: number; rough?: Rough } = {}): T {
   const before = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer)

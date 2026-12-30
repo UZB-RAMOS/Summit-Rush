@@ -13,6 +13,9 @@ export const ROAD = ROAD_HALF
 export const ASIDE = ROAD - 3.1
 export const EDGE = ROAD + 0.16
 
+/** Grafika darajasi: 0 — «Yengil», 1 — «Oʻrtacha», 2 — «Qiyin». Har biri olamni o'zicha quradi. */
+export type Tier = 0 | 1 | 2
+
 export interface GroundUniforms {
   carReflection: { value: THREE.Texture | null }
   resolution: { value: THREE.Vector2 }
@@ -40,9 +43,50 @@ export function lightGround(u: GroundUniforms, o: Look): void {
   u.sunDir.value.copy(o.sunDir)
 }
 
+/** «Yengil» grafikaning yeri: rasmsiz, aksariyati uchlarda hisoblanadi. Yo'l chiziqlari, faralar, ho'l va qor qoladi: yurishga kerak. */
+function plainGround(own: GroundUniforms): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, own, SKIN)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 floorLook; attribute float pattern; varying vec3 vLed; varying vec3 vWorld; flat varying float vPattern;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLed = floorLook.yzw; vPattern = pattern; vWorld = (modelMatrix * vec4(position, 1.)).xyz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLed, vWorld; flat varying float vPattern; uniform vec3 car, heading, skyHorizon; uniform float glow, beam, wet, white;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float az = abs(vWorld.z), road = step(az, ${ROAD.toFixed(2)});
+  {
+    // Dala ikki tusda bo'yalgan: tekis rang ham jonli ko'rinadi.
+    float band = sin(vWorld.x * .19 + sin(vWorld.z * .21) * 1.7) + sin(vWorld.z * .33 - vWorld.x * .07) * .8, soft = fwidth(band) + .02;
+    diffuseColor.rgb *= 1. + (1. - road) * (.1 * smoothstep(-soft, soft, band) - .1 * smoothstep(-soft, soft, -band - .95) - .22 * exp(-max(az - ${EDGE.toFixed(2)}, 0.) * 1.6));
+    // Eski asfalt kulrang: qum va qorda ham yo'l daladan ajralib turadi.
+    if (vPattern < .5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105, .1, .096), road * .72);
+    float lane = floor(az / ${LANE.toFixed(2)} + .5) * ${LANE.toFixed(2)}, rim = step(${LANE.toFixed(2)} * 1.5, lane);
+    float pz = fwidth(vWorld.z), line = (1. - smoothstep(.075, .085 + pz, abs(az - lane))) * min(1., .2 / max(pz, .001)) * step(lane, ${LANE.toFixed(2)} * 2.2) * max(rim, step(abs(fract(vWorld.x / 9.) - .5) * 9., 1.6)) * road;
+    diffuseColor.rgb = mix(diffuseColor.rgb, abs(vPattern - 5.) < .5 ? vec3(.62, .25, .05) : vec3(.68, .67, .62), line * (abs(vPattern - 8.) < .5 ? 0. : .85));
+    diffuseColor.rgb *= 1. - wet * .32;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .81, .89), white * mix(.9, .55, road));
+  }`)
+      .replace('#include <opaque_fragment>', `
+  // Tunda qora asfaltga ufq rangi tushadi: yo'l qop-qora bo'lib qolmaydi.
+  outgoingLight += skyHorizon * road * .09;
+  outgoingLight += vLed * exp(-abs(az - ${EDGE.toFixed(2)}) * 1.9) * .1 * glow;
+  if (beam > 0.) {
+    vec2 rel = vWorld.xy - car.xy;
+    float ahead = dot(rel, heading.xy), wide = .55 + max(ahead, 0.) * .17, aside = vWorld.z - car.z - max(ahead, 0.) * heading.z;
+    outgoingLight += (diffuseColor.rgb + .012) * vec3(1., .93, .79) * smoothstep(1.6, 3.6, ahead) * exp(-max(ahead, 0.) * .062 - aside * aside / (wide * wide * 5.)) * beam * 3.4;
+  }
+  #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => 'map-ground-plain'
+  return m
+}
+
 /** Yer: studiyaning jilolangan poli yoki xarita sirti. Mashina aksi va chiroq chiziqlari bitta dasturda. */
-/** `fine` — yuzaning mayda g'adir-budurligi: oddiy telefonda yo'q. */
-export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null, fine = true): THREE.MeshStandardMaterial {
+/** `tier` — 0: tekis bo'yalgan sodda yer, 1: to'liq, 2: ustidan bulut soyasi ham suzib o'tadi. */
+export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null, tier: Tier = 1): THREE.MeshStandardMaterial | THREE.MeshLambertMaterial {
+  if (theme && !tier) return plainGround(own)
+  const fine = tier > 0
   const relief = !!theme && fine
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: theme ? 0.95 : 0.62, metalness: 0, envMapIntensity: theme ? 0.5 : 0.25 })
   const uniforms = {
@@ -91,6 +135,21 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       dusty *= 1. - .5 * rut;
       c = mix(c, mix(tar, mix(c, vec3(grey), .3), dusty), road);
     }
+    ${tier === 2 ? `if (road > 0. && (is(0.) || is(1.))) {
+      // Yo'lning yoshi: yamoqlar, qora mum bilan yopilgan yoriqlar, shina izlari va chetga to'kilgan shag'al.
+      float row = floor(vWorld.z / ${LANE.toFixed(2)}), mid_ = (fract(vWorld.z / ${LANE.toFixed(2)}) - .5) * ${LANE.toFixed(2)}, close = clamp(1.6 - px * 9., 0., 1.);
+      float at = vWorld.x / 27. + row * .37, id = fhash(vec2(floor(at), row + 7.));
+      vec2 box_ = vec2((fract(at) - .5) * 27., mid_) / vec2(1.6 + 4. * fract(id * 17.), .7 + .55 * fract(id * 31.));
+      float rim_ = max(abs(box_.x), abs(box_.y)) + (fine.g - .5) * .06, patch_ = step(.62, id) * (1. - smoothstep(.97, 1., rim_));
+      c = mix(c, c * .62 + vec3(.004), patch_ * .75);
+      c *= 1. - .45 * step(.62, id) * smoothstep(.07, .0, abs(rim_ - 1.)) * close;
+      float seam_ = texture2D(noise, vWorld.xz * vec2(.017, .031)).g, tar_ = smoothstep(1.6, .6, abs(seam_ - .5) / max(fwidth(seam_), .0011));
+      c = mix(c, vec3(.018), tar_ * .72 * smoothstep(.46, .56, mid.b) * close);
+      float when = vWorld.x / 41. + row * .61, sid = fhash(vec2(floor(when), row + 3.)), along = fract(when);
+      float bend_ = (sid - .5) * .9 * sin(along * 3.1416), tyre = min(abs(mid_ - bend_ - .74), abs(mid_ - bend_ + .74));
+      c *= 1. - .55 * step(.5, sid) * smoothstep(.13, .07, tyre) * smoothstep(.06, .3, along) * smoothstep(.95, .55, along) * (.55 + .6 * fine.r);
+      c = mix(c, blotch * .6 + c * .45, smoothstep(.75, .05, ${ROAD.toFixed(2)} - az + (fine.r - .5) * .9) * smoothstep(.35, .6, fine.b * .6 + mid.g * .4) * .85);
+    }` : ''}
     if (road > 0.) {
       if (is(1.)) {
         c *= .82 + .34 * fine.b;
@@ -192,6 +251,11 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       // Notekis dala nurni sochib yuboradi, shuning uchun o'rtacha yorug'ligi qaytariladi; maysa va qum donalari rangda ham bir oz farqlanadi.
       c *= 1. - .1 * crust * (1. - road * .4) + (1. - road) * (.1 + .5 * small.z * (1. - snowCover) * (1. - .6 * crust) + .22 * big.x);
     }` : ''}
+    ${tier === 2 ? `{
+      // Bulut soyasi dala va yo'l ustidan sekin suzadi.
+      float cloud = texture2D(noise, vWorld.xz * .0045 + vec2(time * .004, 0.)).r * .7 + texture2D(noise, vWorld.xz * .013 + vec2(time * .006, .3)).g * .3;
+      c *= 1. - .3 * smoothstep(.5, .66, cloud) * step(.05, sunDir.y);
+    }` : ''}
     diffuseColor.rgb = c;
   }` : '#include <color_fragment>')
       .replace('#include <opaque_fragment>', `
@@ -270,12 +334,14 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       outgoingLight = outgoingLight * (1. - sum.a * fade * .8) + sum.rgb * fade;
     }
   }
-  #include <opaque_fragment>`)
+  #include <opaque_fragment>${tier === 2 && theme ? `
+  // Yaltiroq yo'l belgisi alfada (1 dan katta): oxirgi ishlov shu piksellarga atrofning aksini qo'yadi.
+  gl_FragColor.a = 1. + max(vLook.x, wet * .8) * (1. - snowCover) * (1. - smoothstep(${(ROAD - 0.05).toFixed(2)}, ${ROAD.toFixed(2)}, abs(vWorld.z)));` : ''}`)
       .replace('void main() {', 'vec3 mirrorRay(vec3 v, vec3 n){ return v - 2. * dot(v, n) * n; }\nvoid main() {')
     if (relief) shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(dull, .2, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(bump.x, 0., bump.y, 0.)).xyz);')
   }
-  m.customProgramCacheKey = () => (theme ? (relief ? 'map-ground-fine' : 'map-ground') : 'studio-floor')
+  m.customProgramCacheKey = () => (theme ? `map-ground-${tier}` : 'studio-floor')
   return m
 }

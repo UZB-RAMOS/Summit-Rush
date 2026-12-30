@@ -16,6 +16,7 @@
     "hulls": "node tools/hulls.ts",
     "icon": "node tools/icon.ts",
     "portraits": "node tools/portraits.ts",
+    "levels": "node tools/levels.ts",
     "scenes": "node tools/scenes.ts",
     "guide": "node tools/guide.ts",
     "shots": "node tools/shots.ts",

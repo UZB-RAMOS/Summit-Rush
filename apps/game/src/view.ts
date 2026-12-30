@@ -20,7 +20,7 @@ import { Post } from './post.ts'
 import { groundHeight, Terrain } from './terrain.ts'
 import { SkyDome } from './world/backdrop.ts'
 import { Climate, SLOW, type AirState, type Look } from './world/climate.ts'
-import { EDGE, ROAD } from './world/ground.ts'
+import { EDGE, ROAD, type Tier } from './world/ground.ts'
 import { SKIN } from './world/skin.ts'
 import { THEMES, type Mood, type Theme, type Wish } from './world/theme.ts'
 import { Splashes, WeatherField, type Falling } from './world/weather.ts'
@@ -32,11 +32,16 @@ import { chipName, Meter } from './power.ts'
 import { prepareWreck, rehearseWreck, wreckCar, wreckSamples, type Ruin } from './wreck.ts'
 
 export type Quality = 'low' | 'medium' | 'high'
+/** Yer bag'rlagan tuman quyuqligi («Qiyin»). */
+const LOW_MIST: Partial<Record<Track['map'], number>> = { botqoq: 0.75, qor: 0.4, neft: 0.4, shahar: 0.3, vodiy: 0.12, samarqand: 0.12 }
+/** Zim-ziyo xaritalarda tunda oy yorug'i shuncha barobar kuchli: daraxt va dala shakli ko'rinib turadi. */
+const MOON: Partial<Record<Track['map'], number>> = { botqoq: 1.9, neft: 1.5, shahar: 1.15 }
+const TIER: Record<Quality, Tier> = { low: 0, medium: 1, high: 2 }
 /** phoneRatio — telefondagi rasm tiniqligi (ekran kichik, piksel zich, shuning uchun son kattaroq). */
 export const QUALITY: Record<Quality, { label: string; pixelRatio: number; phoneRatio: number; shadow: number; /** Yo'lda soya maydonining yarim eni, metr. */ reach: number; reflection: number; weather: number; /** Osmon aksi eng kamida shuncha soniyada yangilanadi. */ sky: number }> = {
   low: { label: 'Yengil', pixelRatio: 0.8, phoneRatio: 1.15, shadow: 0, reach: 7, reflection: 0, weather: 0.25, sky: 1 },
-  medium: { label: 'Oʻrtacha', pixelRatio: 1.25, phoneRatio: 1.75, shadow: 2048, reach: 18, reflection: 0.4, weather: 0.7, sky: 0.5 },
-  high: { label: 'Qiyin', pixelRatio: 2, phoneRatio: 2.25, shadow: 4096, reach: 30, reflection: 0.75, weather: 1, sky: 0.16 },
+  medium: { label: 'Oʻrtacha', pixelRatio: 1.25, phoneRatio: 1.75, shadow: 1024, reach: 14, reflection: 0.3, weather: 0.6, sky: 0.5 },
+  high: { label: 'Qiyin', pixelRatio: 2, phoneRatio: 2.25, shadow: 4096, reach: 42, reflection: 0.75, weather: 1, sky: 0.16 },
 }
 
 /** Bitta fizika qadamidagi ko'rinadigan holat nusxasi (silliqlash uchun). */
@@ -261,10 +266,9 @@ export class View {
       this.dust.setLight(this.air)
       SKIN.wet.value = SKIN.white.value = 0
     }
-    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, this.quality !== 'low', !hall && this.seen !== 'side', this.quality !== 'low', !hall && this.seen !== 'side' && this.quality !== 'low')
+    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, TIER[this.quality], !hall && this.seen !== 'side', !hall && this.seen !== 'side' && this.quality !== 'low', this.touch ? 1.5 : 1)
     t.uniforms.carReflection.value = this.target.texture
     if (hall) this.worlds.set(hall, t)
-    t.shaded = !hall && QUALITY[this.quality].shadow > 0
     this.dusts = t.looks.map((l) => new THREE.Color(l.dust))
     scene.add(t.group)
     this.setWeather()
@@ -290,13 +294,18 @@ export class View {
     this.look0 = o
     const { scene, mirrorScene, key, hemi, fog, air } = this
     fog.color.copy(o.horizon)
-    fog.near = o.near
-    fog.far = o.far
+    // Ochiq havoda uzoq ham tiniq: tuman faqat eng narida boshlanadi. Yog'in va chang bo'lsa, o'z holicha.
+    const clean = this.hall ? 0 : (this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.45 : 0) * (1 - o.murk)
+    fog.near = o.near * (1 + 1.1 * clean)
+    fog.far = o.far * (1 + 0.25 * clean)
     key.color.copy(o.key)
-    key.intensity = o.power
+    // «Qiyin»da quyosh kuchliroq, osmon nuri kamroq: yorug' va soya farqi chuqur.
+    const deep = this.quality === 'high' && !this.hall
+    const moon = this.hall || this.quality === 'low' ? 1 : 1 + ((MOON[this.track.map] ?? 1) - 1) * (1 - o.day)
+    key.intensity = o.power * moon * (deep ? 1.5 : 1)
     hemi.color.copy(o.hemiSky)
     hemi.groundColor.copy(o.hemiGround)
-    hemi.intensity = o.hemi + o.flash * 2.4
+    hemi.intensity = o.hemi * moon * (deep ? 1.35 - 0.6 * o.day : 1) + o.flash * 2.4
     scene.environment = mirrorScene.environment = this.dome.take(o, dt ? QUALITY[this.quality].sky : 0, dt)
     scene.environmentIntensity = mirrorScene.environmentIntensity = o.env * (1 + o.flash)
     this.lights.setSky(o.top, o.horizon, this.soil, 1.9 - 1.2 * o.day)
@@ -432,11 +441,15 @@ export class View {
     this.skyAt = -1e3 // osmon aksi ham darrov almashadi
   }
 
-  /** garage — mashina garaj binosida turadi, tashqarida shu trassaning xaritasi. */
-  setWorld(track: Track, garage: boolean): void {
+  private clear(): void {
     this.scene.remove(this.terrain.group)
     for (const t of new Set([this.terrain, ...this.worlds.values()])) t.dispose()
     this.worlds.clear()
+  }
+
+  /** garage — mashina garaj binosida turadi, tashqarida shu trassaning xaritasi. */
+  setWorld(track: Track, garage: boolean): void {
+    this.clear()
     this.track = track
     this.turn = this.wantedTurn = 0
     this.party.stop()
@@ -611,6 +624,7 @@ export class View {
       this.car = next
       this.scene.add(next.root)
     }
+    this.gloss(next)
     if (this.hall) {
       if (hallOf(key) !== this.hall) this.changeHall(hallOf(key))
       this.room(this.hall).tint(neonTint(next.tone, next.trims))
@@ -706,11 +720,11 @@ export class View {
     else if (e.kind === 'break') for (let i = 0; i < 34; i++) this.dust.emit(e.x + (Math.random() - 0.5) * 9, e.y - Math.random() * 1.6, (Math.random() - 0.5) * 2, 0.8 + Math.random(), SPLINTER, 1, this.side + (Math.random() - 0.5) * 6)
   }
 
-  /** scale — rasm tiniqligining ulushi. */
-  setQuality(q: Quality, scale = 1): void {
+  /** scale — rasm tiniqligining ulushi; now — olam ham darrov qayta quriladi. Yo'lda o'zi pasayganda bu keyingi yurishga qoladi: kadr qotmaydi. */
+  setQuality(q: Quality, scale = 1, now = true): void {
     this.stale ||= scale !== this.scale
     this.scale = scale
-    if (q === this.quality && this.graded) return
+    if (q === this.quality && this.graded && !(now && this.old)) return
     this.graded = true
     const { rich } = this
     this.quality = q
@@ -730,13 +744,32 @@ export class View {
       void this.compile(this.samples, this.scene)
     }
     this.key.castShadow = on
-    this.terrain.shaded = on && !this.hall
     if (on && this.key.shadow.mapSize.x !== s.shadow) {
       this.key.shadow.mapSize.set(s.shadow, s.shadow)
       this.key.shadow.map?.dispose()
       this.key.shadow.map = null
     }
+    this.gloss(this.car)
+    if (now && this.old) {
+      this.clear()
+      this.terrain = this.build(this.track, this.hall)
+    }
     this.stale = true
+  }
+
+  /** Olam hozirgi darajada emas, avvalgisida qurilgan. */
+  private get old(): boolean { return this.terrain.tier !== TIER[this.quality] }
+
+  /** «Yengil»da lak qatlami va studiya chiroqlari aksi hisoblanmaydi; bo'yoq rangi o'zgarmaydi. */
+  private gloss(car: CarModel): void {
+    const on = this.quality !== 'low'
+    this.lights.uniforms.sheen.value = +on
+    car.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) for (const m of [o.material].flat()) if (m instanceof THREE.MeshPhysicalMaterial && (m.clearcoat > 0 || m.userData.coat)) {
+        m.userData.coat ??= m.clearcoat
+        if (m.clearcoat > 0 !== on) { m.clearcoat = on ? m.userData.coat : 0; m.needsUpdate = true }
+      }
+    })
   }
 
   private graded = false
@@ -863,7 +896,7 @@ export class View {
     this.dust.update(dt)
     const [px, py, pz] = car.pipe
     const [ca, sa] = [Math.cos(angle), Math.sin(angle)]
-    this.flame.set(garage > 0.5 ? 0 : state.boost, this.clock, car.body.position.x + px * ca - py * sa, car.body.position.y + px * sa + py * ca, pz, angle)
+    this.flame.set(garage > 0.5 ? 0 : Math.max(state.boost, state.dash ?? 0), this.clock, car.body.position.x + px * ca - py * sa, car.body.position.y + px * sa + py * ca, pz, angle)
     this.party.update(dt, state.chassis.x, state.chassis.y)
     this.items.update(stage, x, dt, this.seen !== 'side')
     this.terrain.spans?.update(stage.bridges, x, state.tick, [{ x: n[3], contact: state.front.contact }, { x: n[6], contact: state.rear.contact }], this.clock)
@@ -1006,7 +1039,14 @@ export class View {
       key.position.set(x + from.x, y + from.y, side + from.z)
       return
     }
-    sunWay.copy(from).normalize()
+    sunWay.copy(from)
+    // «Qiyin»da quyosh pastroq turadi: daraxt soyasi yo'l ustiga cho'ziladi.
+    if (this.quality === 'high') {
+      sunWay.y *= 0.6
+      // Orqa kamerada quyosh yondan tushadi: aks holda hamma soya daraxtning ortida qolib, ko'rinmaydi.
+      if (this.seen !== 'side') sunWay.set(sunWay.x * 0.4, sunWay.y, Math.sign(sunWay.z) * (Math.abs(sunWay.z) + Math.abs(sunWay.x) * 0.8))
+    }
+    sunWay.normalize()
     sunSide.set(0, 1, 0).cross(sunWay).normalize()
     sunUp.copy(sunWay).cross(sunSide)
     const at = key.target.position.set(x + (this.seen === 'side' ? 0 : reach * 0.72), y, this.seen === 'side' ? -reach * 0.45 : side * 0.5)
@@ -1038,8 +1078,16 @@ export class View {
     renderer.render(scene, camera)
     const { theme, hall } = this
     post.look(theme && hall !== 'neon' ? this.track.map : null, theme ? 1 - this.look0.day : 1, dt)
+    // Havo pardasi faqat yo'lda; tuman va bo'ronda sahnaning o'z tumani yetarli.
+    const o = theme && !hall ? this.look0 : null
+    if (o) {
+      const thin = LOW_MIST[this.track.map] ?? 0
+      post.ground(Math.max(thin * (0.45 + 0.55 * (1 - o.day)), 0.35 * o.air.fog) , this.track.heightAt(car.body.position.x), 1.5 + 2 * o.air.fog, 0.95 + 0.7 * (1 - o.day), this.clock)
+    }
+    if (o) post.veil(0.22 * (1 - 0.7 * clamp(o.air.fog, 0, 1)), o.horizon, o.sun, o.sunDir, this.seated || this.orbit ? 0 : camera.position.distanceTo(this.gaze.setFromMatrixPosition(car.body.matrixWorld)))
+    else post.unveil()
     // Nitroda va juda katta tezlikda; salonda va harakat kamaytirilganda yo'q.
-    const fast = hall || this.orbit || this.ruin || this.still || this.seated ? 0 : Math.max(state.boost, smoothstep(state.speed, this.spec.top * 0.8, this.spec.top * 1.1) * 0.3)
+    const fast = hall || this.orbit || this.ruin || this.still || this.seated ? 0 : Math.max(state.boost, state.dash ?? 0, smoothstep(state.speed, this.spec.top * 0.8, this.spec.top * 1.1) * 0.3)
     const at = this.gaze.setFromMatrixPosition(car.body.matrixWorld).project(camera)
     post.rush(fast, at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, this.seen === 'side', dt)
     this.shine(post)
@@ -1229,6 +1277,7 @@ export class View {
     const { reflection } = QUALITY[this.quality]
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2())
     this.terrain.uniforms.resolution.value.copy(size)
+    if (this.post) this.post.lean = this.scale < 1
     this.post?.resize(size.x, size.y)
     if (reflection > 0) this.target.setSize(Math.max(4, Math.round(size.x * reflection)), Math.max(4, Math.round(size.y * reflection)))
     this.dust.setScale(size.y, this.camera.aspect < 1 ? 44 : 32)

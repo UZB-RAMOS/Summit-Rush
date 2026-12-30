@@ -19,6 +19,8 @@ export class StripLights {
     lampU: { value: this.long.map((v) => v.clone()) },
     lampV: { value: this.wide.map((v) => v.clone()) },
     lampI: { value: new Float32Array(LAMPS) },
+    /** 0 — «Yengil» grafika: chiroqlar aksi hisoblanmaydi. */
+    sheen: { value: 1 },
     skyTop: { value: new THREE.Color(0) },
     skyLow: { value: new THREE.Color(0) },
     skySoil: { value: new THREE.Color(0) },
@@ -173,7 +175,7 @@ export function applyStrips<T extends THREE.MeshStandardMaterial>(material: T, l
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLocal, vLocalN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position; vLocalN = normal;')
-    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal, vLocalN;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; ${finish.gaps ? `uniform sampler2D panels, decal; uniform float decalOn;${DECAL_GLSL}${PANEL_GLSL}` : ''}\n${LAMP_GLSL}\n${damp ? WET_GLSL : ''}
+    let fragment = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLocal, vLocalN;\nuniform vec4 finA; uniform float finFlake, finSky; uniform vec4 finShift; uniform vec3 skyTop, skyLow, skySoil; uniform float sheen; ${finish.gaps ? `uniform sampler2D panels, decal; uniform float decalOn;${DECAL_GLSL}${PANEL_GLSL}` : ''}\n${LAMP_GLSL}\n${damp ? WET_GLSL : ''}
 float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
     if (finish.gaps)
       fragment = fragment.replace('#include <color_fragment>', `#include <color_fragment>
@@ -209,7 +211,7 @@ float hash31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yz
     // Egri qirrada normal bir pikselda keskin buriladi: aks shu miqdorda yoyiladi, uzuq chiziq chiqmaydi.
     float bend = min(length(fwidth(nw)) * 1.6, 1.5);
     vec3 bounce = reflect(view, nw);
-    vec2 hit = stripReflection(pw, bounce, finA.z + bend, finA.w);
+    vec2 hit = sheen < .5 ? vec2(0.) : stripReflection(pw, bounce, finA.z + bend, finA.w);
     // Ufq chizig'i biroz yoyiq: qirralar ko'rinadi, lekin yassi eshikda siniq-siniq dog' bo'lib qolmaydi.
     float over = smoothstep(-.17 - bend * .3, .20 + bend * .3, bounce.y);
     // Ildiz noldan emas, ufqdan sal pastdan boshlanadi: aynan ufqda u keskin sakrab, eshikda uzuq-uzuq yorqin chiziq qoldirardi.

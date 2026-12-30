@@ -1,7 +1,8 @@
 import type { MapId } from '@sr/content'
 import * as THREE from 'three'
 import { hash, noiseTexture, wave } from './noise.ts'
-import { PICTURES, PICTURE_SIZE, pictureUrl } from './pictures.ts'
+import type { Tier } from './ground.ts'
+import { PICTURES, pictureUrl } from './pictures.ts'
 import { PHASES, type Climate, type Look, type Phase } from './climate.ts'
 import type { Profile, Theme } from './theme.ts'
 
@@ -61,15 +62,6 @@ function outline(kind: Profile, seed: number): (t: number) => number {
 }
 const soft = (t: number) => t * t * (3 - 2 * t)
 
-function half(image: HTMLImageElement): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  ;[c.width, c.height] = [PICTURE_SIZE[0] / 2, PICTURE_SIZE[1] / 2]
-  const g = c.getContext('2d')!
-  g.imageSmoothingQuality = 'high'
-  g.drawImage(image, 0, 0, c.width, c.height)
-  return c
-}
-
 const linear = (hex: number) => new THREE.Color(hex)
 const LAYERS = 3
 
@@ -107,7 +99,7 @@ export class Backdrop {
   private gone = false
   private ready = false
 
-  constructor(theme: Theme, seed: number, map: MapId, sharp = true, private readonly round = false) {
+  constructor(theme: Theme, seed: number, map: MapId, tier: Tier = 1, private readonly round = false) {
     const { sky, layers } = theme
     const views = [PICTURES[map].far, PICTURES[map].near]
     const data = new Uint16Array(TEXELS * LAYERS * 4)
@@ -131,11 +123,13 @@ export class Backdrop {
       capFrom: { value: pad((l) => l.cap?.[1] ?? 9, 9) },
       lit: { value: pad((l) => (l.kind === 'city' ? 1 : 0), 0) },
       farMap: { value: null as THREE.Texture | null }, nearMap: { value: null as THREE.Texture | null }, open: { value: 0 },
-      frame: { value: views.map((v) => new THREE.Vector4(v.distance, v.period, v.base - (v.sink ?? 0), v.height)) }, haze: { value: views.map((v) => v.haze) },
+      frame: { value: views.map((v) => new THREE.Vector4(v.distance, v.period, v.base - (v.sink ?? 0), v.height)) }, haze: { value: views.map((v) => v.haze * (tier === 2 ? 0.5 : 0.8)) },
       wash: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: 1 },
       cover: { value: 0 }, bow: { value: 0 }, arc: { value: new THREE.Vector4() }, murk: { value: 0 }, white: { value: 0 }, gale: { value: new THREE.Vector2() }, storm: { value: new THREE.Vector3() },
     }
-    void this.load(map, sharp)
+    // «Yengil»da rasm yuklanmaydi: manzara tekis bo'yalgan qatlamlardan iborat.
+    const flat = !tier
+    if (!flat) void this.load(map)
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms, depthWrite: false,
       vertexShader: `uniform mat4 inverse; varying vec3 ray;
@@ -223,7 +217,7 @@ export class Backdrop {
           float near = max(dot(d, sunDir), 0.);
           col += sun * (pow(near, 9.) * .16 + pow(near, 90.) * .3) * (.35 + .65 * day);
           vec2 roof = d.xz / (e + .16);
-          if (extra.y > 0.) {
+          if (extra.y > 0. && ${!flat}) {
             vec2 uv = roof * .11 + vec2(eye.x * .0004 + time * .0012, 0.);
             float c = texture2D(noise, uv).r * .65 + texture2D(noise, uv * 2.7 + .3).g * .35;
             float thick = smoothstep(.5, .74, c) * extra.y * smoothstep(.0, .12, e);
@@ -254,9 +248,12 @@ export class Backdrop {
           if (extra.x > 0.) {
             float off = acos(min(dot(d, sunDir), 1.));
             float aa = fwidth(off);
-            // Oyda dog'lar bor, quyosh tekis yorug'.
-            float spots = mix(.7 + .5 * texture2D(noise, d.xy * 5.).r, 1., day);
-            col += sun * mix(.7, 2.6, day) * spots * (1. - smoothstep(extra.x - aa, extra.x + aa, off));
+            // Oyda dog'lar bor va cheti qoramtir, atrofida shu'la; quyosh tekis yorug'.
+            vec2 face = vec2(dot(d, normalize(vec3(-sunDir.z, 0., sunDir.x))), d.y - sunDir.y) / extra.x;
+            float seas = smoothstep(.36, .64, texture2D(noise, face * .16 + .31).r), pits = texture2D(noise, face * .55 + .13).g;
+            float moon = (1.08 - .5 * seas - .22 * pits) * (.45 + .55 * sqrt(max(1. - dot(face, face), 0.)));
+            col += sun * mix(moon, 2.6, day) * (1. - smoothstep(extra.x - aa, extra.x + aa, off));
+            col += sun * (1. - day) * (exp(-off * 26.) * .1 + exp(-off * 7.) * .05);
           }
           vec3 air = col;
           if (open < 1.) for (int i = 0; i < ${LAYERS}; i++) {
@@ -271,12 +268,12 @@ export class Backdrop {
             if (flares > 0. && i == 0) col = torch(col, X, Y, size[i].z, size[i].y, tone[0] * .6);
             if (inside <= 0.) continue;
             shut = max(shut, inside * (1. - open));
-            float grain = texture2D(noise, vec2(X, Y * 1.6) * .012).r;
+            float grain = ${flat ? '.5' : 'texture2D(noise, vec2(X, Y * 1.6) * .012).r'};
             // Yonbag'ir burmalari: ikki qiya shovqin farqi bir tomonni yoritib, bir tomonni soyalaydi.
             vec2 fold = vec2(X, gap) / max(size[i].y, 14.);
-            float crease = texture2D(noise, vec2(fold.x * .3 + fold.y * .16, fold.y * .1)).g - texture2D(noise, vec2(fold.x * .3 - fold.y * .16, fold.y * .1 + .5)).r;
+            float crease = ${flat ? '0.' : 'texture2D(noise, vec2(fold.x * .3 + fold.y * .16, fold.y * .1)).g - texture2D(noise, vec2(fold.x * .3 - fold.y * .16, fold.y * .1 + .5)).r'};
             vec3 c = tone[i] * (.82 + .36 * grain) * (1. + clamp(crease * 1.7 * min(1., size[i].y / 12.), -.45, .5) * (1. - lit[i]));
-            float rel = (Y - size[i].z) / max(size[i].y, 1.) + (grain - .5) * .22;
+            float rel = (Y - size[i].z) / max(size[i].y, 1.) + (grain - .5) * .22${flat ? ' + (abs(fract(X * .027) - .5) + abs(fract(X * .071) - .5) * .5 - .37) * .34' : ''};
             c = mix(c, cap[i] * (.86 + .2 * grain + crease * .5), smoothstep(capFrom[i], capFrom[i] + .07, rel + crease * .3));
             if (lit[i] > 0.) {
               vec2 cell = floor(vec2(X, Y) / vec2(2.4, 2.9)), f = fract(vec2(X, Y) / vec2(2.4, 2.9));
@@ -312,15 +309,14 @@ export class Backdrop {
     }
   }
 
-  private async load(map: MapId, sharp: boolean): Promise<void> {
+  private async load(map: MapId): Promise<void> {
     const urls = [pictureUrl(map, 'far'), pictureUrl(map, 'near')]
     if (!urls[0] || !urls[1]) return
     try {
       const images = await Promise.all((urls as string[]).map((u) => new THREE.ImageLoader().loadAsync(u)))
       if (this.gone) return
       const [far, near] = images.map((image) => {
-        // Kuchsiz telefonda yarim o'lcham: xotira to'rt barobar kam.
-        const t = new THREE.Texture(sharp ? image : half(image))
+        const t = new THREE.Texture(image)
         t.colorSpace = THREE.SRGBColorSpace
         t.premultiplyAlpha = true
         t.wrapS = THREE.RepeatWrapping

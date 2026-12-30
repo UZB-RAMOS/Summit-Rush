@@ -27,7 +27,8 @@ export class Info {
       <ul>
         <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi.')}</span></li>
         <li>${icon('flame')}<span>${t('Nitro cheksiz: xohlagancha bosing, u hech qachon tugamaydi.')}</span></li>
-        <li>${icon('flame')}<span>${t('Havoda A oldinga, D orqaga salto qildiradi, nitro bosib turganda ham. Tugmani qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.')}</span></li>
+        <li>${icon('flame')}<span>${t('Havoda gaz va nitro burunni koʻtaradi, tormoz tushiradi, A va D salto qildiradi. Hammasini qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.')}</span></li>
+        <li>${icon('jump')}<span>${t('Ikkala gʻildirakka birdan qoʻning: mashina oldinga otiladi. Ketma-ket silliq qoʻnish koʻproq tanga beradi.')}</span></li>
         <li>${icon('road')}<span>${t('Tanga, olmos va benzin qatorlarda turadi: A va D bilan oʻsha qatorga oʻting.')}</span></li>
         <li>${icon('broken')}<span>${t('Koʻprikda toʻxtamang: sinib tushadi.')}</span></li>
         <li>${icon('roof')}<span>${t('Tomga tushsangiz, yurish tugaydi.')}</span></li>

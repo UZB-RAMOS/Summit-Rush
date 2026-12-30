@@ -247,7 +247,7 @@ export class Range {
   /** usual — shu xaritaning odatdagi ko'rinish masofasi: tuman va bo'ronda tog'lar ham yo'qoladi. */
   apply(o: Look, usual: number): void {
     this.night.value = clamp(1 - o.day + 0.3 * o.air.cover, 0, 1)
-    CLEAR.value = this.shape.clear * clamp((o.far / usual) * (1 - 0.45 * clamp(o.air.fog, 0, 1)), 0.08, 1.15)
+    CLEAR.value = this.shape.clear * clamp((o.far / usual) * (1 - 0.45 * clamp(o.air.fog, 0, 1)), 0.08, 1.7)
   }
 
   update(x: number): void {

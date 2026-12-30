@@ -133,15 +133,17 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   let choice = (params.get('q') ?? store.get('quality') ?? 'auto') as Quality | 'auto'
   if (choice !== 'auto' && !grades.includes(choice)) choice = 'auto'
   let pacer = new Pacer('high', 'high', 1)
+  /** Tanlangan daraja o'zgarmaydi, qurilma ulgurmasa faqat tiniqlik pasayadi. */
+  let keeper = new Pacer('high', 'high', undefined, true)
   const auto = (gpu: string) => {
     const { deviceMemory: memory, hardwareConcurrency: cores } = navigator as Navigator & { deviceMemory?: number }
     return coarse ? Pacer.parse(store.get('power'), gauge({ gpu, memory, cores })) : new Pacer(gaugeDesk(gpu, memory), 'high', 1)
   }
   const view = new View(canvas, track, key, car, coarse, inMenu, (gpu) => { pacer = auto(gpu); return choice === 'auto' ? pacer.level : choice }, save.style(key))
   /** Hozirgi sozlamani ko'rinishga va sozlash oynasiga qo'yadi. */
-  const regrade = () => {
-    if (choice === 'auto') view.setQuality(pacer.level, pacer.scale)
-    else view.setQuality(choice)
+  const regrade = (now = true) => {
+    if (choice === 'auto') view.setQuality(pacer.level, pacer.scale, now)
+    else view.setQuality(choice, keeper.scale)
     hud.setQualityChoice(choice, coarse ? pacer.level : null)
     if (coarse) store.set('power', String(pacer))
   }
@@ -514,6 +516,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     },
     quality(q) {
       choice = q
+      keeper = new Pacer('high', 'high', undefined, true)
       store.set('quality', q)
       pacer.rest()
       regrade()
@@ -566,7 +569,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   hud.setWish(wish)
   view.setWish(wish)
   const lens = store.get('camera')
-  view.lens = lens === 'side' || lens === 'solid' ? lens : 'seat'
+  // O'zi tanlamagan bo'lsa — yondan: sakrashda mashinaning qiyshaygani va qo'nadigan joyi faqat shu yerdan aniq ko'rinadi.
+  view.lens = lens === 'seat' || lens === 'solid' ? lens : 'side'
   hud.setLens(view.lens)
   regrade()
   const film = new Film(ui, canvas, BRAND.name, {
@@ -921,8 +925,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       hud.fps(fps)
       online.tell()
       // Yuklash, parda va orqa fonda kadrlar soni telefon kuchini bildirmaydi.
-      if (paused || moving || film.open || document.hidden || isUpright() || !view.settled) pacer.rest()
-      else if (choice === 'auto' && pacer.sample(fps, fpsTime, !inMenu, Math.max(view.cost, work / frames))) regrade()
+      if (paused || moving || film.open || document.hidden || isUpright() || !view.settled) { pacer.rest(); keeper.rest() }
+      else if ((choice === 'auto' ? pacer : keeper).sample(fps, fpsTime, !inMenu, Math.max(view.cost, work / frames))) regrade(inMenu)
       idle = inMenu && !moving && !document.hidden && intro === 1 ? idle + fpsTime : 0
       if (idle > 1.5) { idle = 0.5; view.idle() }
       frames = 0
