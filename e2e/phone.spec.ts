@@ -54,6 +54,25 @@ test('telefon oʻlchamida pedallar ekranga sigʻadi va yoʻl surilmaydi', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test('haydash tugmalari dumaloq, kichik va hech narsaga tegmaydi', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => { document.querySelector<HTMLElement>('.shoot')!.hidden = false })
+  await page.waitForTimeout(600) // raketa tugmasi kattalashib chiqadi
+  for (const size of [{ width: 568, height: 320 }, { width: 640, height: 304 }, { width: 667, height: 375 }, { width: 844, height: 390 }, { width: 915, height: 412 }, { width: 1180, height: 820 }]) {
+    await page.setViewportSize(size)
+    const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pedal, .shoot, .dash, .gauges, .gain')].map((e) => { const b = e.getBoundingClientRect(); return { name: e.className, x: b.x, y: b.y, w: b.width, h: b.height, round: getComputedStyle(e).borderRadius === '50%' } }))
+    for (const [i, a] of boxes.entries()) {
+      if (/pedal|shoot/.test(a.name)) {
+        expect(a.round, a.name).toBe(true)
+        expect(Math.abs(a.w - a.h), a.name).toBeLessThan(1)
+        expect(a.w, a.name).toBeGreaterThanOrEqual(54)
+        expect(a.w, a.name).toBeLessThanOrEqual(size.height > 520 ? 110 : 86)
+      }
+      for (const c of boxes.slice(i + 1)) expect(Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x) > 0 && Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y) > 0, `${size.width}: ${a.name} / ${c.name}`).toBe(false)
+    }
+  }
+})
+
 for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yotiq', { width: 667, height: 375 }], ['16:9', { width: 640, height: 360 }], ['uzun', { width: 915, height: 412 }], ['brauzer satri bilan', { width: 640, height: 304 }], ['oʻrta oyna', { width: 910, height: 680 }]] as const)
   test(`garaj ${name} ekranga sigʻadi, tugmalar ustma-ust tushmaydi`, async ({ page }) => {
     await page.setViewportSize(size)

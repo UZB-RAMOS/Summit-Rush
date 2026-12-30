@@ -144,10 +144,10 @@ export class Hud {
       <button class="shoot" data-a="aim" aria-label="${t('Toʻr raketasi')}" hidden>${icon('rocket')}<b></b><kbd>Q</kbd></button>
       <div class="pedal left" role="button" aria-label="${t('Chapga')}">${icon('left')}</div>
       <div class="pedal right" role="button" aria-label="${t('Oʻngga')}">${icon('right')}</div>
-      <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('down')}<span>${t('Tormoz')}</span></div>
+      <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('down')}</div>
       ${DIAL}
-      <div class="pedal turbo" role="button" aria-label="${t('Nitro')}">${icon('flame')}<span>${t('Nitro')}</span></div>
-      <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('up')}<span>${t('Gaz')}</span></div>
+      <div class="pedal turbo" role="button" aria-label="${t('Nitro')}">${icon('flame')}</div>
+      <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('up')}</div>
       <ul class="hint"><li><kbd>W</kbd>${t('gaz')}</li><li><kbd>S</kbd>${t('tormoz')}</li><li><kbd>A</kbd><kbd>D</kbd>${t('burilish')}</li><li><kbd class="wide" aria-label="Space">${icon('space')}</kbd>${t('nitro')}</li></ul>
       <div class="finger" aria-hidden="true">${icon('hand')}</div>
       <aside class="tuning" hidden>
