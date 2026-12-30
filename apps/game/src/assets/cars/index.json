@@ -1,152 +1,152 @@
 {
   "cityCoupe": {
-    "stamp": "f6fec913442b",
+    "stamp": "fd9bc9e11a9b",
     "width": 308,
     "height": 154
   },
   "nexia": {
-    "stamp": "1bdb66af4f0e",
+    "stamp": "7d989ea0d5da",
     "width": 346,
     "height": 162
   },
   "gentra": {
-    "stamp": "d0944e674646",
+    "stamp": "8dfbaf7c5ad8",
     "width": 355,
     "height": 152
   },
   "cobalt": {
-    "stamp": "09dfe62d1b3a",
+    "stamp": "ac3c79a41390",
     "width": 350,
     "height": 165
   },
   "malibu": {
-    "stamp": "d667ce7710f4",
+    "stamp": "2e2d7ce699c2",
     "width": 379,
     "height": 150
   },
   "sedan": {
-    "stamp": "c8adb09c356d",
+    "stamp": "4366c8632998",
     "width": 373,
     "height": 144
   },
   "camaro": {
-    "stamp": "c859d334a8fb",
-    "width": 370,
+    "stamp": "3987762961e6",
+    "width": 371,
     "height": 145
   },
   "offroad": {
-    "stamp": "e99cc7f813b6",
+    "stamp": "c00c36ab12db",
     "width": 410,
     "height": 175
   },
   "supra": {
-    "stamp": "43bde15da8cb",
+    "stamp": "ad7cf3d64ad2",
     "width": 339,
     "height": 136
   },
   "cruiser": {
-    "stamp": "10c2d2a03442",
-    "width": 388,
+    "stamp": "02f9af185aad",
+    "width": 387,
     "height": 189
   },
   "escalade": {
-    "stamp": "0f1cd8d9b952",
+    "stamp": "b730ff104ab3",
     "width": 417,
     "height": 195
   },
   "karvon": {
-    "stamp": "0d867df1b41b",
+    "stamp": "1d5207c831f6",
     "width": 394,
     "height": 184
   },
   "regent": {
-    "stamp": "aef0178fd3b8",
+    "stamp": "13a8bea6ae45",
     "width": 419,
     "height": 157
   },
   "m8": {
-    "stamp": "b68deaa4023f",
-    "width": 376,
-    "height": 145
+    "stamp": "b1c538107153",
+    "width": 405,
+    "height": 138
   },
   "monolit": {
-    "stamp": "03372b96fb63",
+    "stamp": "550987598d20",
     "width": 378,
     "height": 193
   },
   "solenne": {
-    "stamp": "7509baceb477",
+    "stamp": "488f627dd907",
     "width": 389,
     "height": 145
   },
   "vetta": {
-    "stamp": "542f1d9de028",
+    "stamp": "92382a46b750",
     "width": 377,
     "height": 146
   },
   "palladio": {
-    "stamp": "c6fad9f2c64a",
-    "width": 381,
+    "stamp": "bb933c4192bc",
+    "width": 380,
     "height": 143
   },
   "hyper": {
-    "stamp": "042c095d9a55",
-    "width": 365,
+    "stamp": "e6d710fbcaee",
+    "width": 363,
     "height": 129
   },
   "serenat": {
-    "stamp": "a81ff9df956a",
+    "stamp": "2128538b33c6",
     "width": 423,
     "height": 162
   },
   "sado": {
-    "stamp": "34df241fb026",
+    "stamp": "9f4e336d390c",
     "width": 349,
     "height": 129
   },
   "aventador": {
-    "stamp": "44e23b1120ee",
+    "stamp": "86f10cd5063a",
     "width": 386,
     "height": 132
   },
   "vespero": {
-    "stamp": "402b0de02725",
+    "stamp": "c1465f27cfa7",
     "width": 366,
     "height": 123
   },
   "zarba": {
-    "stamp": "22752caee535",
+    "stamp": "96117c2ca4e9",
     "width": 390,
     "height": 129
   },
   "trassa": {
-    "stamp": "fd45feb197c7",
+    "stamp": "40eb624537df",
     "width": 404,
     "height": 143
   },
   "impuls": {
-    "stamp": "f7f0ade87464",
+    "stamp": "77abfc3f408d",
     "width": 379,
     "height": 129
   },
   "piuma": {
-    "stamp": "b3f07660dbb3",
+    "stamp": "39350d52d084",
     "width": 373,
     "height": 124
   },
   "libellula": {
-    "stamp": "37fe5880181e",
+    "stamp": "406469219da1",
     "width": 374,
     "height": 117
   },
   "parsek": {
-    "stamp": "0046f63afeb4",
+    "stamp": "e3275b01fca0",
     "width": 363,
     "height": 123
   },
   "tovron": {
-    "stamp": "ebfa1125e866",
-    "width": 370,
+    "stamp": "247877e104e7",
+    "width": 369,
     "height": 130
   }
 }

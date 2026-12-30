@@ -1,6 +1,6 @@
 import { caliperOf, FACTORY, helmetOf, inkOf, lampsOf, neonOf, paintOf, plateOf, rimOf, sizeOf, smokeOf, stanceOf, tintOf, wheelsOf, type CarKey, type CarSpec, type Paint, type Style, type Tone } from '@sr/content'
 import * as THREE from 'three'
-import { badges, badgeTexture, capDisc, scriptTexture } from './car/badge.ts'
+import { badges, capDisc, scriptTexture } from './car/badge.ts'
 import { decalTexture } from './car/decal.ts'
 import type { Footprint } from './car/contact.ts'
 import type { Part } from './car/decode.ts'
@@ -349,11 +349,10 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
   }
 
   // Nishon va nom yozuvi: old, orqa va g'ildirak qalpog'ida.
-  const enamel = own(applyStrips(new THREE.MeshStandardMaterial({ map: badgeTexture(key), roughness: 0.3, metalness: 0.25, envMapIntensity: 0.8 }), lights, { coat: 1.1, base: 0.75, sharp: 0.02, broad: 0.4, sky: 0.5 }))
-  const sign = badges(key, fit)
-  for (const g of sign.chrome) mesh(g, chrome)
-  for (const g of sign.enamel) mesh(g, enamel)
-  if (sign.script) mesh(sign.script, own(new THREE.MeshStandardMaterial({ map: scriptTexture(car.name), transparent: true, roughness: 0.3, metalness: 0.45, envMapIntensity: 1.2, depthWrite: false }))).renderOrder = 1
+  const sign = own(new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.5, metalness: 0, envMapIntensity: 0.35 }))
+  const { signs, script } = badges(key, fit)
+  for (const g of signs) mesh(g, sign)
+  if (script) mesh(script, own(new THREE.MeshStandardMaterial({ map: scriptTexture(car.name), transparent: true, roughness: 0.5, metalness: 0, envMapIntensity: 0.35, depthWrite: false }))).renderOrder = 1
 
   // Ichki qism: pol va g'ildirak uyalari.
   const half = Math.max(-fit.tail, fit.nose)
@@ -489,7 +488,7 @@ export function createCar(key: CarKey, car: CarSpec, lights: StripLights, detail
       mesh(parts.face[at], bright, w)
       mesh(parts.flank[at], wheels.dark ? bright : satin, w)
       mesh(parts.rotor, rotorFace, w).position.z = at * 0.02
-      if (cap[at]) mesh(cap[at], enamel, w)
+      if (cap[at]) mesh(cap[at], sign, w)
       g.add(w)
     }
     return g

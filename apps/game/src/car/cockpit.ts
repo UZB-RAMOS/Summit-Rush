@@ -3,7 +3,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { CarKey } from '@sr/content'
 import { hash } from '../world/noise.ts'
-import { drawMark } from './badge.ts'
 import type { Fit } from './fit.ts'
 import { SALONS, type Salon, type Trim } from './salon.ts'
 import { REST, SWEEP, type Wipers } from './wipers.ts'
@@ -89,7 +88,7 @@ export class Cockpit {
   private slow = 0
   private turn = 0
 
-  constructor(private readonly key: CarKey, fit: Fit, paint: THREE.Color) {
+  constructor(key: CarKey, fit: Fit, paint: THREE.Color) {
     const s = (this.salon = SALONS[key])
     const [x0, y0] = fit.meta.screen
     const roof = fit.roof
@@ -324,13 +323,8 @@ export class Cockpit {
     this.steering(put, s)
     const spin = new Map([...parts].map(([k, l]) => [k, l.map((g) => g.rotateY(-Math.PI / 2))] as const))
     bake(spin, this.wheel, false)
-    const badge = canvas(128, 128)
-    badge.g.translate(64, 64)
-    badge.g.fillStyle = css(s.low, 0.5); badge.g.fillRect(-64, -64, 128, 128)
-    badge.g.fillStyle = '#d9dee2'
-    drawMark(badge.g, key, 46)
     const disc = new THREE.CircleGeometry(0.026, 32).rotateY(-Math.PI / 2)
-    const plate = new THREE.MeshStandardMaterial({ map: badge.map, roughness: 0.35, metalness: 0.4 })
+    const plate = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.5 })
     this.owned.push(disc, plate)
     const b = new THREE.Mesh(disc, plate)
     b.position.x = -0.031
@@ -590,7 +584,6 @@ export class Cockpit {
       g.textAlign = 'left'; g.fillStyle = '#fff'; f(u * 0.17, 700); g.fillText(this.clock(d.hour), px, py + u * 0.17)
       g.fillStyle = css(s.dial, 0.85); f(u * 0.085); g.fillText(`${d.km.toFixed(1).replace('.', ',')} km`, px, py + u * 0.34)
       for (let i = 0; i < 14; i++) { const h = u * (0.04 + 0.16 * hash(i, Math.floor(d.km * 700))); g.fillStyle = css(s.glow); g.fillRect(px + i * u * 0.036, py + u * 0.68 - h, u * 0.024, h) }
-      g.save(); g.translate(px + u * 0.08, py + u * 0.84); g.fillStyle = '#cfd6dc'; drawMark(g, this.key, u * 0.075); g.restore()
     }
     mat.color.setScalar(lerp(0.9, 0.62, night))
     map.needsUpdate = true
