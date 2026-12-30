@@ -94,12 +94,12 @@
 .ticket b { font-size: 23px; font-weight: 800; line-height: 1; white-space: nowrap; }
 .ticket small { font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .go button { pointer-events: auto; }
-.drive { grid-column: 2; width: 132px; height: 132px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 2px; background: radial-gradient(circle at 50% 30%, #34383e, #131518 72%); box-shadow: inset 0 0 0 2px #0a0b0c, inset 0 2px 2px 2px rgb(255 255 255 / 0.22), 0 0 0 5px #08090a, 0 0 0 9px var(--accent), 0 0 34px 4px color-mix(in srgb, var(--accent) 55%, transparent); color: #fff; font-size: 33px; font-weight: 800; line-height: 1; transition: box-shadow 0.25s, transform 0.12s; }
+.drive { grid-column: 2; width: 132px; height: 132px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 2px; background: radial-gradient(circle at 50% 24%, #ffe27a, #ffc21f 52%, #ee9a08); color: #1d1500; box-shadow: inset 0 0 0 2px #0a0b0c, inset 0 2px 2px 2px rgb(255 255 255 / 0.22), 0 0 0 5px #08090a, 0 0 0 9px var(--accent), 0 0 34px 4px color-mix(in srgb, var(--accent) 55%, transparent); font-size: 33px; font-weight: 800; line-height: 1; transition: box-shadow 0.25s, transform 0.12s; }
 .drive small { display: flex; align-items: center; gap: 5px; font: 700 17px/1.1 var(--font); font-variant-numeric: tabular-nums; }
 .menu:not(.mine) .drive { font-size: 25px; }
 .drive:hover { box-shadow: inset 0 0 0 2px #0a0b0c, inset 0 2px 2px 2px rgb(255 255 255 / 0.3), 0 0 0 5px #08090a, 0 0 0 10px var(--accent), 0 0 54px 10px color-mix(in srgb, var(--accent) 70%, transparent); }
 .drive:active { transform: scale(0.96); }
-.drive:disabled { color: var(--soft); box-shadow: inset 0 0 0 2px #0a0b0c, 0 0 0 5px #08090a, 0 0 0 7px var(--line); cursor: default; transform: none; }
+.drive:disabled { background: radial-gradient(circle at 50% 30%, #34383e, #131518 72%); color: var(--soft); box-shadow: inset 0 0 0 2px #0a0b0c, 0 0 0 5px #08090a, 0 0 0 7px var(--line); cursor: default; transform: none; }
 .drive:disabled .coin { opacity: 0.55; }
 .menu button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .short { grid-column: 1; align-self: end; font-size: 15px; text-align: right; white-space: nowrap; }
@@ -110,6 +110,12 @@
 .tabs { height: var(--tabs); padding: 0 var(--r) 0 var(--l); display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
 .tabs button { position: relative; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 23px; font-weight: 700; color: var(--soft); white-space: nowrap; }
 .tabs button:first-child { margin-left: -14px; }
+.tabs button .ico { color: var(--hue); }
+.tabs [data-tab='cars'] { --hue: var(--peach); }
+.tabs [data-tab='parts'] { --hue: var(--sky); }
+.tabs [data-tab='looks'] { --hue: var(--violet); }
+.tabs [data-tab='routes'] { --hue: var(--leaf); }
+.tabs [data-tab='tasks'] { --hue: #ffc83a; }
 .tabs button:hover { color: #fff; }
 .tabs [aria-selected='true'] { color: #fff; }
 .tabs [aria-selected='true']::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -2px; height: 4px; border-radius: 2px; background: var(--accent); }
@@ -210,6 +216,8 @@
 .routes button > b { position: absolute; top: 8px; right: 10px; display: flex; align-items: center; gap: 4px; font-size: 15px; text-shadow: 0 1px 4px #000; }
 .routes button > i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #f2f4f6; transform-origin: left; transform: scaleX(var(--v)); }
 .routes em { position: absolute; top: 8px; left: 10px; padding: 3px 8px 4px; border-radius: 4px; background: var(--flame); color: #fff; font: 700 14px/1 var(--head); font-style: normal; }
+.routes .proving { box-shadow: inset 0 0 0 2px #ffc83a; }
+.routes .proving > .ico { position: absolute; top: 8px; right: 10px; width: 24px; color: #ffc83a; }
 .routes [aria-checked='true'] { box-shadow: 0 0 0 3px #08090a, 0 0 0 6px var(--accent); }
 .routes button:not(:disabled):hover::before { opacity: 0.75; }
 .routes button:disabled { cursor: default; }
@@ -233,8 +241,8 @@
 .tasks li > div { grid-column: 1 / -1; min-height: 20px; display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .tasks li > div .ico { width: 18px; }
 .tasks .ready { background: rgb(242 244 246 / 0.15); box-shadow: inset 0 3px 0 var(--accent); }
-.tasks button { flex: 1; height: 30px; margin: -5px 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; background: var(--cream); color: var(--ink); font: 800 18px/1 var(--head); white-space: nowrap; }
-.tasks button:hover { background: #fff; }
+.tasks button { flex: 1; height: 30px; margin: -5px 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 5px; background: var(--go); color: #1d1500; font: 800 18px/1 var(--head); white-space: nowrap; }
+.tasks button:hover { background: linear-gradient(#ffe06a, #ffc020); }
 .tasks button .coin { fill: #7d5c12; }
 .tasks .sum { display: flex; align-items: center; gap: 4px; }
 .tasks .level { --accent: var(--ice); }

@@ -37,6 +37,7 @@ npm run site
 - Har kimning mashinasini o‘z brauzeri hisoblaydi va joyini soniyasiga 20 marta yuboradi (35 bayt). Server ularni yig‘ib, xonadagilarga tarqatadi. To‘qnashuv yo‘q.
 - Poyga hammada bir vaqtda boshlanadi: o‘yin server soatini o‘lchab, sanoqni shunga moslaydi.
 - Marrada brauzer pedal bosishlar yozuvini yuboradi. Tez poyga va kunlik reytingda server uni alohida oqimda qayta haydaydi (yurishga qarab 1–3 soniya): masofa va vaqt bir xil chiqmasa, natija hisoblanmaydi. Kod bilan ochilgan xonada bu tekshiruv qilinmaydi. Tekshiruv navbatida 8 tadan ko‘p yurish tursa, tez poyga natijasi ham tekshiruvsiz qoladi; reyting esa hech qachon tekshirilmagan yurishni olmaydi.
+- To‘r raketasi: joylari yo‘l urug‘idan chiqadi (`placeRockets`), shuning uchun hammada bir xil. Otishni server hal qiladi (`fire` → `web`): otgan odam raketaga yetib borgan, nishon esa himoyasiz bo‘lishi kerak. To‘r 5 soniya ushlaydi, keyin 9 soniya himoya beradi. To‘r pedal yozuviga ham tushadi va server uni aytilganidan ko‘p bo‘lsa rad etadi.
 - Aloqa uzilsa, o‘rin 20 soniya saqlanadi.
 - Har kim garajida turgan o‘z mashinasida, o‘z yaxshilashlari bilan yuradi (xonaning o‘zida ham almashtirsa bo‘ladi). Hammaniki birdek pasaytiriladi: `RACE_TRIM` (`packages/content/src/upgrades.ts`) — dvigatel 92%, eng yuqori tezlik 94%, nitro 85%. Yozuvda `race` belgisi turadi: to‘liq kuchdagi yurish poygada hisobga olinmaydi.
 - Yo‘l — xaritaning asosiy yo‘li: u 30 mashinaning hammasi bilan tekshirilgan. Kompyuter raqiblarning mashinasi narxi bo‘yicha o‘yinchinikiga yaqin olinadi.

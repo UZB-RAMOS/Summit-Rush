@@ -111,7 +111,7 @@ export const weekAt = (s: Season, now: number): number => Math.min(WEEKS - 1, Ma
 
 /** Maqsadlar hafta sayin o'sadi. Oddiylari — yurish, Premiumniki — mahorat. */
 const PLAIN: [Stat, number[]][] = [['metres', [10, 15, 20, 30]], ['finishes', [2, 3, 4, 5]], ['cans', [15, 20, 25, 30]], ['coins', [3000, 4000, 5000, 7000]], ['bridges', [12, 16, 20, 25]], ['daily', [3, 4, 5, 6]]]
-const SKILL: [Stat, number[]][] = [['flips', [8, 12, 16, 25]], ['clean', [10, 15, 20, 30]], ['air', [1.5, 2, 2.5, 3]], ['speed', [140, 170, 200, 230]], ['metres', [25, 35, 45, 60]], ['coins', [8000, 10_000, 12_000, 15_000]], ['finishes', [4, 6, 8, 10]]]
+const SKILL: [Stat, number[]][] = [['flips', [8, 12, 16, 25]], ['clean', [10, 15, 20, 30]], ['air', [0.7, 0.8, 1, 1.2]], ['speed', [140, 170, 200, 230]], ['metres', [25, 35, 45, 60]], ['coins', [8000, 10_000, 12_000, 15_000]], ['finishes', [4, 6, 8, 10]]]
 
 /** Mavsumning hamma missiyasi: har hafta 4 ta oddiy va 4 ta Premium. Hammaga bir xil. */
 export function missionsOf(season: number): Mission[] {

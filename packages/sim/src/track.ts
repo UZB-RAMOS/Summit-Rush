@@ -28,6 +28,8 @@ export interface Track {
   heightAt(x: number): number
   slopeAt(x: number): number
   surfaceAt(x: number): SurfaceId
+  /** Sinov yo'li: benzin kamaymaydi, nazorat nuqtasi va mukofot yo'q. */
+  proving?: true
 }
 
 export const BOARDS = surfaceId('boards')
@@ -222,6 +224,9 @@ export function generateTrack(seed: number, length: number, hard = 0, map: MapId
   track.items = placeItems(track, seed, hard)
   return track
 }
+
+/** Sinov yo'li: boshidan oxirigacha tekis asfalt, buyumsiz va ko'priksiz. */
+export const provingTrack = (length: number): Track => ({ ...flatTrack(length), proving: true })
 
 /** Sinovlar uchun mutlaqo tekis asfalt. */
 export function flatTrack(length: number): Track {

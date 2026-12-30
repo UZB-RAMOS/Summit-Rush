@@ -1,5 +1,5 @@
 import { FACTORY, SURFACES, type CarKey, type CarSpec, type Slot, type Style } from '@sr/content'
-import { deckLine, DT, LANES, type SimEvent, type SimState, type Track } from '@sr/sim'
+import { deckLine, DT, LANES, type RocketSpot, type SimEvent, type SimState, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import { ContactShadow } from './car/contact.ts'
 import { StripLights } from './car/strips.ts'
@@ -11,6 +11,7 @@ import { Cockpit } from './car/cockpit.ts'
 import type { GhostCar } from './ghostCar.ts'
 import { heading } from './heading.ts'
 import { Items } from './items.ts'
+import { Rocketry, type Mark, type Shot } from './rocketry.ts'
 import { NeonPool } from './neon.ts'
 import { studioEnvironment } from './studio.ts'
 import type { RivalCar } from './online/rivalCar.ts'
@@ -264,7 +265,7 @@ export class View {
       this.items.light(1)
       this.air.setScalar(1)
       this.dust.setLight(this.air)
-      SKIN.wet.value = SKIN.white.value = 0
+      SKIN.wet.value = SKIN.white.value = SKIN.pool.value = SKIN.night.value = 0
     }
     const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, TIER[this.quality], !hall && this.seen !== 'side', !hall && this.seen !== 'side' && this.quality !== 'low', this.touch ? 1.5 : 1)
     t.uniforms.carReflection.value = this.target.texture
@@ -316,6 +317,8 @@ export class View {
     this.dust.setLight(air)
     SKIN.wet.value = o.air.wet
     SKIN.white.value = o.air.white
+    SKIN.pool.value = o.air.pool * (1 - o.air.white)
+    SKIN.night.value = 1 - o.day
     SKIN.wetTime.value += dt
     SKIN.wind.value = this.still ? 0 : 0.1 + 0.9 * o.air.wind
     SKIN.windTime.value += dt * (0.7 + 0.9 * o.air.wind)
@@ -426,7 +429,7 @@ export class View {
     const { air, hour } = wish
     const o = this.climate.at(t, { hour: mood.hour ?? (hour === 'turn' ? null : hour), air: mood.air ?? (air === 'own' || air === 'turn' ? null : air) }, this.still, air === 'turn' ? SLOW : 0)
     // Quyosh yon kameraning qarshisiga qo'yilgan. Yo'l bo'ylab qaralganda u ham shu tomonga o'tadi, ufqqa yaqinroq turadi: haydovchi nurga qarab yuradi.
-    if (this.seen !== 'side') o.sunDir.set(-o.sunDir.z, o.sunDir.y > 0 ? o.sunDir.y * 0.3 + 0.09 : o.sunDir.y, o.sunDir.x * 0.45).normalize()
+    if (this.seen !== 'side') o.sunDir.set(-o.sunDir.z, o.sunDir.y > 0 ? o.sunDir.y * 0.3 + 0.09 + 0.13 * (1 - o.day) : o.sunDir.y, o.sunDir.x * 0.45).normalize()
     return o
   }
 
@@ -658,6 +661,22 @@ export class View {
       this.scene.add(car.root, contact.mesh)
       return { car, contact }
     })
+  }
+
+  /** Poygadagi raketalar va to'rlar; null — yo'q. */
+  private rocketry: Rocketry | null = null
+  /** `me` — o'z mashinamizning raqami. */
+  moveRockets(list: RocketSpot[] | null, took: Set<number>, shots: Shot[], me: number, dt: number): void {
+    if (!list) {
+      this.rocketry?.dispose()
+      this.rocketry = null
+      return
+    }
+    if (!this.rocketry) this.scene.add((this.rocketry = new Rocketry()).group)
+    this.rocketry.spots(list, took, this.now[0], dt, this.seen !== 'side')
+    const marks = new Map<number, Mark>([[me, this.car]])
+    for (const { car } of this.rivals) if (car.root.visible) marks.set(car.rival.entry.id, car)
+    this.rocketry.update(shots, marks, dt)
   }
 
   moveRivals(dt: number): void {

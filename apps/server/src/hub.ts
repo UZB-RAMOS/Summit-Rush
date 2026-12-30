@@ -195,6 +195,7 @@ export class Hub {
       case 'setup': return c.room?.setup(c, m.map, m.bots)
       case 'start': return c.room?.start(c)
       case 'say': return c.room?.say(c, m.n)
+      case 'fire': return c.room?.fire(c, m.to)
       case 'done': return c.room?.done(c, m.code)
       case 'board': return this.showBoard(c, m.day, m.who)
       case 'ghost': {

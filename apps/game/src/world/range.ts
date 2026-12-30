@@ -5,7 +5,7 @@ import type { Look } from './climate.ts'
 import { hash, noiseTexture } from './noise.ts'
 import { reliefTexture } from './relief.ts'
 import { join, lump, pole, rising, topped, type Paint } from './shapes.ts'
-import { SKIN } from './skin.ts'
+import { DUSK, SKIN } from './skin.ts'
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 /** Bo'lakning yo'l bo'ylab uzunligi va undagi qadamlar. */
@@ -162,7 +162,7 @@ interface Hooks { vertex?: string; color?: string; normal?: string; glow?: strin
 function distant(key: string, { vertex = '', color = '', normal = '', glow = '', pars = '', uniforms = {} }: Hooks): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true })
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, { white: SKIN.white, clear: CLEAR })
+    Object.assign(s.uniforms, uniforms, { white: SKIN.white, night: SKIN.night, clear: CLEAR })
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute float rise; varying float vRise; varying vec3 vSpot, vFace; flat varying vec3 vSize; flat varying float vId;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -174,8 +174,8 @@ function distant(key: string, { vertex = '', color = '', normal = '', glow = '',
         #endif
         ${vertex}`)
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vRise; varying vec3 vSpot, vFace; flat varying vec3 vSize; flat varying float vId; uniform float white, clear;\n${pars}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${color}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .83, .91), white * .85 * smoothstep(.1, .6, vFace.y));`)
+      .replace('#include <common>', `#include <common>\nvarying float vRise; varying vec3 vSpot, vFace; flat varying vec3 vSize; flat varying float vId; uniform float white, night, clear;\n${pars}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${color}\n${DUSK}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .83, .91), white * .85 * smoothstep(.1, .6, vFace.y));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${glow}`)
       .replace('#include <fog_fragment>', VEIL)

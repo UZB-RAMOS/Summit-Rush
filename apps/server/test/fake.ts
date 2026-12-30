@@ -56,12 +56,12 @@ export function world(length?: number) {
 }
 
 /** Yo'lni dasturiy haydovchi bilan yurib, yozuvini beradi. `until` — shu masofada gazni oxirigacha bosib ag'dariladi. */
-export function run(c: NetCourse, r: Omit<Ride, 'style'>, pace = 1, trim = true) {
+export function run(c: NetCourse, r: Omit<Ride, 'style'>, pace = 1, trim = true, webAt = 0) {
   const track = generateTrack(c.seed, c.length, c.hard, c.map)
   const sim = new Simulation({ track, car: trim ? raceTrim(upgraded(CARS[r.car], r.levels)) : upgraded(CARS[r.car], r.levels) })
   const rec = new Recorder(track, CARS[r.car], r.levels, trim)
   while (sim.state.status === 'running') {
-    const input = botInput(sim, pace)
+    const input = { ...botInput(sim, pace), web: webAt > 0 && sim.state.tick >= webAt && sim.state.tick < webAt + 300 }
     rec.push(input)
     sim.step(input)
   }

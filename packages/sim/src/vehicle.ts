@@ -12,6 +12,8 @@ export interface Input {
   /** Rul: chapga va o'ngga. */
   left?: boolean
   right?: boolean
+  /** O'rgimchak to'ri: mashina yumshoq to'xtaydi va ushlab turiladi, pedallar ishlamaydi. */
+  web?: boolean
 }
 
 /** Prototipdagi sozlash paneli o'zgartiradigan ko'paytirgichlar. 1 = asl qiymat. */
@@ -64,23 +66,27 @@ const OVERSPEED = 4
  * Bu qo'shimcha yerdan uzilgan ondagi tezlikdan bir marta hisoblanadi va yerga tushguncha o'zgarmaydi: sakrash tekis yoy bo'lib chiqadi,
  * mashina chiqishda pastga tortilib, tushishda muallaq qolmaydi. Taxta tramplinda `deck` m/s gacha tegilmaydi, tezrog'i `leap` m/s da bir g dan og'irlashadi.
  */
-const STICK = { from: 20, per: 45, air: 0.8, most: 2, keep: 2, reach: 5, wing: 0.25, deck: 18, leap: 20, leapMost: 1.5 }
+const STICK = { from: 12, per: 14, air: 3, most: 4, keep: 1, reach: 5, wing: 0.25, deck: 18, leap: 14, leapMost: 3.6 }
 /**
- * Havoda gaz (nitro ham) burunni ko'taradi, tormoz tushiradi — bosib turilsa, to'liq aylanadi. Hamma tezlikda bir xil.
- * Pedal qo'yib yuborilsa mashina qo'nadigan yerga o'zi to'g'rilanadi: `pull` va `calm` — kuchi va tinchlanishi, `limit` — havodagi
+ * Havoda mashina qo'nadigan yerga to'g'rilanadi. Gaz (nitro ham) burunni ko'pi bilan `nose` rad ko'taradi, tormoz shuncha tushiradi:
+ * pedal bosilgani uchun mashina hech qachon dumalab ketmaydi, to'liq aylanish faqat rul bilan (FLIP). Pedal bosib turgan mashina qiyshiq
+ * qo'nadi va silliq qo'nish mukofotini olmaydi. `pull` va `calm` — kuchi va tinchlanishi, `limit` — havodagi
  * aylanish tezlanishiga nisbatan eng katta kuchi, `late` — shuncha soniyada to'la kuchga chiqadi, `most` — moslanadigan eng tik qiyalik, rad.
  */
-const LEVEL = { pull: 9, calm: 6, limit: 1.5, late: 0.45, most: 0.7 }
+const LEVEL = { pull: 9, calm: 6, limit: 1.5, late: 0.45, most: 0.7, nose: 0.42 }
 /**
- * Bitta o'q oldin tegsa, osma zarbasi mashinani ag'darib yubormaydi: yerga nisbatan `tilt` rad dan kam qiyshaygan bo'lsa,
- * `spin` rad/s dan ortiq aylanish `calm` tezlikda so'ndiriladi. Qiyshiqroq tushgani o'z holicha ag'dariladi.
+ * Bitta o'q yoki tumshuq oldin tegsa, mashina ag'darilib ketmaydi: og'irlik markazi past, g'ildiraklar orasi keng, shuning uchun yerga
+ * nisbatan `tilt` rad (65°) dan kam qiyshaygan mashina g'ildiragiga qaytadi. `spin` rad/s dan ortiq aylanish `calm` tezlikda so'nadi,
+ * `right` — g'ildirakka qaytaruvchi kuch, 1/s². Bundan qiyshiqroq tushgani ag'dariladi.
  */
-const LAND = { tilt: 0.75, spin: 1.2, calm: 40 }
+export const LAND = { tilt: 1.134, spin: 1.2, calm: 40, right: 14 }
 /**
  * Osma zarbani yutadi: yerga tushgan mashina koptokdek qayta sakramaydi. Tekkandan keyin `time` soniya davomida yerdan
  * uzoqlashish tezligi ko'pi bilan `least` + tushish tezligining `share` ulushi bo'ladi, ortig'i so'nadi.
  */
 const SOAK = { time: 0.25, least: 0.8, share: 0.05 }
+/** Qiyshiq qo'nish tezlikni yeydi: yer bilan burchak sinusi `from` dan oshsa boshlanadi, `full` da eng ko'pi — tezlikning `most` ulushi. */
+const SCRUB = { from: 0.14, full: 0.6, most: 0.3 }
 /** Silliq qo'nish mukofoti: mashina shuncha soniya qo'shimcha itariladi, m/s². Eng yuqori tezlikdan biroz oshishi ham mumkin. */
 export const DASH = { time: 0.7, push: 5, over: 1.06 }
 /**
@@ -88,7 +94,14 @@ export const DASH = { time: 0.7, push: 5, over: 1.06 }
  * `spin` va `accel` — mashinaning havodagi aylanish tezligi va tezlanishiga nisbatan; `wait` — yerdan uzilgach shuncha soniyadan keyin,
  * mayda sakrashda rul rul bo'lib qoladi. Tugma qo'yilsa, mashina `ahead` soniyadan keyin turadigan burchagiga eng yaqin tomondan to'g'rilanadi.
  */
-export const FLIP = { spin: 1.7, accel: 4.4, wait: 0.12, ahead: 0.22, pull: 19, calm: 7.5, limit: 5 }
+export const FLIP = { spin: 2.4, accel: 9, wait: 0.08, ahead: 0.22, pull: 24, calm: 9, limit: 10 }
+
+/**
+ * To'r: `pull` — tezlik soniyasiga necha barobar so'nadi, `still` m/s dan sekin mashina `hold` kuch bilan ushlanadi.
+ * Hamma bo'lak bir xil sekinlashadi, shuning uchun mashinani ag'daradigan kuch paydo bo'lmaydi; qiyshayib qolgani esa g'ildiragiga o'giriladi.
+ * `fuel` — soniyasiga bakka shuncha qaytadi: to'xtab yana tezlashishga ketadigan benzin shundan qoplanadi.
+ */
+export const WEB = { pull: 3.2, still: 2.5, hold: 45, turn: 7, spin: 4, fuel: 0.016 }
 
 export interface WheelState {
   x: number; y: number; angle: number
@@ -345,34 +358,54 @@ export class Vehicle {
     this.last = this.speed
     this.surge += (pull - this.surge) * Math.min(1, dt * LEAN.smooth)
     if (both) chassis.applyTorqueImpulse(this.surge * car.mass * LEAN.share * clamp(1 + ((car.mass - 1600) / 1600) * LEAN.heavy, 0.55, 1.8) * dt, true)
-    if (grounded && !both && !this.bodyContact) {
+    if ((grounded || this.bodyContact) && !both) {
       const spin = chassis.angvel()
       const over = spin - clamp(spin, -LAND.spin, LAND.spin)
       const slope = this.grade(chassis.translation().x)
       // Burchak farqining kosinusi: mashina yo'nalishi (fx, fy) bilan yer yo'nalishi (1, slope) orasida.
-      if (over !== 0 && fx + fy * slope > dcos(LAND.tilt) * Math.sqrt(1 + slope * slope)) chassis.applyTorqueImpulse(-over * Math.min(1, LAND.calm * dt) * car.inertia, true)
+      const n = Math.sqrt(1 + slope * slope)
+      // Yo'nalishlar orasidagi burchak sinusi: qiyshayish qaysi tomonga va qancha.
+      if (fx + fy * slope > dcos(LAND.tilt) * n) chassis.applyTorqueImpulse((-over * Math.min(1, LAND.calm * dt) - (LAND.right * dt * (fy - fx * slope)) / n) * car.inertia, true)
     }
     const authority = grounded ? (both ? 0 : 0.35) : clamp(this.airborne / 0.08, 0, 1)
     if (authority > 0) {
       const spin = chassis.angvel()
       const flip = grounded ? 0 : (right ? 1 : 0) - (left ? 1 : 0)
       this.flipped = !grounded && (this.flipped || (flip !== 0 && this.airborne > FLIP.wait))
-      // Saltodan keyin nitro bosib turilsa ham mashina o'nglanadi: barmoqni nitrodan olish shart emas.
-      const dir = ((this.flipped ? gas : input.gas) ? 1 : 0) - (input.brake ? 1 : 0)
+      // Saltodan keyin pedal bosib turilsa ham mashina tekis o'nglanadi: barmoqni olish shart emas.
+      const dir = this.flipped ? 0 : (input.gas ? 1 : 0) - (input.brake ? 1 : 0)
       const { accel, maxSpin } = car.air
       let a = 0
       if (flip !== 0 && this.flipped) a = clamp((flip * maxSpin * FLIP.spin - spin) * 8, -accel * FLIP.accel, accel * FLIP.accel)
-      else if (dir !== 0) a = spin * dir < maxSpin ? dir * accel * (spin * dir < 0 ? 1.7 : 1) : 0
       else if (grounded) a = -spin * 1.1
       else {
         // Burun qo'nadigan joyning qiyaligiga moslanadi: ag'darilib ketayotgan mashina ham eng yaqin tomondan o'nglanadi.
-        const off = clamp(this.grade(chassis.translation().x + v.x * 0.4), -LEVEL.most, LEVEL.most) - angle
+        const off = clamp(this.grade(chassis.translation().x + v.x * 0.4), -LEVEL.most, LEVEL.most) + dir * LEVEL.nose - angle
         const turn = off - TAU * Math.round((off - (this.flipped ? spin * FLIP.ahead : 0)) / TAU)
         const limit = accel * (this.flipped ? FLIP.limit : LEVEL.limit * clamp(this.airborne / LEVEL.late, 0.3, 1))
         a = this.flipped ? clamp(turn * FLIP.pull - spin * FLIP.calm, -limit, limit) : clamp(turn * LEVEL.pull - spin * LEVEL.calm, -limit, limit)
       }
       chassis.applyTorqueImpulse(a * authority * tuning.air * car.inertia * dt, true)
     }
+  }
+
+  /** To'rda: mashina sekinlashadi va yo'lga tekis turadi. Har mayda qadamda, kuchlardan keyin chaqiriladi. */
+  tangle(dt: number): void {
+    const { chassis } = this
+    const { front, rear } = this.wheels
+    const v = chassis.linvel()
+    const grounded = front.state.contact || rear.state.contact || this.bodyContact
+    const slow = v.x * v.x + v.y * v.y < WEB.still * WEB.still
+    const keep = 1 - Math.min(1, (grounded && slow ? WEB.hold : WEB.pull) * dt)
+    for (const b of [chassis, front.hub, front.body, rear.hub, rear.body]) {
+      const u = b.linvel()
+      b.setLinvel({ x: u.x * keep, y: grounded ? u.y * keep : u.y }, true)
+    }
+    for (const w of [front, rear]) w.body.setAngvel(w.body.angvel() * keep, true)
+    // Burchak yo'l qiyaligiga qaytadi: salto o'rtasida ushlangan mashina ham g'ildiragi bilan tushadi.
+    if (front.state.contact && rear.state.contact) return
+    const off = this.grade(chassis.translation().x) - chassis.rotation()
+    chassis.setAngvel(clamp((off - TAU * Math.round(off / TAU)) * WEB.turn, -WEB.spin, WEB.spin), true)
   }
 
   /** Mashina tushadigan yo'lning qiyaligi: ko'prikdan balandda bo'lsa — ko'prikniki, tagidagi jarniki emas. */
@@ -392,7 +425,14 @@ export class Vehicle {
     const away = (v.y - v.x * slope) / n
     const touch = this.bodyContact || this.wheels.front.state.contact || this.wheels.rear.state.contact
     if (!touch && this.soak === 0) { this.fall = -away; return }
-    if (this.fall > 2) { this.soak = SOAK.time; this.hardest = this.fall; this.fall = 0 }
+    if (this.fall > 2) {
+      const angle = chassis.rotation()
+      const skew = clamp((Math.abs(dsin(angle) - dcos(angle) * slope) / n - SCRUB.from) / (SCRUB.full - SCRUB.from), 0, 1) * SCRUB.most
+      if (skew > 0) for (const b of [chassis, this.wheels.front.hub, this.wheels.front.body, this.wheels.rear.hub, this.wheels.rear.body]) this.slow(b, -v.x * skew, -v.x * slope * skew)
+      this.soak = SOAK.time
+      this.hardest = this.fall
+      this.fall = 0
+    }
     if (this.soak === 0) return
     this.soak = Math.max(0, this.soak - dt)
     const extra = away - SOAK.least - SOAK.share * this.hardest

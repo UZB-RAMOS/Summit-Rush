@@ -206,7 +206,7 @@ test('garajda mashina sudrab aylantiriladi', async ({ page }) => {
   await expect.poll(async () => Math.abs(await turn())).toBeLessThan(0.02)
 })
 
-test('olmos yigʻiladi, daraja oshadi: tanga beradi va yangi xaritani ochadi', async ({ page }) => {
+test('olmos yigʻiladi, daraja oshadi: olmos va tanga beradi, yangi xaritani ochadi', async ({ page }) => {
   await openMenu(page, { coins: 0, gems: 9, level: 2 })
   await tab(page, 'Xaritalar')
   await expect(page.getByRole('radio', { name: /^Qizil qum/ })).toBeDisabled()
@@ -222,7 +222,7 @@ test('olmos yigʻiladi, daraja oshadi: tanga beradi va yangi xaritani ochadi', a
   expect(await saved(page)).toMatchObject({ gems: 15, level: 2 })
   await tab(page, 'Vazifalar')
   await page.locator('.tasks .raise').click()
-  expect(await saved(page)).toMatchObject({ coins: 800, gems: 0, level: 3 })
+  expect(await saved(page)).toMatchObject({ coins: 800, gems: 20, level: 3 })
   await expect(page.locator('.rank b')).toHaveText('3')
   await tab(page, 'Xaritalar')
   await expect(page.getByRole('radio', { name: /^Qizil qum/ })).toBeEnabled()
@@ -282,6 +282,17 @@ test('noyob toʻplam faqat olmosga: tanga oʻrnini bosmaydi, olinganda bir yoʻl
   expect(after).toMatchObject({ coins: 500_000, gems: 0 })
   expect(after.styles.cityCoupe.on).toMatchObject({ paint: 'tilla', stripe: 'suzani', neon: 'tilla', plate: 'shoh', hood: 'karbon' })
   await expect(fit).toHaveText(/Oʻrnatilgan/)
+  // Tasodifiy to'plam olingach ro'yxatda qoladi, boshqasi kiyilsa ham unga qaytsa bo'ladi.
+  await page.locator('[data-kit="dice"]').click()
+  await fit.click()
+  await expect(page.locator('[data-kit="mix:0"]')).toHaveAttribute('aria-checked', 'true')
+  const mine = (await saved(page) as { styles: Record<string, { on: Record<string, string> }> }).styles.cityCoupe.on
+  await page.locator('[data-kit="shoh"]').click()
+  await fit.click()
+  await page.locator('[data-kit="mix:0"]').click()
+  await fit.click()
+  expect((await saved(page) as typeof after).styles.cityCoupe.on).toEqual(mine)
+  await expect(page.locator('[data-kit^="mix:"]')).toHaveCount(1)
   // Tasodifiy tanlovda olmosli qism chiqmaydi.
   for (let i = 0; i < 12; i++) { await page.locator('[data-kit="dice"]').click(); await expect(fit.locator('.gem')).toHaveCount(0) }
 })
@@ -302,4 +313,22 @@ test('boshqa sahifa ichida ochilsa, login soʻralmaydi: server yoʻq, garaj darr
   await expect(inside.locator('[data-acc=new], [data-acc=in]')).toHaveCount(0)
   expect(sent).toEqual([])
   await context.close()
+})
+
+test('sinov yoʻli: yangi oʻyinchiga ham ochiq, tezlikni oʻlchaydi, tanga va rekord bermaydi', async ({ page }) => {
+  await page.goto('/?intro=0')
+  await page.locator('#tab-routes').click()
+  const road = page.locator('.routes .proving')
+  await expect(road).toBeVisible()
+  await road.click()
+  await page.getByRole('button', { name: 'Haydash' }).click()
+  await expect(page.locator('.trial')).toBeVisible({ timeout: 20_000 })
+  await page.keyboard.down('w')
+  await expect(page.locator('.trial')).toContainText(/[1-9]\d* km\/soat/, { timeout: 20_000 })
+  await page.keyboard.up('w')
+  const data = await page.evaluate(() => (window as unknown as { __game: { save: { data: { best: Record<string, number>; coins: number } } } }).__game.save.data)
+  expect(data.best).toEqual({})
+  // Sahifa yangilansa ham tanlov saqlanadi.
+  await page.goto('/?intro=0')
+  await expect(page.locator('.ticket')).toContainText('Sinov yoʻli')
 })

@@ -101,7 +101,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
       expect(await tight(), `${lang}: toʻplamlar`).toEqual([])
       await fit.click()
       await expect(page.locator('.swap')).toBeVisible()
-      await page.waitForTimeout(400) // panel sirgʻalib chiqadi
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null)))) // panel sirgʻalib chiqadi
       expect(await tight(), `${lang}: tasdiq`).toEqual([])
       for (const b of await page.locator('.swap button').all()) {
         const r = (await b.boundingBox())!

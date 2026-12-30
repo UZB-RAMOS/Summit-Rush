@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, DAILY_TRIES, FACTORY, GEM_COINS, GIFTS, LADDERS, LEVEL_MAPS, levelCoins, levelCost, PAINTS, partGems, partPrice, partSeason, PEAKS, RETIRED, ROUTES, SLOTS, STATS, TOP_LEVEL, TUNING, upgradeCost, type Slot } from '@sr/content'
+import { CAR_KEYS, CARS, DAILY_TRIES, FACTORY, GEM_COINS, GIFTS, KITS, LADDERS, LEVEL_MAPS, levelCoins, levelCost, levelGems, PAINTS, partGems, partPrice, partSeason, PEAKS, RETIRED, ROUTES, SLOTS, STATS, TOP_LEVEL, TUNING, upgradeCost, type Slot } from '@sr/content'
 import { beforeEach, expect, test } from 'vitest'
 import { accentOf, contrast, paintColor } from '../src/accent.ts'
 import { spoilerOf } from '../src/car/extras.ts'
@@ -217,20 +217,20 @@ test('menyu urgʻu rangi har qanday boʻyoqda oʻqiladi', () => {
   for (const p of PAINTS) expect(contrast(accentOf(paintColor('cityCoupe', { ...FACTORY, paint: p.id }))), p.id).toBeGreaterThanOrEqual(6.4)
 })
 
-test('daraja olmosga oshadi: tanga beradi, xaritani masofadan oldin ochadi, eski yozuvda birinchi daraja', () => {
+test('daraja olmosga oshadi, olmosni olmaydi: ustiga olmos va tanga beradi, xaritani masofadan oldin ochadi, eski yozuvda birinchi daraja', () => {
   const save = load({ v: 2, coins: 0, best: { vodiy: 100 } })
   expect(save.data).toMatchObject({ gems: 0, level: 1 })
   expect(save.levelUp()).toBe(false)
   save.earn(5, levelCost(1) + levelCost(2) + 3)
   const qum = ROUTES.find((r) => r.id === 'qum')!
-  expect(save.next()).toMatchObject({ level: 2, map: null, ready: true })
+  expect(save.next()).toMatchObject({ level: 2, map: null, ready: true, gems: levelGems(2), have: levelCost(1) })
   expect(save.levelUp()).toBe(true)
   expect(save.locked(qum)).toBeGreaterThan(0)
   expect(save.next()).toMatchObject({ level: LEVEL_MAPS.qum, map: qum, ready: true })
   expect(save.levelUp()).toBe(true)
   expect(save.locked(qum)).toBe(0)
   expect(save.levelUp()).toBe(false)
-  expect(again().data).toMatchObject({ gems: 3, level: 3, coins: 5 + levelCoins(2) + levelCoins(3) })
+  expect(again().data).toMatchObject({ gems: levelCost(1) + levelCost(2) + 3 + levelGems(2) + levelGems(3), grown: 3, level: 3, coins: 5 + levelCoins(2) + levelCoins(3) })
   expect(load({ v: 2, gems: 9999, level: TOP_LEVEL }).next()).toBeNull()
   expect(load({ v: 2, gems: -4, level: 'x' }).data).toMatchObject({ gems: 0, level: 1 })
 })
@@ -265,4 +265,35 @@ test('tanga yetmasa olmos qoʻshiladi: 1 olmos = 300 tanga, qaytimi tanga boʻli
   expect(tuned.upgrade('cityCoupe', 0, true)).toBe(true)
   const swap = Math.ceil(cost / GEM_COINS)
   expect(tuned.data).toMatchObject({ coins: swap * GEM_COINS - cost, gems: 20 - swap })
+})
+
+test('tasodifiy toʻplam saqlanadi: boshqa toʻplam kiyilsa ham yoʻqolmaydi va qayta bepul kiyiladi', () => {
+  const billur = KITS.find((k) => k.id === 'billur')!
+  const mine = { ...FACTORY, paint: 'olov-qizil', stripe: 'poyga', ink: 'oq', neon: 'feruza' }
+  const save = load({ v: 2, coins: 500_000, gems: 500 })
+  expect(save.fitKit('cityCoupe', mine, true)).toBe(true)
+  expect(save.data.mixes).toEqual([{ paint: 'olov-qizil', stripe: 'poyga', ink: 'oq', neon: 'feruza' }])
+  expect(save.fitKit('cityCoupe', { ...FACTORY, ...billur.style }, false)).toBe(true)
+  expect(save.style('cityCoupe').paint).toBe('xrom')
+  // Tayyor toʻplam roʻyxatga qoʻshilmaydi, oʻziniki bitta boʻlib qoladi, qayta ochilganda ham joyida.
+  const back = again()
+  expect(back.data.mixes).toHaveLength(1)
+  expect(back.costOf('cityCoupe', back.data.mixes[0])).toEqual({ coins: 0, gems: 0 })
+  expect(back.fitKit('cityCoupe', { ...FACTORY, ...back.data.mixes[0] }, false)).toBe(true)
+  expect(back.style('cityCoupe')).toMatchObject({ paint: 'olov-qizil', stripe: 'poyga', neon: 'feruza' })
+  expect(back.data.mixes).toHaveLength(1)
+})
+
+test('qismma-qism yigʻilgan koʻrinish ham toʻplam ustidan yozilganda saqlanadi; buzuq yozuv oʻqilmaydi', () => {
+  const save = load({ v: 2, coins: 500_000, gems: 0 })
+  save.fit('cityCoupe', 'paint', 'maysa')
+  save.fit('cityCoupe', 'neon', 'feruza')
+  save.fitKit('cityCoupe', { ...FACTORY, ...KITS.find((k) => k.id === 'poyga')!.style }, false)
+  expect(save.data.mixes).toEqual([{ paint: 'maysa', neon: 'feruza' }])
+  // Pul yetmasa hech narsa oʻzgarmaydi.
+  const poor = load({ v: 2, coins: 0, gems: 0 })
+  expect(poor.fitKit('cityCoupe', { paint: 'maysa' }, true)).toBe(false)
+  expect(poor.data.mixes).toEqual([])
+  expect(load({ v: 2, mixes: [{ paint: 'yoq-rang' }, 5, null, { paint: 'maysa', bosh: 'x' }] }).data.mixes).toEqual([{ paint: 'maysa' }])
+  expect(load({ v: 2, mixes: 'x' }).data.mixes).toEqual([])
 })

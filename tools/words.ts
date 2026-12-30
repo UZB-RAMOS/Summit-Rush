@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseAst } from 'rolldown/parseAst'
-import { CARS, GROUPS, KITS, LADDERS, ROUTES, TUNING, UPGRADES } from '@sr/content'
+import { CARS, GROUPS, KITS, LADDERS, PROVING, ROUTES, TUNING, UPGRADES } from '@sr/content'
 import { PHRASES } from '@sr/net'
 
 const SRC = join(import.meta.dirname, '../apps/game/src')
@@ -43,7 +43,7 @@ export function gameWords(): Set<string> {
     walk(parseAst(readFileSync(join(SRC, f), 'utf8'), { lang: 'ts' }) as unknown as Node)
   }
   for (const c of Object.values(CARS)) { out.add(c.about); out.add(c.kind) }
-  for (const r of ROUTES) out.add(r.name)
+  for (const r of [...ROUTES, PROVING]) out.add(r.name)
   for (const u of UPGRADES) out.add(u.name)
   for (const [, name] of GROUPS) out.add(name)
   for (const s of TUNING) { out.add(s.name); out.add(s.stock); if (s.slot !== 'plate') for (const p of s.parts) out.add(p.name) }

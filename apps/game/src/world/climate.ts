@@ -4,7 +4,7 @@ import { hash } from './noise.ts'
 import { moodTheme, THEMES, type Hour, type Mood, type Spell, type Theme, type Wish } from './theme.ts'
 
 /** Havoning holati: hammasi 0 — ochiq. */
-const AIR = { cover: 0, rain: 0, hail: 0, snow: 0, dust: 0, leaves: 0, fog: 0, wind: 0, storm: 0, bow: 0, wet: 0, white: 0 }
+const AIR = { cover: 0, rain: 0, hail: 0, snow: 0, dust: 0, leaves: 0, fog: 0, wind: 0, storm: 0, bow: 0, wet: 0, white: 0, pool: 0 }
 export type AirKey = keyof typeof AIR
 export type AirState = Record<AirKey, number>
 export const AIR_KEYS = Object.keys(AIR) as AirKey[]
@@ -12,14 +12,14 @@ export const AIR_KEYS = Object.keys(AIR) as AirKey[]
 const SPELLS: Record<Spell, Partial<AirState>> = {
   clear: { wind: 0.12 },
   cloudy: { cover: 0.72, wind: 0.3 },
-  rain: { cover: 0.88, rain: 0.8, wind: 0.35, wet: 1 },
-  storm: { cover: 1, rain: 1.25, wind: 0.8, storm: 1, wet: 1 },
-  rainbow: { cover: 0.1, rain: 0.1, bow: 1, wet: 0.75, wind: 0.15 },
+  rain: { cover: 0.88, rain: 0.8, wind: 0.35, wet: 1, pool: 0.8 },
+  storm: { cover: 1, rain: 1.25, wind: 0.8, storm: 1, wet: 1, pool: 1 },
+  rainbow: { cover: 0.1, rain: 0.1, bow: 1, wet: 0.75, wind: 0.15, pool: 1 },
   wind: { cover: 0.28, leaves: 1, wind: 1 },
   fog: { cover: 0.5, fog: 1, wet: 0.3, wind: 0.05 },
   snow: { cover: 0.72, snow: 0.7, white: 1, wind: 0.2 },
   blizzard: { cover: 0.95, snow: 1.4, white: 1, wind: 1, fog: 0.4 },
-  hail: { cover: 0.95, hail: 1, rain: 0.2, white: 0.22, wind: 0.5, wet: 0.7 },
+  hail: { cover: 0.95, hail: 1, rain: 0.2, white: 0.22, wind: 0.5, wet: 0.7, pool: 0.5 },
   sand: { cover: 0.3, dust: 1, wind: 1 },
 }
 
@@ -45,6 +45,8 @@ const MAPS: Record<MapId, { hour: number; own: Hour; plan: Plan }> = {
   samarqand: { hour: 14.5, own: 'day', plan: [['clear', 24], ['wind', 20, 0.7], ['cloudy', 12], ['rain', 32], ['rainbow', 28], ['sand', 30, 0.8], ['storm', 30], ['snow', 38], ['fog', 24]] },
   shahar: { hour: 20.8, own: 'night', plan: [['clear', 24], ['cloudy', 10], ['rain', 34], ['storm', 32], ['fog', 26], ['snow', 38], ['clear', 22], ['hail', 22], ['wind', 20, 0.6]] },
 }
+/** Yomg'irdan keyin chuqurlarda qoladigan ko'lmak: yog'in yo'q paytda ham qisman turadi. Cho'l, tuz ko'li va dovonda yo'q. */
+const DAMP: Partial<Record<MapId, number>> = { vodiy: 0.42, samarqand: 0.3, shahar: 0.6, neft: 0.6, botqoq: 0.5 }
 /** Bir ob-havodan ikkinchisiga o'tish, soniya. Yer sekinroq ho'l bo'ladi, qor esa asta erib ketadi. */
 const FADE = 10
 const SOAK = 16
@@ -227,10 +229,17 @@ export class Climate {
       before = t < plan[0][1] ? now : plan[(i + plan.length - 1) % plan.length]
     }
     o.spell = now[0]
+    const damp = (s: Spell) => (s === 'snow' || s === 'blizzard' || s === 'sand' ? 0 : (DAMP[this.map] ?? 0))
     const [A, B] = [SPELLS[before[0]], SPELLS[now[0]]]
     const [la, lb] = [before[2] ?? 1, now[2] ?? 1]
     for (const k of AIR_KEYS) {
       const [a, b] = [(A[k] ?? 0) * la, (B[k] ?? 0) * lb]
+      if (k === 'pool') {
+        // Ko'lmak yomg'irda tez to'ladi, keyin butun keyingi havo davomida asta quriydi.
+        const [x, y] = [Math.max(a, damp(before[0])), Math.max(b, damp(now[0]))]
+        o.air.pool = x + (y - x) * soft(clamp(since / (y > x ? SOAK : now[1] * 0.9) / Math.max(0.05, pace)))
+        continue
+      }
       const slow = k === 'wet' || k === 'white'
       const [x0, x1] = TURN[k]?.[b > a ? 0 : 1] ?? RISE
       o.air[k] = a + (b - a) * soft(clamp((since / ((slow ? SOAK : FADE) * Math.max(0.05, pace)) - x0) / (x1 - x0)))

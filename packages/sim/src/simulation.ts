@@ -5,7 +5,7 @@ import { clamp, dcos, dsin } from './dmath.ts'
 import type { ItemKind } from './items.ts'
 import { Steering } from './steer.ts'
 import { BOARDS, type Track } from './track.ts'
-import { DASH, DEFAULT_TUNING, GROUND_GROUPS, Vehicle, type Input, type Tuning, type WheelState } from './vehicle.ts'
+import { DASH, DEFAULT_TUNING, GROUND_GROUPS, Vehicle, WEB, type Input, type Tuning, type WheelState } from './vehicle.ts'
 
 export const DT = 1 / 120
 /**
@@ -20,6 +20,8 @@ const BOTCHED = 0.42
 export const WEDGED_S = 2
 /** Singan ko'prikdan tushayotgan mashinani bosib turilgan gaz ag'darib yubormasin: ikkala o'q shuncha soniya yerda tursa, pedal qaytadi. */
 const FALL = { most: 3, settled: 0.15 }
+/** To'rdan bo'shagan mashina shuncha soniya ag'darilgan hisoblanmaydi: to'r hech kimning yurishini tugatmaydi. */
+const FREED = 1.2
 /** Mashina o'rtasidan shuncha metr yondagi buyum ham olinadi: bitta qatorda yurgan mashina shu qatordagisini to'la oladi. */
 const REACH = 1.75
 const IDLE: Input = { gas: false, brake: false }
@@ -29,7 +31,7 @@ export const REWARD = { bridge: 10, checkpoint: 40, checkpointFuel: 0.3, finish:
  * Silliq qo'nish: shuncha soniya uchgan mashinaning ikkala g'ildiragi `gap` soniya ichida yerga tegsa, u oldinga otiladi.
  * Ketma-ket silliq qo'nishlar sanaladi: har biri trik tangasini `step` ga ko'paytiradi, `most` tagacha. Qiyshiq qo'nish hisobni nolga tushiradi.
  */
-export const SMOOTH = { air: 0.6, gap: 0.03, step: 0.25, most: 5 }
+export const SMOOTH = { air: 0.45, gap: 0.03, step: 0.25, most: 5 }
 const TAU = 6.283185307179586
 
 /** empty — benzin tugab to'xtadi. */
@@ -82,6 +84,8 @@ export interface SimState {
   airborne: number
   /** Yonboshda yoki qimirlay olmay yotgan vaqt, soniya. */
   stuck: number
+  /** O'rgimchak to'riga o'ralgan. */
+  web?: boolean
 }
 
 interface Bridge extends BridgeState {
@@ -114,6 +118,8 @@ export class Simulation {
   /** Ostidagi ko'prik singan: mashina yerga o'tirguncha shuncha qadam pedal ishlamaydi. */
   private falling = 0
   private landed = 0
+  /** To'r va undan keyingi himoya yana shuncha soniya. */
+  private safe = 0
   private readonly trick = { air: 0, turn: 0, settle: -1, clean: false }
   private digest = 0x811c9dc5
   private readonly view = new DataView(new ArrayBuffer(8))
@@ -207,13 +213,17 @@ export class Simulation {
     const { state: s, vehicle: v } = this
     // Tugaganidan keyin mashina o'zi to'xtaydi, tugmalar ishlamaydi.
     const running = s.status === 'running'
-    const active: Input = running ? (this.falling ? IDLE : input) : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
+    const web = running && input.web === true
+    this.safe = web ? FREED : Math.max(0, this.safe - DT)
+    const active: Input = running ? (this.falling || web ? IDLE : input) : { gas: false, brake: s.status !== 'crashed' && v.speed > 0.8 }
     this.crossBridges()
     const before = { x: v.chassis.linvel().x, y: v.chassis.linvel().y }
     const parts = substeps(Math.max(Math.abs(v.wheels.front.body.angvel()), Math.abs(v.wheels.rear.body.angvel())))
     this.world.timestep = DT / parts
     for (let i = 0; i < parts; i++) {
+      const { fuel } = v
       v.control(active, DT / parts)
+      if (web) { v.tangle(DT / parts); v.fuel = Math.min(1, fuel + (WEB.fuel * DT) / parts) }
       this.world.step()
       v.read(DT / parts)
     }
@@ -239,6 +249,8 @@ export class Simulation {
     s.dash = v.dash / DASH.time
     s.braking = v.braking
     s.airborne = v.airborne
+    if (this.track.proving) v.fuel = 1
+    s.web = web
     s.fuel = v.fuel
     s.nitro = v.nitro
     if (s.status === 'running') {
@@ -255,7 +267,7 @@ export class Simulation {
       }
       const upsideDown = dcos(angle) < 0.15 && v.bodyContact
       const wedged = v.bodyContact && !s.front.contact && !s.rear.contact && vel.x * vel.x + vel.y * vel.y < 0.25
-      s.stuck = upsideDown || wedged ? s.stuck + DT : 0
+      s.stuck = this.safe === 0 && (upsideDown || wedged) ? s.stuck + DT : 0
       if (this.falling) {
         this.landed = s.front.contact && s.rear.contact ? this.landed + 1 : 0
         this.falling = this.landed * DT >= FALL.settled ? 0 : this.falling - 1
@@ -264,8 +276,8 @@ export class Simulation {
       this.still = s.fuel > 0 || Math.abs(s.speed) > 0.5 ? 0 : this.still + DT
       if (s.distance >= this.track.length) {
         s.status = 'finished'
-        s.coins += REWARD.finish
-      } else if (v.roofContact || this.botched(p.x, angle) || s.stuck >= (upsideDown ? TIPPED_S : WEDGED_S)) s.status = 'crashed'
+        if (!this.track.proving) s.coins += REWARD.finish
+      } else if (this.safe === 0 && ((v.roofContact && this.tipped(p.x, angle)) || this.botched(p.x, angle) || s.stuck >= (upsideDown ? TIPPED_S : WEDGED_S))) s.status = 'crashed'
       else if (this.still > 1.2 || this.dry > 12) s.status = 'empty'
     }
     // Tugagandan keyingi g'ildirab to'xtash natijaga kirmaydi.
@@ -302,6 +314,7 @@ export class Simulation {
       const at = Math.max(line.x0, Math.min(line.x1, x))
       if (y < deckLine(line, at)) continue
       const standing = [s.front, s.rear].some((w) => w.contact && w.x > line.x0 && w.x < line.x1)
+      if (standing && this.safe > 0) continue // to'r ushlab turgan mashina ko'prikni sindirmaydi
       if (standing) {
         const slow = clamp((SAFE_SPEED - Math.abs(v.speed)) / (SAFE_SPEED - 1), 0, 1)
         const before = b.strain
@@ -336,8 +349,14 @@ export class Simulation {
 
   /** Salto o'xshamadi: g'ildiragi yoki kuzovi yerga tekkanda mashina yonboshlab yoki teskari turibdi. Yaqin atrofdagi eng mos qiyalik hisobga olinadi. */
   private botched(x: number, angle: number): boolean {
-    const { vehicle: v, track } = this
+    const { vehicle: v } = this
     if (!v.rolling || !(v.bodyContact || v.wheels.front.state.contact || v.wheels.rear.state.contact)) return false
+    return this.tipped(x, angle)
+  }
+
+  /** Mashina yerga nisbatan 65° dan ko'p qiyshaygan: endi g'ildiragiga qaytmaydi. Ozroq qiyshaygani tomi tegsa ham yuraveradi. */
+  private tipped(x: number, angle: number): boolean {
+    const { track } = this
     const [c, s] = [dcos(angle), dsin(angle)]
     if (c > BOTCHED) return false // ko'prik ustida yer qiyaligi hisobga olinmaydi
     for (const dx of [-3, 0, 3]) {
@@ -377,7 +396,7 @@ export class Simulation {
   private checkpoints(): void {
     const { state: s } = this
     const at = this.checkpoint * CHECKPOINT_M
-    if (s.distance < at || at >= this.track.length) return
+    if (s.distance < at || at >= this.track.length || this.track.proving) return
     this.checkpoint++
     s.coins += REWARD.checkpoint
     s.fuel = this.vehicle.fuel = Math.min(1, s.fuel + REWARD.checkpointFuel)
@@ -386,6 +405,7 @@ export class Simulation {
 
   /** Havoda turish va aylanish uchun mukofot: faqat g'ildirakka eson-omon qo'nilsa beriladi. */
   private tricks(angle: number): void {
+    if (this.track.proving) return
     const { state: s, vehicle: v, trick: t } = this
     const front = s.front.contact
     const rear = s.rear.contact
@@ -411,7 +431,7 @@ export class Simulation {
     if (!t.clean && t.air >= SMOOTH.air) s.combo = 0
     const turn = Math.abs(t.turn)
     const flips = Math.floor((turn + 0.9) / TAU)
-    let value = t.air >= 1 ? REWARD.air * (1 + Math.floor((t.air - 1) / 0.5)) : 0
+    let value = t.air >= 0.7 ? REWARD.air * (1 + Math.floor((t.air - 0.7) / 0.3)) : 0
     if (flips > 0) value += REWARD.flip + (flips - 1) * REWARD.nextFlip
     if (value > 0 && dcos(angle) > 0.3) {
       value = Math.round(value * (t.clean ? REWARD.clean + SMOOTH.step * Math.max(0, (s.combo ?? 0) - 1) : 1))

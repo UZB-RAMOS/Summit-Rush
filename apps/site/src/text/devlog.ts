@@ -6,6 +6,34 @@ export interface Post { slug: string; date: string; title: Text; lead: Text; bod
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
   {
+    slug: 'web-rockets-and-a-test-road', date: '2026-12-30', picture: 'race',
+    title: { uz: 'To‘r raketasi, sinov yo‘li va yomg‘irdan keyingi ko‘lmaklar', ru: 'Ракеты с паутиной, тестовая дорога и лужи после дождя', en: 'Web rockets, a test road and puddles after rain' },
+    lead: {
+      uz: 'Poygada raqibni besh soniya ushlab turish mumkin. Mashinangiz kuchini esa hammaga ochiq tekis yo‘lda o‘lchaysiz.',
+      ru: 'В гонке соперника теперь можно задержать на пять секунд. А силу машины измерить на ровной дороге, открытой для всех.',
+      en: 'In a race you can now hold a rival still for five seconds. And you can measure your car on a flat road that is open to everyone.',
+    },
+    body: {
+      uz: ['Onlayn poygada yo‘lda binafsha raketalar turadi. Olganingizdan keyin Q tugmasini yoki telefonda raketa belgisini bosing va tepadagi oynadan raqibni tanlang. Raketa uni o‘rgimchak to‘riga o‘raydi, besh soniyadan keyin qo‘yib yuboradi. To‘r mashinani ag‘darmaydi va benzinini yemaydi.', '## Sinov yo‘li', 'Xaritalar qatorida birinchi bo‘lib turadi va yangi o‘yinchiga ham ochiq. Yo‘l tekis va bo‘sh, benzin tugamaydi. O‘yin eng yuqori tezlikni, 100 km/soatgacha vaqtni, 400 metr va bir kilometrni o‘lchab beradi.', '## Daraja endi olmos beradi', 'Yangi darajaga o‘tganda olmoslaringiz kamaymaydi, ustiga yana olmos qo‘shiladi.', '## Tabiat', '“Qiyin” grafikada yomg‘irdan keyin yo‘lda ko‘lmak qoladi va unda osmon aks etadi. Bulutlar hajmli bo‘ldi, qorli yo‘lda shina izlari ochiladi, tungi daraxtlar endi kunduzgidek yashil emas.'],
+      ru: ['В онлайн-гонке на дороге стоят фиолетовые ракеты. Подберите одну, нажмите Q или значок ракеты на телефоне и выберите соперника в окне сверху. Ракета опутает его паутиной и через пять секунд отпустит. Паутина не переворачивает машину и не тратит её бензин.', '## Тестовая дорога', 'Она стоит первой в ряду карт и открыта даже новичкам. Дорога ровная и пустая, бензин не кончается. Игра измерит максимальную скорость, разгон до 100 км/ч, время на 400 метров и на километр.', '## Уровень теперь дарит алмазы', 'При переходе на новый уровень алмазы не списываются, а добавляются.', '## Природа', 'На графике «Тяжёлая» после дождя на дороге остаются лужи, и в них отражается небо. Облака стали объёмными, на снегу видны колеи, а деревья ночью больше не зелёные, как днём.'],
+      en: ['Purple rockets now stand on the road in online races. Pick one up, press Q or tap the rocket icon on a phone, and choose a rival in the panel at the top. The rocket wraps them in a spider web and lets go after five seconds. The web never rolls a car over and does not burn its fuel.', '## The test road', 'It comes first in the row of maps and is open even to new players. The road is flat and empty, and the fuel never runs out. The game measures your top speed, the time to 100 km/h, the 400 metres and the kilometre.', '## Levels now give diamonds', 'Moving up a level no longer takes your diamonds. It adds more.', '## Nature', 'On Ultra graphics, rain leaves puddles on the road and the sky reflects in them. Clouds have real volume, tyres cut tracks through the snow, and trees at night are no longer as green as at noon.'],
+    },
+  },
+  {
+    slug: 'heavier-cars-and-saved-kits', date: '2026-12-30', picture: 'drive',
+    title: { uz: 'Mashinalar yerda yuradi, to‘plamlar esa saqlanadi', ru: 'Машины держатся дороги, а наборы сохраняются', en: 'Cars stay on the road, and your kits stay saved' },
+    lead: {
+      uz: 'Mashina ozgina qiyshaysa ham dumalab ketar va uzoq uchib yurar edi. Ikkalasini ham tuzatdik.',
+      ru: 'Машина переворачивалась от небольшого наклона и слишком долго летала. Мы исправили и то и другое.',
+      en: 'Cars rolled over from a small tilt and spent too long in the air. We fixed both.',
+    },
+    body: {
+      uz: ['Havodagi mashina endi og‘irroq: sakrash past va qisqa. Gaz burunni faqat biroz ko‘taradi va mashinani aylantirib yubormaydi. 65 darajagacha qiyshaygan mashina g‘ildiragiga qaytadi.', '## Mahorat baribir kerak', 'Qiyshiq qo‘nish tezlikni yeydi. Havoda pedalni qo‘yib yuborib, ikkala g‘ildirakka birdan qo‘nsangiz, mashina oldinga otiladi. To‘liq salto A va D tugmalarida qoldi, lekin endi uni tezroq boshlash kerak.', '## O‘z to‘plamlaringiz', 'Tuningda tasodifiy to‘plam olsangiz, u endi to‘plamlar qatorida saqlanadi. Boshqa to‘plamni kiysangiz ham, eskisiga bir bosishda qaytasiz.'],
+      ru: ['В воздухе машина теперь тяжелее: прыжки ниже и короче. Газ лишь немного поднимает нос и больше не закручивает машину. При наклоне до 65 градусов она возвращается на колёса.', '## Умение всё равно нужно', 'Кривая посадка съедает скорость. Отпустите педаль в воздухе, сядьте на обе оси сразу, и машину бросит вперёд. Полное сальто осталось на кнопках A и D, но начинать его теперь нужно раньше.', '## Ваши наборы', 'Случайный набор из тюнинга теперь сохраняется в ряду наборов. Наденьте другой, и к прежнему можно вернуться одним нажатием.'],
+      en: ['Cars are heavier in the air now, so jumps are lower and shorter. Gas lifts the nose only a little and no longer spins the car. Tilt up to 65 degrees and it drops back onto its wheels.', '## Skill still counts', 'A crooked landing costs speed. Let go of the pedal in the air, land on both axles together, and the car shoots forward. Full flips are still on A and D, but you need to start them sooner.', '## Your own kits', 'A random kit you take in tuning is now saved in the row of kits. Put on another one and you can go back to the old look with one tap.'],
+    },
+  },
+  {
     slug: 'landing-matters-again', date: '2026-12-29', picture: 'drive',
     title: { uz: 'Sakrash va qo‘nish yana haydovchining qo‘lida', ru: 'Прыжок и посадка снова зависят от водителя', en: 'Jumps and landings are back in your hands' },
     lead: {

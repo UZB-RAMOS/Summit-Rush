@@ -103,9 +103,9 @@ export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec4 vLook; varying vec3 vWorld; flat varying float vPattern;
-uniform sampler2D carReflection, noise; uniform vec2 resolution; uniform vec3 heading; uniform float mirrorOn, glow, time, beam, crust, wet, white, drift, windTime; uniform vec3 driftColor, car, blotch, skyTop, skyHorizon, sunColor, sunDir;
+uniform sampler2D carReflection, noise; uniform vec2 resolution; uniform vec3 heading; uniform float mirrorOn, glow, time, beam, crust, wet, white, pool, night, drift, windTime; uniform vec3 driftColor, car, blotch, skyTop, skyHorizon, sunColor, sunDir;
 ${LAMP_GLSL}
-float snowCover = 0.;
+float snowCover = 0., pond = 0.;
 // Yuzaning og'ishi (x, z) va xiraligi: rang bosqichida topiladi, yorug'lik bosqichida ishlatiladi.
 vec2 bump = vec2(0.); float dull = 1.;
 ${relief ? 'uniform sampler2D relief;' : ''}
@@ -216,7 +216,17 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       float heap = mix(wide.r * .5 + mid.g * .5 + fine.b * .18, .43 + (wide.r - .5) * .22 + (mid.g - .5) * .1 + fine.b * .1 - (.05 + .4 * rut), road);
       snowCover = smoothstep(1.02 - white, 1.3 - white, heap + .22) * min(1., white * 2.);
       c = mix(c, vec3(.76, .81, .89) * (.9 + .16 * fine.r), snowCover * mix(.96, .8, road));
+      ${tier === 2 ? `if (road > 0.) {
+        // Shina izlarida qor ezilib, ho'l asfalt ochiladi; qator oralarida u uyulib qoladi.
+        float worn_ = smoothstep(.3, .75, rut) * smoothstep(.2, .5, fine.r * .4 + mid.g * .6) * mix(.3, 1., fhash(vec2(floor(vWorld.z / ${LANE.toFixed(2)}), 2.))) * smoothstep(.28, .6, texture2D(noise, vWorld.xz * vec2(.012, .09)).g + .08) * road * white;
+        c = mix(c, mix(vec3(.12, .13, .15), vec3(.42, .46, .52), fine.b * .7), worn_ * .78);
+        snowCover *= 1. - worn_ * .85;
+        float ridge_ = smoothstep(.45, .0, abs(inLane - 1.62)) + smoothstep(1., .1, ${ROAD.toFixed(2)} - az);
+        c = mix(c, vec3(.84, .88, .95), clamp(ridge_, 0., 1.) * snowCover * .5);
+        bump.y += (fine.g - .5) * .5 * clamp(ridge_, 0., 1.);
+      }` : ''}
     }
+    c = mix(c, dot(c, vec3(.3, .55, .15)) * vec3(.62, .8, 1.02), night * .62 * (1. - road) * (1. - snowCover));
     if (drift > 0.) {
       // Kuchli shamol yer ustida qor yoki qumni ilon izi qilib surib o'tadi.
       vec2 way = vec2(vWorld.x + windTime * 11., vWorld.z - windTime * .8);
@@ -251,6 +261,16 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       // Notekis dala nurni sochib yuboradi, shuning uchun o'rtacha yorug'ligi qaytariladi; maysa va qum donalari rangda ham bir oz farqlanadi.
       c *= 1. - .1 * crust * (1. - road * .4) + (1. - road) * (.1 + .5 * small.z * (1. - snowCover) * (1. - .6 * crust) + .22 * big.x);
     }` : ''}
+    ${tier === 2 ? `if (pool > 0. && road > 0. && !is(2.) && !is(4.) && !is(6.)) {
+      // Ko'lmak: g'ildirak izi va yo'l chetidagi chuqurlarda yig'iladi, suv sathi tekis, cheti ho'l.
+      float hole = texture2D(noise, vWorld.xz * vec2(.021, .052)).r * .56 + texture2D(noise, vWorld.xz * vec2(.075, .13) + .4).g * .36 + .05 * rut + .06 * smoothstep(2.2, .3, ${ROAD.toFixed(2)} - az) + (fine.r - .5) * .05;
+      float brim = mix(.66, .495, pool), sharp = fwidth(hole) + .006;
+      float damp = smoothstep(brim - .07, brim, hole) * road;
+      pond = smoothstep(brim, brim + sharp * 1.6, hole) * road * (1. - snowCover);
+      c *= 1. - .38 * damp * (1. - pond) - .5 * pond;
+      dull = mix(dull * (1. - .35 * damp), .2, pond);
+      bump *= 1. - .97 * pond;
+    }` : ''}
     ${tier === 2 ? `{
       // Bulut soyasi dala va yo'l ustidan sekin suzadi.
       float cloud = texture2D(noise, vWorld.xz * .0045 + vec2(time * .004, 0.)).r * .7 + texture2D(noise, vWorld.xz * .013 + vec2(time * .006, .3)).g * .3;
@@ -264,7 +284,14 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     float az = abs(vWorld.z);
     float road = 1. - smoothstep(${ROAD.toFixed(2)}, ${(ROAD + 0.06).toFixed(2)}, az);
     ${theme ? `
-    gloss = max(gloss, wet * (is(1.) ? .95 : is(3.) ? .9 : is(2.) ? .7 : .45)) * (1. - snowCover * .92);` : `
+    gloss = max(gloss, wet * (is(1.) ? .95 : is(3.) ? .9 : is(2.) ? .7 : .45)) * (1. - snowCover * .92);
+    gloss = max(gloss, pond);
+    ${tier === 2 ? `if (white > 0. && night < 1.) {
+      // Qor uchqunlari: faqat yaqinda, qaralgan burchakka qarab yonib-o'chadi.
+      vec2 cell = vWorld.xz * 26., id = floor(cell);
+      float far_ = length(vWorld - cameraPosition), on = step(.985, fhash(id)) * smoothstep(.3, .0, length(fract(cell) - .5));
+      outgoingLight += (sunColor * .6 + .25) * on * pow(.5 + .5 * sin(fhash(id + 7.) * 90. + dot(cameraPosition, vec3(1.7, 3.1, 2.3)) * 2.), 6.) * snowCover * smoothstep(26., 6., far_) * 1.6;
+    }` : ''}` : `
     // Plita choklari va yo'l o'rtasidagi chiziq.
     float px = fwidth(vWorld.x);
     float joint = abs(fract(vWorld.x / 6. + .5) - .5) * 6.;
@@ -301,7 +328,7 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     ${theme ? 'vec3 n = inverseTransformDirection(normalize(vNormal), viewMatrix);' : 'vec3 n = normalize(vec3(-slopeY / max(abs(slopeX), 1e-4) * sign(slopeX), 1., 0.));'}
     ${theme ? `
     vec2 bob = (texture2D(noise, vWorld.xz * .21 + time * vec2(.021, .013)).rg + texture2D(noise, vWorld.xz * .47 - time * vec2(.017, .024)).gr - 1.);
-    float ripple = is(6.) ? .1 : is(1.) ? .035 : .015;
+    float ripple = mix(is(6.) ? .1 : is(1.) ? .035 : .015, .012 + .05 * wet, pond);
     n = normalize(n + vec3(bob.x, 0., bob.y) * ripple * road * clamp(1.5 - length(fwidth(vWorld.xz)) * 1.6, .12, 1.));` : ''}
     float fres = .04 + .96 * pow(1. - clamp(-dot(view, n), 0., 1.), 5.);
     vec3 bounce = mirrorRay(view, n);
@@ -309,11 +336,16 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     outgoingLight += vec3(1., .985, .96) * (hit.x * .5 + hit.y * .3) * fres * (gloss * road * .3 + ${theme ? '0.' : '.012'});
     ${theme ? `
     if (gloss * road > .05) {
-      float puddle = is(6.) ? 1. : is(1.) ? .3 + .7 * smoothstep(.4, .58, texture2D(noise, vWorld.xz * .05).r) : .7;
+      float puddle = pond > .01 ? max(pond, .4) : is(6.) ? 1. : is(1.) ? .3 + .7 * smoothstep(.4, .58, texture2D(noise, vWorld.xz * .05).r) : .7;
       vec3 up = mix(skyHorizon, skyTop, 1. - exp(-max(bounce.y, 0.) * 5.5));
+      ${tier === 2 ? `if (pond > .01) {
+        // Suvda bulutlar ham ko'rinadi.
+        vec2 roof = bounce.xz / (max(bounce.y, 0.) + .16);
+        up = mix(up, mix(skyHorizon, vec3(1.), .25 * (1. - night)) * 1.15, smoothstep(.5, .66, texture2D(noise, roof * .16).r) * .7 * step(.02, dot(skyHorizon, vec3(.33))));
+      }` : ''}
       float glint = max(dot(bounce, sunDir), 0.);
       up += sunColor * (pow(glint, 14.) * .3 + pow(glint, 420.) * (is(6.) || is(4.) ? 5. : 1.));
-      outgoingLight = mix(outgoingLight, up, clamp(fres * (is(6.) ? 2.6 : 1.5) + (is(6.) ? .16 : 0.), 0., .92) * gloss * road * puddle);
+      outgoingLight = mix(outgoingLight, up, clamp(fres * (is(6.) ? 2.6 : 1.5) + (is(6.) ? .16 : 0.) + .2 * pond, 0., .92 - .4 * night * pond) * gloss * road * puddle);
     }` : ''}
     }
     // Pol ostidagi ikkinchi kamera: uzoqlashgan sari xiralashgan mashina aksi.
@@ -336,7 +368,7 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
   }
   #include <opaque_fragment>${tier === 2 && theme ? `
   // Yaltiroq yo'l belgisi alfada (1 dan katta): oxirgi ishlov shu piksellarga atrofning aksini qo'yadi.
-  gl_FragColor.a = 1. + max(vLook.x, wet * .8) * (1. - snowCover) * (1. - smoothstep(${(ROAD - 0.05).toFixed(2)}, ${ROAD.toFixed(2)}, abs(vWorld.z)));` : ''}`)
+  gl_FragColor.a = 1. + max(max(vLook.x, wet * .8), pond) * (1. - snowCover) * (1. - smoothstep(${(ROAD - 0.05).toFixed(2)}, ${ROAD.toFixed(2)}, abs(vWorld.z)));` : ''}`)
       .replace('void main() {', 'vec3 mirrorRay(vec3 v, vec3 n){ return v - 2. * dot(v, n) * n; }\nvoid main() {')
     if (relief) shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(dull, .2, 1.);')

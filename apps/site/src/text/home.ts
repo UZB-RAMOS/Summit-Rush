@@ -7,17 +7,18 @@ export const HOME = {
     ru: '30 машин, 6 карт и честно просчитанная физика. Открывается в браузере: без установки и рекламы, аккаунт по желанию. На узбекском, русском и английском.',
     en: '30 cars, 6 maps and properly simulated physics. Opens in the browser with no install and no ads. An account is optional. In Uzbek, Russian and English.',
   },
-  h1: { uz: 'Gazni bosing, dovondan oshing', ru: 'Газ в пол — и через перевал', en: 'Hit the gas, get over the pass' },
+  h1: { uz: 'Gazni bosing, dovondan oshing', ru: 'Жми на газ, покоряй перевал', en: 'Floor it, conquer the pass' },
   lead: {
     uz: 'Benzin tugamasdan tepadan oshing, havoda mashinani tekislang, tangaga kuchliroq mashina oling.',
-    ru: 'Перевалите через вершину, пока есть бензин, выровняйте машину в воздухе и купите на монеты что-нибудь помощнее.',
-    en: 'Crest the hill before the fuel runs out, level the car in mid-air, and spend your coins on something stronger.',
+    ru: 'Преодолейте перевал, пока не кончился бензин, выравнивайте машину в воздухе и копите монеты на новую машину.',
+    en: 'Cross the pass before fuel runs out, level your car mid-air, and collect coins to buy stronger cars.',
   },
   fact: {
-    uz: 'Telefon va kompyuterda, taxminan {mb} MB. Bepul.',
-    ru: 'На телефоне и компьютере, около {mb} МБ. Бесплатно.',
-    en: 'On phones and computers, about {mb} MB. Free.',
+    uz: ['Telefon va kompyuterda', '{mb} MB', 'Bepul'],
+    ru: ['На телефоне и ПК', '{mb} МБ', 'Бесплатно'],
+    en: ['Mobile and PC', '{mb} MB', 'Free to play'],
   },
+  go: { uz: 'O‘ynash', ru: 'Играть', en: 'Play now' },
   roadTitle: { uz: 'Sizni kutayotgan yo‘l', ru: 'Дорога, которая вас ждёт', en: 'The road ahead of you' },
   roadText: {
     uz: 'Bu chizma emas, birinchi xaritaning haqiqiy balandlik kesimi (balandligi ko‘rinarli bo‘lishi uchun cho‘zilgan). Uch kilometr, to‘rtta sinadigan ko‘prik, eng tik joyi 2 542-metrda.',
@@ -84,5 +85,5 @@ export const HOME = {
     ru: 'Все машины и карты открываются бесплатно: монеты и алмазы собираются на дороге. Платное здесь одно: месячный Премиум по желанию, он даёт украшения, миссии, дополнительные монеты и алмазы. Рекламы пока нет. На этом сайте вы не увидите и выдуманных оценок, отзывов или числа игроков.',
     en: 'Every car and map can be unlocked for free with the coins and diamonds you pick up on the road. One thing costs money: an optional monthly Premium with decorations, missions and extra coins and diamonds. There are no ads for now. You will not find invented ratings, reviews or player counts on this site either.',
   },
-  heroAlt: { uz: 'Havorang Dashling yo‘ldan tepalikka chiqmoqda, orqada qorli tog‘lar', ru: 'Голубая Dashling поднимается в гору, позади заснеженные горы', en: 'A light blue Dashling climbing a hill road with snowy mountains behind' },
+  heroAlt: { uz: 'Ko‘k xetchbek yomg‘irdan keyin tog‘ yo‘lida', ru: 'Синий хэтчбек на мокрой горной дороге', en: 'A blue hatchback on a wet mountain road' },
 }

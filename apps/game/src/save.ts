@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
+import { CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, KITS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, levelGems, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, PROVING, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
 import { store } from './store.ts'
 
 /** Yozuv shaklining tartib raqami. Shakl o'zgarsa oshiriladi va eskisini o'qish `read` da qoladi. */
@@ -8,6 +8,8 @@ export interface Data {
   coins: number
   /** Yo'ldan yig'ilgan, hali sarflanmagan olmoslar. */
   gems: number
+  /** Keyingi daraja uchun yig'ilgani. Xaridda kamaymaydi, daraja oshganda uning sharti ayriladi. */
+  grown: number
   /** O'yinchi darajasi, 1 dan. */
   level: number
   cars: Partial<Record<CarKey, Levels>>
@@ -25,6 +27,8 @@ export interface Data {
   daily: { day: number; runs: number }
   /** Mavsum qismlari ("slot:id"): bir marta olinadi, hamma mashinaga yaraydi. */
   skins: string[]
+  /** O'yinchining o'z to'plamlari: tasodifiy tanlab olingani va tayyor to'plam ustidan kiyilgani. Eskisi oldinda. */
+  mixes: Partial<Style>[]
   pass: Pass
 }
 
@@ -99,7 +103,7 @@ export function parse(text: string | null): Raw | null {
   } catch { return null }
 }
 
-const KNOWN = new Set(['v', 'coins', 'gems', 'level', 'cars', 'car', 'route', 'best', 'styles', 'stats', 'done', 'gift', 'daily', 'skins', 'pass'])
+const KNOWN = new Set(['v', 'coins', 'gems', 'grown', 'level', 'cars', 'car', 'route', 'best', 'styles', 'stats', 'done', 'gift', 'daily', 'skins', 'mixes', 'pass'])
 const PART = /^[a-z]{2,20}:[a-z][\w-]{0,30}$/
 const MINE = (k: string) => !CAR_KEYS.includes(k as CarKey) && !Object.hasOwn(RETIRED, k) && /^\w{1,30}$/.test(k)
 /** Bu versiya tanimaydigan yozuvlar (yangiroq o'yinniki): tegilmaydi va qaytarib yoziladi. */
@@ -136,6 +140,13 @@ function readPass(raw: Raw): Pass {
   return { season, road: whole(raw.road, 31 * ROAD_DAY), day: whole(raw.day, 1e6), today: whole(raw.today, ROAD_DAY), tasks, free: levels(raw.free), paid: levels(raw.paid) }
 }
 
+/** Shundan ko'p to'plam saqlanmaydi: eng eskisi chiqib ketadi. */
+export const MOST_MIXES = 40
+/** Bo'sh qismlarsiz, bo'limlar doim bir tartibda: ikki bir xil to'plamning matni ham bir xil. */
+const plain = (style: Partial<Style>): Partial<Style> => Object.fromEntries(SLOTS.filter((s) => style[s]).map((s) => [s, style[s]!]))
+/** Takrorlanmaydigan to'plamlar ro'yxati. */
+export const mixesOf = (list: Partial<Style>[]): Partial<Style>[] => [...new Map(list.map((m) => [JSON.stringify(plain(m)), plain(m)])).values()].filter((m) => Object.keys(m).length).slice(-MOST_MIXES)
+
 function write(data: Data, extra: Raw): string {
   const { cars, styles, parts, skins, ...rest } = extra as { cars: Raw; styles: Raw; parts: Record<string, string[]>; skins: string[] }
   const dressed = Object.fromEntries(Object.entries(data.styles).map(([k, one]) => [k, { on: one!.on, got: [...one!.got, ...(parts[k] ?? [])] }]))
@@ -160,7 +171,7 @@ export function read(raw: Raw): Data {
   }
   const car = CAR_KEYS.includes(raw.car as CarKey) && cars[raw.car as CarKey] ? (raw.car as CarKey) : 'cityCoupe'
   const wanted = RENAMED[raw.route as string] ?? raw.route
-  const route = ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
+  const route = wanted === PROVING.id || ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
   const skins = Array.isArray(raw.skins) ? [...new Set(raw.skins.filter((g): g is string => typeof g === 'string' && seasonal(g)))] : []
   const styles: Data['styles'] = {}
   const dressed = (raw.styles ?? {}) as Record<string, { on?: Record<string, unknown>; got?: unknown } | null>
@@ -172,6 +183,7 @@ export function read(raw: Raw): Data {
     for (const s of SLOTS) if ([...got, ...skins].includes(`${s}:${one.on?.[s]}`)) on[s] = one.on![s] as string
     styles[k] = { on, got }
   }
+  const mixes = mixesOf((Array.isArray(raw.mixes) ? raw.mixes : []).map((m) => Object.fromEntries(Object.entries(table(m)).filter(([slot, id]) => typeof id === 'string' && knownPart(`${slot}:${id}`)))))
   const stats: Data['stats'] = {}
   const done: Data['done'] = {}
   for (const s of STATS) {
@@ -181,7 +193,7 @@ export function read(raw: Raw): Data {
   }
   const gift = (raw.gift ?? {}) as Record<string, unknown>
   const daily = table(raw.daily)
-  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) }, skins, pass: readPass(table(raw.pass)) }
+  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), grown: whole(raw.grown ?? raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) }, skins, mixes, pass: readPass(table(raw.pass)) }
 }
 
 /** Bitta mashinaga sarflangani, tangada: narxi, darajalari va tuning qismlari. */
@@ -262,23 +274,25 @@ export class Save {
   earn(coins: number, gems = 0): void {
     this.data.coins += Math.floor(coins)
     this.data.gems += gems
+    this.data.grown += gems
     this.write()
   }
 
-  /** Keyingi darajagacha: qancha olmos kerak va nima beriladi. Eng yuqori darajada — null. */
-  next(): { level: number; cost: number; coins: number; map: Route | null; ready: boolean } | null {
-    const { level, gems } = this.data
+  /** Keyingi darajagacha: qancha olmos yig'iladi va nima beriladi. Eng yuqori darajada — null. */
+  next(): { level: number; cost: number; have: number; coins: number; gems: number; map: Route | null; ready: boolean } | null {
+    const { level, grown } = this.data
     if (level >= TOP_LEVEL) return null
     const cost = levelCost(level)
     const map = ROUTES.find((r) => LEVEL_MAPS[r.id] === level + 1)
-    return { level: level + 1, cost, coins: levelCoins(level + 1), map: map && this.locked(map) ? map : null, ready: gems >= cost }
+    return { level: level + 1, cost, have: Math.min(grown, cost), coins: levelCoins(level + 1), gems: levelGems(level + 1), map: map && this.locked(map) ? map : null, ready: grown >= cost }
   }
 
-  /** Olmos evaziga keyingi daraja. Mukofoti darrov beriladi. */
+  /** Keyingi daraja: yig'ilgan olmoslar hamyonda qoladi, ustiga olmos va tanga sovg'a qilinadi. */
   levelUp(): boolean {
     const next = this.next()
     if (!next?.ready) return false
-    this.data.gems -= next.cost
+    this.data.grown -= next.cost
+    this.data.gems += next.gems
     this.data.level = next.level
     this.data.coins += next.coins
     this.write()
@@ -352,6 +366,21 @@ export class Save {
       mine.on[slot] = id
     }
     this.write()
+    return true
+  }
+
+  /**
+   * To'plamni oladi va o'rnatadi. Ustidan yozilayotgan ko'rinish yo'qolmaydi: u tayyor to'plamlardan biri bo'lmasa, o'yinchining
+   * to'plamlariga qo'shiladi. `keep` — yangi olingani ham qo'shilsin (tasodifiy tanlov).
+   */
+  fitKit(key: CarKey, wish: Partial<Style>, keep: boolean, swap = false): boolean {
+    const before = plain(this.style(key))
+    if (!this.fitAll(key, wish, swap)) return false
+    const ready = new Set(KITS.map((k) => JSON.stringify(plain(k.style))))
+    const add = [...(Object.keys(before).length > 1 ? [before] : []), ...(keep ? [wish] : [])].filter((m) => !ready.has(JSON.stringify(plain(m))))
+    // O'z to'plamini qayta kiyganda ro'yxat tartibi o'zgarmaydi.
+    const next = mixesOf([...this.data.mixes, ...add])
+    if (next.length !== this.data.mixes.length || add.length) { this.data.mixes = next; this.write() }
     return true
   }
 
@@ -455,7 +484,7 @@ export class Save {
     const reward = passReward(seasonById(p.season).month, level, paid)!
     ;(paid ? p.paid : p.free).push(level)
     if ('coins' in reward) this.data.coins += reward.coins
-    else if ('gems' in reward) this.data.gems += reward.gems
+    else if ('gems' in reward) { this.data.gems += reward.gems; this.data.grown += reward.gems }
     else if (!this.data.skins.includes(reward.part)) this.data.skins.push(reward.part)
     return reward
   }
@@ -539,13 +568,18 @@ export class Save {
     return i <= 0 || this.data.level >= (LEVEL_MAPS[route.id] ?? Infinity) || this.best(ROUTES[i - 1].id) >= route.unlock ? 0 : route.unlock
   }
 
+  /** Sinov yo'li tanlangan. */
+  get proving(): boolean {
+    return this.data.route === PROVING.id
+  }
+
   chooseRoute(id: string): void {
     this.data.route = id
     this.write()
   }
 
   get route(): Route {
-    const r = ROUTES.find((x) => x.id === this.data.route)!
+    const r = ROUTES.find((x) => x.id === this.data.route) ?? ROUTES[0]
     return this.locked(r) ? ROUTES[0] : r
   }
 }

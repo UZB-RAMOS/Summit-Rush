@@ -2,7 +2,7 @@ import { carById, MAX_LEVEL, ROUTES, type Levels } from '@sr/content'
 import { MASKS, PHYSICS_VERSION, type Replay } from './replay.ts'
 
 /** Yozuv kodining o'z versiyasi: tartib o'zgarsa oshiriladi. */
-const FORMAT = 4
+const FORMAT = 5
 /** Eng uzun yurish: 20 daqiqa. Begona kod o'yinni qotirib qo'ymasin. */
 const MAX_TICKS = 144_000
 

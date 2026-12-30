@@ -9,7 +9,7 @@ import { chromium, type Page } from '@playwright/test'
 import { createServer } from 'vite'
 import { CAR_KEYS, CARS, type CarKey } from '../packages/content/src/cars.ts'
 import { FACES, seasonPart } from '../packages/content/src/premium.ts'
-import { ROUTES, type Route } from '../packages/content/src/routes.ts'
+import { PROVING, ROUTES, type Route } from '../packages/content/src/routes.ts'
 
 /** Model o'zgarsa, belgi ham o'zgaradi: eskirgan rasmni test shundan topadi. */
 export const stamp = (key: CarKey): string =>
@@ -27,7 +27,7 @@ async function landscape(page: Page, origin: string, r: Route): Promise<Buffer> 
     const { track, state } = sim
     let at = 0
     const gully = (x: number) => track.spans.some((s: { x0: number; x1: number }) => x > s.x0 - 26 && x < s.x1 + 14)
-    while (track.surfaceAt(at) === track.surfaceAt(0) || gully(at)) at++
+    while (!track.proving && (track.surfaceAt(at) === track.surfaceAt(0) || gully(at))) at++
     at += 6
     const y = track.heightAt(at) - state.chassis.y
     view.items.group.visible = false
@@ -65,7 +65,7 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     await page.goto(new URL('robots.txt', origin).href)
     const index: Record<string, { stamp: string; width: number; height: number }> = {}
     const files: [string, Buffer][] = [] // hammasi tayyor bo'lgach yoziladi: xato chiqsa, eski rasmlar butun qoladi
-    const only = process.argv[2] === 'maps' || process.argv[2] === 'seasons'
+    const only = ['maps', 'seasons', 'sinov'].includes(process.argv[2])
     if (!process.argv[2] || process.argv[2] === 'seasons') {
       const to = new URL('../passes/', dir)
       mkdirSync(to, { recursive: true })
@@ -100,8 +100,9 @@ if (process.argv[1]?.endsWith('portraits.ts')) {
     }
     const scenes: [string, Buffer][] = []
     const maps = new URL('../maps/', dir)
+    const flat = { ...ROUTES[0], ...PROVING, seed: 0 } as unknown as Route
     mkdirSync(maps, { recursive: true })
-    for (const r of ['cars', 'seasons'].includes(process.argv[2]) ? [] : ROUTES) {
+    for (const r of ['cars', 'seasons'].includes(process.argv[2]) ? [] : process.argv[2] === 'sinov' ? [flat] : [...ROUTES, flat]) {
       const bytes = await landscape(page, origin, r)
       scenes.push([`../maps/${r.id}.webp`, bytes])
       console.log(r.name, `${(bytes.length / 1024).toFixed(1)} KB`)

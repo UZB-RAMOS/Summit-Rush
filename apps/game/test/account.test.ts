@@ -1,5 +1,5 @@
 import { createHash, pbkdf2Sync } from 'node:crypto'
-import { CARS, GIFTS, isRare, KITS, levelCoins, levelCost, partGems, partPrice, upgradeCost, type Slot } from '@sr/content'
+import { CARS, GIFTS, isRare, KITS, levelCoins, levelCost, levelGems, partGems, partPrice, upgradeCost, type Slot } from '@sr/content'
 import { expect, test } from 'vitest'
 import { proofOf, sha256, slowJs } from '../src/hash.ts'
 import { merge } from '../src/merge.ts'
@@ -52,7 +52,7 @@ test('eng zoʻr akkaunt: mashina olgani tangasi koʻpidan pastga tushmaydi', () 
 
 test('akkaunt boyligi olmosni daraja yoki noyob qismga sarflaganda kamaymaydi', () => {
   const saved = data({ v: 2, gems: 100 } as Partial<Data>)
-  const raised = data({ v: 2, gems: 100 - levelCost(1), level: 2, coins: levelCoins(2) } as Partial<Data>)
+  const raised = data({ v: 2, gems: 100 + levelGems(2), grown: 100 - levelCost(1), level: 2, coins: levelCoins(2) } as Partial<Data>)
   const dressed = data({ v: 2, gems: 100 - partGems('paint', 'xrom'), styles: { cityCoupe: { on: {}, got: ['paint:xrom'] } } } as unknown as Partial<Data>)
   expect(worth(raised)).toBeGreaterThanOrEqual(worth(saved))
   expect(worth(dressed)).toBe(worth(saved))
@@ -71,10 +71,10 @@ test('ikki qurilmada bir xil noyob narsa olingan: olmosi qaytadi, sovgʻa qismla
   expect(merge(one, own(['paint:anor'], 0, 5000 - price), own(['paint:anor'], 0, 5000 - price)).coins).toBe(5000 - price)
 })
 
-test('ikki qurilmada olmos va daraja: bir daraja ikki marta toʻlanmaydi, mukofoti ham bitta', () => {
-  const base = data({ v: 2, coins: 100, gems: 12, level: 1 } as Partial<Data>)
-  const up = (gems: number, coins = 0) => data({ v: 2, coins: 100 + levelCoins(2) + coins, gems: 12 - levelCost(1) + gems, level: 2 } as Partial<Data>)
-  expect(merge(base, up(4, 30), up(7, 50))).toMatchObject({ level: 2, gems: 12 - levelCost(1) + 11, coins: 100 + levelCoins(2) + 80 })
+test('ikki qurilmada olmos va daraja: daraja mukofoti (tanga ham, olmos ham) bir marta beriladi', () => {
+  const base = data({ v: 2, coins: 100, gems: 12, grown: 12, level: 1 } as Partial<Data>)
+  const up = (gems: number, coins = 0) => data({ v: 2, coins: 100 + levelCoins(2) + coins, gems: 12 + levelGems(2) + gems, grown: 12 - levelCost(1) + gems, level: 2 } as Partial<Data>)
+  expect(merge(base, up(4, 30), up(7, 50))).toMatchObject({ level: 2, gems: 12 + levelGems(2) + 11, grown: 12 - levelCost(1) + 11, coins: 100 + levelCoins(2) + 80 })
   // Biri darajani oshirgan, ikkinchisi faqat olmos yigʻgan.
-  expect(merge(base, up(0), data({ v: 2, coins: 100, gems: 20, level: 1 } as Partial<Data>))).toMatchObject({ level: 2, gems: 20 - levelCost(1), coins: 100 + levelCoins(2) })
+  expect(merge(base, up(0), data({ v: 2, coins: 100, gems: 20, grown: 20, level: 1 } as Partial<Data>))).toMatchObject({ level: 2, gems: 20 + levelGems(2), grown: 20 - levelCost(1), coins: 100 + levelCoins(2) })
 })

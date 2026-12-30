@@ -1,6 +1,6 @@
 /**
  * Sayt rasmlari va videosi: hammasi o'yinning o'zidan olinadi.
- * Ishga tushirish: npm run shots [cars|maps|hero|ui|race|video …]  (apps/site/src/assets ga yozadi)
+ * Ishga tushirish: npm run shots [cars|maps|ui|race|video …]  (apps/site/src/assets ga yozadi)
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
@@ -85,27 +85,6 @@ const jobs: Record<string, () => Promise<void>> = {
       await picture(`maps/${map}.webp`, page)
       await page.context().close()
     }))
-  },
-  /** Bosh sahifa: kamera past turib osmonga qaraydi, sarlavha o'sha yerga yoziladi. */
-  async hero() {
-    /** x — yozuv ortida baland daraxt bo'lmagan joy. */
-    const shoot = async (name: string, width: number, height: number, x: number, camera: object) => {
-      const page = await open(scene('vodiy', 'cityCoupe'), { viewport: { width, height } })
-      await bare(page)
-      await ride(page, x)
-      await page.keyboard.press('Escape') // sahna shu holatda qotadi
-      await page.evaluate((c) => {
-        const { view } = (window as any).__game
-        view.debugCamera = c
-        // Havodagi gul changi katta rasmda dog'ga o'xshaydi, tanga halqasi ham ortiqcha.
-        view.scene.traverse((o: any) => { if (o.isPoints || /Ring|Torus/.test(o.geometry?.type)) o.visible = false })
-      }, camera)
-      await page.waitForTimeout(600)
-      await picture(name, page)
-      await page.context().close()
-    }
-    await shoot('hero.webp', 2400, 1350, 712, { from: [7, 1, 12.2], to: [4.5, 3.1, 0], fov: 36 })
-    await shoot('hero-tall.webp', 1080, 1620, 663, { from: [1.6, 1.3, 14], to: [0.4, 4.1, 0], fov: 41 })
   },
   async ui() {
     const owned = { coins: 26_450, car: 'cityCoupe', route: 'vodiy', best: { vodiy: 2210 }, cars: { cityCoupe: [3, 2, 1, 2, 0], sedan: [1, 0, 0, 0, 0] } }

@@ -1,6 +1,6 @@
-import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
+import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, levelGems, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
 import type { Entries } from '@sr/net'
-import { newPass, parse, read, textOf, type Data, type Pass } from './save.ts'
+import { mixesOf, newPass, parse, read, textOf, type Data, type Pass } from './save.ts'
 
 /** Ikkala qurilmada ham olingan qismlarning narxi. Noyob to'plam bilan sovg'a kelgan qismga tanga to'lanmagan, demak qaytmaydi ham. */
 function doubled(mine: string[], theirs: string[], base: string[]): Cost {
@@ -82,11 +82,13 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
     for (let i = r; i < Math.min(p, q); i++) twice -= steps[i][1]
   }
   if (mine.gift.day === theirs.gift.day && mine.gift.day !== base?.gift.day) twice -= GIFTS[(base?.gift.step ?? 0) % GIFTS.length]
-  // Ikkala qurilmada ham olingan daraja: bittasining olmosi qaytadi, ikkinchi mukofoti esa olinadi.
-  for (let l = base?.level ?? 1; l < Math.min(mine.level, theirs.level); l++) { again += levelCost(l); twice -= levelCoins(l + 1) }
+  // Ikkala qurilmada ham olingan daraja: hisobdan ikki marta ketgani qaytadi, ikkinchi mukofoti esa olinadi.
+  let climbed = 0
+  for (let l = base?.level ?? 1; l < Math.min(mine.level, theirs.level); l++) { climbed += levelCost(l); again -= levelGems(l + 1); twice -= levelCoins(l + 1) }
   const season = mergePass(base?.pass, mine.pass, theirs.pass)
   twice -= season.coins
   again -= season.gems
+  const grown = base ? theirs.grown + mine.grown - base.grown + climbed - season.gems : Math.max(mine.grown, theirs.grown)
   const gems = base ? theirs.gems + mine.gems - base.gems + again : Math.max(mine.gems, theirs.gems)
   // Kunlik trassa: ikkala qurilmadagi urinishlar qo'shiladi.
   const day = Math.max(mine.daily.day, theirs.daily.day)
@@ -95,10 +97,10 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
   for (const [k, v] of Object.entries(mine.best)) best[k] = Math.max(best[k] ?? 0, v)
   const coins = base ? theirs.coins + mine.coins - base.coins + twice : Math.max(mine.coins, theirs.coins)
   return {
-    coins: Math.min(1e9, Math.max(0, coins)), gems: Math.min(1e6, Math.max(0, gems)), level: Math.max(mine.level, theirs.level), cars, styles, stats, done, best, car: mine.car, route: mine.route,
+    coins: Math.min(1e9, Math.max(0, coins)), gems: Math.min(1e6, Math.max(0, gems)), grown: Math.min(1e6, Math.max(0, grown)), level: Math.max(mine.level, theirs.level), cars, styles, stats, done, best, car: mine.car, route: mine.route,
     gift: { day: Math.max(mine.gift.day, theirs.gift.day), step: Math.max(mine.gift.step, theirs.gift.step) },
     daily: { day, runs: Math.min(DAILY_TRIES, base ? runs + others - before : Math.max(runs, others)) },
-    skins: [...new Set([...theirs.skins, ...mine.skins])], pass: season.pass,
+    skins: [...new Set([...theirs.skins, ...mine.skins])], mixes: mixesOf([...theirs.mixes, ...mine.mixes]), pass: season.pass,
   }
 }
 

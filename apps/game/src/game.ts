@@ -1,6 +1,6 @@
-import { BRAND, CARS, CAR_KEYS, dailyCourse, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, PROVING, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
 import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
-import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, Recorder, ReplayRun, Simulation, type Input, type Replay, type SimState, type Tuning } from '@sr/sim'
+import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, grabs, placeRockets, provingTrack, Recorder, ReplayRun, Simulation, type RocketSpot, type Input, type Replay, type SimState, type Tuning } from '@sr/sim'
 import { showAd } from './ads.ts'
 import { challengeText, Duel, fits, fromToday, sharing, type Challenge } from './duel.ts'
 import { CrashWatch, type Crash } from './crash.ts'
@@ -11,7 +11,7 @@ import { GhostCar } from './ghostCar.ts'
 import { clock, ending, endTitle, Hud } from './hud.ts'
 import { Info } from './info.ts'
 import { Controls } from './input.ts'
-import { money, t } from './lang/index.ts'
+import { decimal, money, t } from './lang/index.ts'
 import { Menu } from './menu.ts'
 import { Call, FriendsSheet } from './online/friends.ts'
 import { Lobby } from './online/lobby.ts'
@@ -81,8 +81,9 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const map = routeById(params.get('map') ?? '')
   const custom: Course | null = Number.isInteger(wanted) && wanted > 0 && wanted < 2 ** 31
     ? { id: `seed:${wanted}`, map: map.id, seed: wanted, length: map.length, hard: map.hard, bonus: 1 } : null
-  const chosen = (): Course => custom ?? { ...save.route, map: save.route.id }
-  const build = (c: Course) => generateTrack(c.seed, c.length, c.hard, c.map)
+  const flat = params.get('map') === PROVING.id
+  const chosen = (): Course => flat || (save.proving && !custom) ? { ...PROVING, seed: 0, hard: 0, bonus: 1 } : custom ?? { ...save.route, map: save.route.id }
+  const build = (c: Course) => c.id === PROVING.id ? provingTrack(c.length) : generateTrack(c.seed, c.length, c.hard, c.map)
   const forced = import.meta.env.DEV && CAR_KEYS.includes(params.get('car') as CarKey) ? (params.get('car') as CarKey) : null
 
   let course = chosen()
@@ -119,6 +120,18 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   /** Poyga boshidan o'tgan fizika qadamlari: yurish tugagach ham sanaladi. */
   let raceTicks = 0
   let sentAt = 0
+  /** Poyga yo'lidagi to'r raketalari. */
+  let rockets: RocketSpot[] = []
+  let aiming = false
+  /** Sinov yo'lidagi o'lchov: mashina qo'zg'algan payt va belgilarga yetgan vaqti, soniya. */
+  let trial = { from: -1, top: 0, at: new Map<string, number>() }
+  const MARKS: [name: string, done: (s: SimState) => boolean][] = [
+    ['0–100', (s) => s.speed >= 100 / 3.6], ['0–200', (s) => s.speed >= 200 / 3.6], [`0–300`, (s) => s.speed >= 300 / 3.6], ['400', (s) => s.distance >= 400], ['1000', (s) => s.distance >= 1000],
+  ]
+  const trialRows = (all = false): [string, string][] => [
+    [t('Eng yuqori'), `${Math.round(trial.top)} ${t('km/soat')}`],
+    ...MARKS.filter(([name]) => all || trial.at.has(name) || name === '0–100').map(([name]): [string, string] => [`${name} ${t(name.includes('–') ? 'km/soat' : 'm')}`, trial.at.has(name) ? t('{n} s', { n: decimal(trial.at.get(name)!, 2) }) : '–']),
+  ]
 
   const prev = createPose()
   const next = createPose()
@@ -196,7 +209,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     const total = earned()
     if (total > banked || gems() > bankedGems) save.earn(Math.max(0, total - banked), Math.max(0, gems() - bankedGems))
     bankedGems = Math.max(bankedGems, gems())
-    if (!tuned && !bot && sim.state.time > 0) {
+    if (!tuned && !bot && !track.proving && sim.state.time > 0) {
       const metres = Math.floor(Math.min(sim.state.distance, course.length))
       if (metres > counted) plus('metres', metres - counted)
       if (total > banked) plus('coins', total - banked)
@@ -221,6 +234,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     revivals = 0
     tuned = !race && isTuned(tuning)
     raceTicks = 0
+    trial = { from: -1, top: 0, at: new Map() }
+    aiming = false
     longestAir = touched = hold = accumulator = banked = bankedGems = counted = 0
     crashes = []
     watch.reset()
@@ -253,6 +268,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   }
   /** Oxirgi nazorat nuqtasidan (u bo'lmasa, boshidan) davom etish. Rekordga hisoblanadi, arvoh va kunlik reytingga esa faqat uzluksiz yurish kiradi. */
   const revive = () => {
+    if (track.proving) return retry()
     if (!reported || race || sim.state.status === 'finished') return
     const old = sim
     sim = old.resume()
@@ -328,6 +344,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     garage = calm ? 0 : 0.45
     hud.menu(false)
     hud.teach(!Object.keys(save.data.best).length)
+    rockets = race ? placeRockets(track) : []
+    view.moveRockets(null, new Set(), [], 0, 0)
     hud.race(race && [...race.rivals.map((r) => r.entry.slot), race.me.slot])
   }
   const drive = (to: Course = chosen()) => {
@@ -366,6 +384,11 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       race = null
       online.race = null
       view.setRivals([])
+      view.moveRockets(null, new Set(), [], 0, 0)
+      hud.rockets(0)
+      hud.targets(null)
+      hud.caught(0)
+      hud.trial(null)
       hud.race(null)
       if (!forced) setCar(save.data.car, save.levels(save.data.car))
       settle()
@@ -438,11 +461,12 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const report = () => {
     reported = true
     const before = new Set(save.tasks().filter((x) => x.ready).map((x) => x.ladder.stat))
-    if (sim.state.status === 'finished') plus('finishes')
+    if (sim.state.status === 'finished' && !track.proving) plus('finishes')
     if (dayOfCourse(course) !== null) plus('daily')
     bank()
     if (race) return showRace()
     const s = sim.state
+    if (track.proving) return hud.showTrial(trialRows(true))
     const won = s.status === 'finished'
     const counts = !tuned && !bot && course.id !== ''
     const clean = counts && !revivals
@@ -504,6 +528,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     friends: () => friends.show(),
     info: () => info.show(),
     account: () => account.show(),
+    aim: () => aim(!aiming),
+    fire: (id) => shoot(id),
     again() {
       if (online.mayStart) online.start()
       else toMenu(true)
@@ -601,6 +627,15 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     ticket: onlineTicket,
     enter: (to) => void enter(to),
     race: showRace,
+    web(from, to) {
+      if (!race || inMenu) return
+      const me = race.me.id
+      const near = from === me || to === me
+      sound.play('purge', near ? 0.7 : 0.2, 0.62)
+      sound.play('firework', near ? 0.35 : 0.08, 1.5)
+      if (to === me) { hud.tell('rocket', t('{name} raketa otdi!', { name: race.label(from) }), 'bad'); buzz(90) }
+      else if (from === me) hud.tell('rocket', race.label(to), 'good')
+    },
     about: () => ({ car: save.data.car, best: ROUTES.map((r) => Math.min(r.length, Math.floor(save.best(r.id)))), solo: !inMenu && !race }),
     gifts(count) {
       save.earn(count * FRIEND_GIFT)
@@ -717,7 +752,25 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   })
   for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, (e) => { if (held?.id === e.pointerId) held = null })
 
+  /** Nishon tanlash oynasi: poyga to'xtamaydi. */
+  const aim = (on: boolean) => {
+    aiming = on && !!race && race.stock > 0 && race.time > 0 && !reported && !hud.asking
+    if (on && race && !aiming && !reported && race.time > 0) hud.tell('rocket', t('Raketa yoʻq: yoʻldan oling'))
+    hud.targets(aiming ? race!.targets(sim.state.distance) : null)
+  }
+  const shoot = (id: number) => {
+    if (!race || !race.stock) return
+    online.fire(id)
+    aim(false)
+  }
   const controls = new Controls((a) => {
+    if (a.startsWith('aim')) {
+      const one = aiming ? race?.targets(sim.state.distance)[Number(a.slice(3)) - 1] : null
+      if (one && !one.held) shoot(one.id)
+      return
+    }
+    if (a === 'fire') return aim(!aiming)
+    if (a === 'pause' && aiming) return aim(false)
     if (a === 'mute') return toggleSound()
     if (inMenu || moving || film.open) return
     // Kunlik trassada tasodifan bosilgan R urinishni yemaydi: avval pauza ochiladi, qolgani o'sha yerda yozilgan.
@@ -749,6 +802,12 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     if (running) watch.watch(v.x, v.y, sim.state.boost, DT)
     sim.step(command)
     capture(next, sim.state)
+    if (track.proving && running) {
+      const { state: s } = sim
+      if (trial.from < 0 && s.speed > 0.2) trial.from = s.time - DT
+      trial.top = Math.max(trial.top, s.speed * 3.6)
+      if (trial.from >= 0) for (const [name, done] of MARKS) if (!trial.at.has(name) && done(s)) trial.at.set(name, s.time - trial.from)
+    }
     if (running && sim.state.status === 'crashed') {
       view.crash = watch.crash(v.x, v.y)
       crashes.push({ tick: sim.state.tick, how: view.crash })
@@ -761,7 +820,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     // Tomda yoki yonboshda yotgan vaqt parvoz emas: hisob kuzov yerdan uzilgandan boshlanadi.
     if (sim.vehicle.bodyContact || sim.state.airborne === 0) touched = sim.state.airborne
     longestAir = Math.max(longestAir, running ? flight() : 0)
-    if (running) {
+    if (running && !track.proving) {
       tally.air = Math.max(tally.air ?? 0, flight())
       tally.speed = Math.max(tally.speed ?? 0, sim.state.speed * 3.6)
       for (const e of sim.events) {
@@ -796,7 +855,12 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       const due = Math.floor(time / DT)
       for (let n = 0; n < CATCH_UP && raceTicks < due; n++) {
         const before = sim.state.status
-        step(bot ? botInput(sim) : input)
+        const web = r.webbed(raceTicks)
+        step({ ...(bot ? botInput(sim) : input), web })
+        if (web !== tangled) {
+          tangled = web
+          if (web) { sound.play('crunch', 0.3, 1.7); buzz(120) }
+        }
         raceTicks++
         if (before === 'running' && sim.state.status !== 'running') {
           sendFrame()
@@ -808,7 +872,23 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     }
     for (const rival of r.rivals) rival.update(time, dt)
     view.moveRivals(dt)
+    const live = sim.state.status === 'running'
+    if (live) {
+      const { chassis: c, z } = sim.state
+      for (let i = 0; i < rockets.length; i++) {
+        if (r.took.has(i) || !grabs(rockets[i], c.x, c.y, z)) continue
+        r.grab(i)
+        sound.play('ratchet', 0.55, 1.25)
+        buzz(18)
+        hud.tell('rocket', t('Toʻr raketasi'), 'good')
+      }
+    }
+    view.moveRockets(rockets, r.took, r.flying(), r.me.id, dt)
+    hud.rockets(live && !r.dead ? r.stock : 0)
+    hud.caught(tangled && live ? r.left(raceTicks) : 0)
+    if (aiming) { if (!live || !r.stock) aim(false); else hud.targets(r.targets(sim.state.distance)) }
   }
+  let tangled = false
   let counting = 0
   let revs = 0
   const sendFrame = () => {
@@ -912,6 +992,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
         const old = save.best(course.id)
         const best = old > 0 && !tuned && !bot ? Math.max(old, Math.min(sim.state.distance, course.length)) : old
         const m = ghost && ghost.power > 0 ? Math.round(sim.state.chassis.x - ghost.next.v[0]) : null
+        if (track.proving) hud.trial(trialRows())
         hud.update(sim.state, car.engine.redline, dt, best > 0 ? money(best) : '', m === null ? '' : ahead(m), flight())
       }
     }

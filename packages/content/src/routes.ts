@@ -39,6 +39,12 @@ export const ROUTES: Route[] = [
   { id: 'samarqand', name: 'Qadimiy Samarqand', seed: 4, length: 3500, hard: 0.15, bonus: 1.05, unlock: 0, relief: { ground: ['asphalt', 'hardpan'], kinds: [0, 3, 1, 2, 4], stretch: 1.15, drop: 1.05, kick: 1.05 } },
   { id: 'shahar', name: 'Tungi shahar', seed: 3, length: 4000, hard: 0.5, bonus: 1.2, unlock: 0, relief: { ground: ['wet', 'asphalt'], kinds: [2, 0, 4, 2, 3], stretch: 1.25, drop: 1.1, kick: 1.15 } },
 ]
+/**
+ * Sinov yo'li: hammaga birinchi kundan ochiq, tekis va bo'm-bo'sh. Mashinaning tezligi va kuchi shu yerda o'lchanadi:
+ * benzin kamaymaydi, tanga va rekord yozilmaydi. Asosiy ro'yxatga kirmaydi.
+ */
+export const PROVING = { id: 'sinov', name: 'Sinov yoʻli', map: 'vodiy', length: 5000 } as const
+
 /** Bitta yurishdan eng ko'pi bilan shuncha tanga olinadi: qaysi xarita, trik yoki poyga bo'lishidan qat'i nazar. */
 export const RUN_LIMIT = 4000
 /** Yo'ldan yig'ilgani hamyonga qancha bo'lib tushadi. */

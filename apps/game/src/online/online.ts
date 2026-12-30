@@ -43,6 +43,8 @@ export interface OnlineEvents {
   enter(race: NetRace): void
   /** Jadval yoki aloqa holati o'zgardi. */
   race(): void
+  /** Kimdir raketa otdi. */
+  web(from: number, to: number): void
 }
 
 /** Server bilan butun muloqot: xona, poyga va kunlik reyting. Oynalar shu yerdagi holatni chizadi. */
@@ -114,6 +116,7 @@ export class Online {
   quick(): void { this.link.send({ t: 'quick' }) }
   open(): void { this.link.send({ t: 'open' }) }
   start(): void { this.link.send({ t: 'start' }) }
+  fire(to: number): void { this.link.send({ t: 'fire', to }) }
   say(n: number): void { this.link.send({ t: 'say', n }) }
   setup(map: RoomView['map'], bots: boolean): void { this.link.send({ t: 'setup', map, bots }) }
   ride(car: CarKey): void {
@@ -311,6 +314,7 @@ export class Online {
         if (this.race.code && this.race.mine?.result === 'racing' && !m.final) this.link.send({ t: 'done', code: this.race.code })
         this.events.race()
         break
+      case 'web': this.race?.web(m); this.events.web(m.from, m.to); return
       case 'said': this.said.set(m.id, { n: m.n, until: performance.now() + 3500 }); setTimeout(() => this.onchange(), 3600); break
       case 'board':
         this.board = { day: m.day, total: m.total, rows: m.rows, mine: m.mine }

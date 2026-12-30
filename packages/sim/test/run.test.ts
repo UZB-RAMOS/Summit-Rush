@@ -95,8 +95,9 @@ describe('trik va kabina', () => {
     const sim = new Simulation({ track: withItems([], 1200), car })
     run(sim, IDLE, 0.5)
     lift(sim, 0.8, 5.35, 0, 5.2) // tramplindan otilgandek
-    // Havoda gaz ushlab turiladi: aylanish tezligi so'nmaydi, xuddi o'yinchidagidek.
-    do sim.step(GAS); while (!sim.state.rear.contact && !sim.state.front.contact)
+    // To'liq aylanish faqat rul bilan: o'ngga bosib turiladi, oxirida qo'yib yuboriladi.
+    let turned = 0
+    do { sim.step({ ...GAS, right: turned < 4.6 }); turned += sim.vehicle.chassis.angvel() * DT } while (!sim.state.rear.contact && !sim.state.front.contact)
     const trick = run(sim, IDLE, 2).find((e) => e.kind === 'trick')
     expect(trick).toMatchObject({ flips: 1 })
     expect(sim.state.coins).toBeGreaterThanOrEqual(REWARD.flip)
@@ -177,11 +178,28 @@ describe('havodagi turbo', () => {
     expect(down).toBeLessThan(flat - 0.2)
   })
 
-  test('turbosiz gaz va tormoz avvalgidek aylantiradi: triklar joyida', () => {
-    const sim = aloft(16)
-    run(sim, GAS, 1)
-    expect(sim.state.chassis.angle).toBeGreaterThan(1.1)
-    expect(sim.state.boost).toBe(0)
+  test('pedal bosib turilsa ham mashina havoda dumalab ketmaydi: burun chegarada toʻxtaydi', () => {
+    for (const input of [GAS, TURBO, { gas: false, brake: true }]) {
+      const sim = aloft(120)
+      let most = 0
+      for (let i = 0; i < 2.5 / DT; i++) { sim.step(input); most = Math.max(most, Math.abs(sim.state.chassis.angle)) }
+      expect(sim.state.airborne).toBeGreaterThan(2)
+      expect(most).toBeGreaterThan(0.3)
+      expect(most).toBeLessThan(0.6)
+    }
+  })
+
+  test('65° gacha qiyshayib tushgan mashina gʻildiragiga qaytadi, agʻdarilmaydi', () => {
+    for (const key of ['cityCoupe', 'supra', 'karvon'] as const) for (const deg of [-60, -45, -30, 30, 45, 60]) for (const input of [IDLE, GAS]) {
+      const sim = new Simulation({ track: withItems([], 3000), car: CARS[key] })
+      run(sim, IDLE, 1)
+      lift(sim, 1.5, 0, (deg * Math.PI) / 180)
+      for (const b of sim.world.bodies.getAll()) b.setLinvel({ x: 18, y: 0 }, true)
+      run(sim, input, 3)
+      expect(sim.state.status, `${key} ${deg}`).toBe('running')
+      expect(Math.abs(sim.state.chassis.angle)).toBeLessThan(0.3)
+      sim.free()
+    }
   })
 
   test('eng yuqori tezlikdan oshmaydi', () => {
@@ -313,27 +331,26 @@ test('kuchli mashina nitro bilan ham yoʻldan uchib ketmaydi', () => {
     const sim = new Simulation({ track: generateTrack(r.seed, r.length, r.hard, r.id), car: CARS[key] })
     let [air, long] = [0, 0]
     while (sim.state.status === 'running' && sim.state.time < 200) { sim.step(sim.state.airborne > 0.2 ? IDLE : TURBO); sim.vehicle.fuel = 1; long = Math.max(long, sim.state.airborne); if (sim.state.airborne > 0) air++ }
-    expect(long, key).toBeLessThan(4)
-    expect(air / sim.state.tick, key).toBeLessThan(0.65)
+    expect(long, key).toBeLessThan(2)
+    expect(air / sim.state.tick, key).toBeLessThan(0.35)
     sim.free()
   }
 })
 
 describe('havo va qoʻnish', () => {
-  const far = (key: 'nexia' | 'supra', input: (s: Simulation) => Input) => {
+  const far = (key: 'hyper', input: (s: Simulation) => Input) => {
     const [r] = ROUTES
     const sim = new Simulation({ track: generateTrack(r.seed, r.length, r.hard, r.id), car: CARS[key] })
     while (sim.state.status === 'running' && sim.state.time < 200) sim.step(input(sim))
-    const { status } = sim.state
+    const { status, time } = sim.state
     sim.free()
-    return status
+    return { status, time }
   }
 
-  test('gaz yoki nitroni oʻylamay bosib turgan agʻdariladi, havoda qoʻyib yuborgan marraga yetadi', () => {
-    for (const key of ['nexia', 'supra'] as const) for (const pedal of [GAS, TURBO]) {
-      expect(far(key, () => pedal), key).toBe('crashed')
-      expect(far(key, (s) => (s.state.airborne > 0.2 ? IDLE : pedal)), key).toBe('finished')
-    }
+  test('nitroni bosib turgan ham agʻdarilmaydi, lekin havoda qoʻyib yuborgan marraga oldinroq yetadi', () => {
+    const [held, eased] = [far('hyper', () => TURBO), far('hyper', (s) => (s.state.airborne > 0.2 ? IDLE : TURBO))]
+    expect([held.status, eased.status]).toEqual(['finished', 'finished'])
+    expect(eased.time).toBeLessThan(held.time * 0.97)
   })
 
   test('parvoz tekis yoy: chiqishda ham, tushishda ham bir xil tortiladi', () => {
@@ -444,8 +461,8 @@ describe('rul', () => {
         run(sim, gas ? { gas, brake: false, turbo } : { gas, brake: true }, 0.7)
         return sim.state.chassis.angle
       })
-      expect(up).toBeGreaterThan(0.4)
-      expect(down).toBeLessThan(-0.4)
+      expect(up).toBeGreaterThan(0.2)
+      expect(down).toBeLessThan(-0.2)
     }
   })
 })

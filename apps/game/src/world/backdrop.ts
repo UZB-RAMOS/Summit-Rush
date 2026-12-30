@@ -192,6 +192,19 @@ export class Backdrop {
           float k = max(a, b) * bow * base;
           return col * (1. - k * .5) + hue * (lum * .74 + .011) * k;
         }
+        ${tier === 2 ? `// To'p bulut: to'rt xil yiriklikdagi shovqin. Quyosh tomoni yorug', narigi tomoni soya.
+        float puff(vec2 p){ return textureLod(noise, p, 0.).r * .52 + textureLod(noise, p * 2. + .17, 0.).g * .26 + textureLod(noise, p * 5. + .4, 0.).r * .14 + textureLod(noise, p * 11. + .7, 0.).g * .08; }
+        vec3 heaps(vec3 col, vec3 d, float near){
+          vec2 p = vec2(atan(d.z, d.x) / 6.28319 * 3. + time * .0007 + eye.x * .00006, d.y * 1.5 + .2);
+          float body = puff(p), den = body - mix(.62, .455, extra.y) - .16 * smoothstep(.3, .75, d.y);
+          float a = smoothstep(0., .055, den) * smoothstep(.0, .07, d.y);
+          if (a <= 0.) return col;
+          vec2 to = vec2(dot(sunDir.xz, normalize(vec2(-d.z, d.x))) * .6, sunDir.y + .35 - d.y);
+          float lit = clamp(.5 + (body - puff(p + normalize(to) * .022)) * 8., 0., 1.), core = smoothstep(.02, .2, den);
+          vec3 shade = mix(horizon, top, .5) * mix(.85, 1.02, day), bright = mix(horizon * 1.25 + sun * .2, mix(horizon, sun, .6) * 1.18, day);
+          vec3 c = mix(shade, bright, lit * (1. - .35 * core)) + sun * pow(near, 7.) * (1. - core) * .5;
+          return mix(col, mix(c, horizon, .55 * exp(-d.y * 13.)), a * mix(.7, .96, day));
+        }` : ''}
         // Rasm qatlami: rang alfaga ko'paytirib saqlangan, aks holda barglar chetida qora hoshiya chiqadi.
         vec3 picture(vec3 col, sampler2D map, vec4 f, float veil, float mist, vec2 q){
           float away = f.x + ${round ? '0.' : 'eye.z'};
@@ -213,11 +226,12 @@ export class Backdrop {
           vec3 d = normalize(way);
           vec2 q = ${round ? 'vec2(atan(d.z, d.x), d.y / max(length(d.xz), 1e-3))' : 'way.xy / max(1e-3, -way.z)'};
           float e = max(d.y, 0.);
-          vec3 col = mix(horizon, top, 1. - exp(-e * 5.5));
+          vec3 col = mix(horizon, top, 1. - exp(-e * ${tier === 2 ? 'mix(5.5, 8.5, day)' : '5.5'}));
           float near = max(dot(d, sunDir), 0.);
           col += sun * (pow(near, 9.) * .16 + pow(near, 90.) * .3) * (.35 + .65 * day);
           vec2 roof = d.xz / (e + .16);
-          if (extra.y > 0. && ${!flat}) {
+          ${tier === 2 ? 'if (extra.y > 0. && cover < .9) col = heaps(col, d, near);' : ''}
+          if (extra.y > 0. && ${tier === 1}) {
             vec2 uv = roof * .11 + vec2(eye.x * .0004 + time * .0012, 0.);
             float c = texture2D(noise, uv).r * .65 + texture2D(noise, uv * 2.7 + .3).g * .35;
             float thick = smoothstep(.5, .74, c) * extra.y * smoothstep(.0, .12, e);
@@ -229,6 +243,11 @@ export class Backdrop {
             vec2 uv = roof * .075 + vec2(eye.x * .0004 + gale.y, time * .0009);
             float lump = texture2D(noise, uv).r * .62 + texture2D(noise, uv * 2.6 + vec2(gale.y * .6, .37)).g * .38;
             col = mix(col, mix(horizon, top, smoothstep(0., .34, e)) * (.5 + 1.02 * lump), cover * smoothstep(-.01, .05, e) * .92);
+            ${tier === 2 ? `{
+              // Tutash bulutning ham bag'ri bor: pastki qatlamlar qoramtir, qirralari yorug'.
+              vec2 p = vec2(atan(d.z, d.x) / 6.28319 * 4. + time * .0012 + gale.y * .3, d.y * 2.6);
+              col *= 1. + clamp((puff(p) - puff(p + vec2(.012, .03))) * 5.5, -.3, .34) * cover * smoothstep(.0, .09, e);
+            }` : ''}
             col += vec3(.5, .58, .82) * storm.x * (.12 + 1.3 * smoothstep(.36, .66, lump));
           }
           if (storm.y > 0.) col += spark(q);

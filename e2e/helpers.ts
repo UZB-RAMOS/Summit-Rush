@@ -58,13 +58,15 @@ export const tab = (page: Page, name: string) => page.getByRole('tab', { name: n
 export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake, turbo: window.__game.input.turbo }))
 export const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('sr:save') ?? '{}'))
 
-/** Mashina tomi bilan yerga tegadi (sahifada chaqiriladi). */
+/** Mashina to'ntarilib, tomi bilan yerga tegadi (sahifada chaqiriladi). */
 export function tip(): void {
   const { sim } = (window as unknown as { __game: GameHandle }).__game
   const v = sim.vehicle as unknown as { read(): void; roofContact: boolean }
   const read = v.read
+  const own = sim as unknown as { tipped(): boolean }
+  own.tipped = () => true
   v.read = () => { read.call(v); if (sim.state.status === 'running') v.roofContact = true }
-  const wait = () => { if (sim.state.status === 'running') requestAnimationFrame(wait); else Reflect.deleteProperty(v, 'read') }
+  const wait = () => { if (sim.state.status === 'running') requestAnimationFrame(wait); else { Reflect.deleteProperty(v, 'read'); Reflect.deleteProperty(own, 'tipped') } }
   wait()
 }
 /** Mashina ag'dariladi: natija oynasi darrov chiqadi. */

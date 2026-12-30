@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { nameText } from '@sr/net'
+import { generateTrack, placeRockets } from '@sr/sim'
 import { GATHER_MS, GRACE_MS, LEAD_MS, rank } from '../src/room.ts'
 import { Fake, ride, run, world } from './fake.ts'
 
@@ -229,4 +230,46 @@ test('eski sahifa, koʻp xabar va buzilgan matn', () => {
 test('jadval tartibi', () => {
   const row = (id: number, result: 'finished' | 'crashed' | 'out' | 'racing', metres: number, ms: number) => ({ id, slot: id, name: [0, 0, 10] as [number, number, number], bot: false, result, metres, ms })
   expect(rank([row(1, 'crashed', 900, 40), row(2, 'finished', 1000, 80), row(3, 'out', 0, 10), row(4, 'finished', 1000, 70), row(5, 'racing', 950, 60)]).map((r) => r.id)).toEqual([4, 2, 5, 1, 3])
+})
+
+test('toʻr raketasi: faqat yoʻlda olgan odam otadi, nishon himoyalanadi, hammaga aytiladi, bot ham oʻraladi', async () => {
+  const { hub, pass, clock } = world(3000)
+  const [a, b] = [new Fake(hub), new Fake(hub)]
+  for (const p of [a, b]) p.say({ t: 'quick' })
+  await pass(GATHER_MS + 100)
+  const { at, course, cars } = a.last('go')!
+  const webs = () => b.got.filter((m) => m.t === 'web')
+  const first = placeRockets(generateTrack(course.seed, course.length, course.hard, course.map))[0].x
+  a.say({ t: 'fire', to: cars[1].id }) // poyga hali boshlanmagan
+  await pass(at - clock.now + 30_000)
+  a.move({ tick: 2400, metres: 20 })
+  a.say({ t: 'fire', to: cars[1].id }) // hali raketaga yetib bormagan
+  expect(webs()).toEqual([])
+  a.move({ tick: 3000, metres: first + 1 })
+  a.say({ t: 'fire', to: cars[0].id }) // o'ziga otib bo'lmaydi
+  a.say({ t: 'fire', to: 9999 })
+  expect(webs()).toEqual([])
+  a.say({ t: 'fire', to: cars[1].id })
+  expect(webs()).toEqual([{ t: 'web', from: cars[0].id, to: cars[1].id, tick: expect.any(Number) }])
+  expect(a.last('web')).toEqual(webs()[0])
+  a.say({ t: 'fire', to: cars[1].id }) // bitta raketa bitta otiladi
+  b.move({ tick: 3000, metres: first + 1 })
+  await pass(3000)
+  b.say({ t: 'fire', to: cars[0].id })
+  expect(webs()).toHaveLength(2)
+})
+
+test('oʻzini toʻrga oʻralgan qilib koʻrsatgan yozuv qabul qilinmaydi', async () => {
+  const { hub, pass, clock } = world(RACE)
+  const [a, b] = [new Fake(hub), new Fake(hub)]
+  for (const p of [a, b]) p.say({ t: 'quick' })
+  await pass(GATHER_MS + 100)
+  const { at, course, cars } = a.last('go')!
+  const fake = run(course, cars[0], 1, true, 600)
+  expect(fake.status).toBe('finished')
+  await pass(at + fake.ms - clock.now + 300)
+  a.say({ t: 'done', code: fake.code })
+  b.say({ t: 'done', code: run(course, cars[1]).code })
+  await pass(100)
+  expect(a.last('table')!.rows.find((r) => r.id === cars[0].id)!.result).toBe('out')
 })

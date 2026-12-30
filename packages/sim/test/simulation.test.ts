@@ -55,7 +55,7 @@ test('havoda gaz old qismni koʻtaradi, tormoz tushiradi', () => {
       b.setTranslation({ x: p.x, y: p.y + 12 }, true)
     }
     run(sim, input, 0.8)
-    expect(sim.state.chassis.angle * sign).toBeGreaterThan(0.4)
+    expect(sim.state.chassis.angle * sign).toBeGreaterThan(0.2)
   }
 })
 

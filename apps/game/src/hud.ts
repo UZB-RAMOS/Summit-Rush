@@ -44,6 +44,10 @@ export interface HudEvents {
   info(): void
   /** Akkaunt va til oynasi. */
   account(): void
+  /** To'r raketasi shu raqibga uchadi. */
+  fire(id: number): void
+  /** Raketa tugmasi: nishon oynasini ochadi yoki yopadi. */
+  aim(): void
   /** Onlayn poygadan keyin: xonaga qaytish yoki darrov yangi poyga. */
   again(): void
 }
@@ -134,6 +138,10 @@ export class Hud {
       </div>
       <div class="air" aria-live="off"></div>
       <div class="count" aria-live="off"></div>
+      <div class="caught" hidden>${icon('web')}<b></b></div>
+      <dl class="trial" hidden></dl>
+      <div class="aim" role="group" aria-label="${t('Kimga otamiz?')}" hidden><h2>${icon('rocket')}<span>${t('Kimga otamiz?')}</span></h2><div></div></div>
+      <button class="shoot" data-a="aim" aria-label="${t('Toʻr raketasi')}" hidden>${icon('rocket')}<b></b><kbd>Q</kbd></button>
       <div class="pedal left" role="button" aria-label="${t('Chapga')}">${icon('left')}</div>
       <div class="pedal right" role="button" aria-label="${t('Oʻngga')}">${icon('right')}</div>
       <div class="pedal brake" role="button" aria-label="${t('Tormoz')}">${icon('down')}<span>${t('Tormoz')}</span></div>
@@ -169,6 +177,10 @@ export class Hud {
     this.slot = this.$('.slot')
     this.dial = new Dial(this.$('.dash'))
 
+    this.$('.aim').addEventListener('pointerdown', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('[data-to]')
+      if (b && !b.disabled) events.fire(Number(b.dataset.to))
+    })
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLElement>('[data-a]')
       if (!button) return
@@ -261,6 +273,7 @@ export class Hud {
     else if (a === 'info') this.events.info()
     else if (a === 'account') this.events.account()
     else if (a === 'again') this.events.again()
+    else if (a === 'aim') this.events.aim()
     else if (a === 'stay') this.hideModal()
     else if (a === 'challenge') void this.give(this.events.challenge(), this.$('[data-a="challenge"]'), this.$('.modal .manual'), true)
     else if (a === 'tuning' || a === 'tuning-close') {
@@ -345,6 +358,61 @@ export class Hud {
     this.root.classList.toggle('racing', slots !== null)
     this.$('.dots').innerHTML = (slots ?? []).map((s) => `<i style="background:${slotColor(s)}"></i>`).join('')
     this.count('')
+  }
+
+  /** Qo'ldagi raketalar soni; 0 — tugma yo'q. */
+  rockets(n: number): void {
+    const b = this.$('.shoot')
+    if (b.dataset.n === String(n)) return
+    b.dataset.n = String(n)
+    b.hidden = n === 0
+    b.querySelector('b')!.textContent = String(n)
+  }
+
+  /** Nishon tanlash oynasi; null — yopiq. To'rda turgan raqib tanlanmaydi. */
+  targets(list: { id: number; slot: number; name: string; gap: number; held: boolean }[] | null): void {
+    const el = this.$('.aim')
+    el.hidden = !list?.length
+    if (!list?.length) return
+    const box = el.querySelector('div')!
+    // Tugmalar qayta yaratilmaydi: barmoq ostida almashib ketmasin.
+    const ids = list.map((x) => x.id).join()
+    if (box.dataset.ids !== ids) {
+      box.dataset.ids = ids
+      box.innerHTML = list.map((x, i) => `<button data-to="${x.id}" style="--c:${slotColor(x.slot)}"><kbd>${i + 1}</kbd><i></i><span>${x.name}</span><small></small></button>`).join('')
+    }
+    list.forEach((x, i) => {
+      const b = box.children[i] as HTMLButtonElement
+      b.disabled = x.held
+      const text = x.held ? t('Himoyada') : `${x.gap > 0 ? '+' : x.gap < 0 ? '−' : ''}${money(Math.abs(x.gap))} ${t('m')}`
+      const small = b.querySelector('small')!
+      if (small.textContent !== text) small.textContent = text
+    })
+  }
+
+  /** O'zimiz to'rda: yana necha soniya; 0 — ozod. */
+  caught(left: number): void {
+    this.$('.caught').hidden = left <= 0
+    if (left > 0) this.$('.caught b').textContent = String(Math.ceil(left))
+  }
+
+  /** Raketa haqidagi qisqa xabar. */
+  tell(sign: Sign, text: string, mood: '' | 'good' | 'bad' = ''): void {
+    this.say(sign, text, 1.6, mood)
+  }
+
+  /** Sinov yo'li: o'lchangan vaqtlar; null — oddiy yo'l. */
+  trial(rows: [string, string][] | null): void {
+    const el = this.$('.trial')
+    el.hidden = !rows
+    const html = (rows ?? []).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
+    if (el.dataset.now === html) return
+    el.dataset.now = html
+    el.innerHTML = html
+  }
+
+  showTrial(rows: [string, string][]): void {
+    this.modal(t('Sinov tugadi'), '', rows, [['restart', t('Qayta start')], ['film', t('Takror koʻrish')], ['garage', t('Garaj')]], 'speed')
   }
 
   dots(metres: number[]): void {

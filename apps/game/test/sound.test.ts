@@ -70,7 +70,7 @@ test('30 ta mashinaning ovozi bir-biridan farq qiladi', () => {
   expect(close).toEqual([])
 }, 30_000)
 
-const CALM = { cover: 0, rain: 0, hail: 0, snow: 0, dust: 0, leaves: 0, fog: 0, wind: 0, storm: 0, bow: 0, wet: 0, white: 0 }
+const CALM = { cover: 0, rain: 0, hail: 0, snow: 0, dust: 0, leaves: 0, fog: 0, wind: 0, storm: 0, bow: 0, wet: 0, white: 0, pool: 0 }
 /** Ob-havo ovozi: kuzovning o'zidagilari ochiq, ko'chadagilari salonda oyna filtridan o'tib qo'shiladi. */
 function heard(air: Partial<typeof CALM>, inside: boolean): Float32Array {
   const [own, out] = [new Float32Array(4 * RATE), new Float32Array(4 * RATE)]

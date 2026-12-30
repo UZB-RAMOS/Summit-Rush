@@ -5,9 +5,12 @@ import { reliefTexture } from './relief.ts'
  * Ob-havo yuzaga ta'siri: ho'l bo'lish, qor qoplashi va shamolda egilish.
  * Raqamlar hamma material uchun bitta, shuning uchun kadrda bir marta yoziladi.
  */
-export const SKIN = { wet: { value: 0 }, white: { value: 0 }, wind: { value: 0 }, wetTime: { value: 0 }, windTime: { value: 0 }, drift: { value: 0 }, driftColor: { value: [0.8, 0.85, 0.93] } }
+export const SKIN = { wet: { value: 0 }, white: { value: 0 }, pool: { value: 0 }, night: { value: 0 }, wind: { value: 0 }, wetTime: { value: 0 }, windTime: { value: 0 }, drift: { value: 0 }, driftColor: { value: [0.8, 0.85, 0.93] } }
 
 const SNOW = 'vec3(.8, .85, .93)'
+
+/** Tunda ko'z yashil va sariqni ajratmaydi: barg va o't kumushrang ko'k tusga kiradi. */
+export const DUSK = 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .55, .15)) * vec3(.62, .8, 1.02), night * .55);'
 
 /** Yuza relyefi: `size` — rasm shuncha metrda takrorlanadi, `deep` — chuqurligi, `long` — y bo'ylab cho'zilishi (yog'och tolasi). */
 export interface Rough { size: number; deep: number; long?: number }
@@ -44,7 +47,7 @@ export function weathered<T extends THREE.MeshStandardMaterial | THREE.MeshLambe
   #endif`)
     }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float wet, white;${rough ? '\nuniform sampler2D relief; varying vec3 vSpot, vFace;' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform float wet, white, night;${rough ? '\nuniform sampler2D relief; varying vec3 vSpot, vFace;' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   ${rough ? `{
     // Uch tomondan yopishtiriladi: yuza qayoqqa qarasa, o'sha tomonning rasmi ko'proq ko'rinadi.
@@ -57,6 +60,7 @@ export function weathered<T extends THREE.MeshStandardMaterial | THREE.MeshLambe
   }` : ''}
   {
     diffuseColor.rgb *= 1. - .3 * wet;
+    ${DUSK}
     float up = dot(normalize(normal), viewMatrix[1].xyz);
     diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW}, smoothstep(1.3 - .75 * white, 1.7 - .75 * white, up * .75 + .6) * white * ${snow.toFixed(2)});
   }`)

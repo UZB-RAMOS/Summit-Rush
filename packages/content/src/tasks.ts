@@ -17,7 +17,7 @@ export const LADDERS: Ladder[] = [
   { stat: 'finishes', goal: 'Marraga {n} marta yeting', unit: '', steps: [[1, 300], [10, 1500], [40, 5000], [100, 12_000]] },
   { stat: 'flips', goal: 'Havoda {n} marta aylaning', unit: '', steps: [[1, 100], [10, 400], [50, 1200], [200, 4000]] },
   { stat: 'clean', goal: '{n} marta toza qoʻning', unit: '', steps: [[3, 150], [25, 600], [100, 2000]] },
-  { stat: 'air', goal: 'Bir sakrashda {n} soniya uching', unit: 's', steps: [[1, 100], [2, 400], [3, 1200]] },
+  { stat: 'air', goal: 'Bir sakrashda {n} soniya uching', unit: 's', steps: [[0.6, 100], [0.9, 400], [1.2, 1200]] },
   { stat: 'speed', goal: 'Tezlikni {n} km/soatga yetkazing', unit: 'km/soat', steps: [[100, 150], [180, 800], [280, 3000]] },
   { stat: 'cans', goal: '{n} ta kanistr oling', unit: '', steps: [[10, 100], [60, 600], [250, 2000]] },
   { stat: 'bridges', goal: 'Eski koʻprikdan {n} marta oʻting', unit: '', steps: [[10, 100], [100, 600], [500, 2000]] },

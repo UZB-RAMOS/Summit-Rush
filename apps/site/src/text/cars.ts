@@ -72,9 +72,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   hyper: {
     about: about('hyper', 'Низкий клиновидный гиперкар. Полный привод, очень быстрый, не боится самых крутых подъёмов.', 'A low wedge of a hypercar. All-wheel drive, very fast, and happy on the steepest climbs.'),
     tip: {
-      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi mashinalarning yarmigina qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
-      ru: 'С места берёт асфальтовый подъём круче 100%, на это способна лишь половина машин в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
-      en: 'From a standstill it climbs asphalt steeper than 100%, which only half the cars here can do. The tank is small, so lift off once you are over the top.',
+      uz: 'Joyidan qo‘zg‘alib 100% dan tik asfaltga ham chiqadi, bunga garajdagi mashinalarning yarmidan kami qodir. Baki kichik, shuning uchun qiyalikdan oshgach gazni qo‘yib yuboring.',
+      ru: 'С места берёт асфальтовый подъём круче 100%, на это способна меньше половины машин в гараже. Бак небольшой, поэтому за вершиной отпускайте газ.',
+      en: 'From a standstill it climbs asphalt steeper than 100%, which fewer than half the cars here can do. The tank is small, so lift off once you are over the top.',
     },
   },
   palladio: {
@@ -160,9 +160,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   parsek: {
     about: about('parsek', 'Длинный хвост, воздух её почти не держит. Тянут только задние колёса.', 'A long tail that slips through the air. Rear-wheel drive only.'),
     tip: {
-      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: asfaltda joyidan 129% qiyalikka chiqadi, qorda esa atigi 34%. Qorli tepalikni sekin emas, tezlik bilan oling.',
-      ru: 'Одна из самых дорогих, но не лучшая во всём: на асфальте с места берёт подъём до 129%, а на снегу всего 34%. В снежную гору заезжайте с разгона.',
-      en: 'One of the dearest cars here, yet not best at everything: from a standstill it climbs 129% on asphalt but just 34% on snow. Take snowy hills with speed, not at a crawl.',
+      uz: 'Eng qimmat mashinalardan biri, lekin hamma narsada birinchi emas: asfaltda joyidan 113% qiyalikka chiqadi, qorda esa atigi 34%. Qorli tepalikni sekin emas, tezlik bilan oling.',
+      ru: 'Одна из самых дорогих, но не лучшая во всём: на асфальте с места берёт подъём до 113%, а на снегу всего 34%. В снежную гору заезжайте с разгона.',
+      en: 'One of the dearest cars here, yet not best at everything: from a standstill it climbs 113% on asphalt but just 34% on snow. Take snowy hills with speed, not at a crawl.',
     },
   },
   nexia: {

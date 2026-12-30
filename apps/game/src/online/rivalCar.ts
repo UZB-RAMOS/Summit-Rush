@@ -17,7 +17,7 @@ export class RivalCar {
   readonly tag: THREE.Sprite
   readonly radius: number
   readonly foot: Footprint
-  private readonly body = new THREE.Group()
+  readonly body = new THREE.Group()
   private readonly wheels = [new THREE.Group(), new THREE.Group()]
   private readonly owned: { dispose(): void }[] = []
   private readonly lift: number

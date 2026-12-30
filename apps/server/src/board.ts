@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CARS, dailyCourse, dayOf, dayStart } from '@sr/content'
 import { isName, type BoardRow, type Refusal, type WordName } from '@sr/net'
-import { decodeReplay, DT } from '@sr/sim'
+import { decodeReplay, DT, webTicks } from '@sr/sim'
 import { belongs } from './course.ts'
 import type { Judge } from './judge.ts'
 import { put, remove } from './disk.ts'
@@ -75,7 +75,7 @@ export class Board {
     if (day !== this.today && !(day === this.today - 1 && now - dayStart(this.today) < LATE_MS)) return 'late'
     const read = decodeReplay(code)
     const c = dailyCourse(dayStart(day))
-    if (!read || !belongs(read.replay, c, { car: c.car, levels: c.levels }, false) || CARS[c.car].id !== read.replay.car) return 'bad-run'
+    if (!read || !belongs(read.replay, c, { car: c.car, levels: c.levels }, false) || CARS[c.car].id !== read.replay.car || webTicks(read.replay)) return 'bad-run' // yakka yurishda to'r bo'lmaydi
     const { metres } = read
     const { ticks } = read.replay
     const id = trace(who)

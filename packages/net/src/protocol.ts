@@ -2,7 +2,7 @@ import { CAR_KEYS, MAX_LEVEL, partPrice, ROUTES, SLOTS, type CarKey, type Levels
 import { isName, PHRASES, type Name, type WordName } from './names.ts'
 
 /** Xabarlar shakli o'zgarsa oshiriladi: eski sahifa ochiq qolgan o'yinchi yangilashni so'raydi. */
-export const PROTOCOL = 4
+export const PROTOCOL = 5
 export const MAX_PLAYERS = 6
 /** Joylar soniyasiga shuncha marta yuboriladi. */
 export const FRAME_HZ = 20
@@ -101,6 +101,8 @@ export type ClientMessage =
   | { t: 'ride'; ride: Ride }
   | { t: 'say'; n: number }
   | { t: 'done'; code: string }
+  /** To'r raketasi: `to` — nishondagi o'yinchi. */
+  | { t: 'fire'; to: number }
   | { t: 'ping'; at: number }
   | { t: 'board'; day: number; who?: string }
   | { t: 'submit'; day: number; who: string; code: string }
@@ -128,6 +130,8 @@ export type ServerMessage =
   | { t: 'go'; at: number; course: NetCourse; cars: (Ride & { id: number; slot: number; name: Name; bot: boolean })[] }
   | { t: 'table'; rows: Row[]; final: boolean }
   | { t: 'said'; id: number; n: number }
+  /** Raketa uchdi: `tick` — poyga boshidan hisoblangan qadam, shunda nishon to'rga o'raladi. */
+  | { t: 'web'; from: number; to: number; tick: number }
   | { t: 'no'; why: Refusal }
   | { t: 'board'; day: number; total: number; rows: BoardRow[]; mine: BoardRow | null }
   | { t: 'ghost'; day: number; place: number; name: Name; code: string }
@@ -167,6 +171,7 @@ export function readClient(text: string): ClientMessage | null {
   switch (m.t) {
     case 'hello': return isInt(m.v, 0, 1e6) && isInt(m.physics, 0, 1e6) && isName(m.name) && (m.key === undefined || isKey(m.key)) ? { t: 'hello', v: m.v, physics: m.physics, name: m.name, ...(m.key ? { key: m.key } : {}) } : null
     case 'name': return isName(m.name) ? { t: 'name', name: m.name } : null
+    case 'fire': return isInt(m.to, -MAX_PLAYERS, 1e9) ? { t: 'fire', to: m.to } : null
     case 'sign': return isKey(m.ticket) ? { t: 'sign', ticket: m.ticket } : null
     case 'quick': case 'open': case 'leave': case 'start': return { t: m.t }
     case 'join': return typeof m.code === 'string' && m.code.length <= 12 ? { t: 'join', code: cleanCode(m.code) } : null

@@ -17,6 +17,12 @@
   --gold: #dcb15a;
   /* Olmos, daraja va turbo. */
   --ice: #7fe3ff;
+  /* Asosiy tugma: bosh sahifadagi bilan bir xil sariq. */
+  --go: linear-gradient(#ffd84a, #ffb400);
+  --violet: #a98bff;
+  --leaf: #5fd68b;
+  --sky: #6fb4ff;
+  --peach: #ff9a62;
   --font: 'Sofia Sans', system-ui, sans-serif;
   --head: 'Sofia Sans Extra Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif;
   /* Katta monitor: hamma oyna bir pog'ona yiriklashadi. */
@@ -68,7 +74,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* Garajda xarita almashganda faqat sahna qorayadi: tugmalar pardaning ustida qoladi. */
 #curtain.behind { z-index: auto; pointer-events: none; }
 .route { height: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--step) - 2px), #0c0d0f calc(var(--step) - 2px) var(--step)), rgb(12 13 15 / 0.45); overflow: hidden; }
-.fuel { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.fuel { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-right: 92px; }
 .fuel svg { flex: none; width: 24px; filter: drop-shadow(0 0 2px rgb(12 13 15 / 0.8)); }
 .fuel s { flex: 1; max-width: 340px; height: 14px; padding: 2px; border-radius: 3px; background: rgb(12 13 15 / 0.6); text-decoration: none; }
 .fuel i { display: block; height: 100%; background: var(--cream); transform-origin: left; transform: scaleX(var(--v, 1)); }
@@ -98,6 +104,41 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .air.ice > .ico { color: var(--ice); }
 .air.bad { color: #ffb3ab; }
 .air.bad > .ico { color: #ff5a4c; }
+
+.air.good > .ico:has(+ span) { filter: drop-shadow(0 0 10px rgb(127 224 163 / 0.5)); }
+
+/* To'r raketasi: tugma, nishon oynasi va o'ralganlik belgisi. */
+.shoot { position: absolute; z-index: 1; right: var(--r); bottom: calc(var(--b) + 6px); width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: radial-gradient(circle at 50% 28%, #9a74ff, #4a24b4 72%); box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.4), 0 0 0 4px rgb(8 9 10 / 0.75), 0 0 0 6px #b9a2ff, 0 0 30px 4px rgb(140 100 255 / 0.55); zoom: var(--z); animation: arm 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.shoot .ico { width: 42px; rotate: 45deg; stroke-width: 1.9; }
+.shoot b { position: absolute; top: -5px; right: -5px; min-width: 28px; height: 28px; padding: 0 7px; display: grid; place-items: center; border-radius: 14px; background: #ffc020; color: #1d1500; font: 800 20px/1 var(--head); box-shadow: 0 0 0 3px rgb(8 9 10 / 0.75); }
+.shoot kbd { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; min-width: 30px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: var(--cream); color: var(--ink); font: 800 18px/1 var(--head); }
+.shoot:active { transform: scale(0.94); }
+@keyframes arm { from { scale: 0.4; opacity: 0; } }
+.aim { position: absolute; z-index: 2; top: calc(var(--t) + 66px); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - var(--l) - var(--r)); padding: 10px 12px 12px; border-radius: 14px; background: linear-gradient(rgb(38 28 66 / 0.94), rgb(15 17 19 / 0.94)); box-shadow: 0 0 0 1px rgb(185 162 255 / 0.45), 0 18px 50px rgb(0 0 0 / 0.55); zoom: var(--z); animation: drop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.aim h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; font: 800 24px/1 var(--head); }
+.aim h2 .ico { color: #b9a2ff; rotate: 45deg; }
+.aim > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.aim button { min-width: 116px; min-height: 62px; padding: 7px 12px; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--c) 26%, #16181c); box-shadow: inset 0 0 0 2px var(--c); text-align: left; }
+.aim button:hover { background: color-mix(in srgb, var(--c) 46%, #16181c); }
+.aim button:disabled { opacity: 0.45; cursor: default; }
+.aim i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85); }
+.aim span { font: 800 21px/1 var(--head); white-space: nowrap; }
+.aim small { grid-column: 1 / -1; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.aim kbd { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; background: rgb(242 244 246 / 0.9); color: var(--ink); font: 800 17px/1 var(--head); }
+@keyframes drop { from { transform: translateY(-24px); opacity: 0; } }
+.caught { position: absolute; top: 34%; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 8px 20px 8px 14px; border-radius: 40px; background: rgb(15 17 19 / 0.72); box-shadow: 0 0 0 2px rgb(238 244 255 / 0.6); font: 800 44px/1 var(--head); font-variant-numeric: tabular-nums; zoom: var(--z); }
+.caught .ico { width: 46px; stroke-width: 1.4; }
+/* Sinov yo'lidagi o'lchovlar. */
+.trial { position: absolute; top: calc(var(--t) + 96px); left: var(--l); min-width: 178px; padding: 8px 14px; border-radius: 8px; background: var(--glass); zoom: var(--z); font-variant-numeric: tabular-nums; }
+.trial div { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; padding: 3px 0; }
+.trial dt { font-size: 14px; color: var(--dim); }
+.trial dd { margin: 0; font: 800 24px/1 var(--head); color: #ffd04a; }
+@media (pointer: coarse) {
+  .shoot { right: calc(var(--r) + clamp(96px, 19vw, 170px) + 14px); bottom: calc(var(--b) + clamp(104px, 36vh, 190px) + 8px); width: 74px; height: 74px; }
+  .shoot kbd, .aim kbd { display: none; }
+}
+@media (max-height: 520px) { .aim { top: calc(var(--t) + 52px); padding: 7px 10px 9px; } .aim h2 { margin-bottom: 5px; font-size: 20px; } .aim button { min-height: 54px; min-width: 100px; } .trial { top: calc(var(--t) + 78px); padding: 4px 10px; } .trial dt { font-size: 12px; } .trial dd { font-size: 19px; } }
+:is(.garage, .filming) :is(.shoot, .aim, .caught, .trial) { display: none; }
 
 /* Bitta asbob, uchta ko'rsatkich: o'rtada tezlik, chapda aylanish va uzatma, o'ngda nitro baloni (dial.ts). */
 .dash { position: absolute; bottom: var(--b); left: 50%; translate: -50% 0; width: 300px; height: 130px; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
@@ -150,9 +191,13 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .pedal.turbo > * { position: relative; }
 .pedal.turbo.dry { color: rgb(242 244 246 / 0.5); border-color: rgb(242 244 246 / 0.25); }
 .pedal.turbo .ico { width: clamp(28px, 6vh, 36px); }
-.pedal.on { background: var(--flame); transform: translateY(4px); }
+.pedal.gas { background: linear-gradient(rgb(40 140 82 / 0.5), rgb(14 40 26 / 0.62)); border-color: color-mix(in srgb, var(--leaf) 75%, transparent); }
+.pedal.brake { background: linear-gradient(rgb(170 40 36 / 0.45), rgb(48 14 14 / 0.62)); border-color: rgb(255 120 104 / 0.7); }
+.pedal:is(.left, .right) { background: linear-gradient(rgb(52 92 150 / 0.42), rgb(16 24 38 / 0.62)); border-color: color-mix(in srgb, var(--sky) 65%, transparent); }
+.pedal.on { background: linear-gradient(#5fd68b, #1f8a4d); transform: translateY(4px); }
 .pedal.turbo.on { background: var(--ice); color: #06222f; }
-.pedal:is(.brake, .left, .right).on { background: rgb(242 244 246 / 0.3); }
+.pedal.brake.on { background: linear-gradient(#ff7566, #b3231c); }
+.pedal:is(.left, .right).on { background: linear-gradient(#6fb4ff, #2a62a8); }
 .hint { position: absolute; bottom: calc(var(--b) + 144px); left: 50%; translate: -50% 0; max-width: calc(100vw - 32px); padding: 9px 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; list-style: none; border-radius: 8px; background: var(--glass); font-size: 16px; white-space: nowrap; transition: opacity 0.5s; }
 .hint li { display: flex; align-items: center; gap: 7px; }
 .hint .ico { width: 22px; }
@@ -229,8 +274,19 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .modal .row .main { flex-basis: 100%; }
 .row button, .row .main { flex: 1 1 calc(50% - 4px); min-height: 52px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 0.42em; border-radius: 6px; font: 700 23px/1 var(--head); background: var(--fill); }
 .row button:hover { background: rgb(242 244 246 / 0.16); }
-.row .main { min-height: 58px; background: var(--cream); color: var(--ink); font-size: 27px; font-weight: 800; }
-.row .main:hover { background: #fff; }
+.row .main { min-height: 58px; background: var(--go); color: #1d1500; font-size: 27px; font-weight: 800; box-shadow: inset 0 1px rgb(255 255 255 / 0.5), 0 6px 22px -8px rgb(255 180 0 / 0.7); }
+.row .main:hover { background: linear-gradient(#ffe06a, #ffc020); }
+/* Har amalning o'z rangi bor: belgisi shu rangda, tugma ham o'sha rangda yengil bo'yaladi. */
+[data-a='restart'], [data-a='revive'] { --hue: var(--sky); }
+[data-a='film'], [data-a='photo'] { --hue: var(--violet); }
+[data-a='challenge'], [data-a='online'], [data-a='friends'], [data-a='again'] { --hue: var(--leaf); }
+[data-a='garage'], [data-a='account'] { --hue: var(--peach); }
+[data-a='duel'], [data-a='ad'] { --hue: var(--gold); }
+[data-a='mute'], [data-a='tuning'] { --hue: var(--ice); }
+[data-a='info'] { --hue: var(--sky); }
+:is(.row, .quick, .more) button[data-a]:not(.main, :disabled) { background: color-mix(in srgb, var(--hue, #f2f4f6) 13%, #1a1d21); }
+:is(.row, .quick, .more) button[data-a]:not(.main, :disabled):hover { background: color-mix(in srgb, var(--hue, #f2f4f6) 24%, #1a1d21); }
+:is(.row, .quick, .more) button[data-a]:not(.main, :disabled) svg { color: var(--hue, inherit); }
 .row small { font: 700 0.72em/1 var(--font); opacity: 0.7; font-variant-numeric: tabular-nums; }
 .row button:disabled { background: rgb(242 244 246 / 0.06); color: var(--dim); cursor: default; }
 /* Kunlik trassada qolgan urinishlar. */
@@ -310,6 +366,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 @media (max-width: 700px) { .reel { flex-wrap: wrap; justify-content: space-between; gap: 0 4px; } .reel input { flex: 1 0 60%; order: -2; height: 36px; } .reel output { order: -1; } .reel .shot { padding: 0 12px; } .scenes button { padding: 0 6px; font-size: 14px; } .scenes b { min-width: 58px; margin: 0; font-size: 14px; } .film .tip { top: calc(var(--t) + 54px); width: max-content; max-width: 90vw; text-align: center; } }
 @media (max-width: 700px) { .top { gap: 10px; flex-wrap: wrap; } .gauges { order: 3; flex-basis: 100%; } .gain { margin-left: auto; } .dash { scale: 0.86; transform-origin: bottom; } }
 @media (max-height: 420px) { .dash { scale: 0.84; transform-origin: bottom; } }
+@media (max-width: 720px) and (orientation: landscape) and (pointer: coarse) { .dash { scale: 0.7; margin-left: -9px; } }
 
 /* Tik ekran: panel pastdan chiqadi, tepasida o'yin ko'rinib turadi. */
 @media (orientation: portrait) {

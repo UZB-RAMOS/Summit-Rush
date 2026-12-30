@@ -1,6 +1,6 @@
 import { CARS, raceTrim, upgraded } from '@sr/content'
 import type { Frame, NetCourse, Ride } from '@sr/net'
-import { botInput, DT, generateTrack, Simulation } from '@sr/sim'
+import { botInput, DT, generateTrack, Simulation, WEB_TICKS } from '@sr/sim'
 
 /** Bir chaqiruvda ko'pi bilan shuncha qadam: server bir zum qotib qolsa, yo'qotilgan vaqt asta quvib yetiladi. */
 const BURST = 60
@@ -15,11 +15,15 @@ export class BotDriver {
   }
 
   /** Poyga boshidan `ms` o'tgan paytgacha haydaydi. */
+  /** Shu qadamda to'rga o'raladi. */
+  web = -1
+
   drive(ms: number): Frame {
     const { sim } = this
     const target = Math.floor(ms / 1000 / DT)
     for (let n = 0; n < BURST && sim.state.status === 'running' && sim.state.tick < target; n++) {
-      sim.step(botInput(sim, this.pace))
+      const caught = this.web >= 0 && sim.state.tick >= this.web && sim.state.tick < this.web + WEB_TICKS
+      sim.step(caught ? { gas: false, brake: false, web: true } : botInput(sim, this.pace))
       sim.events.length = 0
     }
     const { chassis: c, front: f, rear: r, z, yaw, distance, status, tick } = sim.state

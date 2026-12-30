@@ -237,4 +237,4 @@ Pastdagi 5-boʻlim roʻyxatini bajar.
 | Ichki videokartali noutbuk | Oʻrtacha | 1920×1080 | kadr 17 ms gacha |
 | Alohida videokartali kompyuter | Qiyin | 1920×1080, orqa kamera | kadr 12 ms gacha |
 
-**Hozirgi oʻlchov** (2026-12-30, 1920×1080, Yashil vodiy, orqa kamera): RTX 3050 da Oʻrtacha 6,9, Qiyin 9,5 ms. Ichki Radeon 740M da Oʻrtacha 18,4 ms, Qiyin tiniqlik oʻzi pasaygach 25,6 ms (toʻliq tiniqlikda 47); Yengil oxirgi oʻzgarishlardan oldin 8,7 ms edi, qayta oʻlchanmagan. Telefonlarda hali oʻlchanmagan.
+**Hozirgi oʻlchov** (2026-12-30, 1920×1080, Yashil vodiy, orqa kamera): RTX 3050 da Oʻrtacha 6,9, Qiyin 9,5 ms. Ichki Radeon 740M da Oʻrtacha 18,4 ms, Qiyin tiniqlik oʻzi pasaygach 25,6 ms (toʻliq tiniqlikda 47); Yengil 11,4 ms. Telefonlarda hali oʻlchanmagan.

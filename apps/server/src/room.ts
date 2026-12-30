@@ -1,6 +1,6 @@
 import { CAR_KEYS, CARS, FACTORY, NO_UPGRADES, type CarKey, type MapId } from '@sr/content'
 import { MAX_PLAYERS, packFrames, type Frame, type Name, type NetCourse, type Result, type Ride, type RoomView, type Row, type ServerMessage, type WordName } from '@sr/net'
-import { decodeReplay, DT } from '@sr/sim'
+import { decodeReplay, DT, generateTrack, placeRockets, ROCKET_S, WEB_REST_S, WEB_S, WEB_TICKS, webTicks } from '@sr/sim'
 import { BotDriver, PACES } from './bot.ts'
 import { belongs, pickCourse } from './course.ts'
 import type { Judge } from './judge.ts'
@@ -64,7 +64,18 @@ interface Racer {
   ms: number
   /** Poyga davomida aloqasi uzilgan: vaqti uning yozuvidan olinadi. */
   lost: boolean
+  /** Otgan raketalari va unga tekkan to'rlar soni. */
+  fired: number
+  webs: number
+  /** Shu paytgacha (server soati) unga boshqa raketa tegmaydi. */
+  safeTill: number
+  /** Kompyuter o'tib ketgan raketalar va keyingi otishi. */
+  passed: number
+  shootAt: number
 }
+
+/** Kompyuter haydovchi yo'ldagi raketalarning shuncha foizini oladi. */
+const BOT_GRABS = 45
 
 /** Kompyuter raqiblarning mashinasi: narxi birinchi o'yinchinikiga yaqin, lekin har biri boshqa. */
 const BY_PRICE = [...CAR_KEYS].sort((a, b) => CARS[a].price - CARS[b].price)
@@ -92,6 +103,8 @@ export class Room {
   private startAt: number | null = null
   private map: MapId | 'any' = 'any'
   private bots = true
+  /** Poyga yo'lidagi raketalar joyi, metr; har joyda ikki qatorda bittadan. */
+  private rockets: number[] = []
 
   constructor(readonly code: string, readonly open: boolean, private readonly env: Env) {}
 
@@ -175,6 +188,7 @@ export class Room {
     const { env } = this
     const course = pickCourse(env.random, this.map, env.length)
     this.course = course
+    this.rockets = [...new Set(placeRockets(generateTrack(course.seed, course.length, course.hard, course.map)).map((r) => r.x))]
     this.startAt = null
     this.at = env.now() + LEAD_MS
     this.deadline = this.at + (course.length / 2500) * 270_000
@@ -202,6 +216,39 @@ export class Room {
     racer.ms = f.tick * DT * 1000
   }
 
+  fire(p: Player, to: number): void {
+    const from = this.racers?.find((r) => r.id === p.id)
+    if (from) this.launch(from, to)
+  }
+
+  /** Raketa uchadi: otgan odam uni yo'lda olgan bo'lishi, nishon esa hali yo'lda va himoyasiz bo'lishi kerak. */
+  private launch(from: Racer, to: number): void {
+    const now = this.env.now()
+    const target = this.racers?.find((r) => r.id === to)
+    if (!target || target === from || from.result !== 'racing' || target.result !== 'racing' || now < this.at || now < target.safeTill) return
+    if (from.fired >= this.rockets.filter((x) => x <= from.metres + 30).length) return
+    from.fired++
+    target.webs++
+    target.safeTill = now + (ROCKET_S + WEB_S + WEB_REST_S) * 1000
+    const tick = Math.ceil((now - this.at) / 1000 / DT + ROCKET_S / DT)
+    if (target.bot) target.bot.web = tick
+    this.shout({ t: 'web', from: from.id, to: target.id, tick })
+  }
+
+  /** Kompyuter haydovchi ham raketa oladi va bir ozdan keyin tasodifiy raqibga otadi. */
+  private aim(r: Racer, now: number): void {
+    const { random } = this.env
+    const seen = this.rockets.filter((x) => x <= r.metres).length
+    if (seen > r.passed) {
+      r.passed = seen
+      if (!r.shootAt && random(100) < BOT_GRABS) r.shootAt = now + 1500 + random(5000)
+    }
+    if (!r.shootAt || now < r.shootAt) return
+    r.shootAt = 0
+    const list = this.racers!.filter((o) => o !== r && o.result === 'racing' && now >= o.safeTill)
+    if (list.length) this.launch(r, list[random(list.length)].id)
+  }
+
   /** O'yinchi yurishini tugatdi va tugmalar yozuvini yubordi. */
   done(p: Player, code: string): void {
     const racer = this.racers?.find((r) => r.id === p.id)
@@ -209,7 +256,7 @@ export class Room {
     const read = decodeReplay(code)
     const elapsed = this.env.now() - this.at
     const ms = (read?.replay.ticks ?? 0) * DT * 1000
-    if (!read || !belongs(read.replay, this.course, racer.ride) || ms > elapsed + 500) return this.settle(racer, 'out')
+    if (!read || !belongs(read.replay, this.course, racer.ride) || ms > elapsed + 500 || webTicks(read.replay) > racer.webs * WEB_TICKS) return this.settle(racer, 'out')
     racer.metres = read.metres
     racer.ms = racer.lost ? ms : Math.max(ms, elapsed - SLACK_MS)
     const won = read.metres >= this.course.length
@@ -258,6 +305,7 @@ export class Room {
       r.metres = r.frame.metres
       r.ms = r.frame.tick * DT * 1000
       if (r.frame.state !== 'running') this.settle(r, r.frame.state)
+      else this.aim(r, now)
     }
     const fresh = racers.filter((r) => r.fresh)
     if (fresh.length) {
@@ -319,4 +367,4 @@ export class Room {
   }
 }
 
-const BLANK = { bot: null, frame: null, fresh: false, result: 'racing' as Result, metres: 0, ms: 0, lost: false }
+const BLANK = { bot: null, frame: null, fresh: false, result: 'racing' as Result, metres: 0, ms: 0, lost: false, fired: 0, webs: 0, safeTill: 0, passed: 0, shootAt: 0 }

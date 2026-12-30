@@ -1,5 +1,6 @@
 import { PLACE, type Frame, type NetCourse, type Ride, type Row, type ServerMessage } from '@sr/net'
-import { DT } from '@sr/sim'
+import { DT, WEB_REST_S, WEB_S, WEB_TICKS } from '@sr/sim'
+import type { Shot } from '../rocketry.ts'
 import { t } from '../lang/index.ts'
 import { nameText, shortName } from '../lang/names.ts'
 
@@ -87,6 +88,13 @@ export class NetRace {
   /** Mukofot bir marta beriladi. */
   paid = false
   private zero: number | null = null
+  /** Yo'lda olingan raketalar (joyi bo'yicha) va qo'lda qolgani. */
+  readonly took = new Set<number>()
+  stock = 0
+  /** Otilgan raketalar: `tick` da nishon to'rga o'raladi. */
+  private readonly shots: { key: number; from: number; to: number; tick: number; born: number }[] = []
+  /** O'zimiz to'rga ilinadigan qadam. */
+  private caught = -1
 
   constructor(readonly go: Go, id: number, private readonly now: () => number) {
     this.me = go.cars.find((c) => c.id === id)!
@@ -125,6 +133,45 @@ export class NetRace {
   frames(list: { slot: number; frame: Frame }[]): void {
     const { time } = this
     for (const { slot, frame } of list) this.rivals.find((r) => r.entry.slot === slot)?.push(frame, time)
+  }
+
+  /** Yo'ldagi raketa olindi: ikkala qatordagisi bitta joyda, bir marta sanaladi. */
+  grab(i: number): void {
+    if (this.took.has(i)) return
+    const pair = i - (i % 2)
+    if (!this.took.has(pair) && !this.took.has(pair + 1)) this.stock++
+    this.took.add(pair).add(pair + 1)
+  }
+
+  web({ from, to, tick }: { from: number; to: number; tick: number }): void {
+    this.shots.push({ key: this.shots.length, from, to, tick, born: this.time })
+    if (from === this.me.id) this.stock = Math.max(0, this.stock - 1)
+    if (to === this.me.id) this.caught = tick
+  }
+
+  /** Shu qadamda mashinamiz to'rda. Aloqa kechikkan bo'lsa ham to'r to'liq vaqt turadi. */
+  webbed(tick: number): boolean {
+    if (this.caught < 0 || tick < this.caught) return false
+    if (tick - this.caught > WEB_TICKS) { this.caught = -1; return false }
+    return tick < this.caught + WEB_TICKS
+  }
+
+  /** To'rdan bo'shashgacha, soniya. */
+  left(tick: number): number {
+    return this.caught < 0 ? 0 : (this.caught + WEB_TICKS - tick) * DT
+  }
+
+  flying(): Shot[] {
+    const { time } = this
+    return this.shots.filter((s) => time < s.tick * DT + WEB_S).map((s) => ({ key: s.key, from: s.from, to: s.to, age: Math.max(0, time - s.born), hit: Math.max(0.01, s.tick * DT - s.born) }))
+  }
+
+  /** Raketa tegishi mumkin bo'lgan raqiblar, yaqinidan boshlab. */
+  targets(metres: number): { id: number; slot: number; name: string; gap: number; held: boolean }[] {
+    const { time } = this
+    return this.rivals.filter((r) => { const row = this.rows.find((w) => w.id === r.entry.id); return !row || row.result === 'racing' })
+      .map((r) => ({ id: r.entry.id, slot: r.entry.slot, name: r.short, gap: Math.round(r.metres() - metres), held: this.shots.some((s) => s.to === r.entry.id && time < s.tick * DT + WEB_S + WEB_REST_S) }))
+      .sort((a, b) => a.slot - b.slot)
   }
 
   table(rows: Row[], final: boolean): void {

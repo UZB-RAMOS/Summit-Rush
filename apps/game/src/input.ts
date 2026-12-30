@@ -8,11 +8,12 @@ const TURBO_KEY = 'Space'
 export type Pedal = 'gas' | 'brake' | 'turbo' | 'left' | 'right'
 const PEDALS: Pedal[] = ['gas', 'brake', 'turbo', 'left', 'right']
 
-export type Action = 'restart' | 'pause' | 'mute'
+/** fire — raketa oynasi; aim1…aim5 — undagi raqib. */
+export type Action = 'restart' | 'pause' | 'mute' | 'fire' | `aim${number}`
 
 /** Klaviatura, sensor pedallar va gamepad bitta holatga yig'iladi. */
 export class Controls {
-  readonly input: Required<Input> = { gas: false, brake: false, turbo: false, left: false, right: false }
+  readonly input: Required<Input> = { gas: false, brake: false, turbo: false, left: false, right: false, web: false }
   private readonly keys = new Set<string>()
   private readonly touches = new Map<number, Pedal>()
   private readonly pedals: Partial<Record<Pedal, HTMLElement>> = {}
@@ -36,6 +37,8 @@ export class Controls {
         this.keys.add(e.code)
         e.preventDefault()
       } else if (!e.repeat && e.code === 'KeyR') onAction('restart')
+      else if (!e.repeat && e.code === 'KeyQ') onAction('fire')
+      else if (!e.repeat && /^(Digit|Numpad)[1-5]$/.test(e.code)) onAction(`aim${Number(e.code.at(-1))}`)
       else if (!e.repeat && e.code === 'KeyM') onAction('mute')
       else if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) onAction('pause')
     })

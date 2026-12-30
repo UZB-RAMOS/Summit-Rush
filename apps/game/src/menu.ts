@@ -1,4 +1,4 @@
-import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, PROVING, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
 import { accentOf, css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { DICE, kitSample, sample } from './icons.ts'
@@ -131,7 +131,7 @@ export class Menu {
   private slot: Slot = 'paint'
   /** Ko'rib turilgan, hali o'rnatilmagan qismlar: bir nechtasini birga sinab, birga olish mumkin. */
   private trying: Partial<Style> = {}
-  /** Tanlangan tayyor to'plam; 'dice' — tasodifiy ko'rinish. */
+  /** Tanlangan tayyor to'plam; 'dice' — tasodifiy ko'rinish, 'mix:3' — o'yinchining o'z to'plami. */
   private kit = ''
   /** Ustida boshqa oyna ochiq: klaviatura menyuga tegmaydi. */
   covered = false
@@ -239,7 +239,7 @@ export class Menu {
     this.$('.why').setAttribute('aria-expanded', String(on))
   }
 
-  /** Olmosga keyingi daraja. */
+  /** Keyingi daraja: olmos va tanga sovg'a qilinadi. */
   private raise(): void {
     const before = this.save.data.coins
     if (!this.save.levelUp()) return
@@ -422,7 +422,7 @@ export class Menu {
     this.kit = id
     this.trying = id === 'dice'
       ? Object.fromEntries(TUNING.map((t) => [t.slot, t.slot === 'paint' || Math.random() < 0.45 ? any(t.parts.filter((p) => !p.gems && !p.season)).id : ''])) as Style
-      : { ...FACTORY, ...KITS.find((k) => k.id === id)!.style }
+      : { ...FACTORY, ...(id.startsWith('mix:') ? this.save.data.mixes[+id.slice(4)] : KITS.find((k) => k.id === id)!.style) }
     this.events.sound('pick')
     this.events.dress(this.look)
     this.paint()
@@ -447,7 +447,10 @@ export class Menu {
     if (this.sealed) return this.events.premium()
     const cost = this.save.costOf(this.shown, this.trying)
     this.deal(cost, this.group === 'kits' ? '[data-kit][aria-checked="true"]' : '[data-look][aria-checked="true"]', (swap) => {
-      if (!this.save.fitAll(this.shown, this.trying, swap)) return
+      const kit = this.group === 'kits' && this.kit !== ''
+      if (!(kit ? this.save.fitKit(this.shown, this.trying, this.kit === 'dice', swap) : this.save.fitAll(this.shown, this.trying, swap))) return
+      // Hozirgina olingan tasodifiy to'plam endi ro'yxatda turadi.
+      if (this.kit === 'dice') this.kit = `mix:${this.save.data.mixes.length - 1}`
       this.trying = {}
       this.events.sound(cost.gems ? 'buy' : 'upgrade')
       this.events.dress(this.save.style(this.shown))
@@ -507,9 +510,9 @@ export class Menu {
     const next = save.next()
     const rank = this.$('.rank')
     rank.querySelector('b')!.textContent = String(save.data.level)
-    rank.style.setProperty('--v', String(next ? Math.min(1, save.data.gems / next.cost) : 1))
+    rank.style.setProperty('--v', String(next ? next.have / next.cost : 1))
     rank.classList.toggle('ready', !!next?.ready)
-    rank.setAttribute('aria-label', next ? t('{n}-daraja, olmos {have} / {need}', { n: save.data.level, have: save.data.gems, need: next.cost }) : t('{n}-daraja', { n: save.data.level }))
+    rank.setAttribute('aria-label', next ? t('{n}-daraja, olmos {have} / {need}', { n: save.data.level, have: next.have, need: next.cost }) : t('{n}-daraja', { n: save.data.level }))
     // Chiziqchali so'z (old-orqa kabi) ikki qatorga bo'linmasin.
     this.$('.spec h2').innerHTML = base.name.split(' ').map((w) => `<span>${w}</span>`).join(' ') + ` <small>${base.version}</small>`
     this.$('.kind').textContent = t(base.kind)
@@ -547,7 +550,7 @@ this.$('.stats').innerHTML = this.compare(now)
     else if (this.tab === 'routes') this.paintRoutes()
     else this.paintTasks(tasks)
 
-    const { route } = save
+    const route = save.proving ? PROVING : save.route
     const best = save.best(route.id)
     this.$('.ticket i').style.backgroundImage = `url(${PICTURES[`./assets/maps/${route.id}.webp`]})`
     this.$('.ticket b').textContent = t(route.name)
@@ -619,7 +622,10 @@ this.$('.stats').innerHTML = this.compare(now)
     const at = choices.scrollLeft
     if (kits) {
       const card = (id: string, name: string, art: string, note: string, rare = false) => `<button role="radio" data-kit="${id}" ${rare ? 'class="rare"' : ''} aria-checked="${id === this.kit}">${art}<span>${name}</span><small>${note}</small></button>`
-      choices.innerHTML = card('dice', t('Tasodifiy'), DICE, '') + KITS.map((k) => {
+      choices.innerHTML = card('dice', t('Tasodifiy'), DICE, '') + save.data.mixes.map((style, i) => {
+        const cost = save.costOf(shown, style)
+        return card(`mix:${i}`, t('Oʻzimniki {n}', { n: i + 1 }), kitSample(style), mine && !cost.coins && !cost.gems ? '' : sum(cost))
+      }).reverse().join('') + KITS.map((k) => {
         const cost = save.costOf(shown, k.style)
         return card(k.id, t(k.name), kitSample(k.style), mine && !cost.coins && !cost.gems ? '' : sum(cost), isRare(k))
       }).join('')
@@ -649,11 +655,12 @@ this.$('.stats').innerHTML = this.compare(now)
   private paintRoutes(): void {
     const { save } = this
     const current = save.route
-    this.$('.routes .lane').innerHTML = SHOWN.map((r) => {
+    const flat = `<button role="radio" class="proving" data-route="${PROVING.id}" aria-checked="${save.proving}" style="background-image:url(${PICTURES[`./assets/maps/${PROVING.id}.webp`]})">${icon('speed')}<span>${t(PROVING.name)}</span><small>${t('Tezlik va kuch')}</small></button>`
+    this.$('.routes .lane').innerHTML = flat + SHOWN.map((r) => {
       const need = save.locked(r)
       const best = save.best(r.id)
       const note = need ? `<span class="sr">${t('Yopiq.')} </span>${t('{map}: {n} m yuring', { map: t(ROUTES[ROUTES.indexOf(r) - 1].name), n: money(need) }).replace(/(\d) /g, '$1\u00a0')}` : best ? `${money(best)} / ${money(r.length)} ${t('m')}` : `${money(r.length)} ${t('m')}`
-      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : FRESH.has(r.id) && !best ? `<em>${t('Yangi')}</em>` : ''}<span${t(r.name).length > 13 ? ' class="long"' : ''}>${t(r.name)}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${decimal(r.bonus, r.bonus * 10 % 1 ? 2 : 1)}<span class="sr"> ${t('tanga')}</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
+      return `<button role="radio" data-route="${r.id}" aria-checked="${r === current && !save.proving}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})">${need ? lock : FRESH.has(r.id) && !best ? `<em>${t('Yangi')}</em>` : ''}<span${t(r.name).length > 13 ? ' class="long"' : ''}>${t(r.name)}</span><small>${note}</small>${r.bonus > 1 ? `<b>${coin}×${decimal(r.bonus, r.bonus * 10 % 1 ? 2 : 1)}<span class="sr"> ${t('tanga')}</span></b>` : ''}<i style="--v:${Math.min(1, best / r.length).toFixed(3)}"></i></button>`
     }).join('')
   }
 
@@ -663,12 +670,12 @@ this.$('.stats').innerHTML = this.compare(now)
     const { ready, step } = save.gift(today())
     const waiting = tasks.filter((x) => x.ready).length
     const next = save.next()
-    const { level, gems } = save.data
+    const { level } = save.data
     const card = (cls: string, sign: string, name: string, full: string, now: string, body: string, foot: string) =>
       `<li class="${cls}" title="${full}">${sign}<h3>${name}<span class="sr">. ${full}</span></h3><p>${now}</p>${body}<div>${foot}</div></li>`
     const bar = (v: number) => `<s aria-hidden="true"><i style="--v:${Math.min(1, v).toFixed(3)}"></i></s>`
     const take = (what: string, n: number) => `<button data-claim="${what}">${t('Olish')} ${price(n)}</button>`
-    const prize = next && (next.map ? icon('map') + t(next.map.name) : coin + money(next.coins))
+    const prize = next && `${gem}+${next.gems} ${next.map ? icon('map') + t(next.map.name) : coin + money(next.coins)}`
     const list = tasks.slice(0, Math.max(TASKS_SHOWN, waiting)).map((x) => {
       const { stat } = x.ladder
       const unit = stat === 'speed' ? '' : x.ladder.unit // to'liq yozuvi title va ekran o'quvchisida bor
@@ -691,8 +698,8 @@ this.$('.stats').innerHTML = this.compare(now)
     const at = lane.scrollLeft
     lane.innerHTML = `<ul>
       ${waiting + +ready > 1 ? `<li class="all"><button data-claim="all">${icon('check')}<span>${t('Hammasini olish')}</span></button></li>` : ''}
-      ${next ? card(`level${next.ready ? ' ready' : ''}`, `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: next.level }), next.map ? t('{n} olmos yigʻing: {map} ochiladi va {coins} tanga', { n: next.cost, map: t(next.map.name), coins: money(next.coins) }) : t('{n} olmos yigʻing: {coins} tanga', { n: next.cost, coins: money(next.coins) }),
-        `${gem}<b>${Math.min(gems, next.cost)}</b> / ${next.cost}`, bar(gems / next.cost), next.ready ? `<button class="raise">${icon('up')}${prize}</button>` : prize!)
+      ${next ? card(`level${next.ready ? ' ready' : ''}`, `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: next.level }), next.map ? t('{n} olmos yigʻing: {map} ochiladi, {gems} olmos va {coins} tanga sovgʻa', { n: next.cost, gems: next.gems, map: t(next.map.name), coins: money(next.coins) }) : t('{n} olmos yigʻing: {gems} olmos va {coins} tanga sovgʻa', { n: next.cost, gems: next.gems, coins: money(next.coins) }),
+        `${gem}<b>${next.have}</b> / ${next.cost}`, bar(next.have / next.cost), next.ready ? `<button class="raise">${icon('up')}${prize}</button>` : prize!)
         : card('level', `<i class="star">${icon('star')}</i>`, t('{n}-daraja', { n: level }), t('Eng yuqori daraja'), icon('check'), bar(1), '')}
       ${card(`gift${ready ? ' ready' : ''}`, icon('gift'), t('Sovgʻa'), t('Kunlik mukofot'), t(ready ? 'Bugun' : 'Ertaga'), `<s class="days" aria-hidden="true">${GIFTS.map((_, i) => `<i style="--v:${+(i < step || (i === step && ready))}"></i>`).join('')}</s>`, ready ? take('gift', GIFTS[step]) : coin + money(GIFTS[step]))}
       ${list.slice(0, waiting).join('')}${month.join('')}${list.slice(waiting).join('')}</ul>`

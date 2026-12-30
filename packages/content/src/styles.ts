@@ -372,7 +372,7 @@ export const partGems = (slot: Slot, id: string): number => find(TUNING.find((t)
 /** Mavsum qismining oyi; oddiy qismda 0. */
 export const partSeason = (slot: Slot, id: string): number => find(TUNING.find((t) => t.slot === slot)!.parts, id)?.season ?? 0
 
-const partsIn = (style: Partial<Style>) => Object.entries(style) as [Slot, string][]
+export const partsIn = (style: Partial<Style>) => Object.entries(style) as [Slot, string][]
 /** Olmosga sotiladigan to'plam. */
 export const isRare = (kit: Kit): boolean => partsIn(kit.style).some(([slot, id]) => partGems(slot, id) > 0)
 
