@@ -4,19 +4,22 @@ import { t } from './lang/index.ts'
  * O'yin qayerda ochilgan va uni boshqalarga qanday havola bilan berish mumkin.
  * Android ilovasida sahifa telefonning o'zida turadi (https://localhost): bu manzil na havolaga, na serverga yaraydi.
  */
-export const IN_APP = import.meta.env.VITE_APP === '1'
+export const IN_APP = import.meta.env.VITE_APP === '1' || (typeof location !== 'undefined' && location.host === 'appassets.androidplatform.net')
+/** Do'kon nusxasi (npm run nashr): bir kishilik, internetsiz. Akkaunt, do'stlar, onlayn va Premium sotuvi ko'rinmaydi. */
+export const SOLO = import.meta.env.VITE_SOLO === '1'
 
 /** Ilova uchun saytning manzili, masalan https://domen.uz. Server ochilguncha bo'sh. */
 const site = ((import.meta.env.VITE_SITE as string | undefined) ?? '').replace(/\/+$/, '')
 
 /** O'yinning boshqalar ocha oladigan manzili. Yo'q bo'lsa null: unda havola o'rniga faqat kod beriladi. */
 export function publicPlace(): string | null {
+  if (SOLO) return null
   if (IN_APP) return site ? `${site}/game/` : null
   return window.top === window && location.protocol.startsWith('http') ? location.origin + location.pathname : null
 }
 
 /** Serversiz nusxa: VITE_ONLINE=off bilan yig'iladi. */
-const ALONE = import.meta.env.VITE_ONLINE === 'off'
+const ALONE = SOLO || import.meta.env.VITE_ONLINE === 'off'
 
 /** Server boshqa manzilda (ilova, GitHub Pages): u yerga cookie bormaydi, qurilma kaliti shu yerda saqlanadi. */
 export const APART = IN_APP || /^wss?:/.test((import.meta.env.VITE_ONLINE as string | undefined) ?? '')

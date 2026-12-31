@@ -1,6 +1,6 @@
 /**
  * Sayt rasmlari va videosi: hammasi o'yinning o'zidan olinadi.
- * Ishga tushirish: npm run shots [cars|maps|ui|race|video …]  (apps/site/src/assets ga yozadi)
+ * Ishga tushirish: npm run shots [maps|ui|race|video …]  (apps/site/src/assets ga yozadi)
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, devices, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { createServer } from 'vite'
-import { CAR_KEYS, type CarKey } from '../packages/content/src/cars.ts'
+import type { CarKey } from '../packages/content/src/cars.ts'
 import { routeById, type MapId } from '../packages/content/src/routes.ts'
 
 const root = new URL('../', import.meta.url)
@@ -62,19 +62,6 @@ const scene = (map: MapId, car: CarKey) => `?bot&q=high&intro=0&map=${map}&seed=
 const bare = (page: Page) => page.addStyleTag({ content: '#ui { display: none !important }' })
 
 const jobs: Record<string, () => Promise<void>> = {
-  async cars() {
-    const page = await browser.newPage()
-    await page.goto(new URL('robots.txt', origin).href)
-    const shoot = async (key: CarKey, options: object) => {
-      const r = await page.evaluate(async ([k, o]) => {
-        const path = '/src/car/portrait.ts'
-        return (await import(/* @vite-ignore */ path)).portrait(k, o)
-      }, [key, options] as const)
-      return Buffer.from(r.url.split(',')[1], 'base64')
-    }
-    for (const key of CAR_KEYS) save(`cars/${key}.webp`, await shoot(key, { px: 200 }))
-    save('road-car.webp', await shoot('cityCoupe', { px: 110, yaw: 0.16, pitch: 0.03 }))
-  },
   async maps() {
     await Promise.all((Object.keys(SCENES) as MapId[]).map(async (map, i) => {
       await new Promise((done) => setTimeout(done, (i % 3) * 400))

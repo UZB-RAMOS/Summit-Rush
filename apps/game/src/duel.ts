@@ -3,6 +3,7 @@ import { decodeReplay, type Replay } from '@sr/sim'
 import { clock } from './hud.ts'
 import { money, t } from './lang/index.ts'
 import { nameText } from './lang/names.ts'
+import { eyebrow } from './logo.ts'
 import { miniature, PICTURES, pips } from './menu.ts'
 import type { Online } from './online/online.ts'
 import { noServer, publicPlace } from './place.ts'
@@ -46,7 +47,7 @@ export class Duel {
   challenge: Challenge | null = null
 
   constructor(parent: HTMLElement, private readonly save: Save, private readonly online: Online, private readonly events: { daily(): void; challenge(c: Challenge): void; toggle(open: boolean): void }) {
-    this.root.className = 'sheet'
+    this.root.className = 'sheet drawer duel'
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
@@ -160,17 +161,17 @@ export class Duel {
       const { replay: r, metres } = c
       const car = carById(r.car)!
       const key = (Object.keys(CARS) as CarKey[]).find((k) => CARS[k] === car)!
-      this.root.innerHTML = `<div><h1>${t('Doʻstingiz sizni chaqirdi')}</h1><div>${card(r.map ?? 'vodiy', key)}</div>
+      this.root.innerHTML = `<div><button class="shut" data-duel="close" aria-label="${t('Yopish')}">${icon('cross')}</button>${eyebrow(t('Bellashuv'))}<h1>${t('Doʻstingiz sizni chaqirdi')}</h1><div>${card(r.map ?? 'vodiy', key)}</div>
         <div><p>${t('{map}, {length} m. Doʻstingiz {car} bilan {n} m yurgan. Uning mashinasi yoʻlda siz bilan birga yuradi, siz garajda tanlangan mashinada haydaysiz.', { map: t(routeById(r.map ?? 'vodiy').name), length: money(r.length), car: car.name, n: money(metres) })}</p>
         <div class="row">${open ? `<button class="main" data-duel="go">${PLAY}${t('Bellashish')}</button>` : closed}<button data-duel="refuse">${icon('cross')}${t('Rad etish')}</button></div></div></div>`
       return
     }
     const d = dailyCourse(Date.now())
     const best = this.save.best(DAILY_ID + d.day)
-    this.root.innerHTML = `<div><h1>${t('Bugungi trassa')}</h1><div>${card(d.map, d.car)}
+    this.root.innerHTML = `<div><button class="shut" data-duel="close" aria-label="${t('Yopish')}">${icon('cross')}</button>${eyebrow(t('Kunlik trassa'))}<h1>${t('Bugungi trassa')}</h1><div>${card(d.map, d.car)}
       <p>${t('{map}, {n} m. Bugun hammada bir xil mashina: {car}, qismlari 5-darajada. Tanga ikki barobar.', { map: t(routeById(d.map).name), n: money(d.length), car: CARS[d.car].name })}</p></div>
       <div><dl><div><dt>${icon('flag')}${t('Bugungi urinishlar')}</dt><dd><s class="tries" aria-hidden="true">${pips(this.tries)}</s>${this.tries}/${DAILY_TRIES}</dd></div><div><dt>${icon('trophy')}${t('Bugungi natijangiz')}</dt><dd>${best ? t('{n} m', { n: money(best) }) : t('hali yoʻq')}</dd></div><div><dt>${icon('clock')}${t('Yangi trassagacha')}</dt><dd>${left(dailyLeft(Date.now()))}</dd></div><div class="narrow"><dt>${t('Umumiy reyting')}</dt><dd><button data-duel="ranks">${t('Koʻrish')}</button></dd></div></dl>
-      <div class="row">${open ? `<button class="main" data-duel="daily">${PLAY}${t('Trassaga chiqish')}</button>` : closed}<button data-duel="close">${icon('cross')}${t('Yopish')}</button></div></div>
+      <div class="row">${open ? `<button class="main" data-duel="daily">${PLAY}${t('Trassaga chiqish')}</button>` : closed}</div></div>
       <div class="ladder"></div><div>
       <form><label for="code">${t('Doʻstingiz yuborgan havola yoki kod')}</label>
         <div class="row"><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t('Shu yerga qoʻying')}" /><button>${t('Ochish')}</button></div><p class="wrong" role="alert"></p></form></div></div>`

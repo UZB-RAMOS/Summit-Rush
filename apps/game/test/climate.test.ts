@@ -32,7 +32,8 @@ test.each(maps)('%s: yurish xaritaning o‘z manzarasidan boshlanadi', (map) => 
   // Qor va yomg'irli xaritada osmon bir oz bulutli, lekin tuni tun, kunduzi kunduz.
   expect(o.day).toBeCloseTo(+THEMES[map].day, 1)
   expect(o.hemi).toBeGreaterThan(hemi.power * 0.8)
-  if (o.air.cover < 0.05 && o.air.dust < 0.05) expect(o.top.getHex()).toBe(new THREE.Color(sky.top).getHex())
+  // Samarqand kechga yaqin boshlanadi: osmoni allaqachon oltin tusda.
+  if (map !== 'samarqand' && o.air.cover < 0.05 && o.air.dust < 0.05) expect(o.top.getHex()).toBe(new THREE.Color(sky.top).getHex())
 })
 
 test.each(maps)('%s: bir kecha-kunduzda tong ham, kun ham, tun ham bor, ob-havo kamida 6 xil', (map) => {

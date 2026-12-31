@@ -1,7 +1,7 @@
 import type { MapId } from '@sr/content'
 import type { Text } from '../lib/i18n.ts'
 
-interface MapText { name: Text; about: Text; look: Text; tips: Text<string[]>; sky: string; ground: string; night: boolean }
+interface MapText { name: Text; about: Text; look: Text; tips: Text<string[]> }
 
 /** name: o'yinda o'zbekcha turadi, ru va en — tarjimasi. */
 export const MAP_TEXT: Record<MapId, MapText> = {
@@ -18,7 +18,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['На грунте сцепление на пятую часть ниже, чем на асфальте. Набирайте скорость на асфальте, до грунтового подъёма.', 'Первый деревянный мост — на 493-м метре: не останавливайтесь на нём, сломается. Первый высокий — на 824-м. Если влететь на трамплин быстрее 51 км/ч, попадёте наверх, к дорогим монетам.', 'Проедете два километра — откроется следующая карта, Красные пески.'],
       en: ['Dirt has a fifth less grip than asphalt. Build your speed on the asphalt, before the dirt climb.', 'The first wooden bridge is at 493 m. Do not stop on it or it will break. The first high bridge is at 824 m: hit the ramp above 51 km/h and you land on top, where the valuable coins are.', 'Get past two kilometres to unlock the next map, Red Sands.'],
     },
-    sky: '#c9dfe9', ground: '#4d6b33', night: false,
   },
   qum: {
     name: { uz: 'Qizil qum', ru: 'Красные пески', en: 'Red Sands' },
@@ -33,7 +32,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['Не останавливайтесь на песке. Сопротивление качению более чем втрое выше, чем на асфальте, и тронуться снова трудно.', 'Спуски круче подъёмов, до 35%. Если внизу начинается песок, машину резко тормозит: нажимайте газ заранее.', 'Плотный грунт держит почти как асфальт. Набирайте скорость на нём.'],
       en: ['Do not stop on sand. Rolling resistance is more than three times that of asphalt and getting going again is hard.', 'The descents are steeper than the climbs, up to 35%. If sand starts at the bottom it slows you sharply, so get back on the gas early.', 'Hardpan grips almost like asphalt. That is where to build speed.'],
     },
-    sky: '#f3d9b3', ground: '#a4552f', night: false,
   },
   qor: {
     name: { uz: 'Oq dovon', ru: 'Белый перевал', en: 'White Pass' },
@@ -48,7 +46,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['На льду сцепление в шесть раз ниже, чем на асфальте. Выберите скорость до льда, а на нём не трогайте педали.', 'Полный привод здесь полезнее всего. В тестах три самые быстрые машины — все полноприводные.', 'Спуски до 35%. На снегу тормозной путь длинный: переваливайте вершину медленно.'],
       en: ['Ice has a sixth of the grip of asphalt. Settle your speed before it and leave the pedals alone while you are on it.', 'All-wheel drive helps most here. The three quickest cars in our test runs all have it.', 'Descents reach 35%. Braking on snow takes a long way, so go over the crest slowly.'],
     },
-    sky: '#22314e', ground: '#6f82a3', night: true,
   },
   botqoq: {
     name: { uz: 'Botqoq o‘rmon', ru: 'Болотный лес', en: 'Swamp Forest' },
@@ -63,7 +60,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['Грязь сопротивляется сильнее всех покрытий. Держите газ, но если колёса буксуют, на миг отпустите.', 'Набирайте скорость на досках: сцепление там в полтора раза выше, чем в грязи.', 'Передний привод в грязи берёт с места не больше 17–19%. Приезжайте сюда на полном приводе.'],
       en: ['Mud drags harder than any other surface. Stay on the gas, but lift for a moment if the wheels just spin.', 'Build speed on the planks: they have one and a half times the grip of mud.', 'From a standstill, front-wheel drive gives up at 17–19% in mud. Come here with all-wheel drive.'],
     },
-    sky: '#123a2d', ground: '#2f4a25', night: true,
   },
   neft: {
     name: { uz: 'Neft shahri', ru: 'Нефтяной город', en: 'Oil City' },
@@ -78,7 +74,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['На дороге 6 хрупких мостов. Не тормозите на спуске перед мостом: стоит потерять скорость, и доски начнут трещать.', 'На стальной плите сцепление ещё ниже, чем на мокром асфальте. Тормозите до неё.', 'Самый крутой подъём — на последнем километре, на 3 760-м метре. Приберегите для него бензин.'],
       en: ['There are 6 breakable bridges on this road. Do not brake on the way down to one: lose your speed and the planks start to crack.', 'Steel plate grips even less than wet asphalt. Do your braking before you reach it.', 'The steepest climb comes in the last kilometre, at 3,760 m. Save some fuel for it.'],
     },
-    sky: '#4a2a10', ground: '#2c2218', night: true,
   },
   tuz: {
     name: { uz: 'Tuz ko‘li', ru: 'Солёное озеро', en: 'Salt Lake' },
@@ -93,7 +88,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['Соль твёрдая и ровная, но в рассоле сцепление падает на треть. Проезжайте лужу прямо и без газа.', 'В тестовых заездах до финиша больше всего монет собиралось здесь, и множитель здесь тоже самый большой: ×1,45.', 'В долгом полёте держите машину параллельно земле: чистое приземление увеличивает награду на 25%.'],
       en: ['Salt is hard and smooth, but brine has a third less grip. Cross each pool straight and off the gas.', 'Our finishing test runs collected the most coins here, and this map also has the highest multiplier, ×1.45.', 'On long jumps keep the car parallel to the ground: a clean landing adds 25% to the reward.'],
     },
-    sky: '#f3cdb2', ground: '#a98f8c', night: false,
   },
   samarqand: {
     name: { uz: 'Qadimiy Samarqand', ru: 'Древний Самарканд', en: 'Ancient Samarkand' },
@@ -108,7 +102,6 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['Кирпич держит как асфальт, а грунт чуть слабее. Набирайте скорость на кирпиче.', 'Первый деревянный мост — на 404-м метре, первый высокий — на 884-м. Чтобы попасть на него, влетайте на трамплин быстрее 52 км/ч.', 'Самый крутой подъём перед самым финишем, на 3 448-м метре. Подходите к нему на скорости.'],
       en: ['Brick grips like asphalt and dirt a little less, so build your speed on the brick.', 'The first wooden bridge is at 404 m and the first high one at 884 m. Hit the ramp above 52 km/h to land on it.', 'The steepest climb is just before the finish, at 3,448 m. Carry speed into it.'],
     },
-    sky: '#ecdcbc', ground: '#a88a62', night: false,
   },
   shahar: {
     name: { uz: 'Tungi shahar', ru: 'Ночной город', en: 'Night City' },
@@ -123,6 +116,17 @@ export const MAP_TEXT: Record<MapId, MapText> = {
       ru: ['На мокром асфальте сцепление на пятую часть ниже. Тормозите раньше обычного.', 'Цвет линии по краю подсказывает покрытие: голубой — мокро, розовый — сухой асфальт.', 'Самый крутой подъём — на 3 352-м метре. Приберегите для него бензин и жмите нитро.'],
       en: ['Wet asphalt has a fifth less grip, so brake earlier than usual.', 'The colour of the edge line tells you the surface: blue is wet, pink is dry asphalt.', 'The steepest climb is at 3,352 m. Save some fuel for it and use nitro on the way up.'],
     },
-    sky: '#4b2a63', ground: '#23262e', night: true,
   },
+}
+
+/** Kartadagi ikki so'z: o'yindagi xarita kartasi bilan bir xil. */
+export const MOOD: Record<MapId, Text> = {
+  vodiy: { uz: 'Ochiq osmon', ru: 'Ясное небо', en: 'Clear sky' },
+  samarqand: { uz: 'Iliq oqshom', ru: 'Тёплый вечер', en: 'Warm evening' },
+  shahar: { uz: 'Tungi yomg‘ir', ru: 'Ночной дождь', en: 'Night rain' },
+  qum: { uz: 'Changli shamol', ru: 'Пыльный ветер', en: 'Dusty wind' },
+  qor: { uz: 'Qor va muz', ru: 'Снег и лёд', en: 'Snow and ice' },
+  botqoq: { uz: 'Nam o‘rmon', ru: 'Влажный лес', en: 'Wet forest' },
+  neft: { uz: 'Kechki shafaq', ru: 'Закат', en: 'Late sunset' },
+  tuz: { uz: 'Sho‘r tekislik', ru: 'Солончак', en: 'Salt flat' },
 }

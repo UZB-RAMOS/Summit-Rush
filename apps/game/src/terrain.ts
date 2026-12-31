@@ -13,6 +13,10 @@ import { foliageMaterial } from './world/foliage.ts'
 import { PLAIN, SMALL } from './world/plain.ts'
 import { backlit, Turf } from './world/turf.ts'
 import { Range } from './world/range.ts'
+import { ghostMaterial } from './world/ghost.ts'
+import { Orchard } from './world/orchard.ts'
+import { reflective, Street } from './world/street.ts'
+import type { Style } from './world/styles.ts'
 import { grounded } from './world/relief.ts'
 import { weathered, type Rough } from './world/skin.ts'
 import { PROPS, type PropShape } from './world/props.ts'
@@ -75,14 +79,14 @@ const SWAY: Partial<Record<Prop, number>> = { tuft: 0.62, flower: 0.7, reed: 0.4
 
 /** Toshi, devori va yog'ochi g'adir-budur narsalar. */
 const ROUGH: Partial<Record<Prop, Rough>> = {
-  rock: { size: 1.5, deep: 0.85 }, redRock: { size: 1.9, deep: 0.85 }, snowRock: { size: 1.6, deep: 0.55 }, saltHeap: { size: 1.4, deep: 0.45 },
+  rock: { size: 1.5, deep: 0.85 }, spire: { size: 2.4, deep: 0.9 }, redRock: { size: 1.9, deep: 0.85 }, snowRock: { size: 1.6, deep: 0.55 }, saltHeap: { size: 1.4, deep: 0.45 },
   deadTree: { size: 0.9, deep: 0.8, long: 3.2 }, fence: { size: 0.8, deep: 0.5, long: 0.4 }, clayWall: { size: 1.3, deep: 0.42 }, archGate: { size: 1.7, deep: 0.26 }, barrier: { size: 0.9, deep: 0.24 },
 }
 /** Yerga tegib turgan qismining qorayishi: balandligi (m) va kuchi. */
 const FOOT: Partial<Record<Prop, [height: number, amount: number]>> = {
-  broadleaf: [0.9, 0.5], poplar: [0.9, 0.5], pine: [0.9, 0.5], snowPine: [0.8, 0.4], cypress: [0.7, 0.45], litTree: [0.9, 0.4], deadTree: [1.2, 0.5], bush: [0.4, 0.4], saxaul: [0.5, 0.45],
-  rock: [0.42, 0.5], redRock: [0.42, 0.5], snowRock: [0.42, 0.45], saltHeap: [0.2, 0.3], fence: [0.32, 0.45], rail: [0.35, 0.45], clayWall: [0.5, 0.4], archGate: [1, 0.4], stall: [0.7, 0.4], jars: [0.25, 0.45],
-  tapchan: [0.4, 0.5], kiosk: [0.7, 0.4], barrier: [0.3, 0.4], container: [0.6, 0.45], tank: [1.4, 0.45], pipe: [0.5, 0.4], streetLamp: [0.4, 0.4], neonLamp: [0.4, 0.4],
+  broadleaf: [0.9, 0.5], bayou: [1.4, 0.55], poplar: [0.9, 0.5], pine: [0.9, 0.5], snowPine: [0.8, 0.4], cypress: [0.7, 0.45], litTree: [0.9, 0.4], deadTree: [1.2, 0.5], bush: [0.4, 0.4], saxaul: [0.5, 0.45],
+  rock: [0.42, 0.5], spire: [1.6, 0.45], pebble: [0.42, 0.5], redRock: [0.42, 0.5], snowRock: [0.42, 0.45], saltHeap: [0.2, 0.3], fence: [0.32, 0.45], rail: [0.35, 0.45], clayWall: [0.5, 0.4], archGate: [1, 0.4], stall: [0.7, 0.4], jars: [0.25, 0.45],
+  haystack: [0.7, 0.45], hive: [0.3, 0.4], sheep: [0.3, 0.35], tapchan: [0.4, 0.5], kiosk: [0.7, 0.4], barrier: [0.3, 0.4], container: [0.6, 0.45], tank: [1.4, 0.45], pipe: [0.5, 0.4], streetLamp: [0.4, 0.4], neonLamp: [0.4, 0.4],
 }
 
 interface PropKit { shape: PropShape; solid: THREE.Material; glow: THREE.MeshBasicMaterial }
@@ -110,13 +114,17 @@ export class Terrain {
   readonly group = new THREE.Group()
   readonly uniforms: GroundUniforms = {
     carReflection: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, mirrorOn: { value: 0 }, car: { value: new THREE.Vector3() }, heading: { value: new THREE.Vector3(1, 0, 0) }, glow: { value: 1 }, time: { value: 0 },
-    beam: { value: 0 }, skyTop: { value: new THREE.Color(0) }, skyHorizon: { value: new THREE.Color(0) }, sunColor: { value: new THREE.Color(0) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
+    beam: { value: 0 }, farMap: { value: null }, farFrame: { value: new THREE.Vector4(300, 600, 0, 60) }, farHaze: { value: new THREE.Vector4() }, skyTop: { value: new THREE.Color(0) }, skyHorizon: { value: new THREE.Color(0) }, sunColor: { value: new THREE.Color(0) }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
   }
   /** SURFACES tartibida. */
   readonly looks: SurfaceLook[]
   private readonly backdrop: Backdrop | null = null
   readonly spans: Spans | null = null
   private readonly range: Range | null = null
+  private readonly street: Street | null = null
+  private readonly orchard: Orchard | null = null
+  /** Ko'zgudek ko'lda narsalarning aksi: yer ostida teskari turadi, faqat suv va yo'l ko'ringan joyda chiziladi. */
+  private readonly ghost: THREE.MeshBasicMaterial | null = null
   private readonly props = new Map<Prop, PropKit>()
   private leaves: THREE.MeshStandardMaterial | null = null
   private flat: THREE.MeshLambertMaterial | null = null
@@ -135,8 +143,8 @@ export class Terrain {
   private readonly post = new THREE.BoxGeometry(0.1, 1, 0.1).translate(0, 0.5, 0)
 
   /** open — ikki yonda haqiqiy 3D relyef bor: garajda va oddiy telefonda yo'q. theme berilmasa — neon salon: tashqari ko'rinmaydi, faqat poldagi aks sozlamalari kerak. */
-  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, readonly tier: Tier = 1, readonly round = false, open = false, thin = 1) {
-    this.ground = groundMaterial(lights, this.uniforms, theme, tier)
+  constructor(private readonly track: Track, lights: StripLights, private readonly theme: Theme | null, readonly tier: Tier = 1, readonly round = false, open = false, thin = 1, private readonly style: Style | null = null) {
+    this.ground = groundMaterial(lights, this.uniforms, theme, tier, style?.pool ?? 0, style?.bloom ?? 0)
     this.led = new THREE.MeshBasicMaterial({ vertexColors: true, fog: !!theme })
     const bank: SurfaceLook | null = theme && { color: theme.bank, gloss: 0, pattern: 'earth', edge: [0, 0, 0], dust: theme.bank }
     this.looks = SURFACES.map((k) => theme?.ground[k.key] ?? (k.key === 'bank' ? bank : theme && k.key === 'boards' ? PLANKS : null) ?? STUDIO)
@@ -154,8 +162,15 @@ export class Terrain {
         this.range = new Range(track, height, round ? [1, -1] : [-1])
         this.group.add(this.range.group)
       }
+      if (style) {
+        this.street = new Street(track, round ? [1, -1] : [-1], tier === 2, round, style)
+        this.group.add(this.street.group)
+        reflective(this.ground)
+        if ((style.pool ?? 0) > 0.9) this.ghost = ghostMaterial(track, 0.36)
+        if (style.extra.includes('orchard') || style.extra.includes('marsh')) this.orchard = new Orchard(track, this.uniforms, style.dry, style.extra.includes('marsh'))
+      }
       if (tier === 2) {
-        this.turf = new Turf(track.map, this.uniforms, height, (x, z) => this.open(x, z, 1), EDGE + 0.3, round, thin)
+        this.turf = new Turf(track.map, this.uniforms, (x, z) => this.land(x, z), (x, z) => this.grassy(x, z), EDGE + 0.3, round, thin)
         this.group.add(this.turf.group)
       }
     }
@@ -179,7 +194,11 @@ export class Terrain {
   apply(o: Look, dt: number): void {
     lightGround(this.uniforms, o)
     this.backdrop?.apply(o, dt)
+    if (this.backdrop) this.backdrop.lend(this.uniforms)
     this.range?.apply(o, this.theme!.fog[1] * (this.tier === 2 ? 0.6 : 0.85))
+    this.street?.apply(o)
+    this.orchard?.apply(o)
+    this.ghost?.color.setScalar(0.28 + 0.72 * o.day)
     // Ko'cha chiroqlari kunduz o'chadi, bulutli kunda xira yonadi.
     const on = Math.min(1, 1 - o.day + 0.35 * o.air.cover)
     this.pool.opacity = on
@@ -234,6 +253,7 @@ export class Terrain {
     }
     this.range?.update(x)
     this.turf?.update(x)
+    this.street?.update(x, time)
     const now = Math.floor(x / CHUNK)
     for (let k = now - 1; k <= now + (this.round ? 3 : 2); k++)
       if (!this.chunks.has(k) && (k + 1) * CHUNK > -TRACK_BEFORE - 100 && k * CHUNK < this.track.length + TRACK_AFTER + 100) this.build(k)
@@ -243,6 +263,14 @@ export class Terrain {
       this.here = now
       for (const [k, g] of this.chunks) this.detail(k, g)
     }
+  }
+
+  /** Maysa: trotuar, uy, soy va ko'lmak o'rnida o'smaydi. */
+  private grassy(x: number, z: number): boolean {
+    if (!this.open(x, z, 1)) return false
+    if (!this.style) return true
+    if (this.style.pave !== null && Math.abs(z) - ROAD < this.style.front + 1) return false
+    return !this.orchard?.wet(x, z) && !this.street?.busy(x, z > 0 ? 1 : -1, 0.6)
   }
 
   /** Shu nuqtada o't va daraxt o'sadimi: garaj, jar va ko'prik oldi bo'sh qoladi. */
@@ -267,7 +295,7 @@ export class Terrain {
   private drop(k: number, g: THREE.Group): void {
     this.group.remove(g)
     g.traverse((o) => {
-      if (o instanceof THREE.InstancedMesh) o.dispose()
+      if (o instanceof THREE.InstancedMesh) { o.dispose(); if (o.userData.own) o.geometry.dispose() }
       else if (o instanceof THREE.Mesh || o instanceof THREE.Points) o.geometry.dispose()
     })
     this.chunks.delete(k)
@@ -286,9 +314,18 @@ export class Terrain {
     this.flat?.dispose()
     this.turf?.dispose()
     this.range?.dispose()
+    this.street?.dispose()
+    this.orchard?.dispose()
     this.backdrop?.dispose()
     for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.far?.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
-    for (const m of [this.ground, this.led, this.tube, this.metal, this.shade, this.pool, this.halo, this.spot, this.disc, this.post]) m.dispose()
+    for (const m of [this.ground, this.led, this.tube, this.metal, ...(this.ghost ? [this.ghost] : []), this.shade, this.pool, this.halo, this.spot, this.disc, this.post]) m.dispose()
+  }
+
+  /** Yer balandligi: shahar ko'chasida trotuar va binolar osti tekis. */
+  private land(x: number, z: number): number {
+    const d = Math.abs(z) - ROAD
+    if (this.style && d > 0 && (this.round || z < 0) && d < this.style.flat) return this.track.heightAt(x) - Math.min(d, 1.2) * 0.1
+    return groundHeight(this.track, x, z, true, this.round)
   }
 
   private build(k: number): void {
@@ -296,6 +333,8 @@ export class Terrain {
     const from = k * CHUNK
     const land = new THREE.Mesh(this.landGeometry(from), this.ground)
     land.receiveShadow = true
+    // Yer boshqa jismlardan keyin chiziladi: aks faqat yo'l ochiq ko'ringan joyda paydo bo'ladi.
+    if (this.street) land.renderOrder = 0.5
     g.add(land, new THREE.Mesh(this.edgeGeometry(from), this.led))
     this.group.add(g)
     this.chunks.set(k, g)
@@ -306,7 +345,7 @@ export class Terrain {
   private kit(prop: Prop): PropKit {
     let kit = this.props.get(prop)
     if (!kit) {
-      const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'tank' || prop === 'pipe' || prop === 'jars'
+      const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'sheep' || prop === 'spire' || prop === 'camel' || prop === 'tank' || prop === 'pipe' || prop === 'jars'
       const simple = this.tier ? undefined : PLAIN[prop]
       const shape = simple ? { ...PROPS[prop](), solid: simple(), far: undefined, leafy: false } : PROPS[prop](this.tier === 2)
       if (!this.tier && shape.far) { shape.solid.dispose(); shape.solid = shape.far; shape.far = undefined }
@@ -331,11 +370,12 @@ export class Terrain {
     const shades: THREE.Matrix4[] = []
     const pools: THREE.Matrix4[] = []
     const halos: number[] = []
+    const trees: Parameters<Orchard['plant']>[1] = []
     const tints: number[] = []
     const lamp = new THREE.Color(theme.lamp ?? 0xffcd90)
-    const height = (x: number, z: number) => groundHeight(this.track, x, z, true, this.round)
+    const height = (x: number, z: number) => this.land(x, z)
     // Haydovchi ko'zidan yo'lning ikki tomoni ham ko'rinadi: o'ng tomon ham o'z daraxt va narsalari bilan to'ladi.
-    const places = theme.scatter.flatMap(([kind, gap, [z0, z1], sizes], n): [Scatter, number, boolean][] => {
+    const places = (this.style?.scatter ?? theme.scatter).flatMap(([kind, gap, [z0, z1], sizes], n): [Scatter, number, boolean][] => {
       const shift = z0 > 0 ? ASIDE : -ASIDE
       const p: Scatter = [kind, gap, [z0 + shift, z1 + shift], sizes]
       if (!this.round) return [[p, n, false]]
@@ -360,11 +400,18 @@ export class Terrain {
         const z = z0 + (z1 - z0) * r(2)
         const scale = s0 + (s1 - s0) * r(3)
         if (!this.open(x, z, margin, fixed)) continue
+        if (SWAY[prop] && this.orchard?.wet(x, z)) continue
+        if ((prop === 'bayou' || prop === 'deadTree' || (prop === 'snowPine' && Math.abs(z) > ROAD + 9)) && Math.abs(z) < ROAD + 31 && this.street?.busy(x, z > 0 ? 1 : -1, 2.6)) continue
+        // Tuz uyumlari qator-qator, orasida bo'sh joy bor; o'tovlar oldida turmaydi.
+        if (prop === 'saltCone' && fixed && (hash(Math.floor(x / 27), n) > 0.42 || this.track.spans.some((s) => x > s.x0 - 4 && x < s.x1 + 4))) continue
+        if (prop === 'camel' && (hash(Math.floor(x / 26.4), n) > 0.24 || this.track.spans.some((s) => x > s.x0 - 4 && x < s.x1 + 4) || this.street?.busy(x, z > 0 ? 1 : -1, 3))) continue
+        if (prop === 'flamingo' && hash(Math.floor(x / 23), n + 3) > 0.6) continue
         const y = height(x, z)
         const slope = (height(x + 0.6, z) - height(x - 0.6, z)) / 1.2
         if (kit.shape.along) { q.setFromAxisAngle(at.set(0, 0, 1), Math.atan(slope)); if (other) q.multiply(turn.setFromAxisAngle(up, Math.PI)) }
         else q.setFromAxisAngle(up, fixed ? (other ? Math.PI : 0) + (this.round && /^neon[SPA]/.test(prop) ? (other ? 0.9 : -0.9) : 0) : r(4) * 6.283)
         list.push(new THREE.Matrix4().compose(at.set(x, y - 0.04, z), q, size.setScalar(scale)))
+        if (kit.shape.leafy || prop === 'deadTree' || prop === 'heron') trees.push([prop, x, y, z, scale])
         if (kit.shape.shade) {
           normal.set(-slope, 1, -(height(x, z + 0.6) - height(x, z - 0.6)) / 1.2).normalize()
           // Soya quyoshga teskari tomonga suriladi.
@@ -381,17 +428,29 @@ export class Terrain {
           const back = other && fixed ? -1 : 1
           halos.push(x + c.x * scale * back, y + c.y * scale, z + c.z * scale * back)
           tints.push(...(kit.shape.halo ? HALO.set(kit.shape.halo) : lamp).toArray())
-          if (c.y < 6.5) {
+          if (c.y < 6.5 && !this.street) {
             const [px, pz] = [x + c.x, z + (c.z + 0.6) * back]
             pools.push(new THREE.Matrix4().compose(at.set(px, height(px, pz) + 0.06, pz), turn.setFromAxisAngle(size.set(0, 0, 1), Math.atan(slope)), size.setScalar(c.y > 4 ? 5.4 : 2.8)))
           }
         }
       }
-      const body = this.instances(g, kit.shape.solid, kit.solid, list)
-      if (body) body.userData.pair = { solid: kit.shape.solid, far: kit.shape.far, casts: !!kit.shape.shade || !!kit.shape.along || fixed }
+      // Uylar ortidagi daraxtlar doim yengil nusxada: baribir uzoqda turadi.
+      const near = this.style && kit.shape.far && Math.min(Math.abs(z0), Math.abs(z1)) > ROAD + 24 ? kit.shape.far : kit.shape.solid
+      const body = this.instances(g, near, kit.solid, list)
+      if (body) body.userData.pair = { solid: near, far: kit.shape.far, casts: !!kit.shape.shade || !!kit.shape.along || fixed }
       this.instances(g, kit.shape.glow, kit.glow, list)
+      if (this.ghost && prop !== 'rail') {
+        const flip = new THREE.Matrix4().makeScale(1, -1, 1)
+        const low = this.instances(g, kit.shape.far ?? kit.shape.solid, this.ghost, list.map((m) => { const c = m.clone().multiply(flip); c.elements[13] -= 0.04; return c }), 0.6)
+        if (low) low.frustumCulled = false
+      }
     })
     this.instances(g, this.disc, this.shade, shades, 2)
+    if (this.orchard) {
+      this.orchard.plant(g, trees, (x, z) => turn.setFromUnitVectors(up, normal.set((height(x - 0.6, z) - height(x + 0.6, z)) / 1.2, 1, 0).normalize()).clone())
+      if (this.style!.extra.includes('marsh')) this.orchard.bog(g, from, from + CHUNK, this.round ? [1, -1] : [-1])
+      else this.orchard.brook(g, from, from + CHUNK, this.round ? [1, -1] : [-1], height)
+    }
     if (!halos.length) return
     this.pool.color.copy(lamp).multiplyScalar(0.3)
     this.instances(g, this.disc, this.pool, pools, 2)
@@ -434,7 +493,7 @@ export class Terrain {
       for (let j = 0; j < nz; j++) {
         const z = rows[j]
         const v = i * nz + j
-        pos.set([x, groundHeight(this.track, x, z, !!theme, this.round), z], v * 3)
+        pos.set([x, theme ? this.land(x, z) : groundHeight(this.track, x, z, false, this.round), z], v * 3)
         if (Math.abs(z) <= ROAD) c.set(s.color)
         else if (z > 0 && !this.round) c.copy(theme ? near : C.cut)
         else c.copy(near).lerp(far, Math.min(1, Math.abs(z) / 40))

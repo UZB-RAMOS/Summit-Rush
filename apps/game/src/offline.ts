@@ -1,4 +1,4 @@
-import { IN_APP } from './place.ts'
+import { IN_APP, SOLO } from './place.ts'
 
 /** O'yinni to'liq yuklab olish: hamma fayl brauzer xotirasiga tushadi, keyin o'yin internetsiz ham ochiladi. Ro'yxat va xizmatchi: tools/offline.ts */
 export type Offline = { step: 'none' | 'ready' | 'failed' | 'full' } | { step: 'loading'; part: number }
@@ -7,7 +7,7 @@ type Install = Event & { prompt(): Promise<unknown> }
 
 const HOME = new URL('./', location.href.split(/[?#]/)[0]).href
 /** Ilovada hammasi telefonning o'zida; boshqa sahifa ichida va ishlab chiqishda xizmatchi yo'q. */
-export const CAN_LOAD = !IN_APP && !import.meta.env.DEV && 'serviceWorker' in navigator && 'caches' in window && window.top === window
+export const CAN_LOAD = !IN_APP && !SOLO && !import.meta.env.DEV && 'serviceWorker' in navigator && 'caches' in window && window.top === window
 const key = (name: string) => HOME + (name === 'index.html' ? '' : name)
 
 let now: Offline = { step: 'none' }

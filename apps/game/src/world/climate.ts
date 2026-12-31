@@ -42,8 +42,8 @@ const MAPS: Record<MapId, { hour: number; own: Hour; plan: Plan }> = {
   botqoq: { hour: 1, own: 'night', plan: [['rain', 26, 0.6], ['storm', 36], ['fog', 32], ['clear', 26], ['wind', 24], ['rain', 28], ['rainbow', 24], ['hail', 22]] },
   neft: { hour: 21.5, own: 'night', plan: [['rain', 26, 0.7], ['storm', 34], ['cloudy', 18], ['fog', 28], ['snow', 38], ['clear', 24], ['hail', 22], ['wind', 22, 0.6]] },
   tuz: { hour: 18, own: 'gold', plan: [['clear', 26], ['wind', 22, 0.5], ['sand', 32, 0.85], ['cloudy', 14], ['rain', 32], ['rainbow', 28], ['fog', 26], ['storm', 30]] },
-  samarqand: { hour: 14.5, own: 'day', plan: [['clear', 24], ['wind', 20, 0.7], ['cloudy', 12], ['rain', 32], ['rainbow', 28], ['sand', 30, 0.8], ['storm', 30], ['snow', 38], ['fog', 24]] },
-  shahar: { hour: 20.8, own: 'night', plan: [['clear', 24], ['cloudy', 10], ['rain', 34], ['storm', 32], ['fog', 26], ['snow', 38], ['clear', 22], ['hail', 22], ['wind', 20, 0.6]] },
+  samarqand: { hour: 17.4, own: 'day', plan: [['clear', 24], ['wind', 20, 0.7], ['cloudy', 12], ['rain', 32], ['rainbow', 28], ['sand', 30, 0.8], ['storm', 30], ['snow', 38], ['fog', 24]] },
+  shahar: { hour: 20.8, own: 'night', plan: [['rain', 34], ['cloudy', 18], ['clear', 24], ['storm', 32], ['fog', 26], ['snow', 38], ['clear', 22], ['hail', 22], ['wind', 20, 0.6]] },
 }
 /** Yomg'irdan keyin chuqurlarda qoladigan ko'lmak: yog'in yo'q paytda ham qisman turadi. Cho'l, tuz ko'li va dovonda yo'q. */
 const DAMP: Partial<Record<MapId, number>> = { vodiy: 0.42, samarqand: 0.3, shahar: 0.6, neft: 0.6, botqoq: 0.5 }

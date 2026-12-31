@@ -1,0 +1,27 @@
+---
+/** Mashina kartasi: surati, nomi va narxi. */
+import { Image } from 'astro:assets'
+import { CARS, type CarKey } from '@sr/content'
+import { carHref, num, type Lang } from '../lib/i18n.ts'
+import { carPhoto } from '../lib/images.ts'
+import { UI } from '../text/ui.ts'
+import Icon from './Icon.astro'
+interface Props { lang: Lang; id: CarKey }
+const { lang, id } = Astro.props
+const car = CARS[id]
+---
+<a class="car" href={carHref(lang, id)}>
+  <Image src={carPhoto(id)} alt="" widths={[360, 736]} sizes="(max-width: 620px) 92vw, (max-width: 1100px) 46vw, 560px" quality={78} />
+  <b>{car.name}</b>
+  {car.price ? <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffc62b" /><path d="M10 5l4.600 8.500H5.400z" fill="none" stroke="#7d5c12" stroke-width="1.600" stroke-linejoin="round" /></svg>{num(lang, car.price)}<i class="sr"> {UI.coins[lang]}</i></span>
+    : <span class="own"><Icon name="check" />{UI.free[lang]}</span>}
+</a>
+<style>
+  .car { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; padding: 0 clamp(12px, 1.3vw, 26px) clamp(10px, 0.9vw, 18px); border-radius: 14px; overflow: hidden; border: 1px solid var(--edge); background: linear-gradient(#1b2937, #101a24); text-decoration: none; transition: border-color 0.15s; }
+  .car:hover { border-color: var(--sun); }
+  .car :global(img) { flex: none; max-width: none; width: calc(100% + 2 * clamp(12px, 1.3vw, 26px)); margin-inline: calc(-1 * clamp(12px, 1.3vw, 26px)); aspect-ratio: 562 / 255; object-fit: cover; object-position: 50% 62%; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+  b { font: italic 800 clamp(24px, 2vw, 38px)/1.1 var(--head); text-transform: uppercase; }
+  span { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: clamp(14px, 1.15vw, 21px); white-space: nowrap; }
+  span svg { width: 1.15em; height: 1.15em; }
+  .own { padding: 5px 10px; border-radius: 5px; background: #164536; color: var(--mint); font-size: clamp(12px, 0.95vw, 17px); }
+</style>

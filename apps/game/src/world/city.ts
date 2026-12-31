@@ -131,7 +131,7 @@ export const CITY: Record<Extract<Prop, 'clayWall' | 'stall' | 'jars' | 'tapchan
   /** Yo'l to'sig'i: beton, ustida qizg'ish nur qaytargichlar. */
   barrier: () => {
     const s = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.26, 0.16], [0.11, 0.36], [0.08, 0.78], [-0.08, 0.78], [-0.11, 0.36], [-0.26, 0.16]].map(([x, y]) => new THREE.Vector2(x, y)))
-    return { solid: join([[new THREE.ExtrudeGeometry(s, { depth: 3.1, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-1.55, 0, 0), (_x, y) => new THREE.Color(0x6b6f80).multiplyScalar(0.7 + y * 0.4)]]), glow: join([-1, 0, 1].map((k): [THREE.BufferGeometry, Paint] => [box(0.22, 0.07, 0.02, k, 0.62, 0.105), 0xff7a2a])), along: true, shade: [1.8, 0.5], halo: 0 }
+    return { solid: join([[new THREE.ExtrudeGeometry(s, { depth: 3.1, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-1.55, 0, 0), (_x, y) => new THREE.Color(0x6b6f80).multiplyScalar(0.7 + y * 0.4)]]), glow: join([[box(0.16, 0.05, 0.02, 0, 0.62, 0.105), 0xffa040]]), along: true, shade: [1.8, 0.5], halo: 0 }
   },
   /** Bulvar daraxti: shoxlariga chiroqcha osilgan. */
   litTree: () => ({ solid: crown(17, 6.4, 5, { low: 0x1d3a2c, high: 0x4a7a4c, bark: 0x3a3029 }), glow: join(Array.from({ length: 34 }, (_, i): [THREE.BufferGeometry, Paint] => { const a = i * 2.4; const up = hash(i, 5); const r = 1.9 * Math.sqrt(1 - (up * 1.7 - 0.75) ** 2 * 0.9) * (0.85 + hash(i, 6) * 0.3); return [new THREE.OctahedronGeometry(0.055).translate(Math.cos(a) * r, 2.5 + up * 3.2, Math.sin(a) * r), [0xffd27a, 0xffd27a, 0x7fe0ff, 0xff8ac6][i % 4]] })), leafy: true, shade: 2.1, halo: 0xffc88a }),

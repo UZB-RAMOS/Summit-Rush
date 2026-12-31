@@ -32,6 +32,10 @@ export interface GroundUniforms {
   skyHorizon: { value: THREE.Color }
   sunColor: { value: THREE.Color }
   sunDir: { value: THREE.Vector3 }
+  /** Uzoq manzara rasmi: ko'lga aks etadi. */
+  farMap: { value: THREE.Texture | null }
+  farFrame: { value: THREE.Vector4 }
+  farHaze: { value: THREE.Vector4 }
 }
 
 export function lightGround(u: GroundUniforms, o: Look): void {
@@ -84,7 +88,7 @@ function plainGround(own: GroundUniforms): THREE.MeshLambertMaterial {
 
 /** Yer: studiyaning jilolangan poli yoki xarita sirti. Mashina aksi va chiroq chiziqlari bitta dasturda. */
 /** `tier` — 0: tekis bo'yalgan sodda yer, 1: to'liq, 2: ustidan bulut soyasi ham suzib o'tadi. */
-export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null, tier: Tier = 1): THREE.MeshStandardMaterial | THREE.MeshLambertMaterial {
+export function groundMaterial(lights: StripLights, own: GroundUniforms, theme: Theme | null, tier: Tier = 1, pool = 0, bloom = 0): THREE.MeshStandardMaterial | THREE.MeshLambertMaterial {
   if (theme && !tier) return plainGround(own)
   const fine = tier > 0
   const relief = !!theme && fine
@@ -106,10 +110,16 @@ varying vec4 vLook; varying vec3 vWorld; flat varying float vPattern;
 uniform sampler2D carReflection, noise; uniform vec2 resolution; uniform vec3 heading; uniform float mirrorOn, glow, time, beam, crust, wet, white, pool, night, drift, windTime; uniform vec3 driftColor, car, blotch, skyTop, skyHorizon, sunColor, sunDir;
 ${LAMP_GLSL}
 float snowCover = 0., pond = 0.;
+${pool ? `uniform sampler2D farMap; uniform vec4 farFrame, farHaze; float flood = 0., weed = 0.;
+// Yo'l yonidagi sayoz suv: qayerda quruq, qayerda ko'zgudek.
+float pooled(vec3 w, float road){ vec4 a = texture2D(noise, w.xz * .011), b = texture2D(noise, w.xz * .06); return smoothstep(${(0.62 - pool * 0.4).toFixed(2)}, ${(0.72 - pool * 0.4).toFixed(2)}, a.r * .7 + b.g * .3) * (1. - road) * (1. - white * .9); }
+vec3 mirrored(vec3 d, vec3 sky){ float away = farFrame.x, X = atan(d.z, d.x) / 6.28319 * farFrame.y * max(1., floor(6.28319 * away / farFrame.y + .5)), Y = cameraPosition.y + max(d.y, .001) / max(length(d.xz), 1e-3) * away - farHaze.y, v = (Y - farFrame.z) / farFrame.w; vec4 t = texture2D(farMap, vec2(X / farFrame.y, clamp(v, .004, 1.)), 1.); return mix(sky, mix(t.rgb / pow(max(t.a, .06), 2.2) * farHaze.z, skyHorizon, clamp(farHaze.x + farHaze.w, 0., 1.)), t.a * step(v, .998)); }` : ''}
 // Yuzaning og'ishi (x, z) va xiraligi: rang bosqichida topiladi, yorug'lik bosqichida ishlatiladi.
 vec2 bump = vec2(0.); float dull = 1.;
 ${relief ? 'uniform sampler2D relief;' : ''}
 bool is(float id) { return abs(vPattern - id) < .5; }
+float fhash(vec2 p);
+float small_(vec2 p){ return .5 * fhash(floor(p / .07)) * clamp(1.6 - length(fwidth(p)) * 14., 0., 1.); }
 float fhash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(fhash(i), fhash(i+vec2(1,0)), f.x), mix(fhash(i+vec2(0,1)), fhash(i+vec2(1,1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', theme ? `#include <color_fragment>
@@ -234,6 +244,20 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       float veil = texture2D(noise, vec2(way.x * .011, way.y * .1 + curl * .55)).r * .62 + texture2D(noise, vec2(way.x * .034, way.y * .26 + curl * 1.1)).g * .38;
       c = mix(c, driftColor, smoothstep(.45, .66, veil) * drift * .8);
     }
+    ${pool ? `flood = pooled(vWorld, 1. - smoothstep(${ROAD.toFixed(2)}, ${(ROAD + 1.6).toFixed(2)}, az));
+    ${theme?.ground.salt ? 'c = mix(c, c * vec3(.5, .46, .52), flood);' : `// Suv tekis joyda qoladi, tepalikka chiqmaydi. Ustida yashil suvo't pardasi suzib yuradi.
+    flood *= 1. - smoothstep(${(ROAD + 27).toFixed(1)}, ${(ROAD + 33).toFixed(1)}, az + (wide.g - .5) * 14.);
+    weed = smoothstep(.49, .62, texture2D(noise, vWorld.xz * .043 + .21).g * .7 + mid.b * .3 + (fine.r - .5) * .09) * flood;
+    c = mix(c, c * vec3(.1, .125, .1), flood); c = mix(c, vec3(.072, .115, .024) * (.5 + fine.b * .9 + small_(vWorld.xz)), weed * .9);`}` : ''}
+    ${bloom ? `if (road < .5 && !(snowCover > .8)) {
+      // Bahorgi dala: qip-qizil lola va sariq gullar to'p-to'p ochiladi, uzoqdan rangli gilamdek ko'rinadi.
+      float spread = smoothstep(.47, .66, wide.b * .62 + mid.g * .38) * smoothstep(${(ROAD + 5.2).toFixed(1)}, ${(ROAD + 8.5).toFixed(1)}, az) * ${bloom.toFixed(2)};
+      vec2 q = vWorld.xz / .3, id = floor(q); float h = fhash(id); vec2 o = fract(q) - .5 - (vec2(fhash(id + 3.1), fhash(id + 7.7)) - .5) * .6;
+      float close = clamp(1.5 - max(px, pz) * 3.4, 0., 1.), head = (1. - smoothstep(.14 + .12 * h, .2 + .12 * h, length(o))) * step(h, spread * .75);
+      vec3 petal = mix(vec3(.62, .035, .02), vec3(.8, .52, .05), smoothstep(.5, .56, texture2D(noise, vWorld.xz * .021 + .4).r));
+      petal = mix(petal, vec3(.82, .8, .74), step(.8, fhash(id + 13.)));
+      c = mix(c, petal * (.75 + .5 * fhash(id + 17.)), mix(spread * .3, head * .95, close) * (1. - snowCover));
+    }` : ''}
     // Yo'l qoplamasi o't bilan tutashgan joy: burchakka osmon nuri kam tushadi.
     c *= 1. - .34 * exp(-max(az - ${EDGE.toFixed(2)}, 0.) * 3.2) * step(${EDGE.toFixed(2)}, az) - .16 * exp(-max(${ROAD.toFixed(2)} - az, 0.) * 5.) * step(az, ${ROAD.toFixed(2)});
     ${relief ? `{
@@ -323,13 +347,13 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
     }
     // Studiya chiroqlarining yoyilgan aksi. Xarita dalasi va quruq yo'l aks ettirmaydi: og'ir hisob u yerda o'tkazib yuboriladi.
     ${theme ? '' : 'float slopeX = dFdx(vWorld.x), slopeY = dFdx(vWorld.y);'}
-    ${theme ? 'if (gloss * road > .004) {' : '{'}
+    ${theme ? (pool ? 'if (max(gloss * road, flood) > .004) {' : 'if (gloss * road > .004) {') : '{'}
     vec3 view = normalize(vWorld - cameraPosition);
     ${theme ? 'vec3 n = inverseTransformDirection(normalize(vNormal), viewMatrix);' : 'vec3 n = normalize(vec3(-slopeY / max(abs(slopeX), 1e-4) * sign(slopeX), 1., 0.));'}
     ${theme ? `
     vec2 bob = (texture2D(noise, vWorld.xz * .21 + time * vec2(.021, .013)).rg + texture2D(noise, vWorld.xz * .47 - time * vec2(.017, .024)).gr - 1.);
     float ripple = mix(is(6.) ? .1 : is(1.) ? .035 : .015, .012 + .05 * wet, pond);
-    n = normalize(n + vec3(bob.x, 0., bob.y) * ripple * road * clamp(1.5 - length(fwidth(vWorld.xz)) * 1.6, .12, 1.));` : ''}
+    n = normalize(n + vec3(bob.x, 0., bob.y) * ripple * ${pool ? 'max(road, .55)' : 'road'} * clamp(1.5 - length(fwidth(vWorld.xz)) * 1.6, .12, 1.));` : ''}
     float fres = .04 + .96 * pow(1. - clamp(-dot(view, n), 0., 1.), 5.);
     vec3 bounce = mirrorRay(view, n);
     vec2 hit = stripReflection(vWorld, bounce, .5, 1.2);
@@ -346,7 +370,17 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       float glint = max(dot(bounce, sunDir), 0.);
       up += sunColor * (pow(glint, 14.) * .3 + pow(glint, 420.) * (is(6.) || is(4.) ? 5. : 1.));
       outgoingLight = mix(outgoingLight, up, clamp(fres * (is(6.) ? 2.6 : 1.5) + (is(6.) ? .16 : 0.) + .2 * pond, 0., .92 - .4 * night * pond) * gloss * road * puddle);
-    }` : ''}
+    }
+    ${pool ? `if (flood > .01) {
+      vec3 up = mirrored(bounce, mix(skyHorizon, skyTop, 1. - exp(-max(bounce.y, 0.) * 5.5)));
+      float glint = max(dot(bounce, sunDir), 0.);
+      ${theme?.ground.salt ? `up += min(sunColor * (pow(glint, 24.) * .24 + pow(glint, 420.) * 2.6), vec3(.75));
+      outgoingLight = mix(outgoingLight, up * .96, clamp(fres * 2.2 + .42, 0., .95) * flood);` : `// Atrof zich o'rmon: past burchakda suvda osmon emas, qorong'i daraxtlar aks etadi. Oy nuri mayda uchqun bo'lib sochiladi.
+      up = mix(vec3(dot(up, vec3(.3, .5, .2))), up, .55) * mix(vec3(.36, .46, .4), vec3(.82, .98, .86), smoothstep(.12, .7, bounce.y));
+      vec3 shine_ = sunColor * (pow(glint, 40.) * .22 + pow(glint, 300.) * 2.); shine_ *= min(1., .42 / max(shine_.g, .001));
+      up += shine_ * smoothstep(.27, .5, texture2D(noise, vec2(vWorld.x * .37 + vWorld.z * .21, vWorld.z * .8 - vWorld.x * .13) + time * vec2(.05, .03)).g * texture2D(noise, vWorld.zx * vec2(.23, .16) - time * .02).r * 1.7);
+      outgoingLight = mix(outgoingLight, up * .95, clamp(fres * 2.1 + .22, 0., .92) * flood * (1. - weed * .9));`}
+    }` : ''}` : ''}
     }
     // Pol ostidagi ikkinchi kamera: uzoqlashgan sari xiralashgan mashina aksi.
     if (mirrorOn > 0. && road > 0.) {
@@ -374,6 +408,6 @@ float fnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(dull, .2, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(bump.x, 0., bump.y, 0.)).xyz);')
   }
-  m.customProgramCacheKey = () => (theme ? `map-ground-${tier}` : 'studio-floor')
+  m.customProgramCacheKey = () => (theme ? `map-ground-${tier}-${pool}-${bloom}` : 'studio-floor')
   return m
 }

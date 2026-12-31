@@ -298,6 +298,15 @@ def sweep(p, n, profile, closed=False, taper=0.0):
     return crease(V, T, 50)
 
 
+def chaikin(poly, times=3, cut=0.2):
+    """Yopiq ko'pburchak burchaklarini silliqlaydi. Ketma-ket ikki marta yozilgan nuqta o'tkirroq qoladi."""
+    p = np.asarray(poly, float)[:, :2]
+    for _ in range(times):
+        n = np.roll(p, -1, 0)
+        p = np.stack([p + (n - p) * cut, n + (p - n) * cut], 1).reshape(-1, 2)
+    return p[np.hypot(*(p - np.roll(p, 1, 0)).T) > 1e-4]
+
+
 def dense(path, step=0.015, curved=False):
     """Siniq chiziqni mayda qadamga bo'ladi."""
     p = spline(path, step=step) if curved and len(path) > 2 else np.asarray(path, float)[:, :2]
@@ -427,6 +436,23 @@ class Car:
             if len(poly) < 14: s.later.append(lambda: s._drl(s._w(view, poly), k.get('r', 0.015), depth))
         return s.region('lamp', view, poly, depth=depth, cover=cover or ('ruby' if view == 'rear' else 'clear'), floor=floor, lip=lip, lipm=lipm, wall=wall, **k)
 
+    def head(s, poly, eyes=(), led=(), turn=(), depth=0.05, floor='black', soft=3, lip=0.0022, lipm='lip', edge=0.0035, **k):
+        """Hayotdagidek fara: silliq chetli chuqur, ichida ingichka kumush hoshiya, linza yoki ko'zguli kosalar va ingichka yorug' chiziq.
+
+        eyes — (z, y, r) yoki (z, y, r, 'beam' | 'bowl' | 'ring'); led — (yo'l, eni); turn — burilish chirog'i (yo'l, eni)."""
+        q = chaikin(poly, soft)
+        cup = any(len(e) > 3 and e[3] in ('bowl', 'ring') for e in eyes)
+        if cup: depth = max(depth, .085)  # kosa tubi fara tubidan oldinda tursin
+        k.setdefault('r', .004)
+        s.region('lamp', 'front', q, depth=depth, cover='clear', floor=floor, lip=lip, lipm=lipm, wall='matte', **k)
+        if edge:
+            w = np.asarray(s._w('front', q)); m = (w.min(0) + w.max(0)) / 2; size = (w.max(0) - w.min(0)) / 2
+            i = m + (w - m) * (1 - .009 / size.clip(.02))
+            s.later.append(lambda: s._strip('front', np.vstack([i, i[:1]]), edge, 'silver', -depth * .3, .003, False, 0, 'body', False))
+        for e in eyes: s.eye('front', *e[:3], -.016 if len(e) > 3 else -.024, look=e[3] if len(e) > 3 else 'beam')
+        for path, w in led: s.strip('front', path, w, 'head', -.010, .006, curved=len(path) > 2)
+        for path, w in turn: s.strip('front', path, w, 'amber', -.014, .006, curved=len(path) > 2)
+
     def _drl(s, poly, r, depth):
         p = rounded(poly, max(r, .012)); m = p.mean(0)
         inner = m + (p - m) * (1 - .016 / np.abs(p - m).max(0).clip(.03))
@@ -487,7 +513,7 @@ class Car:
                     if b - a > 0.02: s.strip(view, [(a, v + step / 2 + a * k), (b, v + step / 2 + b * k)], width, material, lift, thick, group=group, raw=True)
 
     def eye(s, view, a, b, r, lift=-0.02, look='lens', ring='chrome', seg=26, way=None):
-        """Dumaloq fara ko'zi: kosa, linza va yonadigan o'zak. look: lens | halo | dot."""
+        """Profil o'rtadan chetga qarab o'qiladi, aks holda yuzasi teskari qarab, o'yinda ko'rinmaydi. Dumaloq fara ko'zi: kosa, linza va yonadigan o'zak. look: lens | halo | dot."""
         (a, b), = s._w(view, [(a, b)])
         def go():
             q, n, ok = project(s.field, view, [(a, b)])
@@ -495,11 +521,24 @@ class Car:
             d = np.asarray(way if way is not None else AXIS[view] * 0.75 + n[0] * 0.25, float)
             c = q[0] + n[0] * lift
             lit = 'tail' if view == 'rear' else 'head'
+            if look == 'beam':
+                # Linzali fara: keng to'q kosa, ingichka xrom halqa, ichida shisha shar.
+                s.add('bezel', lathe([(r * 1.34, .003), (r * 1.26, .003), (r * 1.08, -.010)][::-1], c, d, seg))
+                s.add(ring, lathe([(r * 1.10, -.006), (r * 1.06, .001), (r * .98, .001), (r * .93, -.010)][::-1], c, d, seg))
+                s.add('lens', lathe([(0, r * .36), (r * .3, r * .33), (r * .6, r * .20), (r * .84, -.002), (r * .94, -.012)], c, d, seg))
+                return s.add(lit, lathe([(0, r * .36 + .0015), (r * .22, r * .345 + .0015), (r * .36, r * .30 + .0015)], c, d, seg))
+            if look in ('bowl', 'ring'):
+                # Ko'zguli kosa: chuqur qaytargich, o'rtasida lampa. ring — chetida yonadigan halqa ham bor.
+                s.add(ring, lathe([(r * 1.10, -.004), (r * 1.08, .004), (r * 1.0, .004), (r * .97, -.002)][::-1], c, d, seg))
+                if look == 'ring': s.add(lit, lathe([(r * .97, .000), (r * .94, .005), (r * .86, .005), (r * .82, -.002)][::-1], c, d, seg))
+                w = r * (.82 if look == 'ring' else .97)
+                s.add('bowl', lathe([(w, -.001), (w * .82, -.010), (w * .55, -.017), (w * .26, -.020), (0, -.020)][::-1], c, d, seg))
+                return s.add(lit, lathe([(0, .004), (w * .13, .002), (w * .20, -.005), (w * .20, -.018)], c, d, max(12, seg // 2)))
             if look == 'dot':
                 return s.add(lit, lathe([(0, r * 0.25), (r * 0.7, r * 0.2), (r, 0)], c, d, seg))
-            s.add(ring, lathe([(r * 1.12, 0.0), (r * 1.1, 0.006), (r * 1.0, 0.007), (r * 0.94, -0.004), (r * 0.9, -0.016)], c, d, seg))
+            s.add(ring, lathe([(r * 1.12, 0.0), (r * 1.1, 0.006), (r * 1.0, 0.007), (r * 0.94, -0.004), (r * 0.9, -0.016)][::-1], c, d, seg))
             if look == 'halo':
-                s.add(lit, lathe([(r * 0.98, 0.0), (r * 0.94, 0.006), (r * 0.86, 0.006), (r * 0.82, 0.0)], c, d, seg))
+                s.add(lit, lathe([(r * 0.98, 0.0), (r * 0.94, 0.006), (r * 0.86, 0.006), (r * 0.82, 0.0)][::-1], c, d, seg))
                 s.add('lens', lathe([(0, r * 0.12), (r * 0.4, r * 0.08), (r * 0.62, -0.004), (r * 0.82, -0.012)], c, d, seg))
                 s.add(lit, lathe([(0, r * 0.12 + 0.002), (r * 0.26, r * 0.09 + 0.002)], c, d, seg))
             else:

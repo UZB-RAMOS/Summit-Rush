@@ -37,7 +37,7 @@ test('ikki oʻyinchi: havola bilan bitta xonaga kiradi, bitta yoʻlda poyga qila
   const host = await player(browser)
   await more(host.page, 'Onlayn poyga')
   await expect(lobby(host.page).getByText(/onlayn/i).first()).toBeVisible()
-  await expect(lobby(host.page).getByText(/^Server: Sinov shahri, javob \d+ ms$/)).toBeVisible()
+  await expect(lobby(host.page).getByTitle('Sinov shahri')).toHaveText(/^\d+ ms$/)
   await host.page.getByRole('button', { name: 'Xona ochish' }).click()
   const code = (await host.page.locator('.code').textContent())!
   const guest = await player(browser, { hash: `#xona=${code.toLowerCase()}` })

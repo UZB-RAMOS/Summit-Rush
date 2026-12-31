@@ -3,6 +3,9 @@ import type { MapId } from '@sr/content'
 
 type RGB = [number, number, number]
 /** Rang ohangi: `dark` — soya, `light` — yorug' joylar tusi; `contrast` va `rich` — 1 atrofida; `edge` — ekran cheti qorayishi; `glow` — nur taralishi. */
+
+/** Chuqurlik rasmi trafaret bilan birga: ko'ldagi aks trafaret orqali chiziladi, bufer turi shunga mos bo'lishi shart. */
+const stencilDepth = (w: number, h: number): THREE.DepthTexture => new THREE.DepthTexture(w, h, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat)
 export interface Grade { dark: RGB; light: RGB; contrast: number; rich: number; edge: number; glow: number }
 
 const HALL: Grade = { dark: [0.98, 1, 1.04], light: [1.02, 1, 0.98], contrast: 1.05, rich: 1.05, edge: 0.16, glow: 0.5 }
@@ -10,7 +13,7 @@ const GRADES: Record<MapId, Grade> = {
   vodiy: { dark: [0.97, 1, 1.04], light: [1.025, 1.005, 0.985], contrast: 1.07, rich: 1.12, edge: 0.16, glow: 0.3 },
   qum: { dark: [0.96, 0.99, 1.06], light: [1.01, 1, 0.985], contrast: 1.07, rich: 1.02, edge: 0.18, glow: 0.3 },
   qor: { dark: [1, 1.01, 1.04], light: [1.01, 1.005, 1], contrast: 1.05, rich: 0.98, edge: 0.2, glow: 0.62 },
-  botqoq: { dark: [0.98, 1.04, 1.02], light: [1.04, 1.02, 0.96], contrast: 1.04, rich: 1.16, edge: 0.22, glow: 0.7 },
+  botqoq: { dark: [0.96, 1.01, 1.06], light: [1.04, 1.01, 0.95], contrast: 1.05, rich: 1.12, edge: 0.22, glow: 0.7 },
   neft: { dark: [0.97, 1, 1.07], light: [1.05, 1, 0.94], contrast: 1.05, rich: 1.12, edge: 0.2, glow: 0.62 },
   tuz: { dark: [0.98, 0.99, 1.05], light: [1.03, 1, 0.97], contrast: 1.06, rich: 1.12, edge: 0.16, glow: 0.36 },
   samarqand: { dark: [0.97, 1, 1.05], light: [1.03, 1.005, 0.965], contrast: 1.07, rich: 1.12, edge: 0.16, glow: 0.3 },
@@ -230,7 +233,7 @@ export class Post {
   lean = false
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
-    this.frame = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })
+    this.frame = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, stencilBuffer: true })
     this.steps = Array.from({ length: STEPS }, () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }))
     this.shafts = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }))
     const make = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, blending: THREE.Blending = THREE.NoBlending) =>
@@ -269,7 +272,7 @@ export class Post {
     if (this.fine !== !!this.frame.depthTexture) {
       this.frame.dispose()
       this.frame.depthTexture?.dispose()
-      this.frame.depthTexture = this.fine ? new THREE.DepthTexture(w, h, THREE.UnsignedIntType) : null
+      this.frame.depthTexture = this.fine ? stencilDepth(w, h) : null
       this.nook.uniforms.deep.value = this.calm.uniforms.deep.value = this.frame.depthTexture
     }
     this.nook.uniforms.px.value.set(2.5 / w, 2.5 / h)

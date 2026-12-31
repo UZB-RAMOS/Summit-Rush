@@ -173,6 +173,7 @@ test('ikki qurilmada bir vaqtda oʻynalsa, ikkalasining tangasi ham qoladi', asy
   await one.locator('[data-claim=gift]').click()
   await two.getByRole('tab', { name: /^Kuchaytirish/ }).click()
   await two.locator('[data-part="0"]').click()
+  await two.locator('.boost').click()
   const both = 1000 + 150 - 400
   await expect.poll(async () => { await one.evaluate(() => window.dispatchEvent(new Event('online'))); return coins(one) }, { timeout: 25_000 }).toBe(both)
   await expect.poll(async () => { await two.evaluate(() => window.dispatchEvent(new Event('online'))); return coins(two) }, { timeout: 25_000 }).toBe(both)

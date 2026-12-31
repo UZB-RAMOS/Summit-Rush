@@ -1,0 +1,9 @@
+---
+import { href, LANG_NAME, LANGS, type Lang } from '../lib/i18n.ts'
+import { UI } from '../text/ui.ts'
+interface Props { lang: Lang; page: string }
+const { lang, page } = Astro.props
+---
+<nav class="langs" aria-label={UI.language[lang]}>
+  {LANGS.map((l) => <a href={href(l, page)} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>{LANG_NAME[l]}</a>)}
+</nav>

@@ -1,9 +1,9 @@
 ---
 import '../styles/site.css'
-import headLatin from '@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-wght-normal.woff2?url'
-import headCyrillic from '@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2?url'
-import bodyLatin from '@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2?url'
-import bodyCyrillic from '@fontsource-variable/sofia-sans/files/sofia-sans-cyrillic-wght-normal.woff2?url'
+import headLatin from '@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2?url'
+import headCyrillic from '@fontsource-variable/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-cyrillic-wght-italic.woff2?url'
+import bodyLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import bodyCyrillic from '@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url'
 import { BRAND } from '@sr/content'
 import { href, LANGS, LOCALE, type Lang } from '../lib/i18n.ts'
 import { UI } from '../text/ui.ts'
@@ -23,10 +23,8 @@ interface Props {
   data?: object[]
   /** Yo'l: [nom, tilsiz manzil]. Bosh sahifa o'zi qo'shiladi, joriy sahifa oxirgisi. */
   trail?: [string, string][]
-  /** Sarlavha qatori rasm ustida turadi (bosh sahifa). */
-  over?: boolean
 }
-const { lang, page, title, description, card = 'home', type = 'website', data = [], trail = [], over = false } = Astro.props
+const { lang, page, title, description, card = 'home', type = 'website', data = [], trail = [] } = Astro.props
 const url = (path: string) => new URL(path, Astro.site).href
 const full = page ? `${title} | ${BRAND.name}` : `${BRAND.name}: ${title}`
 const image = url(`/og/${card}.jpg`)
@@ -36,7 +34,7 @@ const graph = trail.length
       itemListElement: [[UI.home[lang], ''] as [string, string], ...trail].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: url(href(lang, path)) })),
     }]
   : data
-const fonts = lang === 'ru' ? [headCyrillic, bodyCyrillic] : [headLatin, bodyLatin]
+const fonts = lang === 'ru' ? [headCyrillic, bodyCyrillic, headLatin] : [headLatin, bodyLatin]
 ---
 <!doctype html>
 <html lang={lang}>
@@ -60,14 +58,15 @@ const fonts = lang === 'ru' ? [headCyrillic, bodyCyrillic] : [headLatin, bodyLat
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#cfe1ea" />
+    <meta name="theme-color" content="#070d15" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     {fonts.map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    <script is:inline src="/site.js" defer></script>
     {graph.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')} />}
   </head>
   <body>
     <a class="skip" href="#main">{UI.skip[lang]}</a>
-    <Header lang={lang} page={page} over={over} />
+    <Header lang={lang} page={page} />
     <main id="main" tabindex="-1">
       <slot />
     </main>

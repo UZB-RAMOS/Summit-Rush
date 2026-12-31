@@ -1,6 +1,6 @@
 ---
 import { CAR_KEYS, CARS } from '@sr/content'
-import CarRow from '../../../components/CarRow.astro'
+import CarCard from '../../../components/CarCard.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Layout from '../../../components/Layout.astro'
 import { GUIDE } from '../../../lib/guide.ts'
@@ -14,14 +14,14 @@ const cols = T.cols[lang]
 const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.map((k, i) => ({ '@type': 'ListItem', position: i + 1, name: CARS[k].name, url: new URL(carHref(lang, k), Astro.site).href })) }
 ---
 <Layout lang={lang} page="cars" title={T.title[lang]} description={T.description[lang]} trail={trail} data={[list]}>
-  <div class="head cars">
+  <div class="head">
     <div class="wrap">
       <Crumbs lang={lang} trail={trail} />
       <h1>{T.h1[lang]}</h1>
       <p class="lead">{T.lead[lang]}</p>
     </div>
-    <CarRow lang={lang} keys={CAR_KEYS} label={UI.cars[lang]} />
   </div>
+  <section class="wrap all" aria-label={UI.cars[lang]}><ul class="cards">{CAR_KEYS.map((k) => <li><CarCard lang={lang} id={k} /></li>)}</ul></section>
   <section class="wrap band">
     <h2>{T.table[lang]}</h2>
     <p class="text small">{T.note[lang]}</p>
@@ -49,12 +49,11 @@ const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.
   </section>
 </Layout>
 <style>
-  .cars { padding-bottom: 0; }
-  .cars .lead { margin-bottom: clamp(36px, 5vw, 64px); }
+  .all { padding-top: clamp(28px, 3vw, 56px); }
   h2 { margin-bottom: 0.35em; }
   .scroll { margin-top: 24px; }
   table { min-width: 800px; }
   tbody th, td { white-space: nowrap; }
   .group { border-bottom: 0; padding-bottom: 0; }
-  tbody tr:hover { background: rgb(18 32 29 / 0.05); }
+  tbody tr:hover { background: rgb(255 255 255 / 0.05); }
 </style>

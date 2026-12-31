@@ -1,0 +1,19 @@
+---
+/** Chiziqli belgilar. */
+const PATHS = {
+  play: 'M7 4.500v15l12-7.500z', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3.500 9.500h17M3.500 14.500h17M12 3c-5 5.500-5 12.500 0 18M12 3c5 5.500 5 12.500 0 18',
+  down: 'M6 9.500l6 6 6-6', arrow: 'M12 4.500v15M6 14l6 6 6-6', left: 'M14.500 6l-6 6 6 6', right: 'M9.500 6l6 6-6 6', check: 'M5 12.500l4.500 4.500L19 7.500',
+  devices: 'M9 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M13 21h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zM7 20.500h2',
+  route: 'M6 5.500h10a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10M4 3.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM20 15.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  plus: 'M12 5v14M5 12h14', enter: 'M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3.500 12H14M10 8l4 4-4 4', crown: 'M4 18.500h16M4.500 15.500L3 7l5 3.500L12 5l4 5.500L21 7l-1.500 8.500z',
+  signal: 'M12 10.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.500 18.500a9 9 0 0 1 0-13M18.500 5.500a9 9 0 0 1 0 13',
+  cloud: 'M7 18.500a4.500 4.500 0 0 1-.500-9 6 6 0 0 1 11.500 1 4 4 0 0 1-.500 8zM9.500 14l2 2 3.500-3.500', ghost: 'M5 20V11a7 7 0 0 1 14 0v9l-2.300-1.800L14.300 20 12 18.200 9.700 20l-2.400-1.800zM9.500 11v.5M14.500 11v.5',
+  calendar: 'M5 5.500h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.500a1 1 0 0 1 1-1zM4 10h16M8 3.500v4M16 3.500v4', camera: 'M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9.500a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
+  warn: 'M12 4.500L21 19.500H3zM12 10.500v4M12 17v.2',
+} as const
+interface Props { name: keyof typeof PATHS }
+---
+<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[Astro.props.name]} /></svg>
+<style is:global>
+  .ico { flex: none; width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>

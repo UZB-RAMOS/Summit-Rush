@@ -99,7 +99,7 @@ const SHAPES: Record<MapId, Shape> = {
   botqoq: {
     rise: (d, x, z) => smoothstep(d, 78, 170) * 15 * hills(x, z, 52, 13, 3),
     tones: { low: 0x2f3b26, mid: 0x27351f, rock: 0x2b2a20, top: 0x2f3b26, topFrom: 90, topTo: 120 },
-    woods: [['giant', 46, 60]], rough: 0.8, clear: 150,
+    woods: [['giant', 24, 60]], rough: 0.8, clear: 150,
   },
   /** Shlak uyumlari orasida zavod. */
   neft: {
@@ -137,7 +137,8 @@ const fir = (low: number, high: number, snow?: number): THREE.BufferGeometry => 
 }
 const WOODS: Record<Wood, () => THREE.BufferGeometry> = {
   fir: () => fir(0x1f3a28, 0x4f7440),
-  whiteFir: () => fir(0x16232e, 0x3a5560, 0xa9bcd8),
+  // Qor faqat shoxlar uchi va tepasida: uzoqdan ham qoramtir archa bo'lib ko'rinadi.
+  whiteFir: () => join([[pole(0.24, 0.16, 1.6, 0, -0.4), 0x2a2420], ...([[2.1, 3.9, 0.9], [1.65, 3.5, 3.1], [1.1, 3.4, 5.3]] as const).map(([r, h, y]): [THREE.BufferGeometry, Paint] => [cone(r, h, y), (x, _y, z) => new THREE.Color(Math.hypot(x, z) > 0.2 ? (Math.sin(x * 9 + z * 5) > 0.3 ? 0x5f7590 : 0x16242e) : 0x9db0cc)])]),
   round: () => join([[pole(0.3, 0.2, 2.6, 0, -0.5), 0x4d3d2d], ...([[0.1, 4.6, 0, 1.9], [1.5, 3.3, 0.6, 1.5], [-1.3, 3.5, -0.7, 1.6], [0.3, 2.9, 1.3, 1.3], [-0.2, 3.2, -1.5, 1.4]] as const).map(([x, y, z, r], i): [THREE.BufferGeometry, Paint] => [lump(r, i ? 0 : 1, i ? 0.4 : 0.62, [1.1, 0.8, 1.1], [x, y, z], i + 3, true), rising(0x1c3018, 0x5f7a38, 6.4)])]),
   giant: () => join([[pole(0.9, 0.45, 21, 0, -1, 0, 6), 0x1c1a14], ...([[0, 20, 0, 6], [4, 17.5, 1.5, 4.2], [-4, 18, -1.5, 4.6]] as const).map(([x, y, z, r], i): [THREE.BufferGeometry, Paint] => [lump(r, i ? 0 : 1, 0.4, [1.15, 0.5, 1], [x, y, z], i + 13, true), rising(0x14200f, 0x36492a, 23)])]),
   cactusBush: () => join([[lump(1.1, 1, 0.5, [1.3, 0.55, 1.1], [0, 0.5, 0], 7, true), rising(0x55602f, 0x98994f, 1.2)]]),
@@ -223,7 +224,7 @@ export class Range {
         diffuseColor.rgb *= 1.08 - .3 * min(1., length(lean));`,
     })
     this.block = distant(`block-${track.map}`, {
-      pars: `uniform float night; ${H2}`, uniforms: { night: this.night },
+      pars: H2, uniforms: { night: this.night },
       color: `
         // Devor: qavatlar va oynalar binoning haqiqiy o'lchamidan topiladi.
         bool side = abs(vFace.y) < .5;

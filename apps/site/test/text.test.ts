@@ -1,6 +1,5 @@
 import { globSync, readFileSync } from 'node:fs'
 import { BRAND, CAR_KEYS, CARS, ROUTES, RUN_LIMIT, SLOTS, SURFACES } from '@sr/content'
-import { FRIEND_GIFT } from '@sr/net'
 import { COINS, REWARD, SAFE_SPEED } from '@sr/sim'
 import { describe, expect, it } from 'vitest'
 import { GUIDE, place } from '../src/lib/guide.ts'
@@ -8,7 +7,6 @@ import { LANGS, num } from '../src/lib/i18n.ts'
 import { CAR_TEXT } from '../src/text/cars.ts'
 import { POSTS } from '../src/text/devlog.ts'
 import { GUIDE_TEXT } from '../src/text/guide.ts'
-import { HOME } from '../src/text/home.ts'
 import { MAP_TEXT } from '../src/text/maps.ts'
 
 const best = (score: (k: (typeof CAR_KEYS)[number]) => number) => CAR_KEYS.reduce((a, b) => (score(b) > score(a) ? b : a))
@@ -59,7 +57,6 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
       expect(GUIDE_TEXT.physicsText[lang][1]).toContain(`${GUIDE.cars.cityCoupe.climb.asphalt}%`)
       expect(GUIDE_TEXT.physicsText[lang][1]).toContain(`${GUIDE.cars.cityCoupe.climb.snow}%`)
       expect(GUIDE_TEXT.physicsText[lang][1]).toContain(`${GUIDE.cars.monolit.climb.snow}%`)
-      expect(HOME.palsText[lang][1]).toContain(`${FRIEND_GIFT} `)
     }
     expect(Math.max(...ROUTES.map((r) => r.bonus))).toBe(1.45)
     expect(CARS.tovron.price / RUN_LIMIT).toBeGreaterThan(300)

@@ -43,8 +43,6 @@ class Music {
   part = store.get('music') !== null && saved >= 0 && saved <= 1 ? saved : 0.6
   private ctx: AudioContext | null = null
   private bus!: GainNode
-  private meter!: AnalyserNode
-  private readonly bins = new Uint8Array(256)
   private wish: Track | null = null
   private waiting = 0
   private muted = store.get('sound') === 'off'
@@ -52,8 +50,8 @@ class Music {
   private now: { track: Track; source: AudioBufferSourceNode; gain: GainNode } | null = null
   private loading: Track | null = null
   private readonly ready = new Map<Track, AudioBuffer>()
-  private slow = 0
-  private hit = 0
+  /** Bir kuydan ikkinchisiga: sekin almashadi; jimlikdan keyin esa darhol boshlanadi. */
+  private swap = false
 
   /** Shu kuy chalinadi; null — jim. Har kadrda chaqirsa ham bo'ladi. Mashinalar tez almashtirilganda kuy har birida boshlanib-uzilmaydi. */
   go(track: Track | null): void {
@@ -83,18 +81,6 @@ class Music {
     if (this.ctx) this.bus.gain.setTargetAtTime(this.loud, this.ctx.currentTime, 0.25)
   }
 
-  /** Kuy zarbi, 0…1: menyudagi chiroqlar shunga qarab yonadi. Kadrda bir marta so'raladi. */
-  beat(dt: number): number {
-    let bass = 0
-    if (this.now && this.ctx?.state === 'running') {
-      this.meter.getByteFrequencyData(this.bins)
-      for (let i = 1; i < 5; i++) bass += this.bins[i] / 1020
-    }
-    if (bass - this.slow > 0.06) this.hit = Math.min(1, this.hit + (bass - this.slow) * 2.2)
-    this.slow += (bass - this.slow) * Math.min(1, dt * 2.5)
-    return (this.hit *= Math.exp(-dt * 6))
-  }
-
   /** Hozir chalinayotgan kuy; jim bo'lsa null. */
   get playing(): Track | null {
     return this.now && this.ctx?.state === 'running' ? this.now.track : null
@@ -109,10 +95,7 @@ class Music {
     const ctx = (this.ctx = new AudioContext({ latencyHint: 'playback' }))
     this.bus = ctx.createGain()
     this.bus.gain.value = this.loud
-    this.meter = ctx.createAnalyser()
-    this.meter.fftSize = 512
-    this.meter.smoothingTimeConstant = 0.5
-    this.meter.connect(this.bus).connect(ctx.destination)
+    this.bus.connect(ctx.destination)
     const wake = () => { if (ctx.state !== 'running' && !document.hidden && this.now) void ctx.resume().catch(() => {}) }
     for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, wake, { capture: true, passive: true })
     document.addEventListener('visibilitychange', () => { if (document.hidden) void ctx.suspend().catch(() => {}); else wake() })
@@ -128,6 +111,7 @@ class Music {
       gain.gain.setTargetAtTime(0, currentTime, FADE / 4)
       source.stop(currentTime + FADE * 1.5)
       this.now = null
+      this.swap = !!want
     }
     if (!want || this.now || typeof AudioContext === 'undefined') return
     const buffer = this.ready.get(want)
@@ -155,8 +139,9 @@ class Music {
     source.loopEnd = FROM + TRACKS[track].loop
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0, ctx.currentTime)
-    gain.gain.linearRampToValueAtTime(1, ctx.currentTime + (this.slow > 0.05 ? FADE : 0.15))
-    source.connect(gain).connect(this.meter)
+    gain.gain.linearRampToValueAtTime(1, ctx.currentTime + (this.swap ? FADE : 0.15))
+    this.swap = false
+    source.connect(gain).connect(this.bus)
     source.start(0, LEAD)
     this.now = { track, source, gain }
     if (ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => {})

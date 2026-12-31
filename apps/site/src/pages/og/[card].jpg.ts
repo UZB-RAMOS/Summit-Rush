@@ -11,14 +11,6 @@ export const getStaticPaths = () => ['home', ...CAR_KEYS.map((k) => `car-${k}`),
 
 export const GET: APIRoute = async ({ params }) => {
   const [kind, id] = params.card!.split('-')
-  let image = sharp(await file(kind === 'map' ? `maps/${id}` : 'hero')).resize({ ...SIZE, position: kind === 'home' ? 'bottom' : 'centre' })
-  if (kind === 'car') {
-    const car = await sharp(await file(`cars/${id}`)).resize({ width: 1000, height: 420, fit: 'inside' }).toBuffer({ resolveWithObject: true })
-    const road = { create: { width: 1200, height: 118, channels: 3 as const, background: '#3c464b' } }
-    image = sharp({ create: { ...SIZE, channels: 3, background: '#cfe1ea' } }).composite([
-      { input: road, left: 0, top: 512 },
-      { input: car.data, left: Math.round((1200 - car.info.width) / 2), top: 560 - car.info.height },
-    ])
-  }
+  const image = sharp(await file(kind === 'map' ? `maps/${id}` : kind === 'car' ? `photo/cars/${id}` : 'photo/tog')).resize({ ...SIZE, position: kind === 'home' ? 'right' : 'centre' })
   return new Response(new Uint8Array(await image.jpeg({ quality: 82, mozjpeg: true }).toBuffer()), { headers: { 'Content-Type': 'image/jpeg' } })
 }

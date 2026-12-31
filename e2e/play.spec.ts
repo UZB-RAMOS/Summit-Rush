@@ -53,6 +53,7 @@ test('tomda qolsa natija oynasi chiqadi, qayta start ishlaydi', async ({ page })
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
   await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Davom etish' }).click() // Esc sozlamadan pauzaga qaytardi
   // Mashina tomiga ag'dariladi: haydab ag'darish kompyuter tezligiga bog'liq bo'lib qolardi.
   await page.evaluate(() => {
     const { sim } = window.__game

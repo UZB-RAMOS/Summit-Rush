@@ -25,7 +25,8 @@
     "server:build": "vite build --config apps/server/vite.config.ts",
     "site": "npm run server:build && node apps/server/dist/main.js",
     "deploy": "node tools/deploy.ts",
-    "android": "node tools/android.ts"
+    "android": "node tools/android.ts",
+    "nashr": "node tools/nashr/index.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

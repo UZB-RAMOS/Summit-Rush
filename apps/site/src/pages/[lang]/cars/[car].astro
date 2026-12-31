@@ -1,13 +1,14 @@
 ---
 import { Image } from 'astro:assets'
 import { CAR_KEYS, CARS, ROUTES, type CarKey, upgraded } from '@sr/content'
-import CarRow from '../../../components/CarRow.astro'
+import CarCard from '../../../components/CarCard.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Grade from '../../../components/Grade.astro'
+import Icon from '../../../components/Icon.astro'
 import Layout from '../../../components/Layout.astro'
 import { GUIDE, place } from '../../../lib/guide.ts'
 import { carPaths, clock, gameHref, href, mapHref, num, type Lang } from '../../../lib/i18n.ts'
-import { carImage } from '../../../lib/images.ts'
+import { carPhoto } from '../../../lib/images.ts'
 import { CAR_TEXT } from '../../../text/cars.ts'
 import { CAR_PAGE as T } from '../../../text/catalog.ts'
 import { MAP_TEXT } from '../../../text/maps.ts'
@@ -34,12 +35,13 @@ const specs = [
     <div class="wrap top">
       <div>
         <Crumbs lang={lang} trail={trail} />
-        <h1>{car.name} {car.version}</h1>
+        <h1>{car.name} <em>{car.version}</em></h1>
         <p class="lead">{text.about[lang]}</p>
         <p class="price">{car.price ? `${num(lang, car.price)} ${UI.coins[lang]}` : UI.free[lang]}</p>
+        <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}<Icon name="play" /></a></p>
       </div>
+      <Image src={carPhoto(key)} alt={car.name} widths={[400, 736]} sizes="(max-width: 860px) 92vw, 900px" quality={80} loading="eager" fetchpriority="high" />
     </div>
-    <div class="stand"><div class="wrap"><Image src={carImage(key)} alt={car.name} widths={[480, 932]} sizes="(max-width: 700px) 92vw, 760px" loading="eager" fetchpriority="high" /></div></div>
   </div>
 
   <div class="wrap band body">
@@ -74,31 +76,29 @@ const specs = [
       </table></div>
       <p class="small note">{T.runsNote[lang]} <a href={href(lang, 'about')}>{T.source[lang]}</a>.</p>
     </section>
-    <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a></p>
   </div>
-  <section class="near">
-    <div class="wrap"><h2>{T.others[lang]}</h2></div>
-    <CarRow lang={lang} keys={near} label={T.others[lang]} />
+  <section class="wrap others">
+    <h2>{T.others[lang]}</h2>
+    <ul class="cards near">{near.map((k) => <li><CarCard lang={lang} id={k} /></li>)}</ul>
   </section>
 </Layout>
 <style>
-  .head { padding-bottom: 0; }
-  .top { min-height: 0; }
-  .price { margin-top: 0.9em; font: 800 30px/1 var(--head); }
-  .stand { margin-top: 20px; background: linear-gradient(#3c464b, #3c464b) 0 100% / 100% clamp(34px, 5vw, 64px) no-repeat; }
-  .stand :global(img) { width: min(100%, 760px); height: auto; padding-bottom: 10px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px clamp(24px, 4vw, 80px); align-items: center; }
+  .top > :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 60%; border-radius: 16px; border: 1px solid var(--edge); }
+  .top h1 em { display: block; font-size: 0.6em; }
+  .price { margin-top: 0.9em; font: 700 clamp(26px, 2.2vw, 42px)/1 var(--head); color: var(--sun); }
   .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 6vw, 84px) clamp(32px, 6vw, 88px); }
   .body h2 { margin-bottom: 0.35em; font-size: clamp(32px, 3.2vw, 46px); }
   .grades { list-style: none; padding: 0; margin-top: 26px; display: flex; flex-wrap: wrap; gap: 20px clamp(16px, 3vw, 36px); }
   .grades li { margin: 0; display: grid; justify-items: center; gap: 8px; }
   .grades :global(svg) { width: clamp(92px, 11vw, 150px); height: auto; }
   dl { margin-top: 0; }
-  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 0.55em 0 0.5em; border-bottom: 1px solid var(--rule); }
+  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 0.55em 0 0.5em; border-bottom: 1px solid var(--edge); }
   dt { font-weight: 600; }
   dd { margin: 0; text-align: right; }
   .runs { min-width: 500px; }
   .note { margin-top: 14px; }
-  .near { padding-bottom: calc(var(--gap) / 2); }
-  .near .wrap { margin-bottom: 40px; }
-  @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } }
+  .others { padding-bottom: var(--gap); }
+  .others h2 { margin-bottom: 0.6em; font-size: clamp(32px, 3.2vw, 46px); }
+  @media (max-width: 860px) { .body, .top { grid-template-columns: minmax(0, 1fr); } }
 </style>

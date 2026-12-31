@@ -1,0 +1,211 @@
+/*
+ * Oynalar. `.page` — to'liq ekran: tepasida orqaga tugmasi, menyuning tanga va daraja qatori ko'rinib turadi.
+ * `.drawer` — o'ngdan chiqadigan oyna: mashina chapda qoladi. O'lchamlar menyudagidek em'da.
+ */
+:is(.page, .drawer, .tuning) { --edge-x: max(3.9em, var(--l)); --bar: 6.75em; font-size: clamp(10.5px, min(100vw / 120, 100vh / 67.5), 30px); }
+#ui :is(.page, .drawer) > div { zoom: 1; }
+:is(.page, .drawer, .tuning) .ico { width: 1.4em; }
+:is(.page, .drawer, .tuning) :is(h1, h2) { font: italic 800 4.3em/1 var(--head); letter-spacing: -0.005em; text-transform: uppercase; }
+:is(.page, .drawer) p { margin-top: 0.8em; font-size: 1.3em; line-height: 1.45; }
+:is(.page, .drawer) small { font-size: 1.15em; }
+/* Tugmalar */
+:is(.page, .drawer) .row { margin-top: 1.3em; gap: 0.9em; }
+:is(.page, .drawer, .tuning) :is(.row > *, .save, summary, .get, .deeds .main, .unlock) { min-height: 4.5em; padding: 0 1.5em; display: flex; align-items: center; justify-content: center; gap: 0.9em; border-radius: 0.5em; border: 1px solid rgb(190 210 225 / 0.42); background: rgb(12 20 29 / 0.7); font-family: var(--font); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+#ui :is(.page, .drawer) .row > :not(input) { font-size: 1.35em; min-height: 3.4em; }
+:is(.page, .drawer) .row > input { text-align: left; }
+:is(.page, .drawer, .tuning) :is(.row .main, .save, .get, .deeds .main, .unlock) { border: 0; background: var(--sun); color: #0b1016; box-shadow: none; }
+:is(.page, .drawer, .tuning) :is(.row button, .save, summary, .get, .main):hover { filter: brightness(1.12); }
+:is(.page, .drawer) .row button:disabled { background: rgb(12 20 29 / 0.7); color: var(--dim); border: 1px solid rgb(190 210 225 / 0.2); filter: none; }
+:is(.page, .drawer) :is(input:not([type='checkbox']), select) { height: 3.6em; padding: 0 1em; border: 1px solid rgb(190 210 225 / 0.25); border-radius: 0.5em; background: #0a121b; color: var(--cream); font: 500 1.35em var(--font); }
+#ui .page-bar { zoom: 1; overflow: visible; box-shadow: none; animation: none; max-height: none; border-radius: 0; position: absolute; z-index: 2; inset: 0 auto auto 0; width: 50%; height: calc(var(--bar) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 0 0 var(--edge-x); display: flex; align-items: center; gap: 1.9em; background: var(--ink); border-bottom: 1px solid var(--edge); }
+#ui:not(.garage) .page-bar { width: 100%; }
+/* Ochiq sozlamalar ustidan menyu qatori bosilmaydi. */
+.tuning .page-bar::after { content: ''; position: absolute; inset: 0 -100% 0 100%; }
+.page-bar .back { flex: none; width: 4.1em; height: 4.1em; display: grid; place-items: center; border-radius: 0.55em; border: 1px solid rgb(190 210 225 / 0.36); background: #111b26; }
+.page-bar .back:hover { filter: brightness(1.4); }
+.page-bar .back .ico { width: 1.6em; }
+.page-bar b { font: italic 800 2.7em/1 var(--head); text-transform: uppercase; white-space: nowrap; }
+/* Tanlangan bo'lim sariq chiziq bilan. */
+:is(.pages, .pass nav) { display: flex; gap: 2.4em; border-bottom: 1px solid var(--edge); }
+:is(.pages, .pass nav) button { position: relative; flex: none; height: 3.4em; display: flex; align-items: center; gap: 0.6em; color: #b4c0ca; font: 600 1.35em/1 var(--font); }
+:is(.pages, .pass nav) button:hover { color: #fff; }
+:is(.pages, .pass nav) [aria-pressed='true'] { color: var(--sun); }
+:is(.pages, .pass nav) [aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 0.2em; background: var(--sun); }
+
+/* To'liq ekranli oyna */
+.page { justify-items: stretch; background: none; }
+.page > div:not(.page-bar) { position: absolute; inset: calc(var(--bar) + env(safe-area-inset-top)) 0 0; width: auto; height: auto; box-shadow: none; padding: 3em var(--edge-x) 2em; background: radial-gradient(60em 34em at 100% 12%, #163a3f, transparent), linear-gradient(120deg, var(--ink), #0d1620); animation: dim 0.25s; }
+
+/* Yon oyna */
+.drawer { background: linear-gradient(90deg, rgb(6 12 20 / 0.1), rgb(6 12 20 / 0.4)); }
+.drawer > div { position: relative; width: 49em; max-width: 100%; padding: calc(4.1em + env(safe-area-inset-top)) max(3.6em, var(--r)) calc(2em + env(safe-area-inset-bottom)) 3.4em; background: linear-gradient(160deg, #162431, #0b141d 70%); box-shadow: -1px 0 rgb(160 190 210 / 0.35); }
+.drawer h1 { margin: 0.35em 0 0; padding-bottom: 0.52em; border-bottom: 1px solid var(--edge); overflow-wrap: anywhere; }
+.drawer .shut { position: absolute; top: calc(3.8em + env(safe-area-inset-top)); right: max(3.6em, var(--r)); width: 4.2em; height: 4.2em; display: grid; place-items: center; border-radius: 0.55em; border: 1px solid rgb(190 210 225 / 0.42); background: #0d1721; }
+.drawer .shut:hover { filter: brightness(1.4); }
+:is(.drawer h2, #ui .drawer h2) { margin: 1.9em 0 0.9em; font: 700 1.1em/1 var(--font); letter-spacing: 0.12em; color: var(--dim); }
+/* Yon oyna ochiq: garajda faqat logotip, mashina va uning nomi qoladi. */
+@media (orientation: landscape) {
+  #ui:has(> .drawer:not([hidden])) .menu { background: none; }
+  #ui:has(> .drawer:not([hidden])) .menu::before { background: linear-gradient(transparent 55%, var(--ink) 80%); }
+  #ui:has(> .drawer:not([hidden])) .menu :is(.dock, .turn, .rank, .crown, .purse, .gear) { visibility: hidden; }
+  #ui:has(> .drawer:not([hidden])) .menu :is(.stats, .ask, .story) { display: none; }
+  #ui:has(> .drawer:not([hidden])) .menu .spec { visibility: visible; top: auto; bottom: 4.5em; }
+  #ui:has(> .drawer:not([hidden])) .menu header { background: linear-gradient(rgb(6 12 20 / 0.8), transparent); border: 0; }
+}
+/* Sozlamalar ochiq: o'ngda mashina toza ko'rinadi. */
+#ui:has(> .tuning:not([hidden])) .menu :is(.dock, .turn, .spec) { visibility: hidden; }
+#ui:has(> .tuning:not([hidden])) .menu::before { content: none; }
+
+/* Profil */
+.account .me { margin-top: 2.6em; display: grid; grid-template-columns: 16.9em 1fr; grid-template-rows: auto auto auto; align-content: center; gap: 1em 2.4em; }
+.account .me img { grid-row: 1 / 4; width: 16.9em; height: 9.9em; object-fit: cover; border-radius: 0.5em; background: #15202b; }
+.account .me small { align-self: end; font-size: 1.1em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sun); }
+.account .me b { font-size: 1.6em; line-height: 1.1; }
+.account .me span { display: flex; align-items: center; gap: 0.55em; font-size: 1.4em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.account .me .coin, .account .me .gem { width: 1.2em; height: 1.2em; }
+.account .me .gem { margin-left: 1.6em; }
+.account .kept { margin-top: 1.7em; display: flex; align-items: center; gap: 0.8em; font-weight: 600; color: var(--dim); }
+.account .kept.saved { color: var(--mint); }
+.account .kept:is(.taken, .stranger) { color: var(--coral); }
+.acts { margin-top: 1.7em; padding: 0.6em 0; display: grid; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+.acts + .acts, .acts + h2 { border-top: 0; }
+.acts + .acts { margin-top: 0; }
+.acts button { min-height: 5.1em; padding: 0 1em; display: flex; align-items: center; gap: 1.6em; border-radius: 0.5em; text-align: left; }
+.acts button:hover { background: var(--fill); }
+.acts button > span { font-size: 1.35em; font-weight: 600; }
+.acts button > .ico { color: #b9c8d3; }
+.acts .next { margin-left: auto; width: 1.2em; }
+.drawer .langs button { min-height: 3.2em; border: 1px solid rgb(190 210 225 / 0.42); background: none; box-shadow: none; font-size: 1.35em; font-weight: 600; }
+.drawer .langs .flag { display: none; }
+.drawer .langs [aria-checked='true'] { border: 0; background: var(--sun); color: #0b1016; }
+.account .erase { margin-top: 1.4em; min-height: 3em; display: flex; align-items: center; gap: 0.7em; font-size: 1.1em; color: var(--dim); }
+.account .erase:hover { color: var(--coral); }
+.account .faces { gap: 0.8em; }
+.drawer .face img { height: 4.4em; }
+.drawer .face b { font: 700 1.35em/1.2 var(--font); }
+.link { margin-top: 1.6em; display: grid; grid-template-columns: 16em minmax(0, 1fr); align-items: center; gap: 1.8em; }
+.link > :only-child { grid-column: 1 / -1; }
+.link .qr { display: block; width: 100%; height: auto; }
+.link p { margin: 0 0 0.4em; }
+.link .big { display: block; margin: 0.1em 0 0.3em; font: 700 4em/1 var(--head); letter-spacing: 0.04em; color: var(--sun); user-select: text; -webkit-user-select: text; }
+.link .fine { font-size: 1.15em; }
+
+/* Sozlamalar */
+#ui .tuning { position: absolute; z-index: 3; inset: 0; width: auto; zoom: 1; pointer-events: none; }
+.tuning > * { pointer-events: auto; }
+.tuning > div:last-child { position: absolute; inset: calc(var(--bar) + env(safe-area-inset-top)) auto 0 0; width: 52em; max-width: 100%; padding: 2.9em 4.4em 1.5em var(--edge-x); overflow-y: auto; touch-action: pan-y; scrollbar-width: none; background: linear-gradient(90deg, var(--ink) 88%, transparent); }
+.tuning h2 { margin: 0.32em 0 0.42em; font-size: 4.1em; }
+.tuning label { min-height: 4.9em; display: flex; align-items: center; gap: 1.5em; }
+.tuning label > span { flex: 1; font-size: 1.35em; font-weight: 600; }
+.tuning label > .ico { color: #b9c8d3; }
+.tuning .r > .ico { color: var(--mint); }
+.tuning .r input { width: 20.6em; }
+.tuning output { width: 2.4em; text-align: right; font: 700 1.8em/1 var(--head); }
+.tuning hr { height: 1px; margin: 0.6em 0 0.9em; border: 0; background: var(--edge); }
+.tuning input[type='range'] { appearance: none; height: 2.6em; background: linear-gradient(90deg, var(--mint) calc(var(--v, 0.5) * 100%), rgb(200 215 225 / 0.2) 0) center / 100% 0.55em no-repeat; cursor: pointer; }
+.tuning input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: #fff; }
+.tuning input[type='range']::-moz-range-thumb { width: 1.6em; height: 1.6em; border: 0; border-radius: 50%; background: #fff; }
+.tuning select { appearance: none; width: 15em; height: 2.65em; padding: 0 2.6em 0 1.3em; border: 1px solid rgb(190 210 225 / 0.2); border-radius: 0.4em; background: #22303d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8d4dd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.500l6 6 6-6'/%3E%3C/svg%3E") right 0.9em center / 1.2em no-repeat; color: var(--cream); font: 600 1.35em var(--font); text-overflow: ellipsis; }
+.tuning option, .page option { background: #14202c; }
+.tuning input[type='checkbox'], .tick input { appearance: none; position: relative; flex: none; width: 4.8em; height: 2.3em; border: 0; border-radius: 2em; background: rgb(200 215 225 / 0.25); cursor: pointer; transition: background 0.15s; }
+:is(.tuning input[type='checkbox'], .tick input)::after { content: ''; position: absolute; top: 0.25em; left: 0.3em; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--ink); transition: translate 0.15s; }
+:is(.tuning input[type='checkbox'], .tick input):checked { background: var(--mint); }
+:is(.tuning input[type='checkbox'], .tick input):checked::after { translate: 2.4em 0; }
+.tuning .end { margin-top: 1.6em; display: flex; flex-wrap: wrap; align-items: start; gap: 1.3em; }
+.tuning .save { min-width: 15.8em; }
+.tuning :is(.save span, summary) { font-size: 1.35em; font-weight: 700; }
+.tuning summary { min-height: 3.35em; list-style: none; cursor: pointer; }
+.tuning summary::-webkit-details-marker { display: none; }
+.tuning details[open] { flex-basis: 100%; }
+.tuning details p { margin: 1em 0 0; font-size: 1.2em; color: var(--dim); }
+.tuning details button { min-height: 3.6em; padding: 0 1.5em; display: flex; align-items: center; gap: 0.8em; border-radius: 0.5em; background: var(--fill); font-weight: 600; }
+.tuning .fps { position: absolute; top: calc(var(--bar) + 2.6em); right: var(--edge-x); margin: 0; padding: 0.7em 1.2em; display: flex; align-items: center; gap: 0.6em; border-radius: 0.4em; background: rgb(10 18 27 / 0.75); color: var(--mint); font-size: 1.15em; font-weight: 700; pointer-events: none; }
+.tuning .fps b { min-width: 1.6em; text-align: right; font: inherit; }
+
+/* O'yin haqida */
+.info > div:not(.page-bar) { display: grid; grid-template-columns: 64.2em minmax(0, 1fr); gap: 0 2.6em; align-items: start; }
+.page.info h1 { margin: 0.35em 0 0.4em; font-size: 4.6em; }
+.page.info dl { margin: 0; font-size: 1em; padding: 1.1em 2.8em; display: grid; border-radius: 1em; border: 1px solid rgb(160 190 210 / 0.3); background: linear-gradient(120deg, #15212d, #0f1924); }
+.page.info dl div { min-height: 5.45em; padding: 0; align-items: center; }
+.page.info dl div:last-child { border: 0; }
+.page.info dt { font-size: 1.4em; font-weight: 600; color: var(--cream); }
+.page.info dd { display: flex; gap: 0.9em; }
+.info kbd { min-width: 3.05em; height: 2.6em; padding: 0 0.9em; display: grid; place-items: center; border-radius: 0.35em; border: 1px solid rgb(160 190 210 / 0.3); background: #22323f; font: 700 1.3em/1 var(--font); white-space: nowrap; }
+.info img { width: 100%; height: 24.8em; display: block; object-fit: cover; border-radius: 1em; border: 1px solid rgb(160 190 210 / 0.25); }
+.page.info h2 { margin: 0.85em 0 0.7em; font-size: 2.75em; color: var(--sun); }
+.page.info ul { margin: 0; padding: 0; display: grid; gap: 1.7em; font-size: 1em; }
+.page.info li { display: grid; grid-template-columns: 4.2em 1fr; gap: 0.3em 1.6em; }
+.page.info li > .ico { grid-row: 1 / 3; width: 4.2em; height: 4.2em; margin: 0; padding: 1.1em; border-radius: 0.6em; background: #16302f; color: var(--mint); }
+.info li b { font-size: 1.45em; line-height: 1.2; color: var(--cream); }
+.info li span { font-size: 1.25em; line-height: 1.45; }
+.page .links { display: flex; gap: 1.6em; }
+.info .links a { color: var(--mint); }
+
+/* Kunlik trassa */
+.duel > div { width: 66em; }
+.duel .card { height: 21em; border-radius: 0.8em; border: 1px solid rgb(160 190 210 / 0.3); }
+.duel dl { margin: 1.2em 0 0; font-size: 1.3em; }
+.duel label { font-size: 1.25em; }
+.duel .ladder .tick { display: flex; align-items: center; gap: 1em; }
+.duel form { font-size: 1em; border-top: 0; padding-top: 0; margin-top: 1.4em; }
+.duel .ladder ol { font-size: 1.3em; }
+
+@media (max-height: 640px) and (orientation: landscape) {
+  :is(.page, .drawer, .tuning) { --edge-x: max(1.5em, var(--l)); --bar: 4.4em; font-size: clamp(9.4px, min(100vh / 36, 100vw / 68), 14px); }
+  #ui .page-bar { gap: 1em; }
+  .page-bar .back { width: 3.6em; height: 3.4em; }
+  .page-bar b { font-size: 2.1em; }
+  :is(.page, .drawer, .tuning) :is(h1, h2) { font-size: 2.5em; }
+  .page > div:not(.page-bar) { padding: 1em var(--edge-x) 1em; }
+  .drawer > div { width: 38em; display: block; padding: calc(1.4em + env(safe-area-inset-top)) max(1.8em, var(--r)) 1.4em 1.9em; }
+  .drawer .shut { top: calc(1.2em + env(safe-area-inset-top)); right: max(1.8em, var(--r)); }
+  .account .me { margin-top: 1.2em; grid-template-columns: 11em 1fr; gap: 0.5em 1.4em; }
+  .account .me img { width: 11em; height: 6.6em; }
+  .account .kept { margin-top: 0.9em; }
+  .acts { margin-top: 0.8em; padding: 0.2em 0; }
+  .acts button { min-height: 4.4em; }
+  .tuning > div:last-child { width: 38em; padding: 1em 2em 1em var(--edge-x); }
+  .tuning h2 { margin: 0.2em 0; font-size: 2.3em; }
+  .tuning label { min-height: 4em; gap: 1em; }
+  .tuning .r input { width: 13em; }
+  .tuning select { width: 12.5em; }
+  .tuning .end { margin-top: 0.8em; }
+  .tuning .save { min-width: 11em; }
+  .tuning .fps { top: calc(var(--bar) + 1em); }
+  .info > div:not(.page-bar) { grid-template-columns: 36em minmax(0, 1fr); gap: 0 1.6em; }
+  .page.info h1 { margin: 0.2em 0 0.3em; font-size: 2.4em; }
+  .page.info dl { padding: 0.3em 1.4em; }
+  .page.info dl div { min-height: 3.7em; }
+  .info img { height: 13em; }
+  .page.info h2 { font-size: 2.1em; }
+  .page.info li { grid-template-columns: 3.2em 1fr; gap: 0.2em 1em; }
+  .page.info li > .ico { width: 3.2em; height: 3.2em; padding: 0.8em; }
+  .duel > div { width: 60em; }
+  .duel .card { height: 9.5em; }
+  /* Do'st kodi bitta qatorda: pastga surmasdan ko'rinadi. */
+  .duel > div > div:last-child { grid-column: 1 / -1; }
+  .duel form { margin-top: 0.9em; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 1.4em; }
+  .duel form .row { margin: 0; }
+  #ui .duel form .row > :is(input, button) { height: 42px; min-height: 0; padding-block: 0; }
+  .duel dl > div { padding-block: 0.35em; }
+  .duel form .wrong { grid-column: 2; margin: 0; }
+}
+@media (orientation: portrait) {
+  .menu:not([data-on='cars']) .rank { display: none; }
+  :is(.page, .drawer, .tuning) { --edge-x: max(1.6em, var(--l)); --bar: 5em; font-size: clamp(9px, 100vw / 44, 20px); }
+  #ui .page-bar { gap: 0.8em; }
+  .page-bar .back { width: 3.6em; height: 3.6em; }
+  .page-bar b { font-size: 2.2em; }
+  #ui .page-bar { width: auto; padding-right: 1em; }
+  .drawer { align-items: end; }
+  .drawer > div { width: 100%; max-height: 82%; padding: 2.4em 1.8em 2em; }
+  .drawer .shut { top: 2em; right: 1.8em; }
+  .page > div:not(.page-bar) { max-height: none; border-radius: 0; padding: 2em var(--edge-x); animation-name: dim; }
+  .tuning > div:last-child { width: 100%; background: linear-gradient(90deg, var(--ink) 60%, rgb(6 12 20 / 0.85)); }
+  .info > div:not(.page-bar) { grid-template-columns: minmax(0, 1fr); gap: 2em; }
+  .page.info dl { padding: 0.6em 1.4em; }
+  .page.info dl div { min-height: 4.6em; }
+  .duel > div { width: 100%; }
+}
+/* Sozlamalar yurish paytida ochilsa, orqasidagi oyna aralashmasin. */
+#ui:has(> .tuning:not([hidden])) .modal { visibility: hidden; }

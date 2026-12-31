@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { hash } from './noise.ts'
 
-export type Falling = 'snow' | 'rain' | 'hail' | 'sand' | 'leaves' | 'fireflies' | 'pollen'
+export type Falling = 'snow' | 'rain' | 'hail' | 'sand' | 'leaves' | 'petals' | 'fireflies' | 'pollen'
 /** Zarra xossalari: tezlik (m/s), shamol qo'shadigan tezlik, uzunlik (s) yoki o'lcham (m), rang, tebranish, eng ko'p soni. */
 const KINDS: Record<Falling, { v: [number, number, number]; gale: [number, number, number]; size: number; color: number; alpha: number; line: boolean; sway: number; count: number; add?: boolean; leaf?: boolean }> = {
   snow: { v: [-1.6, -2.3, 0.3], gale: [-15, -1.2, 1.4], size: 0.075, color: 0xf2f6ff, alpha: 0.9, line: false, sway: 0.55, count: 1700 },
@@ -9,6 +9,7 @@ const KINDS: Record<Falling, { v: [number, number, number]; gale: [number, numbe
   hail: { v: [-1.6, -19, 0.3], gale: [-6, -1, 0.8], size: 0.07, color: 0xf7faff, alpha: 1, line: false, sway: 0, count: 800 },
   sand: { v: [-4, -0.4, 0.4], gale: [-19, -0.5, 1.2], size: 0.05, color: 0xf2cf9a, alpha: 0.6, line: true, sway: 0.25, count: 900 },
   leaves: { v: [-2, -0.9, 0.2], gale: [-10, -0.2, 0.8], size: 0.2, color: 0xc9913a, alpha: 1, line: false, sway: 1.1, count: 170, leaf: true },
+  petals: { v: [-0.7, -0.6, 0.25], gale: [-8, -0.3, 0.8], size: 0.1, color: 0xffdfe3, alpha: 0.95, line: false, sway: 1.0, count: 150, leaf: true },
   fireflies: { v: [0.12, 0.05, 0], gale: [0, 0, 0], size: 0.17, color: 0xb6ff6a, alpha: 0.95, line: false, sway: 1.3, count: 46, add: true },
   pollen: { v: [0.5, 0.07, 0.1], gale: [-3, 0, 0], size: 0.045, color: 0xfff6d8, alpha: 0.6, line: false, sway: 0.7, count: 50 },
 }
@@ -68,7 +69,7 @@ export class WeatherField {
           vec2 q = (gl_PointCoord - .5) * 2.; float s = sin(turn), o = cos(turn); q = vec2(q.x * o - q.y * s, q.x * s + q.y * o);
           float flip = .3 + .7 * abs(cos(turn * .7 + own * 9.));
           if (abs(q.y) > .52 * flip * (1. - q.x * q.x)) discard;
-          c = mix(c, c.gbr * vec3(1.1, 1.3, .5), step(.6, own) * .55) * (.62 + .5 * flip);` : k.line ? '' : 'k *= exp(-dot(gl_PointCoord - .5, gl_PointCoord - .5) * 14.) * smoothstep(1., .8, length(gl_PointCoord - .5) * 2.);'}
+          c = ${kind === 'petals' ? 'mix(c, c * vec3(1., .74, .8), step(.55, own))' : 'mix(c, c.gbr * vec3(1.1, 1.3, .5), step(.6, own) * .55)'} * (.62 + .5 * flip);` : k.line ? '' : 'k *= exp(-dot(gl_PointCoord - .5, gl_PointCoord - .5) * 14.) * smoothstep(1., .8, length(gl_PointCoord - .5) * 2.);'}
           if (k < .01) discard; gl_FragColor = vec4(c * light, k);
         #include <colorspace_fragment>
         }`,

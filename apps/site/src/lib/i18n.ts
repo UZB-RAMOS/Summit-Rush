@@ -42,3 +42,6 @@ export function day(lang: Lang, iso: string): string {
   const month = MONTHS[lang][m - 1]
   return lang === 'uz' ? `${y}-yil ${d}-${month}` : lang === 'ru' ? `${d} ${month} ${y} года` : `${month} ${d}, ${y}`
 }
+
+/** Ko'rsatish tartibi: avval boshidan ochiq xaritalar (o'yin menyusidagidek). */
+export const SHOWN = [...ROUTES.filter((r) => !r.unlock), ...ROUTES.filter((r) => r.unlock)]

@@ -64,7 +64,7 @@ export const MAPS_PAGE = {
     ru: 'Длина, покрытия, самый крутой подъём, мосты и канистры на каждой карте.',
     en: 'Length, ground types, steepest climb, bridges and fuel cans on every map.',
   },
-  h1: { uz: 'Olti xarita', ru: 'Шесть карт', en: 'Six maps' },
+  h1: { uz: '8 ta xarita', ru: '8 карт', en: '8 maps' },
   lead: {
     uz: 'Har biri oldingisidan uzunroq yoki qiyinroq va tangani ko‘proq ko‘paytiradi. Keyingisi oldingi xaritada yetarlicha uzoqqa borganingizda yoki olmoslar bilan kerakli darajaga chiqqaningizda ochiladi.',
     ru: 'Каждая длиннее или сложнее предыдущей и сильнее умножает монеты. Следующая открывается, когда вы проедете достаточно по предыдущей или доберётесь с алмазами до нужного уровня.',
@@ -73,6 +73,7 @@ export const MAPS_PAGE = {
 }
 
 export const MAP_PAGE = {
+  inCar: { uz: 'O‘yindagi ko‘rinish: mashina ichidan', ru: 'Вид в игре: из салона', en: 'In the game: the view from inside the car' },
   title: { uz: '{map}: yo‘l, ko‘priklar va maslahatlar', ru: '{map}: дорога, мосты и советы', en: '{map}: road, bridges and tips' },
   inGame: { uz: '', ru: 'В игре она называется «{map}».', en: 'In the game it is called “{map}”.' },
   profile: { uz: 'Yo‘lning kesimi', ru: 'Профиль дороги', en: 'The road in profile' },

@@ -364,6 +364,14 @@ export class Backdrop {
     u.storm.value.set(o.flash, o.bolt, o.boltAt)
   }
 
+  /** Ko'zgudek suvga uzoq tog'lar rasmi ham aks etishi uchun beriladi. */
+  lend(to: { farMap: { value: THREE.Texture | null }; farFrame: { value: THREE.Vector4 }; farHaze: { value: THREE.Vector4 } }): void {
+    const u = this.uniforms
+    to.farMap.value = u.farMap.value
+    to.farFrame.value.copy(u.frame.value[0])
+    to.farHaze.value.set(u.haze.value[0], u.level.value, u.light.value, u.murk.value)
+  }
+
   private bow = 0
   /** level — atrofdagi yerning o'rtacha balandligi: ufq yo'l bilan birga ko'tariladi. at — mashinaning x o'rni: oldindagi kamalak shundan topiladi. */
   update(level: number, time: number, at: number): void {
@@ -393,7 +401,7 @@ export class SkyDome {
   private readonly pmrem: THREE.PMREMGenerator
   private readonly scene = new THREE.Scene()
   private readonly uniforms = {
-    top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, soil: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, day: { value: 1 },
+    top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, soil: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, day: { value: 1 }, neon: { value: 0 }, warm: { value: 0 },
   }
   private readonly shots = new Map<Phase, THREE.WebGLRenderTarget>()
   private readonly out: THREE.WebGLCubeRenderTarget
@@ -403,16 +411,24 @@ export class SkyDome {
     a: { value: null as THREE.Texture | null }, b: { value: null as THREE.Texture | null }, k: { value: 0 }, lod: { value: 0 }, tint: { value: new THREE.Color() }, veil: { value: 0 },
   }
   private age = 0
+  private city = false
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.pmrem = new THREE.PMREMGenerator(renderer)
     this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, uniforms: this.uniforms,
       vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec3 p; uniform vec3 top, horizon, soil, sun, sunDir; uniform float day;
+      fragmentShader: `varying vec3 p; uniform vec3 top, horizon, soil, sun, sunDir; uniform float day, neon, warm;
         void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, top, 1. - exp(-max(d.y, 0.) * 3.2));
           c = mix(c, soil * mix(.35, .6, day), smoothstep(.02, -.06, d.y));
           c += sun * (pow(max(dot(d, sunDir), 0.), 160.) * mix(1.2, 9., day) + pow(max(dot(d, sunDir), 0.), 8.) * .25);
+          if (neon > 0.) {
+            // Neon ko'cha: ikki yonda rangli lavhalar va do'kon oynalari kuzovda aks etadi.
+            float a = atan(d.z, d.x) * 5.4, id = floor(a), f = fract(a), r = fract(sin(id * 91.7) * 4375.5);
+            vec3 hue = mix(clamp(abs(mod(r * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.), vec3(1., .55, .2), warm);
+            float side = smoothstep(.12, .4, abs(d.z)), sign = smoothstep(.22, .3, f) * smoothstep(.62, .54, f) * smoothstep(.12, .16, d.y) * smoothstep(.62 - .3 * r, .5 - .3 * r, d.y);
+            c += neon * side * (mix(hue, vec3(1.), .12) * sign * 2.3 + vec3(1., .66, .36) * .8 * smoothstep(-.01, .02, d.y) * smoothstep(.1, .06, d.y) * step(.25, fract(a * .5 + r)));
+          }
           gl_FragColor = vec4(c, 1.); }`,
     })))
     // Natija ham xuddi shunday qatlamli surat: uning shakli generatorning o'zidan olinadi.
@@ -428,12 +444,15 @@ export class SkyDome {
   }
 
   /** Kunning hamma manzarasini suratga oladi: xarita almashganda. */
-  prime(climate: Climate, soil: THREE.Color): void {
+  prime(climate: Climate, soil: THREE.Color, city = false, warm = 0): void {
     const u = this.uniforms
+    this.city = city
+    u.warm.value = warm
     for (const phase of PHASES) {
       const o = climate.clear(phase)
       u.top.value.copy(o.top); u.horizon.value.copy(o.horizon); u.sun.value.copy(o.sun); u.day.value = o.day
       u.soil.value.copy(soil)
+      u.neon.value = city ? 1 - o.day : 0
       u.sunDir.value.copy(o.keyFrom).normalize()
       this.shots.get(phase)?.dispose()
       this.shots.set(phase, this.pmrem.fromScene(this.scene, 0.01))
@@ -449,7 +468,7 @@ export class SkyDome {
     mix.a.value = this.shots.get(o.from)!.texture
     mix.b.value = this.shots.get(o.to)!.texture
     mix.k.value = o.mixed
-    mix.veil.value = o.veil
+    mix.veil.value = o.veil * (this.city ? 0.3 : 1)
     mix.tint.value.copy(o.horizon).multiplyScalar(0.6).add(TOP.copy(o.top).multiplyScalar(0.4)).multiplyScalar(1 / o.bare)
     const shadows = renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate = false

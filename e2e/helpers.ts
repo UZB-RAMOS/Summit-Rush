@@ -54,7 +54,11 @@ export async function more(page: Page, name: string | RegExp): Promise<void> {
   await button.click()
 }
 /** Garajdagi bo'limni ochadi. */
-export const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+export async function tab(page: Page, name: string): Promise<void> {
+  // Tuning butun ekranni oladi: undan orqaga tugmasi bilan chiqiladi.
+  if (await page.locator('.menu[data-on="looks"]').count()) await page.locator('.menu .back').click()
+  await page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+}
 export const game = (page: Page) => page.evaluate(() => ({ ...window.__game.state, paused: window.__game.paused, gas: window.__game.input.gas, brake: window.__game.input.brake, turbo: window.__game.input.turbo }))
 export const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('sr:save') ?? '{}'))
 

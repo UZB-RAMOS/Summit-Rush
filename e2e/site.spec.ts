@@ -84,7 +84,7 @@ for (const lang of LANGS) {
     for (const kind of KINDS) {
       await page.goto(`/${lang}/${kind}`, { waitUntil: 'domcontentloaded' })
       await page.evaluate(() => document.fonts.ready)
-      for (const width of [320, 375, 600, 768, 1041, 1440, 2200]) {
+      for (const width of [320, 375, 600, 768, 1041, 1221, 1440, 2200]) {
         await page.setViewportSize({ width, height: 800 })
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         if (over > 0) wide.push(`${kind || 'bosh'} ${width}px: +${over}`)

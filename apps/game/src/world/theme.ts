@@ -34,9 +34,10 @@ export interface Stream { color: number; rough: number; opacity: number; /** Oqi
 
 /** Ob-havo turlari. Faqat ko'rinish va ovoz: yo'l sirpanchiqligi hamma o'yinchida bir xil qoladi. */
 export type Spell = 'clear' | 'cloudy' | 'rain' | 'storm' | 'rainbow' | 'wind' | 'fog' | 'snow' | 'blizzard' | 'hail' | 'sand'
-export type Prop = 'broadleaf' | 'poplar' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'rail' | 'saxaul' | 'snowPole'
+export type Prop = 'blossom' | 'broadleaf' | 'poplar' | 'pine' | 'snowPine' | 'bush' | 'rock' | 'redRock' | 'snowRock' | 'tuft' | 'flower' | 'reed' | 'fence' | 'rail' | 'saxaul' | 'snowPole'
   | 'deadTree' | 'lantern' | 'streetLamp' | 'pipe' | 'tank' | 'container' | 'flag' | 'saltHeap'
   | 'clayWall' | 'stall' | 'jars' | 'tapchan' | 'archGate' | 'fanar' | 'cypress'
+  | 'haystack' | 'hive' | 'sheep' | 'pebble' | 'bayou' | 'heron' | 'litPine' | 'snowman' | 'flamingo' | 'saltCone' | 'spire' | 'camel'
   | 'neonLamp' | 'neonStar' | 'neonPot' | 'neonArrow' | 'barrier' | 'litTree' | 'kiosk'
 /** Bezak: turi, oralig'i (m), z oralig'i, o'lcham oralig'i. */
 export type Scatter = [prop: Prop, every: number, z: [number, number], scale: [number, number]]
@@ -64,7 +65,7 @@ export interface Theme {
   wash?: [to: number, part: number, light: number]
   scatter: Scatter[]
   /** Tinch havoda uchib yuradigan narsa: kunduz gulchang, tunda yaltiroq qo'ng'iz. */
-  life?: 'pollen' | 'fireflies'
+  life?: 'pollen' | 'petals' | 'fireflies'
   /** Darvoza ramkasi; null — nurli chiziq. */
   gate: number | null
   /** Ko'cha chiroqlarining yerdagi dog'i; berilmasa — sarg'ish. */
@@ -92,7 +93,7 @@ export const THEMES: Record<MapId, Theme> = {
       { kind: 'grove', distance: 96, height: 6.5, base: -3, color: 0x40613a, haze: 0.14 },
     ],
     scatter: [['rail', 4, [-3.95, -3.95], [1, 1]], ['broadleaf', 14, [-46, -13], [0.7, 1.25]], ['poplar', 31, [-48, -19], [0.75, 1.15]], ['pine', 23, [-48, -17], [0.7, 1.25]], ['fence', 4, [-5.6, -5.6], [1, 1]], ['bush', 9, [-20, -6.6], [0.6, 1.2]], ['tuft', 1.6, [-9, -4.1], [0.7, 1.3]], ['tuft', 1.5, [3.8, 7], [0.7, 1.3]], ['flower', 5.2, [-13, -4.6], [0.6, 1]], ['flower', 8.5, [4.2, 7], [0.6, 0.95]], ['rock', 23, [-16, -6.4], [0.5, 1.1]]],
-    life: 'pollen',
+    life: 'petals',
     gate: 0x23272c,
   },
   /** Qizil qum: qatlamli qoyalar, qum bo'roni ko'rinishni yopadi. */
@@ -126,8 +127,8 @@ export const THEMES: Record<MapId, Theme> = {
     hemi: { sky: 0x6b80a8, ground: 0x4a566c, power: 1.1 },
     env: 1.1, lamps: 0.62, spill: 0.6, beam: 0.45,
     ground: {
-      snow: { color: 0xa9b6cb, gloss: 0, pattern: 'plain', edge: [0.25, 0.8, 1.3], dust: 0xc9dcf5 },
-      ice: { color: 0x2c4a6a, gloss: 1, pattern: 'ice', edge: [0.7, 1.6, 2.1], dust: 0xbfdcf5 },
+      snow: { color: 0xa9b6cb, gloss: 0, pattern: 'plain', edge: [0.05, 0.06, 0.08], dust: 0xc9dcf5 },
+      ice: { color: 0x2c4a6a, gloss: 1, pattern: 'ice', edge: [0.05, 0.06, 0.08], dust: 0xbfdcf5 },
     },
     verge: [0x9aa9c2, 0x7c8dab, 0x7e90ae],
     bank: 0x4d5a70, stream: { color: 0x3f6f96, rough: 0.12, opacity: 1, flow: 0 },
@@ -142,14 +143,14 @@ export const THEMES: Record<MapId, Theme> = {
   /** Botqoq o'rmon: tuman, jala, fonus yorug'i va yaltiroq qo'ng'izlar. */
   botqoq: {
     day: false,
-    sky: { top: 0x070d0c, horizon: 0x2c4036, sun: [0.5, 0.75, 0.6], sunDir: [0.3, 0.36, -0.88], disc: 0.022, clouds: 0.3, stars: 0, aurora: 0, flares: 0 },
-    fog: [16, 92],
-    key: { color: 0xbcd6c4, power: 1.25, from: [6, 22, 6] },
-    hemi: { sky: 0x7d9284, ground: 0x3a4232, power: 1.35 },
+    sky: { top: 0x0a1420, horizon: 0x3b545a, sun: [0.5, 0.75, 0.6], sunDir: [0.3, 0.36, -0.88], disc: 0.022, clouds: 0.3, stars: 0, aurora: 0, flares: 0 },
+    fog: [22, 150],
+    key: { color: 0xc4dce0, power: 1.7, from: [6, 22, 6] },
+    hemi: { sky: 0x8aa0a8, ground: 0x3f463c, power: 1.5 },
     env: 1.15, lamps: 0.55, spill: 0.55, beam: 1,
     ground: {
-      mud: { color: 0x463725, gloss: 0.4, pattern: 'plain', edge: [0.3, 1.05, 0.42], dust: 0x3a2d1e },
-      boards: { color: 0x6b4a2a, gloss: 0.1, pattern: 'boards', edge: [1.9, 1.0, 0.32], dust: 0x6d5a44 },
+      mud: { color: 0x463725, gloss: 0.4, pattern: 'plain', edge: [0.05, 0.05, 0.04], dust: 0x3a2d1e },
+      boards: { color: 0x6b4a2a, gloss: 0.1, pattern: 'boards', edge: [0.05, 0.05, 0.04], dust: 0x6d5a44 },
     },
     verge: [0x2f3b26, 0x2b3a30, 0x1b271d],
     bank: 0x33291c, stream: { color: 0x25402e, rough: 0.05, opacity: 0.94, flow: 0.012 },
@@ -171,8 +172,8 @@ export const THEMES: Record<MapId, Theme> = {
     hemi: { sky: 0x8a8692, ground: 0x4a3a2e, power: 1.35 },
     env: 1.15, lamps: 0.72, spill: 1, beam: 0.9,
     ground: {
-      wet: { color: 0x15181c, gloss: 1, pattern: 'tarmac', edge: [1.9, 1.84, 1.72], dust: 0x8a97a6 },
-      steel: { color: 0x2e3338, gloss: 0.7, pattern: 'steel', edge: [2.0, 0.92, 0.26], dust: 0x8a97a6 },
+      wet: { color: 0x15181c, gloss: 1, pattern: 'tarmac', edge: [0.2, 0.12, 0.05], dust: 0x6d6b70 },
+      steel: { color: 0x2e3338, gloss: 0.7, pattern: 'steel', edge: [0.2, 0.12, 0.05], dust: 0x6d6b70 },
     },
     verge: [0x2b2822, 0x24211d, 0x39322a],
     bank: 0x2d2a27, stream: { color: 0x14161b, rough: 0.04, opacity: 1, flow: 0.01 },
@@ -231,14 +232,14 @@ export const THEMES: Record<MapId, Theme> = {
   /** Tungi shahar: ho'l asfaltda neon aksi, baland uylarning yonib turgan oynalari. */
   shahar: {
     day: false,
-    sky: { top: 0x080a1e, horizon: 0x4b2a63, sun: [0.75, 0.8, 1.0], sunDir: [-0.28, 0.2, -0.94], disc: 0.02, clouds: 0.35, stars: 0.35, aurora: 0, flares: 0 },
+    sky: { top: 0x070816, horizon: 0x54343c, sun: [0.75, 0.8, 1.0], sunDir: [-0.28, 0.2, -0.94], disc: 0.02, clouds: 0.35, stars: 0.35, aurora: 0, flares: 0 },
     fog: [36, 200],
     key: { color: 0xc6ccff, power: 1.45, from: [-8, 20, 7] },
-    hemi: { sky: 0x8584b4, ground: 0x4a3a56, power: 1.3 },
+    hemi: { sky: 0x7f82a4, ground: 0x54443e, power: 1.2 },
     env: 1.15, lamps: 0.85, spill: 1, beam: 0.8,
     ground: {
-      wet: { color: 0x14161d, gloss: 1, pattern: 'tarmac', edge: [0.25, 1.7, 2.2], dust: 0x8f9bb4 },
-      asphalt: { color: 0x23262e, gloss: 0.75, pattern: 'tarmac', edge: [2.1, 0.42, 1.5], dust: 0x8c93a6 },
+      wet: { color: 0x14161b, gloss: 1, pattern: 'tarmac', edge: [0.3, 0.19, 0.09], dust: 0x6d6b70 },
+      asphalt: { color: 0x212329, gloss: 0.75, pattern: 'tarmac', edge: [0.3, 0.19, 0.09], dust: 0x6d6b70 },
     },
     verge: [0x2b2c36, 0x23242e, 0x363844],
     bank: 0x2c2c36, stream: { color: 0x1c2238, rough: 0.04, opacity: 1, flow: 0.03 },

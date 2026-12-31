@@ -1,46 +1,32 @@
 /*
- * Boshlanish menyusi, yuklash rasmi va akkaunt oynasi. Rasm butun ekranda: chapda logotip va tugmalar, o'ngda bosh mashina.
- * Akkaunt oynasi chapdan kiradi, qiya cheti va sariq chizig'i logotipdan olingan; mashina ko'rinib turaveradi.
+ * Yuklanish va boshlanish ekrani: surat butun ekranda, chapda logotip, ostida yuklanish foizi yoki tugmalar.
  */
-:is(#gate, #boot) { --led: #ff2d1f; }
-/* Rasm 16:9; ekran cho'zinchoq bo'lsa tepa-pasti, tor bo'lsa yonlari qirqiladi. Qatlamlar birga cho'ziladi. */
-.art { animation: drift 26s 1.8s ease-in-out infinite alternate; position: absolute; left: 50%; top: 50%; aspect-ratio: 16 / 9; width: max(100%, 100vh * 16 / 9); width: max(100%, 100dvh * 16 / 9); translate: -50% -50%; }
-.art img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.art .far { animation: near 1.8s cubic-bezier(0.16, 1, 0.3, 1); }
-/* Kuyga qarab yonadigan faralar va uchqunlar (stage.ts). */
-.art .glow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.hero { position: absolute; inset: 0; animation: roll 1.15s cubic-bezier(0.12, 0.9, 0.25, 1); }
-@keyframes near { from { transform: scale(1.07); } }
+.art { position: absolute; inset: 0; overflow: hidden; }
+.art img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 52%; animation: drift 26s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: scale(1.035); } }
-@keyframes roll { from { transform: translateX(16%) scale(1.05); opacity: 0; } }
-/* Faralar mashina to'xtagach yonadi. */
-.beam { position: absolute; left: 58.7%; top: 64.9%; width: 27%; aspect-ratio: 1; translate: -50% -50%; mix-blend-mode: screen; background: radial-gradient(closest-side, #fff, rgb(196 228 255 / 0.62) 7%, rgb(120 180 255 / 0.17) 30%, transparent 72%), radial-gradient(closest-side, rgb(190 222 255 / 0.75), transparent) center / 100% 1.6% no-repeat; animation: lamp 0.7s 0.75s backwards, breathe 5s 1.5s ease-in-out infinite; }
-.beam + .beam { left: 81.4%; top: 65.1%; }
-@keyframes lamp { 0%, 30%, 48% { opacity: 0; } 18%, 40% { opacity: 1; } }
-@keyframes breathe { 50% { opacity: 0.78; } }
-/* Havoda uchgan yorug' zarralar. */
-.sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.sparks i { position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: #ffc37a; box-shadow: 0 0 10px 2px rgb(255 150 50 / 0.55); opacity: 0; animation: float 8s linear infinite; }
-@keyframes float { 12% { opacity: 0.85; } 70% { opacity: 0.5; } to { opacity: 0; transform: translate(-90px, -72vh); } }
-.logo { margin: 0; line-height: 0; }
-.logo img { width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(4 6 16 / 0.55)); }
-
-/* Yuklash: logotip menyudagi joyida, ostida yugurib turgan chiziq. */
 #boot { overflow: hidden; }
-#boot.quiet .load { visibility: hidden; }
+#boot.quiet .load, #boot.quiet .tip { visibility: hidden; }
 #boot.gone, #gate.gone { opacity: 0; pointer-events: none; transition: opacity 0.4s; }
-#boot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(7 9 18 / 0.82), rgb(7 9 18 / 0.48) 34%, transparent 62%), linear-gradient(rgb(7 9 18 / 0.42), transparent 26%); }
+#boot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(3 14 26 / 0.86), rgb(3 18 32 / 0.5) 26%, transparent 50%), linear-gradient(transparent 70%, rgb(3 14 26 / 0.75)); }
 #boot.failed::after { content: none; }
-.load { position: absolute; z-index: 1; }
-.load p { width: 86%; height: 162px; margin: 0; font-size: 16px; text-align: left; color: var(--cream); }
-.load p i { display: block; position: relative; height: 5px; margin-top: 10px; overflow: hidden; border-radius: 3px; background: rgb(242 244 246 / 0.2); }
-.load p i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: 3px; background: linear-gradient(90deg, #ff2d1f, #ff9c90); animation: run 1.25s ease-in-out infinite; }
-@keyframes run { from { transform: translateX(-105%); } to { transform: translateX(270%); } }
+:is(.load, #gate .home) .logo { margin: 0; font-size: clamp(40px, min(5vw, 9vh), 104px); }
+.load p { margin: 0; text-align: left; }
+.load p span { display: flex; justify-content: space-between; align-items: end; font-size: clamp(12px, 1.1vw, 21px); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream); }
+.load p b { font: 700 1.6em/0.8 var(--head); letter-spacing: 0; color: var(--sun); }
+.load p i { display: block; height: clamp(6px, 0.62vw, 12px); margin-top: 1em; border-radius: 2px; overflow: hidden; background: rgb(242 244 246 / 0.24); }
+.load p i::after { content: ''; display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--sun); transition: width 0.3s ease-out; }
+#boot .tip { position: absolute; z-index: 1; left: calc(var(--l) + 4.6vw); right: calc(var(--r) + 4.6vw); bottom: calc(var(--b) + 3.4vh); padding-top: 2.4vh; display: flex; align-items: center; gap: 1em; border-top: 1px solid rgb(242 244 246 / 0.24); font-size: clamp(13px, 1.15vw, 22px); text-align: left; }
+#boot .tip .ico { width: 1.4em; color: var(--sun); stroke-width: 2; stroke: currentColor; }
 
 #gate { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
-:is(#gate .home, .load) { left: calc(var(--l) + 1.6vw); top: var(--t); bottom: var(--b); width: min(36vw, 78vh, 500px); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+:is(#gate .home, .load) { position: absolute; z-index: 1; zoom: 1; left: calc(var(--l) + 4.2vw); top: var(--t); bottom: calc(var(--b) + 10vh); width: min(31vw, 74vh); min-width: 300px; display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 2vh, 24px); }
 #gate .home { position: absolute; }
-:is(#gate .home, .load) .logo { margin-bottom: 8px; }
+:is(#gate .home, .load) h1 { margin: 0; font: inherit; }
+/* Nom katta, ikki qatorda, qiya: ikkinchi so'z oxirida tezlik chiziqlari. */
+:is(#gate .home, .load) .logo { display: block; width: max-content; margin-bottom: 0.34em; font-size: min(9.4vw, 17vh, 190px); line-height: 0.8; letter-spacing: -0.03em; transform: skew(-4deg) rotate(-3deg); transform-origin: 0 100%; filter: drop-shadow(0 0.03em 0 #051220) drop-shadow(0 4px 18px rgb(3 14 26 / 0.7)); }
+:is(#gate .home, .load) .logo .mark { display: none; }
+:is(#gate .home, .load) .logo i { display: block; position: relative; width: max-content; }
+:is(#gate .home, .load) .logo i::after { content: ''; position: absolute; left: 109%; top: 0.06em; width: 0.5em; height: 0.68em; transform: skew(-12deg); background: repeating-linear-gradient(90deg, var(--sun) 0 0.1em, transparent 0.1em 0.2em); }
 #gate .home > * { animation: enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 #gate .home > .logo { animation: none; }
 #gate .home > .mine { animation-delay: 0.2s; }
@@ -48,50 +34,38 @@
 #gate.still > section, #gate.still .home > * { animation: none; }
 @keyframes enter { from { transform: translateX(-46px); opacity: 0; } }
 #gate > .langs { position: absolute; z-index: 1; top: calc(var(--t) + 4px); right: var(--r); }
-#gate > .hush { position: absolute; z-index: 1; bottom: calc(var(--b) + 4px); right: var(--r); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 6px; background: rgb(9 11 20 / 0.62); }
-#gate > .hush:hover { background: rgb(9 11 20 / 0.86); }
+#gate > .hush { position: absolute; z-index: 1; bottom: calc(var(--b) + 4px); right: var(--r); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 6px; background: rgb(8 14 24 / 0.7); }
+#gate > .hush:hover { background: rgb(20 32 46 / 0.92); }
 #gate > .hush .ico { width: 28px; }
 #gate > .hush[aria-pressed='false'] { color: var(--dim); }
 #gate > .hush[aria-pressed='false'] .wave, #gate > .hush[aria-pressed='true'] .cross { display: none; }
-#gate > .langs button { min-height: 46px; padding: 0 14px 0 11px; background: rgb(9 11 20 / 0.62); }
-#gate > .langs button:hover { background: rgb(9 11 20 / 0.86); }
-#gate > .langs [aria-checked='true'] { background: rgb(9 11 20 / 0.86); box-shadow: inset 0 0 0 1.5px var(--cream); }
+#gate > .langs button { min-height: 46px; padding: 0 14px 0 11px; background: rgb(8 14 24 / 0.7); }
+#gate > .langs button:hover { background: rgb(20 32 46 / 0.92); }
+#gate > .langs [aria-checked='true'] { background: rgb(20 32 46 / 0.92); box-shadow: inset 0 0 0 1.5px var(--sun); }
 
-/* Tugmalar: qora shisha. Kattasining tagida qizil chiroq chizig'i sekin kengayib-torayadi, ustidan yo'l chirog'idek yorug'lik o'tadi. */
-#gate .start, #gate .mine, #gate .enter { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #fff; }
-#gate .start { --tick: linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.85)) no-repeat; min-height: 90px; gap: 20px; background: var(--tick) 0 0 / 20px 1.5px, var(--tick) 0 0 / 1.5px 20px, var(--tick) 100% 0 / 20px 1.5px, var(--tick) 100% 0 / 1.5px 20px, linear-gradient(108deg, transparent 43%, rgb(255 255 255 / 0.14) 50%, transparent 57%) 130% 0 / 280% 100% no-repeat, radial-gradient(62% 85% at 50% 116%, rgb(255 45 31 / 0.42), transparent), linear-gradient(rgb(255 255 255 / 0.1), transparent 36%), linear-gradient(rgb(25 27 36 / 0.8), rgb(5 6 10 / 0.93)); backdrop-filter: blur(9px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.17), 0 20px 44px rgb(0 0 0 / 0.5); transition: filter 0.2s, scale 0.12s; }
-#gate .home > .start { animation: enter 0.6s 0.12s cubic-bezier(0.16, 1, 0.3, 1) backwards, pass 7s 2s ease-in-out infinite; }
-@keyframes pass { 0% { background-position: 0 0, 0 0, 100% 0, 100% 0, 130% 0, 0 0, 0 0, 0 0; } 32%, 100% { background-position: 0 0, 0 0, 100% 0, 100% 0, -30% 0, 0 0, 0 0, 0 0; } }
-#gate .start:hover { filter: brightness(1.3); }
+/* Asosiy tugma sariq, ikkinchisi qorong'i, chetida ingichka chiziq. */
+:is(#gate .start, #gate .mine) { display: flex; align-items: center; justify-content: center; gap: 0.7em; border-radius: 9px; font-weight: 700; white-space: nowrap; transition: background 0.15s, scale 0.1s; }
+#gate .start { min-height: clamp(52px, 8.4vh, 92px); background: var(--sun); color: #0b1016; font-size: clamp(19px, 1.7vw, 32px); }
+#gate .start:hover { background: #ffe45c; }
+#gate .start .play { width: 0.9em; }
+#gate .mine { min-height: clamp(44px, 6.6vh, 72px); border: 1px solid rgb(190 210 225 / 0.45); background: rgb(8 14 24 / 0.72); font-size: clamp(16px, 1.15vw, 22px); }
+#gate .mine:hover { background: rgb(20 32 46 / 0.9); }
+#gate .mine .ico { width: 1.3em; }
 :is(#gate .start, #gate .mine, #gate .enter):active { scale: 0.985; }
-#gate .start > span { font: 700 52px/1 var(--head); text-transform: uppercase; letter-spacing: 0.15em; margin-right: -0.15em; white-space: nowrap; text-shadow: 0 0 26px rgb(255 255 255 / 0.28); }
-#gate .start .play { width: 32px; color: var(--led); filter: drop-shadow(0 0 9px rgb(255 45 31 / 0.75)); transition: translate 0.2s; }
-#gate .start:hover .play { translate: 5px 0; }
-/* Chiroq chizig'i va uning atrofga tushgan nuri. */
-:is(#gate .start, #gate .enter)::before, :is(#gate .start, #gate .enter)::after { content: ''; position: absolute; pointer-events: none; animation: led 3.4s ease-in-out infinite; }
-:is(#gate .start, #gate .enter)::before { inset: auto 6% -15px; height: 32px; background: radial-gradient(closest-side, rgb(255 45 31 / 0.62), transparent); }
-:is(#gate .start, #gate .enter)::after { inset: auto 0 0; height: 3px; background: linear-gradient(90deg, transparent, var(--led) 20%, #ffd3cc 50%, var(--led) 80%, transparent); }
-@keyframes led { 0%, 100% { transform: scaleX(0.5); opacity: 0.8; } 50% { transform: none; opacity: 1; } }
-:is(#gate .start, #gate .enter):hover::before, :is(#gate .start, #gate .enter):hover::after { animation: none; }
-#gate .mine { min-height: 54px; gap: 12px; background: rgb(8 9 14 / 0.58); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15); font-size: 19px; font-weight: 600; color: rgb(255 255 255 / 0.86); transition: background 0.2s, scale 0.12s; }
-#gate .mine:hover { background: rgb(8 9 14 / 0.86); color: #fff; }
-#gate .mine .ico { flex: none; width: 24px; }
 
 /* Akkaunt oynasi. */
-#gate .panel { --cut: 58px; position: absolute; left: 0; top: 0; bottom: 0; width: min(560px, 62vw); isolation: isolate; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; justify-content: safe center; gap: 16px; padding: calc(var(--t) + 10px) calc(var(--cut) + 14px) calc(var(--b) + 6px) calc(var(--l) + 1.2vw); animation: enter 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
-#gate .panel::before, #gate .panel::after { content: ''; position: fixed; z-index: -2; left: 0; top: 0; bottom: 0; width: min(560px, 62vw); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); background: linear-gradient(#ff6a58, #d3121b); }
-#gate .panel::after { z-index: -1; translate: -4px 0; background: linear-gradient(100deg, #0a0c16 55%, #11131f); }
+#gate .panel { position: absolute; left: 0; top: 0; bottom: 0; width: min(560px, 62vw); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; justify-content: safe center; gap: 16px; padding: calc(var(--t) + 10px) 36px calc(var(--b) + 6px) calc(var(--l) + 1.6vw); background: linear-gradient(200deg, #162431, #0b141d 70%); box-shadow: 1px 0 rgb(160 190 210 / 0.35); animation: enter 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
 #gate .bar { display: flex; align-items: center; gap: 10px; }
 #gate .back { flex: none; width: 46px; height: 46px; margin-left: -8px; display: grid; place-items: center; border-radius: 8px; background: var(--fill); }
 #gate .back:hover { background: rgb(242 244 246 / 0.18); }
 #gate .back .ico { width: 24px; }
 #gate .modes { flex: 1; }
-#gate h2 { margin: 0; font: 800 34px/1 var(--head); }
+#gate h2 { margin: 0; font: italic 800 36px/1 var(--head); text-transform: uppercase; }
 
 .langs { display: flex; gap: 8px; }
 .langs button { flex: 1; min-height: 46px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 6px; background: var(--fill); font-size: 16px; }
 .langs button:hover { background: rgb(242 244 246 / 0.16); }
-.langs [aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--cream); font-weight: 700; }
+.langs [aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--sun); font-weight: 700; }
 /* Bayroq: mato burmasidek yorug' va soya, atrofida ingichka chiziq. */
 .flag { position: relative; flex: none; width: 36px; height: 24px; overflow: hidden; border-radius: 4px; box-shadow: 0 2px 5px rgb(0 0 0 / 0.45); }
 .flag svg { display: block; width: 100%; height: 100%; stroke: none; stroke-linecap: butt; }
@@ -103,38 +77,34 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 .face:disabled { cursor: default; }
 .face[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--cream); }
 .face img { width: 100%; height: 46px; object-fit: contain; object-position: left bottom; }
-.face b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 24px/1.1 var(--head); }
+.face b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.2 var(--font); }
 .face small { display: flex; align-items: center; gap: 5px; font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .face i { margin-left: 8px; display: flex; align-items: center; gap: 4px; font-style: normal; }
 .face i .ico { width: 20px; }
 
 .modes { display: flex; border-bottom: 1px solid var(--edge); }
-.modes button { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 23px/1 var(--head); color: var(--dim); white-space: nowrap; }
-.modes [aria-selected='true'] { color: var(--cream); box-shadow: inset 0 -4px 0 var(--led, var(--flame)); }
+.modes button { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 18px/1 var(--font); color: var(--dim); white-space: nowrap; }
+.modes [aria-selected='true'] { color: var(--sun); box-shadow: inset 0 -3px 0 var(--sun); }
 
 .entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .sheet .entry { margin-top: 16px; padding: 0; border: 0; }
-.field { position: relative; display: flex; align-items: center; height: 54px; border: 1px solid rgb(242 244 246 / 0.3); border-radius: 6px; background: #1c1f23; }
+.field { position: relative; display: flex; align-items: center; height: 54px; border: 1px solid rgb(242 244 246 / 0.3); border-radius: 6px; background: #0a121b; }
 .field:focus-within { border-color: var(--cream); box-shadow: 0 0 0 1px var(--cream); }
 .field > .ico { width: 24px; margin: 0 2px 0 14px; color: var(--dim); }
 .field input, .sheet .field input { flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: 0; background: none; color: var(--cream); font: 18px var(--font); }
 .field input::placeholder { color: rgb(242 244 246 / 0.62); }
 /* Brauzer o'zi to'ldirgan maydon oqarib qolmasin. */
-.field input:autofill { box-shadow: inset 0 0 0 60px #1c1f23; -webkit-text-fill-color: var(--cream); caret-color: var(--cream); }
+.field input:autofill { box-shadow: inset 0 0 0 60px #0a121b; -webkit-text-fill-color: var(--cream); caret-color: var(--cream); }
 .sheet .field button, .field button { flex: none; width: 50px; height: 100%; padding: 0; display: grid; place-items: center; background: none; }
 .field button .ico { width: 24px; }
 .field [aria-pressed='false'] .open, .field [aria-pressed='true'] .shut { display: none; }
-.entry .wrong { margin: 0; font-size: 16px; line-height: 1.3; color: #ff8b82; }
+.entry .wrong { margin: 0; font-size: 16px; line-height: 1.3; color: var(--coral); }
 .entry .wrong:empty { display: none; }
 .entry .wrong.wait { color: var(--dim); }
 .entry .fine { margin: 0; font-size: 15px; line-height: 1.35; color: var(--dim); }
-.entry .enter { min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 6px; background: var(--flame); color: #fff; font: 800 29px/1 var(--head); }
-.entry .enter:hover { background: #e5232c; }
+.entry .enter { min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; background: var(--sun); color: #0b1016; font: 700 20px/1 var(--font); }
+.entry .enter:hover { background: #ffe45c; }
 .entry .play, .guest .play { width: 0.95em; }
-/* Menyudagi katta tugma bilan bir xil: qora shisha, tagida qizil chiroq. */
-#gate .enter { margin-bottom: 8px; background: radial-gradient(62% 85% at 50% 116%, rgb(255 45 31 / 0.5), transparent), linear-gradient(#2a2d38, #101218); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); letter-spacing: 0.03em; }
-#gate .enter:hover { background: radial-gradient(62% 85% at 50% 116%, rgb(255 45 31 / 0.6), transparent), linear-gradient(#383c49, #171a21); }
-#gate .enter .play { color: var(--led); }
 /* Google tugmasining rangi va chizig'i Google talabidan olingan: o'zgartirilmaydi. */
 .google, .sheet .google { min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #747775; border-radius: 6px; background: #fff; color: #1f1f1f; font: 600 18px/1 var(--font); }
 .google:hover, .sheet .google:hover { background: #f1f3f6; }
@@ -149,64 +119,25 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 #gate .other { display: flex; justify-content: center; }
 .guest .ico { width: 20px; }
 
-/* Garajdagi akkaunt oynasi. */
-.account .me .face { width: 100%; margin-top: 16px; padding: 14px 16px; grid-template-columns: 44% 1fr; gap: 2px 16px; }
-.account .me .face img { grid-row: 1 / 3; height: 74px; }
-.account .me .face b { align-self: end; font-size: 27px; }
-.account .me small { font-size: 18px; color: var(--cream); }
-.account .me i { display: none; }
-.kept { display: flex; align-items: flex-start; gap: 9px; }
-.kept .ico { width: 20px; margin-top: 1px; }
-.kept.saved .ico { color: #5fd28d; }
-.kept:is(.taken, .stranger) { color: #ff8b82; }
-.account h2 { margin: 24px 0 10px; }
-.account .row { margin-top: 18px; }
-.account .acts button { flex: 1 1 calc(50% - 4px); font-size: 20px; }
-.link { margin-top: 16px; display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); align-items: center; gap: 18px; }
-.link > :only-child { grid-column: 1 / -1; }
-.link .qr { display: block; width: 100%; height: auto; }
-.link p { margin: 0 0 6px; }
-.link .big { display: block; margin: 4px 0 12px; font: 800 46px/1 var(--head); letter-spacing: 0.06em; color: #ffc414; user-select: text; -webkit-user-select: text; }
-.link .fine { margin: 0; font-size: 15px; color: var(--dim); }
-.account .erase { margin-top: 14px; min-height: 42px; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--dim); }
-.account .erase:hover { color: #ff8b82; }
-
-/* Kvadratga yaqin oyna va planshet: rasm kichrayib pastga tushadi, uchala mashina ham sig'adi; tepasi osmon rangiga singadi. */
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/4) {
-  #boot:not(.failed) { background: linear-gradient(90deg, #9f7f67, #9c7a66, #956e61, #895e5d, #734a57, #623d56, #503353, #3c2a51, #1c204f); }
-  .art { --w: max(100vw, 148vh); left: auto; right: calc((100vw - var(--w)) * 0.2); top: auto; bottom: 0; width: var(--w); translate: none; mask-image: linear-gradient(transparent, #000 22%); }
-}
-/* Tik oyna (kompyuterda): mashina tepada, tugmalar pastda. */
+/* Tik oyna (kompyuterda): mashinalar tepada, tugmalar pastda. */
 @media (orientation: portrait) {
-  .art { translate: -65% -50%; }
-  #boot::after { background: linear-gradient(rgb(7 9 18 / 0.5), transparent 24% 48%, rgb(7 9 18 / 0.9) 82%); }
-  :is(#gate .home, .load) { left: 50%; translate: -50% 0; width: min(420px, 100% - var(--l) - var(--r)); justify-content: flex-end; }
-  :is(#gate .home, .load) .logo { position: absolute; left: 0; right: 0; top: 64px; }
-  #gate .panel { width: 100%; --cut: 0px; padding-right: var(--r); }
-  #gate .panel::before { display: none; }
-  #gate .panel::after { width: 100%; translate: none; background: rgb(10 12 22 / 0.93); }
+  .art img { object-position: 70% 50%; }
+  #boot::after { background: linear-gradient(rgb(6 8 20 / 0.5), transparent 24% 48%, rgb(6 8 20 / 0.9) 82%); }
+  :is(#gate .home, .load) { left: 50%; translate: -50% 0; width: min(420px, 100% - var(--l) - var(--r)); min-width: 0; justify-content: flex-end; bottom: calc(var(--b) + 12vh); }
+  :is(#gate .home, .load) .logo { font-size: min(19vw, 14vh); }
+  :is(#gate .home, .load) h1 { margin: 9vh 0 auto; }
+  #gate .panel { width: 100%; padding-right: var(--r); }
 }
-@media (max-width: 480px) { .link { grid-template-columns: minmax(0, 1fr); gap: 12px; } .link .qr { max-width: 210px; margin-inline: auto; } }
 @media (max-width: 400px) { .langs button { padding: 0 4px; gap: 6px; font-size: 15px; } .modes button { font-size: 21px; } }
 /* Yotqizilgan telefon: panel kengroq, maydonlar yonma-yon. */
 @media (max-height: 520px) and (orientation: landscape) {
-  :is(#gate .home, .load) { width: min(36.5vw, 82vh); gap: 10px; }
-  :is(#gate .home, .load) .logo { margin-bottom: 2px; }
-  .load p { height: 119px; }
-  /* Akkaunt kartochkalari bor: logotip kichrayadi, hammasi sig'adi. */
-  #gate .home:has(.faces) { gap: 8px; }
-  #gate .home:has(.faces) .logo { width: 62%; }
-  #gate .home:has(.faces) .mine { min-height: 40px; }
+  .art img { object-position: 40% 62%; transform-origin: 100% 60%; }
+  :is(#gate .home, .load) { width: min(30vw, 78vh); min-width: 220px; gap: 9px; bottom: calc(var(--b) + 6vh); }
+  :is(#gate .home, .load) .logo { font-size: min(8.4vw, 17vh); margin-bottom: 0.22em; }
+  #boot .tip { display: none; }
   #gate > .langs button { min-height: 38px; }
   .flag { width: 30px; height: 20px; }
-  /* Telefonda orqani xiralashtirish har kadrda qayta hisoblanadi: shaffofroq qora yetadi. */
-  #gate .start { min-height: 64px; gap: 12px; backdrop-filter: none; }
-  #gate .start > span { font-size: 36px; letter-spacing: 0.11em; margin-right: -0.11em; }
-  #gate .start .play { width: 21px; }
-  #gate .mine { min-height: 44px; gap: 9px; font-size: 16px; }
-  #gate .mine .ico { width: 20px; }
-  #gate .panel { --cut: 34px; width: min(54vw, 470px); gap: 9px; padding: calc(var(--t) - 2px) calc(var(--cut) + 10px) calc(var(--b) - 4px) calc(var(--l) + 4px); }
-  #gate .panel::before, #gate .panel::after { width: min(54vw, 470px); }
+  #gate .panel { width: min(54vw, 470px); gap: 9px; padding: calc(var(--t) - 2px) 18px calc(var(--b) - 4px) calc(var(--l) + 4px); }
   #gate .back { width: 38px; height: 38px; }
   #gate h2 { font-size: 24px; }
   .langs button { min-height: 38px; padding: 0 6px; font-size: 14px; }
@@ -224,16 +155,8 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
   .entry .fine { font-size: 13px; }
   .entry .enter { min-height: 46px; font-size: 24px; }
   .guest { min-height: 36px; font-size: 15px; }
-  .account > div > :is(h1, h2, .row, .langs, .faces, .erase, .entry, p) { grid-column: 1 / -1; }
-  .account .faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .account > div > .kept { grid-column: 2; align-self: center; }
-  .account .me .face { margin-top: 8px; }
-  .account h2 { margin: 12px 0 6px; }
-  .account .row { margin-top: 10px; }
-  .account .acts button { flex-basis: calc(25% - 6px); font-size: 17px; }
 }
-@media (max-height: 335px) and (orientation: landscape) { #gate .home:has(.faces) .logo { width: 40%; } #gate .home:has(.faces) .start { min-height: 56px; } }
-@media (prefers-reduced-motion: reduce) { .art img, .hero, .beam, .sparks i, #gate :is(section, .home > *, .start::before, .start::after, .enter::before, .enter::after) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .art img, #gate :is(section, .home > *) { animation: none !important; } }
 
 /* Login va parol tavsiyasi */
 .entry .idea { justify-self: start; min-height: 44px; padding: 0 14px 0 10px; display: flex; align-items: center; gap: 9px; border-radius: 6px; background: var(--fill); color: var(--cream); font: 600 16px/1.15 var(--font); text-align: left; }
@@ -242,26 +165,27 @@ button.face:not(:disabled):hover { background: rgb(242 244 246 / 0.16); }
 .entry .keep { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); }
 
 /* Grafika tanlash: akkaunt ochilganda va kirilganda. */
-#graphics { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow-y: auto; padding: calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px); background: rgb(6 6 7 / 0.9); color: var(--cream); animation: shade 0.25s; touch-action: pan-y; }
+#graphics { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow-y: auto; padding: calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px); background: rgb(6 12 20 / 0.94); color: var(--cream); animation: shade 0.25s; touch-action: pan-y; }
 #graphics > div { width: min(1040px, 100%); }
-#graphics h1 { font: 800 clamp(32px, 7vh, 54px)/0.95 var(--head); }
+#graphics h1 { font: italic 800 clamp(32px, 7vh, 58px)/0.95 var(--head); text-transform: uppercase; }
 #graphics p { margin-top: 14px; font-size: 15px; color: var(--dim); }
 #graphics .levels { margin-top: 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-#graphics button { position: relative; padding: 20px 18px 18px; display: grid; justify-items: start; align-content: start; gap: 10px; border-radius: 8px; background: #181b1f; box-shadow: inset 0 0 0 1px var(--edge); text-align: left; }
-#graphics button:is(:hover, :focus-visible) { background: #22262b; box-shadow: inset 0 0 0 2px var(--cream); outline: 0; }
-#graphics .best { box-shadow: inset 0 0 0 2px var(--gold); }
-#graphics b { font: 800 38px/0.95 var(--head); }
+#graphics button { position: relative; padding: 20px 18px 18px; display: grid; justify-items: start; align-content: start; gap: 10px; border-radius: 8px; background: linear-gradient(120deg, #1b2937, #101a24); box-shadow: inset 0 0 0 1px var(--edge); text-align: left; }
+#graphics button:is(:hover, :focus-visible) { background: #22323f; box-shadow: inset 0 0 0 2px #fff; outline: 0; }
+#graphics .best { box-shadow: inset 0 0 0 2px var(--sun); }
+#graphics b { font: italic 800 34px/0.95 var(--head); }
 #graphics span { font-size: 17px; line-height: 1.32; }
 #graphics small { margin-top: 4px; padding-top: 11px; width: 100%; display: flex; gap: 9px; border-top: 1px solid var(--edge); font-size: 15px; line-height: 1.32; color: var(--dim); }
 #graphics small .ico { width: 20px; align-self: flex-start; }
-#graphics em { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 4px; background: var(--gold); color: #1a1405; font: 700 15px/1 var(--font); }
+#graphics em { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 4px; background: var(--sun); color: #0b1016; font: 700 15px/1 var(--font); }
 #graphics img { width: calc(100% + 36px); height: auto; margin: -20px -18px 4px; border-radius: 8px 8px 0 0; }
 #graphics .bars { display: flex; align-items: end; gap: 4px; height: 30px; }
 #graphics .bars s { width: 9px; height: 34%; border-radius: 2px; background: rgb(242 244 246 / 0.2); }
 #graphics .bars s:nth-child(2) { height: 67%; }
 #graphics .bars s:nth-child(3) { height: 100%; }
-#graphics .bars .on { background: var(--cream); }
+#graphics .bars .on { background: var(--mint); }
 @media (max-height: 520px) and (orientation: landscape) {
+  .art img { object-position: 40% 62%; transform-origin: 100% 60%; }
   #graphics .levels { margin-top: 10px; gap: 8px; }
   #graphics h1 { font-size: 28px; }
   #graphics img { width: calc(100% + 24px); height: 84px; margin: -11px -12px 0; object-fit: cover; }

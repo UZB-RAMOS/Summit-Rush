@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import { BRAND } from '@sr/content'
-import CarRow from '../../../components/CarRow.astro'
+import CarCard from '../../../components/CarCard.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Layout from '../../../components/Layout.astro'
 import { day, href, LANGS, type Lang } from '../../../lib/i18n.ts'
@@ -33,7 +33,7 @@ const picture = post.picture === 'map' ? mapImage('vodiy') : post.picture === 'g
         <p class="by"><a href={href(lang, 'about')}>{OWNER.name}</a>, <time datetime={post.date}>{day(lang, post.date)}</time></p>
       </div>
     </div>
-    {post.picture === 'cars' ? <div class="cars"><CarRow lang={lang} keys={post.cars ?? ['cityCoupe', 'solenne', 'monolit', 'vetta', 'zarba', 'libellula']} label={UI.cars[lang]} /></div>
+    {post.picture === 'cars' ? <div class="wrap shot"><ul class="cards">{(post.cars ?? (['cityCoupe', 'solenne', 'monolit', 'vetta', 'zarba', 'libellula'] as const)).map((k) => <li><CarCard lang={lang} id={k} /></li>)}</ul></div>
       : <div class="wrap shot"><Image src={picture} alt={post.picture === 'tuning' ? PRESS.tuningAlt[lang] : post.picture === 'race' ? PRESS.raceAlt[lang] : UI.start[lang]} widths={[640, 1280]} sizes="(max-width: 1180px) 100vw, 1180px" quality={74} loading="eager" /></div>}
     <div class="wrap band"><div class="text">
       {post.body[lang].map((p) => (p.startsWith('## ') ? <h2>{p.slice(3)}</h2> : <p>{p}</p>))}
@@ -45,11 +45,10 @@ const picture = post.picture === 'map' ? mapImage('vodiy') : post.picture === 'g
   </nav>
 </Layout>
 <style>
-  .head h1 { max-width: 18ch; font-size: clamp(44px, 5.4vw, 78px); }
+  .head h1 { max-width: 24ch; font-size: clamp(38px, 4.6vw, 84px); }
   .by { margin-top: 1.2em; }
-  .cars { background: var(--sky); }
-  .shot { background: linear-gradient(var(--sky), var(--sky)) 0 0 / 100% 50% no-repeat; max-width: none; }
-  .shot :global(img) { width: 100%; max-width: 1180px; margin-inline: auto; }
+  .shot { padding-top: clamp(24px, 3vw, 56px); }
+  .shot > :global(img) { width: 100%; max-width: 1280px; border-radius: 16px; border: 1px solid var(--edge); }
   .others { padding-bottom: var(--gap); }
   .others h2 { font-size: 34px; margin-bottom: 0.4em; }
   .others ul { list-style: none; padding: 0; }

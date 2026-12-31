@@ -2,6 +2,7 @@ import { DAILY_TRIES } from '@sr/content'
 import { CHECKPOINT_M, type SimEvent, type SimState, type Tuning } from '@sr/sim'
 import { Dial, DIAL } from './dial.ts'
 import { decimal, money, t } from './lang/index.ts'
+import { eyebrow, pageBar } from './logo.ts'
 import { coin, gem, SPEAKER } from './menu.ts'
 import { slotColor } from './online/lobby.ts'
 import { icon, PLAY, type Sign } from './symbols.ts'
@@ -150,22 +151,21 @@ export class Hud {
       <div class="pedal gas" role="button" aria-label="${t('Gaz')}">${icon('up')}</div>
       <ul class="hint"><li><kbd>W</kbd>${t('gaz')}</li><li><kbd>S</kbd>${t('tormoz')}</li><li><kbd>A</kbd><kbd>D</kbd>${t('burilish')}</li><li><kbd class="wide" aria-label="Space">${icon('space')}</kbd>${t('nitro')}</li></ul>
       <div class="finger" aria-hidden="true">${icon('hand')}</div>
-      <aside class="tuning" hidden>
-        <header><h2>${t('Sozlash')}</h2><span class="fps"><b data-t="fps">–</b> FPS</span><button data-a="tuning-close" aria-label="${t('Yopish')}">${icon('cross')}</button></header>
-        <label><span>${t('Dvigatel ovozi')}</span><output data-o="engine"></output>
-          <input type="range" min="0" max="100" step="5" data-engine></label>
-        <label><span>${t('Muzika')}</span><output data-o="music"></output>
-          <input type="range" min="0" max="100" step="5" data-music></label>
-        <label class="q"><span>${t('Arvoh mashina')}</span><input type="checkbox" data-ghost></label>
-        <label class="q"><span>${t('Kamera')}</span><select data-lens><option value="seat">${t('Salondan')}</option><option value="solid">3D</option><option value="side">${t('Yondan')}</option></select></label>
-        <label class="q"><span>${t('Ob-havo')}</span><select data-air><option value="own">${t('Xaritaning oʻzi')}</option><option value="turn">${t('Almashib turadi')}</option>${Object.entries(SPELL_NAMES).map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></label>
-        <label class="q"><span>${t('Kun vaqti')}</span><select data-hour><option value="turn">${t('Almashib turadi')}</option><option value="day">${t('Kunduz')}</option><option value="gold">${t('Shom')}</option><option value="night">${t('Tun')}</option></select></label>
-        <label class="q"><span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(v.label)}</option>`).join('')}</select></label>
-        <details><summary>${icon('wrench')}${t('Sinov sozlamasi')}</summary>
+      <aside class="tuning" hidden>${pageBar(t('Sozlamalar'), 'data-a="tuning-close"')}<span class="fps">${icon('signal')}<b data-t="fps">–</b> FPS</span>
+        <div>${eyebrow(t('Oʻyin sozlamalari'))}<h2>${t('Ovoz va tasvir')}</h2>
+        <label class="r">${icon('speed')}<span>${t('Dvigatel ovozi')}</span><input type="range" min="0" max="100" step="5" data-engine><output data-o="engine"></output></label>
+        <label class="r">${icon('music')}<span>${t('Muzika')}</span><input type="range" min="0" max="100" step="5" data-music><output data-o="music"></output></label>
+        <hr>
+        <label class="q">${icon('ghost')}<span>${t('Arvoh mashina')}</span><input type="checkbox" data-ghost></label>
+        <label class="q">${icon('camera')}<span>${t('Kamera')}</span><select data-lens><option value="seat">${t('Salondan')}</option><option value="solid">3D</option><option value="side">${t('Yondan')}</option></select></label>
+        <label class="q">${icon('rain')}<span>${t('Ob-havo')}</span><select data-air><option value="own">${t('Xaritaning oʻzi')}</option><option value="turn">${t('Almashib turadi')}</option>${Object.entries(SPELL_NAMES).map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></label>
+        <label class="q">${icon('moon')}<span>${t('Kun vaqti')}</span><select data-hour><option value="turn">${t('Almashib turadi')}</option><option value="day">${t('Kunduz')}</option><option value="gold">${t('Shom')}</option><option value="night">${t('Tun')}</option></select></label>
+        <label class="q">${icon('screen')}<span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(v.label)}</option>`).join('')}</select></label>
+        <div class="end"><button class="save" data-a="tuning-close"><span>${t('Saqlash')}</span>${icon('check')}</button>
+        <details><summary>${t('Sinov sozlamasi')}${icon('wrench')}</summary><div>
           <p>${t('Oʻzgartirilgan mashina tanga yigʻmaydi.')}</p>
-          ${SLIDERS.map((s) => `<label><span>${t(s.label)}</span><output data-o="${s.key}"></output>
-          <input type="range" min="${s.min}" max="${s.max}" step="0.05" data-k="${s.key}" value="${tuning[s.key]}"></label>`).join('')}
-          <button data-a="reset">${icon('restart')}${t('Asl holat')}</button></details>
+          ${SLIDERS.map((s) => `<label class="r"><span>${t(s.label)}</span><input type="range" min="${s.min}" max="${s.max}" step="0.05" data-k="${s.key}" value="${tuning[s.key]}"><output data-o="${s.key}"></output></label>`).join('')}
+          <button data-a="reset">${icon('restart')}${t('Asl holat')}</button></div></details></div></div>
       </aside>
       <div class="modal" hidden role="dialog" aria-modal="true"><div>
         <h1></h1><p></p><dl></dl><div class="slot" role="region" aria-label="${t('Reklama')}" hidden></div><div class="row"></div><div class="quick"><button data-a="mute" class="sound" aria-label="${t('Ovoz')}" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg></button><button data-a="tuning" aria-label="${t('Sozlash')}">${icon('sliders')}</button></div><textarea class="manual" rows="3" readonly hidden aria-label="${t('Nusxalash uchun matn')}"></textarea></div></div>`
@@ -187,11 +187,14 @@ export class Hud {
       button.blur()
       this.action(button.dataset.a!)
     })
+    // Slayderning o'tilgan qismi yalpiz rangda: brauzerlarda bir xil ko'rinsin.
+    this.fill = (e) => e.style.setProperty('--v', String((Number(e.value) - Number(e.min)) / (Number(e.max) - Number(e.min))))
     const read = () => {
       const now = {} as Tuning
       for (const s of SLIDERS) {
         const input = this.$<HTMLInputElement>(`[data-k="${s.key}"]`)
         now[s.key] = Number(input.value)
+        this.fill(input)
         this.$(`[data-o="${s.key}"]`).textContent = `×${decimal(now[s.key], 2)}`
       }
       return now
@@ -214,11 +217,13 @@ export class Hud {
       if ((e.target as HTMLElement).matches('[data-air], [data-hour]')) events.wish({ air: this.$<HTMLSelectElement>('[data-air]').value, hour: this.$<HTMLSelectElement>('[data-hour]').value } as Wish)
       if ((e.target as HTMLElement).matches('[data-q]')) events.quality((e.target as HTMLSelectElement).value as Quality)
     })
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.$('.tuning').hidden) { e.stopImmediatePropagation(); this.closeTuning() } }, true)
     // Slayder strelka tugmalarini o'ziga olib qo'ymasin.
     root.addEventListener('change', (e) => (e.target as HTMLElement).blur())
     read()
   }
 
+  private readonly fill: (e: HTMLInputElement) => void
   private length = 1
   private readonly readTuning: () => Tuning
 
@@ -249,12 +254,16 @@ export class Hud {
   }
 
   setEngine(part: number): void {
-    this.$<HTMLInputElement>('[data-engine]').value = String(Math.round(part * 100))
+    const e = this.$<HTMLInputElement>('[data-engine]')
+    e.value = String(Math.round(part * 100))
+    this.fill(e)
     this.$('[data-o="engine"]').textContent = `${Math.round(part * 100)}%`
   }
 
   setMusic(part: number): void {
-    this.$<HTMLInputElement>('[data-music]').value = String(Math.round(part * 100))
+    const e = this.$<HTMLInputElement>('[data-music]')
+    e.value = String(Math.round(part * 100))
+    this.fill(e)
     this.$('[data-o="music"]').textContent = `${Math.round(part * 100)}%`
   }
 

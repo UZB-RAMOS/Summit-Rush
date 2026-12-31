@@ -1,43 +1,39 @@
 import { BRAND, GEM_COINS, RUN_LIMIT } from '@sr/content'
 import { LANG, money, t } from './lang/index.ts'
+import road from './assets/photo/yol.webp'
+import { eyebrow, pageBar } from './logo.ts'
 import { onSite } from './menu.ts'
-import { icon } from './symbols.ts'
+import { icon, type Sign } from './symbols.ts'
 
 /** Ma'lumot oynasi: mashinalar haqida, boshqaruv va qoidalar. */
 export class Info {
   private readonly root = document.createElement('section')
 
   constructor(parent: HTMLElement, private readonly toggle: (open: boolean) => void) {
-    this.root.className = 'sheet info'
+    this.root.className = 'sheet page info'
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
     this.root.setAttribute('aria-label', t('Oʻyin haqida'))
-    this.root.innerHTML = `<div><h1>${t('{name} haqida', { name: BRAND.name })}</h1>
+    const key = (name: string, ...keys: string[]) => `<div><dt>${name}</dt><dd>${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</dd></div>`
+    const tip = (sign: Sign, name: string, text: string) => `<li>${icon(sign)}<b>${name}</b><span>${text}</span></li>`
+    this.root.innerHTML = `${pageBar(t('{name} haqida', { name: BRAND.name }), 'data-info="close"')}<div><div>${eyebrow(t('Kompyuterda oʻynash'))}<h1>${t('Boshqaruv')}</h1>
+      <dl>${key(t('Gaz'), 'W', '↑')}${key(t('Tormoz, orqaga'), 'S', '↓')}${key(t('Chapga, oʻngga'), 'A', 'D', '←', '→')}${key(t('Nitro'), t('Boʻshliq (Space)'))}${key(t('Pauza'), 'P')}${key(t('Qayta start'), 'R')}${key(t('Ovoz'), 'M')}</dl>
       <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Nomi va nishoni oʻzimizniki.')}</p>
-      <h2>${t('Boshqarish')}</h2>
-      <dl>
-        <div><dt>${icon('up')}${t('Gaz')}</dt><dd>W, ↑</dd></div>
-        <div><dt>${icon('down')}${t('Tormoz, orqaga')}</dt><dd>S, ↓</dd></div>
-        <div><dt>${icon('road')}${t('Chapga, oʻngga')}</dt><dd>A, D</dd></div>
-        <div><dt>${icon('flame')}${t('Nitro')}</dt><dd>${t('Boʻshliq (Space)')}</dd></div>
-        <div><dt>${icon('pause')}${t('Pauza, qayta start, ovoz')}</dt><dd>P, R, M</dd></div>
-      </dl>
-      <h2>${t('Bilib qoʻying')}</h2>
+      ${onSite ? `<p class="links"><a href="../${LANG}/how-to-play/">${t('Toʻliq qoʻllanma')}</a><a href="../${LANG}/privacy/">${t('Maxfiylik')}</a><a href="../${LANG}/credits/">${t('Kreditlar')}</a></p>` : ''}</div>
+      <div><img src="${road}" alt="" draggable="false" /><h2>${t('Bilib qoʻying')}</h2>
       <ul>
-        <li>${icon('fuel')}<span>${t('Benzin turganda ham kamayadi.')}</span></li>
-        <li>${icon('flame')}<span>${t('Nitro cheksiz: xohlagancha bosing, u hech qachon tugamaydi.')}</span></li>
-        <li>${icon('flame')}<span>${t('Havoda gaz va nitro burunni koʻtaradi, tormoz tushiradi, A va D salto qildiradi. Hammasini qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.')}</span></li>
-        <li>${icon('jump')}<span>${t('Ikkala gʻildirakka birdan qoʻning: mashina oldinga otiladi. Ketma-ket silliq qoʻnish koʻproq tanga beradi.')}</span></li>
-        <li>${icon('road')}<span>${t('Tanga, olmos va benzin qatorlarda turadi: A va D bilan oʻsha qatorga oʻting.')}</span></li>
-        <li>${icon('broken')}<span>${t('Koʻprikda toʻxtamang: sinib tushadi.')}</span></li>
-        <li>${icon('roof')}<span>${t('Tomga tushsangiz, yurish tugaydi.')}</span></li>
-        <li>${icon('gem')}<span>${t('Olmos darajangizni oshiradi, yangi xaritalarni ochadi.')}</span></li>
-        <li>${icon('cart')}<span>${t('Noyob toʻplamlar olmosga olinadi. Tanga yetmasa ham olmos qoʻshiladi: 1 olmos = {n} tanga.', { n: GEM_COINS })}</span></li>
-        <li>${icon('wallet')}<span>${t('Bitta yurishda eng koʻpi bilan {n} tanga yigʻiladi.', { n: money(RUN_LIMIT) })}</span></li>
-      </ul>
-      ${onSite ? `<p class="links"><a href="../${LANG}/how-to-play/">${t('Toʻliq qoʻllanma')}</a><a href="../${LANG}/privacy/">${t('Maxfiylik')}</a><a href="../${LANG}/credits/">${t('Kreditlar')}</a></p>` : ''}
-      <div class="row"><button class="main" data-info="close">${icon('cross')}${t('Yopish')}</button></div></div>`
+        ${tip('fuel', t('Benzin'), t('Benzin turganda ham kamayadi.'))}
+        ${tip('bolt', t('Nitro'), t('Nitro cheksiz: xohlagancha bosing, u hech qachon tugamaydi.'))}
+        ${tip('jump', t('Havoda boshqarish'), t('Havoda gaz va nitro burunni koʻtaradi, tormoz tushiradi, A va D salto qildiradi. Hammasini qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.'))}
+        ${tip('check', t('Toza qoʻnish'), t('Ikkala gʻildirakka birdan qoʻning: mashina oldinga otiladi. Ketma-ket silliq qoʻnish koʻproq tanga beradi.'))}
+        ${tip('road', t('Qatorlar'), t('Tanga, olmos va benzin qatorlarda turadi: A va D bilan oʻsha qatorga oʻting.'))}
+        ${tip('broken', t('Koʻprik'), t('Koʻprikda toʻxtamang: sinib tushadi.'))}
+        ${tip('roof', t('Agʻdarilish'), t('Tomga tushsangiz, yurish tugaydi.'))}
+        ${tip('gem', t('Olmos'), t('Olmos darajangizni oshiradi, yangi xaritalarni ochadi.'))}
+        ${tip('cart', t('Toʻplamlar'), t('Noyob toʻplamlar olmosga olinadi. Tanga yetmasa ham olmos qoʻshiladi: 1 olmos = {n} tanga.', { n: GEM_COINS }))}
+        ${tip('wallet', t('Tanga'), t('Bitta yurishda eng koʻpi bilan {n} tanga yigʻiladi.', { n: money(RUN_LIMIT) }))}
+      </ul></div></div>`
     parent.append(this.root)
     this.root.addEventListener('click', (e) => { if (e.target === this.root || (e.target as Element).closest('[data-info]')) this.close() })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close() })
@@ -46,8 +42,8 @@ export class Info {
   show(): void {
     this.root.hidden = false
     this.toggle(true)
-    this.root.firstElementChild!.scrollTop = 0
-    this.root.querySelector<HTMLButtonElement>('.main')!.focus({ preventScroll: true })
+    for (const el of this.root.querySelectorAll('div')) el.scrollTop = 0
+    this.root.querySelector<HTMLButtonElement>('.back')!.focus({ preventScroll: true })
   }
 
   close(): void {

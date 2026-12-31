@@ -300,7 +300,7 @@ function shade(color: number, k: number): number {
   return [16, 8, 0].reduce((n, s) => n | (Math.round(((color >> s) & 255) * k) << s), 0)
 }
 
-export const GROUPS = [['rang', 'Rang'], ['kuzov', 'Kuzov'], ['gildirak', 'Gʻildirak'], ['nur', 'Chiroq va tutun']] as const
+export const GROUPS = [['rang', 'Rang'], ['kuzov', 'Kuzov'], ['gildirak', 'Gʻildirak'], ['nur', 'Chiroq va tutun'], ['odam', 'Haydovchi']] as const
 export type Group = (typeof GROUPS)[number][0]
 /** Bo'limlar: garajdagi tartibi, nomi va zavod holatining nomi. */
 export const TUNING: { slot: Slot; group: Group; name: string; stock: string; parts: Part[] }[] = [
@@ -326,7 +326,7 @@ export const TUNING: { slot: Slot; group: Group; name: string; stock: string; pa
   { slot: 'lamps', group: 'nur', name: 'Fara', stock: 'Zavod chirogʻi', parts: LAMPS },
   { slot: 'neon', group: 'nur', name: 'Neon', stock: 'Neonsiz', parts: NEONS },
   { slot: 'smoke', group: 'nur', name: 'Tutun', stock: 'Oddiy chang', parts: SMOKES },
-  { slot: 'helmet', group: 'nur', name: 'Haydovchi', stock: 'Zavod rangi', parts: HELMETS },
+  { slot: 'helmet', group: 'odam', name: 'Kiyim', stock: 'Zavod rangi', parts: HELMETS },
 ]
 
 export interface Kit { id: string; name: string; style: Partial<Style> }

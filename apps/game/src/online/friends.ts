@@ -2,7 +2,8 @@ import { BRAND, CARS, ROUTES } from '@sr/content'
 import { FRIEND_GIFT, MAX_FRIENDS, type Friend } from '@sr/net'
 import { money, t } from '../lang/index.ts'
 import { nameText } from '../lang/names.ts'
-import { coin, miniature } from '../menu.ts'
+import { eyebrow } from '../logo.ts'
+import { coin } from '../menu.ts'
 import { noServer, serverPlace } from '../place.ts'
 import { icon } from '../symbols.ts'
 import type { Online } from './online.ts'
@@ -34,7 +35,7 @@ export class FriendsSheet {
   private offered = ''
 
   constructor(parent: HTMLElement, private readonly online: Online, private readonly events: FriendsEvents) {
-    this.root.className = 'sheet online friends'
+    this.root.className = 'sheet drawer online friends'
     this.root.hidden = true
     this.root.setAttribute('role', 'dialog')
     this.root.setAttribute('aria-modal', 'true')
@@ -144,8 +145,8 @@ export class FriendsSheet {
     const on = f.state !== 'off'
     const [w, l] = f.score
     const main = f.free ? `<button class="act" data-pal="follow" data-code="${f.code}">${t('Qoʻshilish')}</button>`
-      : on && f.state !== 'race' ? `<button class="act" data-pal="call" data-code="${f.code}">${t('Chaqirish')}</button>` : ''
-    return `<li class="${on ? 'on' : ''}"><i class="ride">${miniature(f.car)}</i>
+      : on && f.state !== 'race' ? `<button class="act" data-pal="call" data-code="${f.code}">${t('Chaqirish')}${icon('flag')}</button>` : ''
+    return `<li class="${on ? 'on' : ''}"><i class="ride" aria-hidden="true">${name.slice(0, 1).toUpperCase()}</i>
       <span><b>${name}</b><small>${this.status(f)}${w + l ? `, ${t('hisob')} ${w}:${l}` : ''}</small></span>
       <button class="icon${f.gave ? ' done' : ''}" data-pal="gift" data-code="${f.code}" aria-label="${name}: ${f.gave ? t('bugun sovgʻa yuborilgan') : t('{n} tanga sovgʻa yuborish', { n: FRIEND_GIFT })}" ${f.gave ? 'disabled' : ''}>${icon('gift')}</button>${main}
       <button class="icon" data-pal="more" data-code="${f.code}" aria-label="${name}: ${t('yana')}" aria-expanded="${this.more === f.code}">${dots}</button>
@@ -162,15 +163,14 @@ export class FriendsSheet {
   private html(): string {
     const { online } = this
     const { pals, link } = online
-    const box = (body: string) => `<div><h1>${icon('people')}<span>${t('Doʻstlar')}</span></h1>${body}</div>`
-    const shut = `<button data-pal="close">${icon('cross')}${t('Yopish')}</button>`
-    if (link.state === 'none' || !serverPlace()) return box(`<p>${noServer(t('Doʻstlar boʻlimi'))}</p><div class="row">${shut}</div>`)
+    const box = (body: string) => `<div><button class="shut" data-pal="close" aria-label="${t('Yopish')}">${icon('cross')}</button>${eyebrow(t('Hamjamiyat'))}<h1>${t('Doʻstlar')}</h1>${body}</div>`
+    if (link.state === 'none' || !serverPlace()) return box(`<p>${noServer(t('Doʻstlar boʻlimi'))}</p>`)
     if (!online.friendly) return box(`<p>${t('Doʻstingizni kod bilan qoʻshing: u qachon oʻynayotganini koʻrasiz, bitta bosishda poygaga chaqirasiz, har kuni sovgʻa yuborasiz.')}</p>
       ${this.offered ? `<p>${t('{code} kodli oʻyinchi sizni doʻstlikka chaqirgan.', { code: `<b>${spaced(this.offered)}</b>` })}</p>` : ''}
       <p class="fine">${t('Buning uchun serverda oʻyindagi nomingiz, tasodifiy kodingiz, mashinangiz, rekordlaringiz, oxirgi kirgan kuningiz va doʻstlar roʻyxati saqlanadi. Haqiqiy ism, telefon yoki pochta soʻralmaydi. Istagan payt oʻchirasiz.')}</p>
-      <div class="row"><button class="main" data-pal="on">${icon('check')}${t(this.offered ? 'Yoqish va soʻrov yuborish' : 'Yoqish')}</button>${shut}</div>`)
-    if (link.state === 'off') return box(`<p>${t('Serverga ulanib boʻlmadi. Internetni tekshiring, roʻyxatingiz serverda saqlanib turibdi.')}</p><div class="row"><button class="main" data-pal="retry">${icon('restart')}${t('Qayta urinish')}</button>${shut}</div>`)
-    if (!pals) return box(`<p>${t('Ulanmoqda…')}</p><div class="row">${shut}</div>`)
+      <div class="row"><button class="main" data-pal="on">${icon('check')}${t(this.offered ? 'Yoqish va soʻrov yuborish' : 'Yoqish')}</button></div>`)
+    if (link.state === 'off') return box(`<p>${t('Serverga ulanib boʻlmadi. Internetni tekshiring, roʻyxatingiz serverda saqlanib turibdi.')}</p><div class="row"><button class="main" data-pal="retry">${icon('restart')}${t('Qayta urinish')}</button></div>`)
+    if (!pals) return box(`<p>${t('Ulanmoqda…')}</p>`)
 
     const list = [...pals.list].sort((a, b) => +b.free - +a.free || ORDER[a.state] - ORDER[b.state] || a.ago - b.ago)
     const here = list.filter((f) => f.state !== 'off').length
@@ -180,15 +180,15 @@ export class FriendsSheet {
     const body = !list.length ? (asks || sent ? '' : `<p class="empty">${t('Hali doʻst yoʻq. Kodingizni doʻstingizga yuboring yoki uning kodini yuqoriga yozing.')}</p>`)
       : this.page === 'records' ? this.records(list) : `<ul class="crew pals">${list.map((f) => this.row(f)).join('')}</ul>`
     return box(`${link.state === 'lost' ? `<p class="wrong" role="alert">${t('Aloqa uzildi, qayta ulanmoqda…')}</p>` : ''}
-      <div class="plate"><span><small>${t('Kodingiz')}</small><b class="code" aria-label="${[...pals.code].join(' ')}">${spaced(pals.code)}</b></span><button data-pal="share">${icon(this.shared ? 'check' : 'send')}${t(this.shared ? 'Nusxalandi' : 'Ulashish')}</button></div>
+      <div class="plate"><span><small>${t('Kodingiz')}</small><b class="code" aria-label="${[...pals.code].join(' ')}">${spaced(pals.code)}</b></span><button data-pal="share">${t(this.shared ? 'Nusxalandi' : 'Ulashish')}${icon(this.shared ? 'check' : 'share')}</button></div>
       <input class="link" readonly hidden value="${online.base}#dost=${pals.code}" aria-label="${t('Doʻstlik havolasi')}" />
-      <form><label for="pal-code">${t('Doʻstingizning kodi')}</label><div class="row"><input id="pal-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Masalan, {code}', { code: 'K7M PQ4' })}" /><button>${icon('plus')}${t('Qoʻshish')}</button></div>
+      <form><label for="pal-code">${t('Doʻstingizning kodi')}</label><div class="row"><input id="pal-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${t('Masalan, {code}', { code: 'K7M PQ4' })}" /><button>${t('Qoʻshish')}${icon('plus')}</button></div>
         <p class="said" role="status">${online.palNote}</p></form>
-      ${pals.gifts ? `<div class="plate gifts"><span><b>${t('Sovgʻa keldi: {n}', { n: pals.gifts })}</b><small>${t('doʻstlaringizdan')}</small></span><button class="main" data-pal="gifts">${icon('gift')}${t('Olish')} ${coin}${money(pals.gifts * FRIEND_GIFT)}</button></div>` : ''}
+      ${pals.gifts ? `<div class="plate gifts">${icon('gift')}<span><b>${t('Sovgʻa keldi: {n}', { n: pals.gifts })}</b><small>${t('doʻstlaringizdan')}</small></span><button class="main" data-pal="gifts">${t('Olish')} ${coin}${money(pals.gifts * FRIEND_GIFT)}</button></div>` : ''}
       ${asks || sent ? `<ul class="crew">${asks}${sent}</ul>` : ''}${tabs}${body}
       <p class="alias"><span>${t('Nomingiz:')} <b>${online.title}</b></span>${online.login ? '' : `<button data-pal="rename">${icon('dice')}${t('Boshqa nom')}</button>`}</p>
       ${this.sure ? `<p class="wrong">${t('Kodingiz, doʻstlar roʻyxati va hisob serverdan butunlay oʻchadi. Tanga va mashinalaringiz qoladi.')}</p><div class="row"><button data-pal="forget">${icon('trash')}${t('Oʻchirish')}</button><button class="main" data-pal="keep">${t('Qolsin')}</button></div>`
-        : `<div class="row">${shut}<button class="quiet" data-pal="wipe">${t('Boʻlimni oʻchirish')}</button></div>`}`)
+        : `<div class="row"><button class="quiet" data-pal="wipe">${t('Boʻlimni oʻchirish')}</button></div>`}`)
   }
 }
 

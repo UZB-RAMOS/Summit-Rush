@@ -81,10 +81,10 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
       if (!coins) await page.getByRole('radio', { name: /Rockmule/ }).click()
       for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
         await tab(page, name)
-        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts, .slots, .choices, .fit, .cars, .tasks')]
-          .filter((e) => e.getClientRects().length && (e.textContent || e.className.includes('cars')))
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts ul, .foot, .slots, .choices, .till, .cars, .tasks')]
+          .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible' && (e.textContent || e.className.includes('cars')))
           .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
-        expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks li, .tasks button, .tasks h3')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([])
+        expect(await page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .routes button, .tasks li, .tasks button > span, .tasks h3')].filter((b) => b.scrollWidth > b.clientWidth + 1 && !b.classList.contains('sr')).map((b) => b.textContent))).toEqual([])
         // Mukofot soni telefonda tab burchagidan chiqib turadi, lekin ekrandan chiqmasligi kerak.
         const badge = await page.locator('.tabs [data-tab="tasks"] em').boundingBox()
         if (badge) expect(badge.x + badge.width).toBeLessThanOrEqual(size.width)
@@ -106,7 +106,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     for (const lang of ['uz', 'ru', 'en']) {
       await page.addInitScript((l) => localStorage.setItem('sr:lang', l), lang)
       await openMenu(page, { v: 2, coins: 11_420, gems: 90, level: 3, cars: { cityCoupe: [6, 8, 9, 7, 6] } })
-      const tight = () => page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .fit, .swap button, .swap dl div, .swap .rate')]
+      const tight = () => page.evaluate(() => [...document.querySelectorAll('.parts button, .choices button, .fit, .till p, .swap button, .swap dl div, .swap .rate')]
         .filter((e) => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)).map((e) => e.textContent))
       await page.locator('#tab-parts').click()
       expect(await tight(), `${lang}: kuchaytirish`).toEqual([])
@@ -114,7 +114,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
       await page.locator('[data-group="kits"]').click()
       await page.locator('[data-kit="poyga"]').click()
       const fit = page.locator('.fit')
-      await expect(fit.locator('.gem')).toBeVisible()
+      await expect(page.locator('.till .cost .gem')).toBeVisible()
       const bar = (await fit.boundingBox())!
       expect(bar.x + bar.width, lang).toBeLessThanOrEqual(size.width + 0.5)
       expect(await tight(), `${lang}: toʻplamlar`).toEqual([])
@@ -152,7 +152,7 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     await page.getByRole('button', { name: 'Yopish' }).click()
     await more(page, /Kunlik trassa/)
     expect(await lost('.sheet button, .sheet input:not([type=checkbox])')).toEqual([])
-    await page.getByRole('button', { name: 'Koʻrish' }).click()
+    await page.getByRole('button', { name: 'Koʻrish', exact: true }).click()
     await expect(page.getByRole('checkbox', { name: 'Natijam reytingga yuborilsin' })).toBeVisible()
     expect(await lost('.sheet button')).toEqual([])
     await page.getByRole('button', { name: 'Orqaga' }).click()

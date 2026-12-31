@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { BRAND } from '../packages/content/src/brand.ts'
 
 const at = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url))
 const data = (p: string) => `data:image/png;base64,${readFileSync(at(p)).toString('base64')}`
@@ -46,7 +47,13 @@ for (const size of [192, 512]) {
 }
 save('apps/game/public/icon-180.png', await shot(180, whole))
 for (const place of ['apps/game', 'apps/site']) save(`${place}/public/favicon.png`, await shot(96, tab))
-save('apps/site/public/logo.png', readFileSync(at('art/start/logo.png')))
+// Matbuot uchun belgi: o'yin va saytdagi logotipning o'zi (apps/game/src/logo.ts).
+const font = readFileSync(at('node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2')).toString('base64')
+const [first, ...rest] = BRAND.name.split(' ')
+await page.setViewportSize({ width: 1200, height: 320 })
+await page.setContent(`<style>@font-face{font-family:H;src:url(data:font/woff2;base64,${font})}body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;gap:34px;background:#0b141d;font:180px/1 H;text-transform:uppercase;color:#fff}i{font-style:normal;color:#ffd923}svg{width:270px}</style><svg viewBox="0 0 148 88"><path d="M0 88L75 0h31l42 88h-41L83 36 40 88z" fill="#ffd923"/><path d="M59 88l24-29 14 29z" fill="#ffd923"/><path d="M34 9h20L20 50H1z" fill="#fff"/></svg><span>${first} <i>${rest.join(' ')}</i></span>`)
+await page.evaluate(() => document.fonts.ready)
+save('apps/site/public/logo.png', await page.screenshot())
 
 // Android: 108 birlik, telefon 72 tasini ko'rsatadi. Orqada sahna, oldinda logotip: belgi qimirlaganda ular bir-biridan siljiydi.
 const res = 'apps/mobile/android/app/src/main/res'

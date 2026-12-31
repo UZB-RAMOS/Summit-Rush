@@ -2,6 +2,7 @@
 /** Til tanlash. JavaScript bor bo'lsa, start.js brauzer tiliga qarab o'zi o'tkazadi. */
 import '../styles/site.css'
 import { BRAND } from '@sr/content'
+import Logo from '../components/Logo.astro'
 import { href, LANG_NAME, LANGS } from '../lib/i18n.ts'
 import { IS_LIVE } from '../owner.ts'
 import { HOME } from '../text/home.ts'
@@ -26,15 +27,15 @@ const url = (path: string) => new URL(path, Astro.site).href
   </head>
   <body>
     <main class="wrap">
-      <h1>{BRAND.name}</h1>
+      <h1><Logo /></h1>
       <ul>{LANGS.map((l) => <li lang={l}><a class="sign" href={href(l)} hreflang={l}>{LANG_NAME[l]}</a><p>{HOME.description[l]}</p></li>)}</ul>
     </main>
   </body>
 </html>
 <style>
-  body { background: var(--sky); }
+  h1 { --logo: clamp(44px, 7vw, 96px); }
   main { padding-block: clamp(48px, 12vh, 140px); }
   ul { list-style: none; padding: 0; margin-top: 40px; display: grid; gap: 26px; }
-  li { margin: 0; display: grid; grid-template-columns: 210px minmax(0, 52ch); gap: 12px 28px; align-items: center; }
+  li { margin: 0; display: grid; grid-template-columns: 240px minmax(0, 52ch); gap: 12px 28px; align-items: center; }
   @media (max-width: 640px) { li { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
 </style>

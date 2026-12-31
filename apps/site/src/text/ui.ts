@@ -59,6 +59,6 @@ export const GROUND: Record<SurfaceKey, Text> = {
 }
 /** Kesim chizmasidagi ranglar. */
 export const GROUND_COLOR: Record<SurfaceKey, string> = {
-  asphalt: '#3c464b', soil: '#9a6638', sand: '#e0a75f', hardpan: '#9c4f33', snow: '#c4d3ea', ice: '#4aa3e0', mud: '#5d4a2c', boards: '#c98a45',
-  wet: '#6b7a86', steel: '#d8a21a', salt: '#cfc4c6', brine: '#8c7fb5', bank: '#7c6248',
+  asphalt: '#5cf2be', soil: '#f4a66a', sand: '#ffd98a', hardpan: '#e8825a', snow: '#e6f1fa', ice: '#4aa3ff', mud: '#b98a5a', boards: '#8bd0ff',
+  wet: '#7f9fc9', steel: '#ffd923', salt: '#f0dfe4', brine: '#b9a6f0', bank: '#a98a6a',
 }

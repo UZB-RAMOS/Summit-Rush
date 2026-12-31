@@ -1,1 +1,16 @@
-{ "name": "@sr/game", "private": true, "version": "0.0.0", "type": "module", "dependencies": { "@sr/content": "*", "@sr/mobile": "*", "@sr/net": "*", "@sr/sim": "*", "@fontsource-variable/sofia-sans": "5.3.1", "@fontsource-variable/sofia-sans-extra-condensed": "5.3.1", "three": "0.188.0" } }
+{
+  "name": "@sr/game",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.2",
+    "@fontsource-variable/sofia-sans-extra-condensed": "5.3.1",
+    "@fontsource/barlow-condensed": "6.0.2",
+    "@sr/content": "*",
+    "@sr/mobile": "*",
+    "@sr/net": "*",
+    "@sr/sim": "*",
+    "three": "0.188.0"
+  }
+}

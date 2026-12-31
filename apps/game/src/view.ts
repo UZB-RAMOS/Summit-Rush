@@ -26,6 +26,7 @@ import { SKIN } from './world/skin.ts'
 import { THEMES, type Mood, type Theme, type Wish } from './world/theme.ts'
 import { Splashes, WeatherField, type Falling } from './world/weather.ts'
 import { Patter } from './world/patter.ts'
+import { styleOf } from './world/styles.ts'
 import { Beams } from './beams.ts'
 import type { Crash } from './crash.ts'
 import { HALLS, hallOf, INDOOR, neonTint, Room, type Hall } from './room.ts'
@@ -104,6 +105,9 @@ const ORBIT = { yaw: 1.25, low: -0.02, high: 1.05, near: 3.6, far: 24 }
 /** Garajda mashina uchun bo'sh joy, ekran ulushida. */
 export interface Frame { x: number; y: number; w: number; h: number }
 
+/** Garajda kamera turadigan joylar: odatdagi, yondan, orqadan, tepadan. */
+const STANDS: [number, number, number][] = [[2.3, 0.75, 5.8], [0, 0.56, 6.2], [-4, 1.18, 4.95], [3.9, 3.5, 5.2]]
+
 export class View {
   readonly renderer: THREE.WebGLRenderer
   /** Sinov va suratlar uchun: berilsa, kamera shu joyda turadi (mashinaga nisbatan). */
@@ -124,6 +128,7 @@ export class View {
   private readonly seasons = new Map<string, number>()
   private skyAt = 0
   private readonly soil = new THREE.Color()
+  private mist: THREE.Color | null = null
   private weather: WeatherField[] = []
   private splashes: Splashes | null = null
   private readonly beams = new Beams()
@@ -210,7 +215,7 @@ export class View {
     this.track = track
     this.spec = spec
     this.model0 = key
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
     this.quality = grade(chipName(this.renderer.getContext()))
     this.meter = touch ? null : new Meter(this.renderer.getContext() as WebGL2RenderingContext)
     // Neutral xarita qizil bo'yoqni to'q sariqqa burib yubormaydi.
@@ -267,7 +272,7 @@ export class View {
       this.dust.setLight(this.air)
       SKIN.wet.value = SKIN.white.value = SKIN.pool.value = SKIN.night.value = 0
     }
-    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, TIER[this.quality], !hall && this.seen !== 'side', !hall && this.seen !== 'side' && this.quality !== 'low', this.touch ? 1.5 : 1)
+    const t = (hall && this.worlds.get(hall)) || new Terrain(track, this.lights, theme, TIER[this.quality], !hall && this.seen !== 'side', !hall && this.seen !== 'side' && this.quality !== 'low', this.touch ? 1.5 : 1, hall || this.quality === 'low' ? null : styleOf(track.map))
     t.uniforms.carReflection.value = this.target.texture
     if (hall) this.worlds.set(hall, t)
     this.dusts = t.looks.map((l) => new THREE.Color(l.dust))
@@ -276,7 +281,9 @@ export class View {
     this.furnish(track, t)
     if (theme) {
       this.soil.set(theme.verge[0]).lerp(TARMAC, 0.65)
-      this.dome.prime(this.climate, this.soil)
+      const mist = hall || this.quality === 'low' ? null : styleOf(track.map)?.mist
+      this.mist = mist ? new THREE.Color(...mist) : null
+      this.dome.prime(this.climate, this.soil, !!styleOf(track.map), track.map === 'shahar' ? 0 : 0.85)
       this.skyAt = this.season
       this.paintSky(this.weatherAt(hall ? 0 : this.season), t, 0)
     }
@@ -297,6 +304,8 @@ export class View {
     fog.color.copy(o.horizon)
     // Ochiq havoda uzoq ham tiniq: tuman faqat eng narida boshlanadi. Yog'in va chang bo'lsa, o'z holicha.
     const clean = this.hall ? 0 : (this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.45 : 0) * (1 - o.murk)
+    // Uzoqdagi daraxt va uylar orqadagi yashil tog' etagiga singib ketadi, oq dog' bo'lib qolmaydi.
+    if (this.mist) fog.color.multiply(TINT.setRGB(1, 1, 1).lerp(this.mist, 1 - Math.max(o.air.fog, o.air.rain * 0.5, o.air.snow)))
     fog.near = o.near * (1 + 1.1 * clean)
     fog.far = o.far * (1 + 0.25 * clean)
     key.color.copy(o.key)
@@ -332,9 +341,9 @@ export class View {
   /** Zarralarning quyuqligi: gulchang va qo'ng'izlar faqat tinch havoda. */
   private density(kind: Falling, { air: a, day }: Look): number {
     if (kind === 'sand') return a.dust
-    if (kind === 'pollen' || kind === 'fireflies') {
+    if (kind === 'pollen' || kind === 'petals' || kind === 'fireflies') {
       const calm = Math.max(0, 1 - a.rain * 0.5 - a.snow - a.hail - a.dust - a.fog * 0.4)
-      return calm * (kind === 'pollen' ? day * (1 - a.cover) : 1 - day)
+      return calm * (kind === 'petals' ? 0.55 + 0.45 * a.wind : kind === 'pollen' ? day * (1 - a.cover) : 1 - day)
     }
     return a[kind as keyof AirState]
   }
@@ -550,7 +559,8 @@ export class View {
       car.reflect(false)
       scene.add(car.root)
     }
-    await Promise.all(jobs)
+    // Yonida o'yinning yana bir oynasi ochiq bo'lsa, brauzer shaderlar tayyorligini umuman aytmasligi mumkin: cheksiz kutilmaydi, qolgani birinchi kadrda ulanadi.
+    await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 8000))])
     // Avariya uchun mashinani parda ortida maydalab qo'yamiz: zarba lahzasida ekran qotmaydi.
     while (!this.ruin && !this.primed) { this.primed = prepareWreck(this.model0, this.car, this.rich); await new Promise((r) => setTimeout(r)) }
     if (!this.ruin && !this.rehearsed) { this.rehearsed = true; rehearseWreck(this.model0, this.car, this.rich) }
@@ -1113,10 +1123,17 @@ export class View {
     post.show(camera)
   }
 
+  /** Garajdagi kamera joyi (menu.ts, katta ko'rinish) va kameraning hozir turgan joyi: biridan biriga silliq o'tadi. */
+  shot = 0
+  private stand: [number, number, number] = [...STANDS[0]]
+  private stood = 0
   /** Yuqoridan tumshuq oldiga, eshik bo'ylab pastga, so'ng garaj turishiga. `weight` — o'yin kamerasi bilan aralashma. */
   private garageCamera(t: number, x: number, y: number, weight: number): void {
-    const from: [number, number, number][] = [[4.7, 2.9, 1.5], [4.3, 2.5, 2.7], [3.0, 1.15, 4.6], [0.7, 0.12, 5.9], [-0.4, 0.12, 6.2], [2.3, 0.75, 5.8]]
+    const from: [number, number, number][] = [[4.7, 2.9, 1.5], [4.3, 2.5, 2.7], [3.0, 1.15, 4.6], [0.7, 0.12, 5.9], [-0.4, 0.12, 6.2], this.stand]
     const to: [number, number, number][] = [[0.7, 0.25, 0], [0.6, 0.25, 0], [0.35, 0.22, 0], [0, 0.22, 0], [0, 0.25, 0], [0, 0.28, 0]]
+    const k = 1 - Math.exp(-4 * Math.max(0, this.clock - this.stood))
+    this.stood = this.clock
+    for (const i of [0, 1, 2]) this.stand[i] = lerp(this.stand[i], STANDS[this.shot][i], k)
     const at = (list: [number, number, number][], s: number, axis: number) => {
       const p = clamp(s, 0, 1) * (list.length - 1)
       const i = Math.min(Math.floor(p), list.length - 2)
@@ -1133,7 +1150,7 @@ export class View {
     const tall = 0.75 + this.reachTop
     const need = Math.max((this.car.half * 2.18) / (view * camera.aspect * frame.w), (tall * 1.25) / (view * frame.h))
     const zoom = Math.max(1, lerp(Math.min(need / 6.3, 1.35), need / 6.3, settled))
-    const sway = Math.sin(this.clock * 0.22) * 0.55 * settled
+    const sway = Math.sin(this.clock * 0.22) * (this.shot ? 0.15 : 0.55) * settled
     const eye: [number, number, number] = [at(from, s, 0) * zoom + sway * zoom, at(from, s, 1) * zoom + sway * 0.08, at(from, s, 2) * zoom]
     const aim: [number, number, number] = [at(to, s, 0), at(to, s, 1) + (this.reachTop - 0.85) * 0.35, 0]
     // Mashina chiqayotganda kamera darvozaga buriladi.

@@ -1,3 +1,4 @@
+import { SOLO } from './place.ts'
 import { BRAND, CARS, CAR_KEYS, dailyCourse, PROVING, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
 import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
 import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, grabs, placeRockets, provingTrack, Recorder, ReplayRun, Simulation, type RocketSpot, type Input, type Replay, type SimState, type Tuning } from '@sr/sim'
@@ -621,7 +622,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       if (!save.owns(k)) return
       save.select(k)
       menu.refresh()
-      if (inMenu && !moving) loadCar(k)
+    if (inMenu && !moving) loadCar(k)
     },
     login: () => signedIn()?.login ?? '',
     ticket: onlineTicket,
@@ -671,7 +672,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     if (film.open) film.close()
     toMenu(false, room) // yakka yurish shu yerda tugaydi, yig'ilgan tanga hamyonga tushadi
   })
-  const account = new AccountSheet(ui, () => sync, cover, () => { if (online.friendly) online.forget() })
+  const account = new AccountSheet(ui, () => sync, cover, () => { if (online.friendly) online.forget() }, () => save.data.level, () => save.data.gems)
   const duel = new Duel(ui, save, online, {
     daily: () => drive(daily()),
     challenge: (c) => drive(against(c)),
@@ -694,6 +695,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     },
     dress: (style) => view.setCar(key, car, style),
     pose: (slot) => view.pose(slot),
+    turn: () => view.twist(2.4),
+    lens: (id) => { view.shot = id },
     route: () => outside(),
     bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
     premium: (page) => premium.show(page),
@@ -1027,6 +1030,15 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   // Do'st yuborgan havola (#arvoh=..., #xona=... yoki #dost=...): bir marta ochiladi, qayta yuklashda chiqmaydi.
   const invited = () => {
     const { hash } = location
+    // Saytdagi «Xona ochish» va «Mukofotlar» tugmalari.
+    const want = new URLSearchParams(location.search)
+    const page = want.has('online') ? 'online' : want.has('premium') ? 'premium' : ''
+    if (page && inMenu) {
+      want.delete(page)
+      history.replaceState(null, '', `${location.pathname}?${want}${hash}`)
+      if (page === 'online') lobby.show()
+      else premium.show('rewards')
+    }
     if (hash.startsWith('#kirish=')) return location.reload()
     if (!/^#(arvoh|xona|dost)=/.test(hash) || !inMenu) return
     history.replaceState(null, '', location.pathname + location.search)
@@ -1041,15 +1053,14 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   requestAnimationFrame(frame)
 
   // Telefonning «orqaga» tugmasi (Android ilovasi): Escape bilan bir xil, garajda yopadigan narsa qolmasa ilova yigʻiladi.
-  if (import.meta.env.VITE_APP) {
-    const { wire } = await import('@sr/mobile')
-    wire(() => {
-      if (inMenu && !moving && !ui.querySelector('.sheet:not([hidden])')) return false
-      if (reported && !film.open) toMenu()
-      else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
-      return true
-    })
+  const back = () => {
+    if (inMenu && !moving && !ui.querySelector('.sheet:not([hidden]), .menu.wide, .more:not([hidden])')) return false
+    if (reported && !film.open) toMenu()
+    else window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
+    return true
   }
+  if (import.meta.env.VITE_APP) (await import('@sr/mobile')).wire(back)
+  else if (SOLO) Object.assign(window, { srBack: back }) // do'kon paketi: nashr dagi MainActivity shuni chaqiradi
 
   // Sinovlar va nosozlik qidirish uchun.
   Object.assign(window, {

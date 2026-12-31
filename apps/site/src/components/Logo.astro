@@ -1,0 +1,11 @@
+---
+/** O'yin logotipi: sariq cho'qqi va ikki rangli nom (o'yindagi `logo.ts` bilan bir xil chizma). */
+import { BRAND } from '@sr/content'
+const [first, ...rest] = BRAND.name.split(' ')
+---
+<span class="logo"><svg viewBox="0 0 148 88" aria-hidden="true"><path d="M0 88L75 0h31l42 88h-41L83 36 40 88z" fill="#ffd923" /><path d="M59 88l24-29 14 29z" fill="#ffd923" /><path d="M34 9h20L20 50H1z" fill="#fff" /></svg><span>{first} <i>{rest.join(' ')}</i></span></span>
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 0.16em; font: italic 800 var(--logo, 32px)/1 var(--head); text-transform: uppercase; white-space: nowrap; color: #fff; }
+  svg { width: 1.48em; height: 0.88em; flex: none; }
+  i { color: var(--sun); }
+</style>

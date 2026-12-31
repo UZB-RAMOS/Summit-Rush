@@ -31,9 +31,10 @@ Manzilga qo‘shimchalar: `?seed=12` boshqa trassa, unga `&map=qum` qo‘shilsa 
 | `npm run e2e` | Brauzer, telefon va onlayn testlari (Chrome kerak). Onlayn testlar 4330-portda o‘z serverini ochadi |
 | `npm run typecheck` | Turlar tekshiruvi |
 | `npm run build` | `apps/game/dist` ga yig‘adi |
-| `sh art/cars/run.sh <kalit>` | Mashina modelini Blender’da qayta yasaydi (tavsifi `art/cars/specs`), natija `apps/game/src/assets/models` ga tushadi. Keyin `hulls` va `portraits -- cars` |
+| `sh art/cars/run.sh <kalit>` | Mashina modelini Blender’da qayta yasaydi (tavsifi `art/cars/specs`), natija `apps/game/src/assets/models` ga tushadi. Keyin `hulls`, `portraits` va `node tools/cards.ts <kalit>` |
 | `npm run hulls` | Kuzov shakli o‘zgarsa, fizika konturini qayta hisoblaydi |
-| `npm run portraits` | Menyudagi kichik mashina va xarita rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak); `-- cars` yoki `-- maps` faqat bittasini |
+| `npm run portraits` | Mashina rasmlarini o‘yinning o‘zidan qayta oladi (Chrome kerak); `-- seasons` Premium plakatlarini. Xarita rasmlari `assets/photo` dagi suratlar |
+| `node tools/cards.ts` | Menyu va saytdagi mashina kartalarini qayta yasaydi (`npm run dev` ishlab turganda) |
 | `npm run icon` | Ilova, brauzer va sayt belgilarini `art/start` dagi rasmdan yig‘adi |
 | `npm run scenes` | Ufqdagi orqa fon rasmlarini `world/panorama.ts` dagi sahnalardan qayta chizadi |
 
@@ -83,6 +84,8 @@ npm run site
 Sayt, o‘yin va onlayn server bitta portda ochiladi: `http://localhost:4321/game/`. Shu Wi-Fi’dagi telefon uchun manzilni server o‘zi yozadi. `npm run dev` dagi o‘yin ham onlayn uchun shu serverga ulanadi. Sozlamalar, tekshiruv qanday ishlashi: [docs/ONLINE.md](docs/ONLINE.md). Internetga chiqarish (`npm run deploy`): [docs/SERVER.md](docs/SERVER.md).
 
 Android ilovasi: `npm run android`, tafsiloti [docs/ANDROID.md](docs/ANDROID.md).
+
+Windows ilovasi, Google Play paketi va internetsiz bitta HTML fayl: `npm run nashr`, tafsiloti [docs/NASHR.md](docs/NASHR.md).
 
 `#xona=KODI` havolasi to‘g‘ri xonaga olib kiradi.
 

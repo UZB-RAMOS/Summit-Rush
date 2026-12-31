@@ -1,190 +1,119 @@
-/* Premium: mavsum ranglari (--main, --pair) oynaning o'zidan keladi. */
-.crown { position: relative; height: 44px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: rgb(17 20 23 / 0.86); color: var(--gold); }
-.crown .ico { width: 22px; }
-.crown b { font: 800 22px/1 var(--head); font-variant-numeric: tabular-nums; }
-.crown.mine { background: var(--gold); color: #1a1405; }
-.crown em { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--flame); color: #fff; font: 700 13px/1 var(--font); }
+.menu .crown.mine b { color: var(--sun); }
+/* Premium oynasi: mavsum surati butun ekranda, nomi va darajasi chapda, mukofotlar pastda. Rangi (--main, --pair) mavsumning o'zidan keladi. */
+#ui .pass > div:not(.page-bar) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0; overflow: hidden; background: color-mix(in srgb, var(--main) 14%, #050b10); isolation: isolate; }
+.pass > div:not(.page-bar)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--main) 12%, #050b10) 16%, transparent 52%), linear-gradient(transparent 28%, color-mix(in srgb, var(--main) 14%, #050b10) 54%); }
+.pass .face { position: absolute; z-index: -2; top: 0; right: 0; width: 80%; height: 37.2em; padding: 0; border-radius: 0; background: radial-gradient(60% 90% at 62% 50%, color-mix(in srgb, var(--main) 75%, #fff 8%), transparent); }
+#ui .pass .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 78% 50%; }
+#ui .pass .face.photo img { object-fit: cover; object-position: 50% 62%; }
+.pass .poster { width: 42.5em; padding: 3em 0 0 var(--edge-x); box-sizing: content-box; height: 26.6em; pointer-events: none; }
+.pass .poster button { pointer-events: auto; }
+.pass .over { display: flex; align-items: center; gap: 4em; }
+.pass .over i { padding: 0.5em 1.7em 0.5em 0.7em; display: flex; align-items: center; gap: 1.3em; border-radius: 0.3em; background: #57401c; font: 600 1.15em/1.2 var(--font); }
+.page.pass h1 { margin-top: 0.28em; font-size: 5.5em; white-space: nowrap; }
+.pass .progress { margin-top: 2.2em; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.9em; font-variant-numeric: tabular-nums; }
+.pass .progress b { font: 700 2.4em/0.9 var(--head); }
+.pass .progress span { font-size: 1.35em; font-weight: 700; line-height: 1; color: var(--sun); }
+.pass s { display: block; height: 0.7em; border-radius: 0.2em; background: rgb(200 215 225 / 0.18); overflow: hidden; }
+.pass .progress s { grid-column: 1 / -1; }
+.pass s i { display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--sun); }
+.pass .deeds { margin-top: 2.4em; display: flex; align-items: center; gap: 1.2em; }
+.pass .deeds :is(.get, .main) { min-width: 14em; min-height: 4.8em; }
+.pass .deeds :is(.get, .main) span { font-size: 1.35em; white-space: nowrap; }
+.pass .deeds .get + .main { background: var(--mint); }
+.pass .deeds .mine { margin: 0; display: flex; align-items: center; gap: 0.6em; font-weight: 700; color: var(--sun); }
+.pass main { min-width: 0; min-height: 0; padding: 1.6em var(--edge-x) calc(1.6em + env(safe-area-inset-bottom)) var(--edge-x); display: flex; flex-direction: column; }
+.pass nav { flex: none; margin-bottom: 1em; }
+.pass nav em { min-width: 1.6em; height: 1.6em; padding: 0 0.4em; display: grid; place-items: center; border-radius: 1em; background: var(--mint); color: var(--ink); font: 700 0.8em/1 var(--font); }
 
-#ui .pass > div { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: clamp(290px, 29vw, 400px) minmax(0, 1fr); align-items: stretch; align-content: normal; gap: 0; padding: 0; overflow: hidden; background: linear-gradient(100deg, color-mix(in srgb, var(--main) 34%, #0f1114), color-mix(in srgb, var(--main) 12%, #0f1114) 70%); }
-.pass main { min-width: 0; min-height: 0; padding: calc(var(--t) + 12px) calc(var(--r) + 8px) calc(var(--b) + 6px) 24px; display: flex; flex-direction: column; gap: 16px; }
-/* Mavsum plakati: shu oyning qismlari bilan bezalgan mashina. */
-.pass .poster { position: relative; isolation: isolate; min-width: 0; padding: calc(var(--t) + 14px) 22px calc(var(--b) + 12px) calc(var(--l) + 8px); display: flex; flex-direction: column; background: linear-gradient(168deg, color-mix(in srgb, var(--main) 92%, #fff), var(--main) 46%, color-mix(in srgb, var(--main) 42%, #08090b)); }
-.pass .poster::before { content: ''; position: absolute; z-index: -1; inset: 0; clip-path: polygon(0 57%, 100% 31%, 100% 45%, 0 71%); background: var(--pair); opacity: 0.9; }
-.pass h1 { font-size: clamp(46px, 5.4vw, 84px); line-height: 0.86; font-weight: 800; color: #fff; text-wrap: balance; }
-.pass .poster p { margin: 12px 0 0; display: flex; align-items: center; gap: 7px; font: 700 21px/1 var(--head); color: #fff; }
-.pass .poster .mine { margin-top: 14px; color: var(--gold); }
-.pass .poster p i { margin-left: 5px; font: 500 15px/1 var(--font); opacity: 0.88; }
-.pass .face { position: relative; flex: 1; min-height: 0; margin: 0 -18px 0 -16px; background: none; }
-#ui .pass .face img { object-position: 50% 45%; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 16px 12px rgb(0 0 0 / 0.5)); transition: transform 0.25s ease-out; }
-.pass .face:hover img { transform: translateX(5px); }
-.pass .progress { display: flex; align-items: center; gap: 13px; font-variant-numeric: tabular-nums; }
-.pass .progress > b { flex: none; width: 60px; height: 60px; display: grid; place-items: center; clip-path: polygon(50% 0, 100% 27%, 100% 73%, 50% 100%, 0 73%, 0 27%); background: var(--gold); color: #1a1405; font: 800 34px/1 var(--head); }
-.pass .progress > div { flex: 1; display: grid; gap: 8px; }
-.pass .progress span { font-size: 15px; font-weight: 600; color: #fff; }
-.pass .get { margin-top: 16px; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 6px; background: var(--gold); color: #1a1405; font: 800 25px/1 var(--head); }
-.pass .shut { position: absolute; z-index: 1; top: calc(var(--t) + 12px); right: calc(var(--r) + 8px); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 6px; background: var(--fill); }
-.pass .shut .ico { width: 22px; }
-.pass s { flex: 1; height: 8px; border-radius: 4px; background: rgb(242 244 246 / 0.14); overflow: hidden; }
-.pass s i { display: block; height: 100%; width: calc(var(--v) * 100%); border-radius: 4px; background: var(--gold); }
-.pass nav { margin-right: 60px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
-.pass nav button { flex: none; height: 46px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 6px; background: var(--fill); font: 700 21px/1 var(--head); }
-.pass nav [aria-pressed='true'] { background: var(--cream); color: var(--ink); }
-.pass nav [data-page='buy'][aria-pressed='false'] { color: var(--gold); }
-.pass nav em { min-width: 21px; height: 21px; padding: 0 5px; display: grid; place-items: center; border-radius: 11px; background: var(--flame); color: #fff; font: 700 13px/1 var(--font); }
-
-.pass .track { flex: 1 1 auto; min-height: 208px; max-height: 560px; display: flex; gap: 10px; }
-.pass .rows { flex: none; width: 66px; margin: 0; display: grid; grid-template-rows: 1fr 40px 1.25fr; align-items: center; font: 700 18px/1.05 var(--head); color: var(--cream); }
-.pass .rows span:last-child { display: grid; gap: 4px; color: var(--gold); }
-.pass .rows .ico { width: 26px; }
-.pass .lane { flex: 1; min-width: 0; margin: 0; padding: 0 0 6px; list-style: none; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: thin; scrollbar-color: rgb(242 244 246 / 0.25) transparent; }
-.pass .lane li { flex: none; width: 104px; display: grid; grid-template-rows: 1fr 40px 1.25fr; }
-.pass .lane li.big { width: 132px; }
-/* Yo'l: o'tilgan darajalar uzluksiz oltin chiziq bilan ulanadi. */
-.pass .lane li > b { position: relative; z-index: 0; display: grid; place-items: center; font: 800 20px/1 var(--head); color: var(--dim); font-variant-numeric: tabular-nums; }
-.pass .lane li > b::before { content: ''; position: absolute; z-index: -2; inset: 50% -4px auto; height: 4px; margin-top: -2px; background: rgb(242 244 246 / 0.16); }
-.pass .lane li > b::after { content: ''; position: absolute; z-index: -1; width: 38px; height: 28px; border-radius: 5px; background: #23272b; }
-.pass .lane .past > b { color: #1a1405; }
-.pass .lane .past > b::before, .pass .lane .past > b::after { background: var(--gold); }
-.pass .lane .next > b { color: #fff; }
-.pass .lane .next > b::after { box-shadow: 0 0 0 2px var(--gold); }
-.pass .lane button, .pass .none { position: relative; min-height: 80px; border-radius: 7px; }
-.pass .lane button { padding: 8px 4px; display: grid; place-items: center; align-content: center; gap: 12px; background: rgb(242 244 246 / 0.09); font: 700 22px/1 var(--head); font-variant-numeric: tabular-nums; }
-.pass .lane button[data-row='paid'] { background: linear-gradient(180deg, color-mix(in srgb, var(--main) 62%, #15181b), color-mix(in srgb, var(--main) 30%, #15181b)); }
-.pass .lane .part, .pass .lane .part[data-row='paid'] { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--pair) 78%, #fff), color-mix(in srgb, var(--main) 88%, #fff 5%) 62%, var(--main)); color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
-.pass .lane .part[data-row='paid'] { box-shadow: inset 0 0 0 2px var(--gold); }
-.pass .lane button > .ico { position: absolute; top: 7px; right: 7px; width: 18px; color: var(--gold); }
-.pass .lane .part > .ico { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8)); }
+.pass .track { flex: 0 1 auto; height: 18.4em; display: flex; gap: 0.75em; }
+.pass .rows { flex: none; width: 11.6em; margin: 0; display: grid; grid-template-rows: 2.2em 1fr 1fr; align-items: center; gap: 0.6em; font-size: 1em; color: var(--cream); }
+.pass .rows span { display: flex; align-items: center; gap: 1em; font-weight: 600; white-space: nowrap; }
+.pass .rows span { font-size: 1.4em; }
+.pass .rows span .ico { color: var(--mint); }
+.pass .rows span:last-child, .pass .rows span:last-child .ico { color: var(--sun); }
+.pass .lane { flex: 1; min-width: 0; margin: 0; padding: 0 0 0.6em; list-style: none; display: flex; gap: 0.75em; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: thin; scrollbar-color: rgb(160 190 210 / 0.35) transparent; }
+.pass .lane li { flex: none; width: 11.7em; display: grid; grid-template-rows: 2.2em minmax(0, 1fr) minmax(0, 1fr); gap: 0.6em; }
+.pass .lane li > b { display: grid; place-items: center; font: 700 1.6em/1 var(--head); color: #c4d0d9; font-variant-numeric: tabular-nums; }
+.pass .lane .past > b { color: var(--mint); }
+.pass .lane .next > b { color: var(--sun); }
+.pass .lane button, .pass .none { position: relative; min-width: 0; padding: 0 0.7em; display: flex; align-items: center; justify-content: center; gap: 0.75em; border-radius: 0.65em; border: 1px solid rgb(160 190 210 / 0.2); background: color-mix(in srgb, var(--main) 22%, #15202a); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pass .none { color: var(--dim); }
+.pass .lane button > span:last-of-type { font-size: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass .lane button[data-row='paid'] { background: color-mix(in srgb, var(--main) 58%, #101a22); }
+.pass .lane .next > :is(button, .none) { border: 2px solid var(--sun); }
+.pass .lane button:hover { border-color: rgb(190 210 225 / 0.6); }
 .pass .lane [aria-disabled='true'] { cursor: default; }
-.pass .lane .got > :not(.ico) { opacity: 0.4; }
-.pass .lane .got > .ico { inset: 0; margin: auto; width: 42px; }
-.pass .lane .ready, .pass .lane .ready.part { box-shadow: inset 0 0 0 3px var(--gold), 0 0 20px -3px var(--gold); }
-.pass .pile { display: flex; justify-content: center; }
-.pass .pile > * { width: 38px; height: 38px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4)); }
-.pass .pile > * + * { margin-left: -20px; }
-.pass .lane :is(.dot, .swatch) { width: 54px; height: 54px; }
-.pass .lane .swatch { border-radius: 8px; }
-.pass .lane .tag { padding: 7px 9px; font-size: 20px; }
-.pass :is(.dot, .swatch) { display: block; width: 34px; height: 34px; border-radius: 50%; }
-.pass .swatch { border-radius: 6px; }
-.pass .lane .dot.lit { height: 15px; border-radius: 5px; box-shadow: 0 0 14px 2px var(--glow); }
-.pass .dot:is(.metal, .pearl, .chrome, .gloss) { box-shadow: inset 0 6px 8px -4px rgb(255 255 255 / 0.65), inset 0 -6px 8px -5px rgb(0 0 0 / 0.6); }
-.pass .tag { padding: 4px 6px; border-radius: 3px; background: #f0f1f2; color: #121316; font: 800 13px/1 var(--head); font-style: normal; }
-.pass .row { flex: none; }
+.pass .lane button > .ico { position: absolute; top: 0.45em; right: 0.45em; width: 1em; color: var(--sun); }
+.pass .lane .got > :not(.ico) { opacity: 0.35; }
+.pass .lane .got > .ico { inset: 0; margin: auto; width: 2.4em; color: var(--mint); }
+.pass .lane .ready { border: 2px solid var(--mint); box-shadow: 0 0 1.4em -0.4em var(--mint); }
+.pass .pile { display: flex; }
+.pass .pile > * { width: 1.7em; height: 1.7em; }
+.pass .pile > * + * { margin-left: -0.9em; }
+.pass :is(.dot, .swatch, .tag) { flex: none; }
+.pass :is(.dot, .swatch) { width: 2.4em; height: 2.4em; border-radius: 50%; }
+.pass .swatch { border-radius: 0.4em; }
+.pass .dot.lit { width: 3em; height: 0.6em; border-radius: 1em; }
+.pass .tag { min-width: 0; height: 1.9em; font-size: 1.05em; }
+.pass .tag + span { display: none; }
 
-.pass .weeks { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgb(242 244 246 / 0.25) transparent; }
-.pass .weeks section { margin-top: 18px; }
-.pass .weeks ul { margin: 10px 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 6px; }
-.pass .weeks li { padding: 10px 12px; display: flex; align-items: center; gap: 12px; border-radius: 6px; background: var(--fill); font-variant-numeric: tabular-nums; }
-.pass .weeks li > .ico { width: 26px; }
-.pass .weeks li div { flex: 1; min-width: 0; display: grid; gap: 7px; }
-.pass .weeks li h3 { font-size: 16px; line-height: 1.2; font-weight: 600; }
-.pass .weeks li s { height: 4px; flex: none; }
-.pass .weeks li p { margin: 0; font-size: 14px; white-space: nowrap; }
-.pass .weeks li > b { color: var(--gold); font: 800 20px/1 var(--head); }
-.pass .weeks .done { opacity: 0.6; }
-.pass .weeks .shut-in { opacity: 0.62; }
-.pass .gold, .pass .shut-in > .ico { color: var(--gold); }
-.pass .gold { display: flex; align-items: center; gap: 7px; font: 700 20px/1 var(--head); }
-.pass .soon { margin: 0 0 6px; display: flex; align-items: center; gap: 9px; font-size: 15px; }
-.pass .unlock { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border-radius: 6px; background: var(--gold); color: #1a1405; font: 800 21px/1 var(--head); }
+.pass .weeks { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgb(160 190 210 / 0.35) transparent; }
+.page.pass :is(.weeks, .offer) h2 { margin-top: 0.8em; font-size: 2.2em; }
+.pass .weeks ul { margin: 0.9em 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8em; }
+.pass .weeks li { padding: 1em 1.4em; display: flex; align-items: center; gap: 1.2em; border-radius: 0.65em; border: 1px solid var(--edge); background: color-mix(in srgb, var(--main) 20%, #15202a); font-variant-numeric: tabular-nums; }
+.pass .weeks li > .ico { width: 2em; color: var(--mint); }
+.pass .weeks li div { flex: 1; min-width: 0; display: grid; gap: 0.7em; }
+.pass .weeks li h3 { font-size: 1.3em; line-height: 1.25; font-weight: 600; }
+.pass .weeks li s { height: 0.45em; }
+.pass .weeks li p { margin: 0; font-size: 1.2em; white-space: nowrap; }
+.pass .weeks li > b { color: var(--sun); font: 700 1.7em/1 var(--head); }
+.pass .weeks :is(.done, .shut-in) { opacity: 0.62; }
+.pass .gold, .pass .weeks .shut-in > .ico { color: var(--sun); }
+.pass .gold { display: flex; align-items: center; gap: 0.6em; font: 700 1.35em/1 var(--font); }
+.pass .soon { margin: 0 0 0.4em; display: flex; align-items: center; gap: 0.7em; }
+.pass .unlock { min-height: 3.2em; font-size: 1.25em; }
 
-.pass .offer { min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-.pass .offer ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; font-size: 18px; line-height: 1.3; }
-.pass .offer li { display: flex; align-items: center; gap: 14px; }
-.pass .offer li > :is(.ico, .coin, .gem) { flex: none; width: 28px; height: 28px; color: var(--gold); }
-.pass .deal p { margin: 0 0 12px; }
-.pass .gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 124px; gap: 8px; }
-.pass .gallery button { min-height: 0; padding: 10px 4px; display: grid; place-items: center; align-content: center; gap: 11px; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--gold); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--pair) 78%, #fff), color-mix(in srgb, var(--main) 88%, #fff 5%) 62%, var(--main)); color: #fff; font: 700 21px/1 var(--head); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
-.pass .gallery :is(.dot, .swatch) { width: 46px; height: 46px; }
-.pass .gallery .dot.lit { height: 14px; }
-.pass .gallery .tag { padding: 6px 8px; font-size: 18px; }
-.pass .deal .price { font: 800 44px/1 var(--head); color: var(--gold); }
-.pass a.main { pointer-events: auto; text-decoration: none; }
+.pass .offer { min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.6em 3em; align-items: start; }
+.pass .offer ul { margin: 0.3em 0 0; padding: 0; list-style: none; display: grid; gap: 1em; font-size: 1.35em; line-height: 1.3; }
+.pass .offer li { display: flex; align-items: center; gap: 1em; }
+.pass .offer li > :is(.ico, .coin, .gem) { flex: none; width: 1.5em; height: 1.5em; color: var(--sun); }
+.pass .deal p { margin: 0 0 0.6em; }
+.pass .deal form { margin-top: 1em; padding: 0; border: 0; }
+.pass .deal form .row { flex-wrap: nowrap; }
+.pass .gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 6.4em; gap: 0.8em; }
+.pass .gallery button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.8em; border-radius: 0.65em; border: 1px solid rgb(255 217 35 / 0.5); background: color-mix(in srgb, var(--main) 58%, #101a22); font-weight: 700; }
+.pass .gallery button > span:last-child { font-size: 1.25em; }
+.pass .deal .price { font: 700 3.4em/1 var(--head); color: var(--sun); }
+.pass a.main { pointer-events: auto; }
 .pass .codes ul { margin: 14px 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
-.pass .codes li { padding: 12px; border-radius: 6px; background: #1c1f23; font: 700 19px/1 ui-monospace, Consolas, monospace; user-select: text; -webkit-user-select: text; }
+.pass .codes li { padding: 12px; border-radius: 6px; background: #15202a; font: 700 19px/1 ui-monospace, Consolas, monospace; user-select: text; -webkit-user-select: text; }
 .pass .codes .row { margin-top: 12px; }
 
-/* Garajdagi izlari: tuning kataklari, vazifa kartalari. */
-.choices .royal small, .tasks .royal > div { color: var(--gold); }
-.choices .royal small .ico { width: 14px; }
-.fit.royal { background: var(--gold); color: #1a1405; }
-.tasks .royal { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
-.tasks .month > .ico, .tasks .royal > .ico { color: var(--gold); }
-.tasks .month > div .ico { color: var(--gold); }
-
-@media (prefers-reduced-motion: reduce) { .pass .face img { transition: none; } }
-@media (max-height: 520px) and (orientation: landscape) {
-  .crown { height: 38px; padding: 0 10px 0 8px; }
-  .crown .ico { width: 19px; }
-  .crown b { font-size: 19px; }
-  #ui .pass > div { grid-template-columns: clamp(170px, 27vw, 240px) minmax(0, 1fr); }
-  .pass main { gap: 8px; padding: calc(var(--t) - 2px) calc(var(--r) - 4px) calc(var(--b) - 8px) 12px; }
-  .pass .poster { padding: calc(var(--t) + 2px) 12px calc(var(--b) - 6px) max(14px, env(safe-area-inset-left)); }
-  .pass h1 { font-size: 38px; }
-  .pass .poster p { margin-top: 6px; font-size: 17px; flex-wrap: wrap; gap: 4px 6px; }
-  .pass .poster .mine { margin-top: 14px; color: var(--gold); }
-.pass .poster p i { margin-left: 0; font-size: 13px; }
-  .pass .face { margin: 0 -10px; }
-  .pass .progress { gap: 9px; }
-  .pass .progress > b { width: 42px; height: 42px; font-size: 24px; }
-  .pass .progress > div { gap: 5px; }
-  .pass .progress s { height: 6px; }
-  .pass .progress span { font-size: 13px; }
-  .pass .get { margin-top: 8px; min-height: 44px; font-size: 20px; }
-  .pass .shut { top: calc(var(--t) - 2px); right: calc(var(--r) - 4px); width: 44px; height: 40px; }
-  .pass nav { margin-right: 50px; }
-  .pass .weeks ul { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 6px 0; }
-  .pass .weeks li { padding: 6px 9px; gap: 9px; }
-  .pass .weeks li h3 { font-size: 14px; }
-  .pass .weeks li p { font-size: 13px; }
-  .pass nav button { height: 40px; padding: 0 13px; font-size: 18px; }
-  .pass .track { min-height: 0; }
-  .pass .rows { width: 50px; font-size: 15px; }
-  .pass .rows, .pass .lane li { grid-template-rows: 1fr 27px 1.15fr; }
-  .pass .lane { gap: 6px; }
-  .pass .lane li { width: 80px; }
-  .pass .lane li.big { width: 98px; }
-  .pass .lane li > b { font-size: 17px; }
-  .pass .lane li > b::after { width: 31px; height: 21px; }
-  .pass .lane button, .pass .none { min-height: 62px; }
-  .pass .lane button { padding: 4px 3px; gap: 6px; font-size: 17px; }
-  .pass .lane button > .ico { top: 4px; right: 4px; width: 14px; }
-  .pass .pile > * { width: 27px; height: 27px; }
-  .pass .pile > * + * { margin-left: -14px; }
-  .pass .lane :is(.dot, .swatch) { width: 34px; height: 34px; }
-  .pass .lane .dot.lit { height: 11px; }
-  .pass .lane .tag { padding: 5px 6px; font-size: 15px; }
-  .pass .row .main { min-height: 42px; height: 42px; }
-  .pass .weeks section { margin-top: 10px; }
-  .pass .offer { gap: 14px 20px; }
-  .pass .gallery { grid-auto-rows: 74px; gap: 6px; }
-  .pass .gallery button { padding: 6px 3px; gap: 7px; font-size: 16px; }
-  .pass .gallery :is(.dot, .swatch) { width: 30px; height: 30px; }
-  .pass .gallery .dot.lit { height: 10px; }
-  .pass .gallery .tag { padding: 4px 6px; font-size: 14px; }
-  .pass .offer ul { gap: 7px; font-size: 15px; }
-  .pass .offer li > :is(.ico, .coin, .gem) { width: 21px; height: 21px; }
-  .pass .deal p { margin-bottom: 7px; }
+@media (max-height: 640px) and (orientation: landscape) {
+  .pass .face { height: 19em; }
+  .pass .poster { width: 31em; height: 14.6em; padding-top: 0.9em; }
+  .pass .over { gap: 1.4em; }
+  .page.pass h1 { margin-top: 0.15em; font-size: 3em; }
+  .pass .progress { margin-top: 0.6em; gap: 0.5em; }
+  .pass .progress b { font-size: 1.8em; }
+  .pass .deeds { margin-top: 0.9em; }
+  .pass .deeds :is(.get, .main) { min-width: 11em; min-height: 3.5em; padding: 0 1em; }
+  .pass .deeds :is(.get, .main) span { font-size: 1.2em; }
+  .pass main { padding-block: 0.2em 0.6em; }
+  .pass nav { margin-bottom: 0.5em; }
+  .pass .track { height: 13.4em; }
+  .pass .rows { width: 9.4em; grid-template-rows: 1.7em 1fr 1fr; }
+  .pass .rows span { font-size: 1.2em; }
+  .pass .lane li { width: 9.6em; grid-template-rows: 1.7em minmax(0, 1fr) minmax(0, 1fr); }
+  .pass .weeks li { padding: 0.7em 1em; }
 }
-@media (max-height: 340px) and (orientation: landscape) { .pass .poster .get { display: none; } }
 @media (orientation: portrait) {
-  #ui .pass > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .pass .poster { padding-bottom: 14px; }
-  .pass .face { flex: none; height: clamp(120px, 21vh, 260px); }
-  .pass main { padding: 14px 14px calc(var(--b) + 4px); }
-  .pass nav { margin-right: 0; }
-  .pass .offer { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .pass > div:not(.page-bar)::before { background: linear-gradient(90deg, rgb(5 11 16 / 0.8), rgb(5 11 16 / 0.35)), linear-gradient(transparent 14em, color-mix(in srgb, var(--main) 14%, #050b10) 29em); }
+  .pass .face { width: 100%; height: 30em; }
+  .pass .poster { width: auto; box-sizing: border-box; padding-right: var(--edge-x); }
+  .page.pass h1 { font-size: 4.4em; }
+  .pass .track { height: 22em; }
+  .pass .rows { width: 9em; }
+  .pass .weeks ul { grid-template-columns: minmax(0, 1fr); }
+  .pass .offer { grid-template-columns: minmax(0, 1fr); }
 }
-/* Yorug' zalda ham o'qiladi: tepadagi sonlar va belgilar qorong'i taglikda. */
-.menu header .purse { height: 44px; padding: 0 12px 0 9px; border-radius: 22px; background: rgb(17 20 23 / 0.8); }
-.menu .burger:not([aria-expanded='true']) { background: rgb(17 20 23 / 0.8); }
-.menu .why { background: rgb(8 9 11 / 0.6); color: #fff; }
-.tasks .all.royal button { background: var(--gold); color: #1a1405; }
-@media (max-height: 520px) and (orientation: landscape) {
-  .menu header { gap: 9px; }
-  .menu header .purse { height: 38px; }
-  .menu .dock .tabs button:not([aria-selected='true']) { color: rgb(242 244 246 / 0.86); }
-}
-/* Maslahat qo'li pedal yozuvini yopmaydi. */
-#ui > .finger { right: calc(var(--r) + 2px); bottom: calc(var(--b) - 8px); }
-@media (max-height: 520px) { #ui > .finger .ico { width: 44px; } }

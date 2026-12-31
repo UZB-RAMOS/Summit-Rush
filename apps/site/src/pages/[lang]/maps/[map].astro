@@ -2,11 +2,12 @@
 import { Image } from 'astro:assets'
 import { CARS, LEVEL_MAPS, ROUTES, type MapId } from '@sr/content'
 import Crumbs from '../../../components/Crumbs.astro'
+import Icon from '../../../components/Icon.astro'
 import Layout from '../../../components/Layout.astro'
 import Profile from '../../../components/Profile.astro'
 import { GUIDE, quickest } from '../../../lib/guide.ts'
 import { gameHref, carHref, clock, MAP_SLUG, mapHref, mapPaths, num, type Lang } from '../../../lib/i18n.ts'
-import { mapImage } from '../../../lib/images.ts'
+import { mapImage, mapPhoto } from '../../../lib/images.ts'
 import { MAP_PAGE as T } from '../../../text/catalog.ts'
 import { MAP_TEXT } from '../../../text/maps.ts'
 import { UI } from '../../../text/ui.ts'
@@ -33,26 +34,27 @@ const facts = [
 ]
 ---
 <Layout lang={lang} page={page} title={T.title[lang].replace('{map}', name)} description={text.about[lang]} card={`map-${id}`} trail={trail} type="article">
-  <div class="top">
-    <Image src={mapImage(id)} alt={`${name}. ${text.look[lang]}`} widths={[640, 1100, 1600]} sizes="100vw" quality={74} loading="eager" fetchpriority="high" />
-  </div>
-  <div class="head" style={`--sky:${text.sky}`} data-night={text.night}>
+  <div class="cover">
+    <Image src={mapPhoto(id)} alt={`${name}. ${text.look[lang]}`} widths={[528, 1056]} sizes="100vw" quality={76} loading="eager" fetchpriority="high" />
+  <div class="head">
     <div class="wrap">
       <Crumbs lang={lang} trail={trail} />
       <h1>{name}</h1>
       <p class="lead">{text.about[lang]} {lang !== 'uz' && T.inGame[lang].replace('{map}', text.name.uz)}</p>
     </div>
   </div>
+  </div>
   <section class="wrap band">
     <h2>{T.profile[lang]}</h2>
     <p class="text">{T.profileNote[lang]}</p>
-    <div class="line"><Profile id={id} lang={lang} length={route.length} name={name} fill={text.ground} /></div>
+    <div class="line"><Profile id={id} lang={lang} length={route.length} name={name} /></div>
   </section>
   <div class="wrap body">
     <section>
       <h2>{T.tips[lang]}</h2>
       <ul>{text.tips[lang].map((t) => <li>{t}</li>)}</ul>
-      <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}</a></p>
+      <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}<Icon name="play" /></a></p>
+      <Image class="view" src={mapImage(id)} alt={T.inCar[lang]} widths={[480, 900]} sizes="(max-width: 860px) 92vw, 760px" quality={72} />
     </section>
     <section>
       <h2>{T.facts[lang]}</h2>
@@ -68,20 +70,23 @@ const facts = [
   </nav>
 </Layout>
 <style>
-  .top :global(img) { width: 100%; height: clamp(240px, 44vw, 620px); object-fit: cover; object-position: 50% 70%; }
-  .head[data-night='true'] { color: #fff; }
+  .cover { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(420px, 42vw, 820px); }
+  .cover > :global(img) { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+  .cover::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgb(6 12 20 / 0.8), rgb(6 12 20 / 0.25) 70%), linear-gradient(transparent 30%, var(--ink)); }
+  .cover .head { background: none; border: 0; }
   .line { margin-top: 28px; }
   .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px clamp(32px, 6vw, 88px); }
   .body h2, .others h2 { margin-bottom: 0.45em; font-size: clamp(32px, 3.2vw, 46px); }
   .body li + li { margin-top: 0.8em; }
   .body .row { margin-top: 1.8em; }
+  .body .view { margin-top: 32px; border-radius: 14px; border: 1px solid var(--edge); }
   h3 { margin: 1.5em 0 0.3em; }
   .small { margin-top: 12px; }
-  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 0.55em 0 0.5em; border-bottom: 1px solid var(--rule); }
+  dl div { display: flex; justify-content: space-between; gap: 20px; padding: 0.55em 0 0.5em; border-bottom: 1px solid var(--edge); }
   dt { font-weight: 600; }
   dd { margin: 0; text-align: right; }
   .others ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 32px; }
   .others li { margin: 0; }
-  .others a { display: inline-block; padding: 6px 0; font: 800 26px/1.1 var(--head); }
+  .others a { display: inline-block; padding: 6px 0; font: italic 800 26px/1.1 var(--head); text-transform: uppercase; }
   @media (max-width: 860px) { .body { grid-template-columns: minmax(0, 1fr); } }
 </style>

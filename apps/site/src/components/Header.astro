@@ -2,69 +2,64 @@
 import { BRAND } from '@sr/content'
 import { gameHref, href, type Lang } from '../lib/i18n.ts'
 import { UI } from '../text/ui.ts'
+import Icon from './Icon.astro'
+import Langs from './Langs.astro'
+import Logo from './Logo.astro'
 import Nav from './Nav.astro'
-interface Props { lang: Lang; page: string; over?: boolean }
-const { lang, page, over = false } = Astro.props
+interface Props { lang: Lang; page: string }
+const { lang, page } = Astro.props
+const short = { uz: 'O‘Z', ru: 'РУ', en: 'EN' }
 ---
-<header class:list={['bar', { over }]}>
+<header class="bar">
   <div class="wrap">
-    <a class="brand" href={href(lang)}>
-      <svg viewBox="0 0 40 34" width="40" height="34" aria-hidden="true"><path d="M7.5 1h29a3 3 0 0 1 3 3.7l-5.8 26A3 3 0 0 1 30.800 33H3a2.500 2.500 0 0 1-2.500-3l5-27A2.500 2.500 0 0 1 7.500 1z" fill="#f6c40a" /><path d="M7 27 16.500 10l4.600 8 3.200-4L32 27z" fill="#14181a" /></svg>
-      <span class="name">{BRAND.name.split(' ').map((w) => <b>{w} </b>)}</span>
-    </a>
+    <a class="brand" href={href(lang)} aria-label={BRAND.name}><Logo /></a>
     <div class="wide"><Nav lang={lang} page={page} /></div>
+    <details class="lang wide">
+      <summary aria-label={UI.language[lang]}><Icon name="globe" />{short[lang]}<Icon name="down" /></summary>
+      <Langs lang={lang} page={page} />
+    </details>
+    <a class="sign slim" href={gameHref(lang)}>{UI.play[lang]}<Icon name="play" /></a>
     <details class="menu">
       <summary>{UI.menu[lang]}</summary>
-      <div class="sheet"><Nav lang={lang} page={page} /></div>
+      <div class="sheet"><Nav lang={lang} page={page} /><Langs lang={lang} page={page} /></div>
     </details>
-    <a class="sign slim" href={gameHref(lang)}>{UI.play[lang]}</a>
   </div>
 </header>
 <style is:global>
-  .bar { background: var(--sky); position: relative; z-index: 3; }
-  .bar.over { position: absolute; inset: 0 0 auto; background: none; }
-  .bar > .wrap { display: flex; align-items: center; gap: 12px 26px; min-height: 76px; }
-  .bar .brand svg { flex: none; }
-  .bar .brand { display: flex; align-items: center; gap: 9px; margin-right: auto; padding: 5px 16px 5px 7px; border-radius: 9px; background: #14181a; box-shadow: 0 0 0 2px var(--sign), 0 0 0 4px #14181a; color: #fff; text-decoration: none; transform: skewX(-6deg); }
-  .bar .name { display: grid; font: 900 21px/0.88 var(--body); letter-spacing: 0.01em; text-transform: uppercase; }
-  .bar .name b { font-weight: inherit; }
-  .bar .name b + b { color: var(--sign); }
-  .bar nav { display: flex; gap: 4px 22px; }
-  .bar nav a { padding: 10px 0; text-decoration: none; white-space: nowrap; }
-  .bar nav a:hover { text-decoration: underline; }
-  .bar nav a[aria-current] { box-shadow: inset 0 -2px 0 var(--ink); }
-  .bar .langs { gap: 14px; }
-  .bar .wide { display: flex; gap: 40px; align-items: center; }
+  .bar { position: sticky; top: 0; z-index: 5; height: var(--bar); background: rgb(7 13 21 / 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--edge); }
+  .bar > .wrap { height: 100%; display: flex; align-items: center; gap: 0 clamp(18px, 2.2vw, 42px); }
+  .bar .brand { text-decoration: none; --logo: clamp(26px, 2.5vw, 48px); }
+  .bar .brand + .wide { margin: 0 auto 0 clamp(10px, 6vw, 126px); }
+  .bar .wide { height: 100%; }
+  .bar .wide > nav:not(.langs) { height: 100%; display: flex; gap: clamp(20px, 3.4vw, 66px); }
+  .bar .wide > nav:not(.langs) a { position: relative; display: flex; align-items: center; text-decoration: none; white-space: nowrap; font-weight: 600; font-size: clamp(15px, 1.08vw, 21px); }
+  .bar .wide > nav:not(.langs) a:hover { color: var(--sun); }
+  .bar .wide > nav:not(.langs) :is([aria-current], .now) { color: var(--sun); }
+  .bar .wide > nav:not(.langs) :is([aria-current], .now)::after { content: ''; position: absolute; inset: auto 0 -1px; height: 4px; background: var(--sun); }
+  .bar summary { cursor: pointer; list-style: none; font-weight: 600; }
+  .bar summary::-webkit-details-marker { display: none; }
+  .bar .lang { position: relative; font-size: clamp(15px, 1.05vw, 20px); }
+  .bar .lang summary { height: 100%; display: flex; align-items: center; gap: 0.6em; }
+  .bar .lang summary .ico + .ico, .bar .lang summary .ico:last-child { width: 1em; }
+  .bar .lang .langs { position: absolute; right: -14px; top: calc(100% - 8px); padding: 8px; display: grid; border-radius: 10px; border: 1px solid var(--edge); background: #14202c; }
+  .bar .langs a { padding: 9px 16px; border-radius: 6px; text-decoration: none; white-space: nowrap; }
+  .bar .langs a:hover { background: rgb(255 255 255 / 0.08); }
+  .bar .langs [aria-current] { color: var(--sun); font-weight: 700; }
   .bar .menu { display: none; }
-  /* Bosh sahifada sarlavha qatori rasm ustida: yozuv oq, til tanlash shisha tugmada. */
-  .bar.over { color: #fff; }
-  .bar.over > .wrap { max-width: none; padding-inline: clamp(18px, 5.4vw, 120px); min-height: 100px; }
-  .bar.over > .wrap > .sign { display: none; }
-  .bar.over .wide nav a { text-shadow: 0 1px 6px rgb(0 0 0 / 0.65); font-weight: 600; }
-  .bar.over .wide .langs { gap: 2px; padding: 4px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 12px; background: rgb(60 70 76 / 0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-  .bar.over .wide .langs a { padding: 6px 12px; border-radius: 8px; text-transform: uppercase; font-size: 16px; text-decoration: none; }
-  .bar.over .wide .langs a:hover { background: rgb(255 255 255 / 0.14); }
-  .bar.over .wide .langs a[aria-current] { background: rgb(255 255 255 / 0.24); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); font-weight: 700; }
-  .bar.over .sheet { color: var(--ink); }
-  @media (max-width: 1040px) {
-    .bar > .wrap { min-height: 66px; }
-    .bar.over > .wrap { min-height: 76px; }
-    .bar.over summary { padding: 0 14px; border: 1px solid rgb(255 255 255 / 0.3); border-radius: 12px; background: rgb(60 70 76 / 0.5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-    .bar .name { font-size: 18px; }
-    .bar .brand svg { width: 34px; height: 29px; }
+  @media (max-width: 1220px) {
+    .bar .brand { margin-right: auto; }
     .bar .wide { display: none; }
-    .bar .menu { display: block; order: 3; }
-    .bar summary { display: flex; align-items: center; min-height: 44px; padding: 0 4px; cursor: pointer; list-style: none; font-weight: 600; }
-    .bar summary::-webkit-details-marker { display: none; }
-    .bar summary::after { content: ''; width: 9px; height: 9px; margin: -5px 2px 0 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .bar [open] summary::after { margin-top: 4px; transform: rotate(225deg); }
-    .bar .sheet { position: absolute; inset: 100% 0 auto; display: grid; gap: 14px; padding: 8px var(--side) 26px; background: var(--sky); border-bottom: 1px solid var(--rule); }
-    .bar .sheet nav { display: grid; gap: 0; }
-    .bar .sheet nav a { padding: 12px 0; font-size: 20px; border-bottom: 1px solid var(--rule); }
-    .bar .sheet nav a[aria-current] { box-shadow: none; font-weight: 700; }
-    .bar .sheet .langs { display: flex; gap: 26px; }
-    .bar .sheet .langs a { border: 0; padding: 12px 6px 12px 0; }
+    .bar .menu { display: block; }
+    .bar .menu summary { display: flex; align-items: center; min-height: 44px; }
+    .bar .menu summary::after { content: ''; width: 9px; height: 9px; margin: -5px 2px 0 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .bar .menu[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+    .bar .sheet { position: absolute; inset: 100% 0 auto; display: grid; gap: 14px; padding: 8px var(--side) 26px; background: #0c1520; border-bottom: 1px solid var(--edge); }
+    .bar .sheet nav { display: grid; }
+    .bar .sheet nav:not(.langs) a { padding: 13px 0; font-size: 19px; font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--edge); }
+    .bar .sheet nav:not(.langs) [aria-current] { color: var(--sun); }
+    .bar .sheet .langs { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -12px; }
+    .bar .sheet .langs a { padding: 12px; }
   }
-  @media (max-width: 420px) { .bar > .wrap { gap: 10px 12px; } .bar .brand { padding-right: 12px; gap: 7px; } .bar .name { font-size: 16px; } .bar .brand svg { width: 30px; height: 26px; } .bar .sign { padding-inline: 14px; } }
-  @media (max-width: 350px) { .bar > .wrap { column-gap: 8px; } .bar .name { font-size: 14px; } .bar .brand svg { width: 25px; height: 21px; } .bar .sign { padding-inline: 11px; } }
+  @media (max-width: 420px) { .bar > .wrap { column-gap: 12px; } .bar .brand { --logo: 22px; } .bar .sign.slim { padding-inline: 11px; } .bar .sign.slim .ico { display: none; } }
+  @media (max-width: 350px) { .bar > .wrap { column-gap: 9px; } .bar .brand { --logo: 18px; } .bar .menu summary { font-size: 15px; } }
 </style>

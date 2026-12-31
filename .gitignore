@@ -24,3 +24,6 @@ apps/mobile/out/
 # Mashina modellari: skriptdan qayta yasaladigan Blender fayllari
 art/cars/blend/
 __pycache__/
+
+# Do'kon nashri: npm run nashr yig'adi (katta fayllar)
+/nashr/

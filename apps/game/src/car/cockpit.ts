@@ -76,7 +76,7 @@ export class Cockpit {
   private readonly wheel = new THREE.Group()
   private readonly owned: { dispose(): void }[] = []
   /** Orqa ko'zgudagi manzara: view.ts har bir necha kadrda chizadi. */
-  readonly behind = new THREE.WebGLRenderTarget(384, 96, { type: THREE.HalfFloatType, samples: 2 })
+  readonly behind = new THREE.WebGLRenderTarget(384, 96, { type: THREE.HalfFloatType, samples: 2, stencilBuffer: true })
   private readonly dials: { g: CanvasRenderingContext2D; map: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial }
   private readonly media: { g: CanvasRenderingContext2D; map: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null
   private readonly strip: THREE.MeshBasicMaterial

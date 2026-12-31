@@ -216,6 +216,45 @@ export function poplar(seed: number, tall: number, paint: Leaves, thin = 1): THR
   return t.build()
 }
 
+/** Botqoq sarvi: tagi suvda yoyilgan tana, tepada siyrak yassi toj, shoxlardan osilgan uzun yo'sin. */
+export function bayou(seed: number, tall: number, paint: Leaves, moss: number, thin = 1): THREE.BufferGeometry {
+  const t = new Tree(seed)
+  const trunk = new THREE.CylinderGeometry(1, 1, 1, thin < 1 ? 8 : 14, thin < 1 ? 5 : 9, true).translate(0, 0.5, 0)
+  const p = trunk.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const [a, y] = [Math.atan2(p.getZ(i), p.getX(i)), p.getY(i)]
+    // Ildiz qovurg'alari tepaga chiqqan sari yo'qoladi.
+    const root = Math.exp(-y * 9)
+    const r = tall * (0.017 + 0.017 * (1 - y) + 0.058 * root * (0.72 + 0.4 * Math.cos(a * 5 + seed)))
+    p.setXYZ(i, Math.cos(a) * r + Math.sin(y * 3 + seed) * 0.02 * tall * y, y * tall * 0.9 - 0.6, Math.sin(a) * r + Math.cos(y * 2.4 + seed) * 0.018 * tall * y)
+  }
+  trunk.computeVertexNormals()
+  const [bark, wet] = [new THREE.Color(paint.bark), new THREE.Color(paint.bark).multiplyScalar(0.45)]
+  const tone = new THREE.Color()
+  t.solid(trunk, (y) => tone.copy(wet).lerp(bark, THREE.MathUtils.clamp((y - 0.2) / 1.6, 0, 1)))
+  const puffs: Puff[] = []
+  const grey = new THREE.Color(moss)
+  for (let i = 0; i < 11; i++) {
+    const up = i / 10
+    const a = i * 2.4 + t.r() * 0.8
+    const reach = tall * (0.3 - 0.17 * up) * (0.75 + t.r() * 0.5)
+    const from = vec(Math.sin((0.5 + 0.38 * up) * 3 + seed) * 0.012 * tall, tall * (0.46 + 0.4 * up), 0)
+    const tip = vec(Math.cos(a) * reach, from.y + tall * (0.05 + 0.05 * t.r()), Math.sin(a) * reach)
+    t.rod(from, tip, 0.011 * tall * (1.2 - 0.6 * up), 0.003 * tall, paint.bark)
+    puffs.push([tip.x * 0.92, tip.y + 0.02 * tall, tip.z * 0.92, tall * (0.085 + 0.03 * t.r())])
+    if (i % 2 === 0) puffs.push([tip.x * 0.55, tip.y + 0.035 * tall, tip.z * 0.55, tall * 0.075])
+    // Yo'sin: shox bo'ylab osilgan uzun tutamlar.
+    for (let k = 0; k < Math.round(5 * thin ** 0.5); k++) {
+      const at = from.clone().lerp(tip, 0.3 + 0.7 * t.r())
+      const long = tall * (0.05 + 0.075 * t.r())
+      const turn = t.r() * 6.283
+      t.card('fir', at.clone().add(vec(0, -long * 0.92, 0)), vec(Math.cos(turn), 0, Math.sin(turn)).multiplyScalar(long * 0.34), vec(0, -long, 0), vec(Math.cos(a) * 0.5, 0.5, Math.sin(a) * 0.5), grey.clone().multiplyScalar(0.7 + 0.5 * t.r()))
+    }
+  }
+  dress(t, puffs, vec(0, tall * 0.62, 0), tall, tall * 0.4, Math.round(20 * thin), 0.05 * tall * thin ** -0.4, paint)
+  return t.build()
+}
+
 export function shrub(seed: number, paint: Leaves, thin = 1): THREE.BufferGeometry {
   const t = new Tree(seed)
   dress(t, [[0, 0.34, 0, 0.5], [0.52, 0.26, 0.14, 0.4], [-0.46, 0.24, -0.1, 0.38], [0.1, 0.24, 0.4, 0.34]], vec(0, 0, 0), 0.9, 0, Math.round(26 * thin), 0.22 * thin ** -0.4, paint)
