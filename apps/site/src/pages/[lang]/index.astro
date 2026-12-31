@@ -1,6 +1,6 @@
 ---
 import { getImage, Image } from 'astro:assets'
-import { CAR_KEYS, ROUTES, SURFACES, type CarKey } from '@sr/content'
+import { CAR_KEYS, ROUTES, SOUM, SURFACES, type CarKey } from '@sr/content'
 import CarCard from '../../components/CarCard.astro'
 import Icon from '../../components/Icon.astro'
 import Layout from '../../components/Layout.astro'
@@ -19,6 +19,7 @@ const lang = Astro.params.lang as Lang
 const road = await getImage({ src: photo('yol'), format: 'webp', quality: 76, widths: [640, 1040, 1632] })
 /** Jar qirg'og'i yo'l emas: mashina undan chiqib ketsin deb tishlashishi ataylab katta. */
 const grips = SURFACES.filter((s) => s.key !== 'bank').sort((a, b) => b.grip - a.grip)
+const soum = Object.values(SOUM)
 const valley = ROUTES[0]
 const FIRST: CarKey[] = ['cityCoupe', 'nexia', 'm8', 'monolit', 'solenne', 'vetta']
 const order = [...FIRST, ...CAR_KEYS.filter((k) => !FIRST.includes(k))]
@@ -123,7 +124,7 @@ const signs = ['cloud', 'ghost', 'calendar', 'camera'] as const
         <Image src={photo('yol')} alt="" widths={[480, 860]} sizes="(max-width: 860px) 94vw, 860px" quality={72} />
         <p class="brow">{T.main[lang]}</p>
         <h3>{T.free[lang]}</h3>
-        <ul>{T.freeList[lang].map((l) => <li><Icon name="check" />{l}</li>)}</ul>
+        <ul>{T.freeList[lang].map((l) => <li><Icon name="check" />{l.replace('{n}', String(CAR_KEYS.length - soum.length))}</li>)}</ul>
         <a class="sign" href={gameHref(lang)}>{UI.play[lang]}<Icon name="play" /></a>
       </article>
       <article class="paid">
@@ -131,6 +132,7 @@ const signs = ['cloud', 'ghost', 'calendar', 'camera'] as const
         <p class="brow">{T.monthly[lang]}</p>
         <h3>Premium</h3>
         <ul>{T.paidList[lang].map((l) => <li><Icon name="check" />{l}</li>)}</ul>
+        <p class="sold">{T.soldCars[lang].replace('{n}', String(soum.length)).replace('{from}', num(lang, Math.min(...soum))).replace('{to}', num(lang, Math.max(...soum)))}</p>
         <a class="sign quiet" href={`${gameHref(lang)}&premium=1`}>{T.rewards[lang]}<Icon name="crown" /></a>
       </article>
     </div>
@@ -221,6 +223,7 @@ const signs = ['cloud', 'ghost', 'calendar', 'camera'] as const
   .offers article:not(.paid) .brow, .offers article:not(.paid) li :global(.ico) { color: var(--mint); }
   .offers h3 { font-size: clamp(38px, 3.9vw, 76px); }
   .offers ul { margin: 1.1em 0 1.6em; padding: 0; list-style: none; font-weight: 600; font-size: clamp(16px, 1.15vw, 22px); }
+  .offers .sold { margin: 0 0 1.4em; }
   .offers li { display: flex; align-items: center; gap: 0.8em; }
   .offers li + li { margin-top: 0.75em; }
   .offers .paid li :global(.ico) { color: var(--sun); }

@@ -21,6 +21,7 @@ export const UI = {
   nav: { uz: 'Asosiy bo‘limlar', ru: 'Основные разделы', en: 'Main sections' },
   path: { uz: 'Sahifa yo‘li', ru: 'Путь к странице', en: 'Breadcrumb' },
   coins: { uz: 'tanga', ru: 'монет', en: 'coins' },
+  soum: { uz: 'so‘m', ru: 'сум', en: 'so‘m' },
   free: { uz: 'Boshidan ochiq', ru: 'Открыта сразу', en: 'Yours from the start' },
   metres: { uz: 'm', ru: 'м', en: 'm' },
   seconds: { uz: 's', ru: 'с', en: 's' },

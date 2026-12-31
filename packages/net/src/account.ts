@@ -27,10 +27,10 @@ export type ApiRequest = { device?: string } & (
   | { do: 'device' }
   /** `data` — faqat o'zgargan yozuvlar; bo'sh bo'lsa, yangilik bor-yo'qligi so'raladi. */
   | { do: 'save'; id: string; rev: number; data: Entries; mark: string }
-  /** Premium kodi: shu mavsumni (oxirgi haftada keyingisini ham) ochadi. Kod bir marta ishlaydi. */
+  /** Sotilgan kod: Premium kodi shu mavsumni (oxirgi haftada keyingisini ham), mashina kodi o'sha mashinani ochadi. Bir marta ishlaydi. */
   | { do: 'redeem'; id: string; code: string }
-  /** Yangi Premium kodlari: faqat o'yin egasining akkauntiga (server sozlamasidagi OWNER_LOGIN). */
-  | { do: 'mint'; id: string; count: number }
+  /** Yangi kodlar: faqat o'yin egasining akkauntiga (server sozlamasidagi OWNER_LOGIN). `car` — mashina kodi, bo'lmasa Premiumniki. */
+  | { do: 'mint'; id: string; count: number; car?: string }
   | { do: 'leave'; id: string }
   | { do: 'pass'; id: string; old: string; proof: string }
   | { do: 'erase'; id: string; proof: string }
@@ -40,8 +40,8 @@ export type ApiWhy = 'taken' | 'wrong' | 'busy' | 'bad' | 'conflict' | 'stranger
 /** `line` — akkaunt serverda har ochilganda yangi belgi: u almashgan bo'lsa, qurilmadagi oxirgi umumiy holat yaramaydi. */
 /** `marks` — oxirgi qabul qilingan yuborishlar belgisi: javobi yo'lda yo'qolgan bo'lsa, qurilma shundan biladi. */
 /** `google` — Google ulangan, `bare` — parol hali qo'yilmagan. */
-/** Serverdagi huquqlar: `pass` — Premium olingan mavsumlar, `owner` — o'yin egasi. Ularni faqat server beradi. */
-export interface Perks { pass?: number[]; owner?: true }
+/** Serverdagi huquqlar: `pass` — Premium olingan mavsumlar, `cars` — pulga olingan mashinalar, `owner` — o'yin egasi. Ularni faqat server beradi. */
+export interface Perks { pass?: number[]; cars?: string[]; owner?: true }
 export const PREMIUM_CODE_LENGTH = 12
 export const MINT_MAX = 20
 export interface AccountView extends Perks { id: string; login: string; rev: number; data: Entries; marks: string[]; line?: string; google?: true; bare?: true }
@@ -60,6 +60,8 @@ export interface ApiReply {
   ticket?: string
   /** `save` va `redeem` javobida: huquqlarning hozirgi holati. */
   perks?: Perks
+  /** `redeem`: kod shu mashinani ochdi. */
+  car?: string
   /** `mint`: yangi kodlar va hozirgacha berilgan-ishlatilganlari soni. */
   codes?: string[]
   made?: number

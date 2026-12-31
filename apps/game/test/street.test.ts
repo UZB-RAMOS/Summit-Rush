@@ -1,3 +1,4 @@
+import { GLOW } from '../src/world/glow.ts'
 import { generateTrack } from '@sr/sim'
 import * as THREE from 'three'
 import { expect, test } from 'vitest'
@@ -15,7 +16,7 @@ function boxes(street: Street, key: string): Box[] {
   for (const g of street.group.children) for (const o of g.children) {
     if (!(o instanceof THREE.InstancedMesh)) continue
     const mat = o.material as THREE.Material
-    if ((mat instanceof THREE.ShaderMaterial ? (mat.blending === THREE.AdditiveBlending ? 'aks' : o.geometry.attributes.part ? 'lavha' : 'tutun') : mat.customProgramCacheKey()) !== key) continue
+    if ((mat instanceof THREE.ShaderMaterial ? (mat.blending === GLOW.blending ? 'aks' : o.geometry.attributes.part ? 'lavha' : 'tutun') : mat.customProgramCacheKey()) !== key) continue
     o.geometry.computeBoundingBox()
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m)

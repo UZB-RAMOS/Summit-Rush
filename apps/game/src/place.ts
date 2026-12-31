@@ -1,3 +1,4 @@
+import { SOUM, type CarKey } from '@sr/content'
 import { t } from './lang/index.ts'
 
 /**
@@ -7,6 +8,9 @@ import { t } from './lang/index.ts'
 export const IN_APP = import.meta.env.VITE_APP === '1' || (typeof location !== 'undefined' && location.host === 'appassets.androidplatform.net')
 /** Do'kon nusxasi (npm run nashr): bir kishilik, internetsiz. Akkaunt, do'stlar, onlayn va Premium sotuvi ko'rinmaydi. */
 export const SOLO = import.meta.env.VITE_SOLO === '1'
+
+/** Mashinaning so'mdagi narxi; 0 — tangaga olinadi. Do'kon nusxasida sotuv yo'q, hammasi tangaga. */
+export const soumOf = (car: CarKey): number => (SOLO ? 0 : SOUM[car] ?? 0)
 
 /** Ilova uchun saytning manzili, masalan https://domen.uz. Server ochilguncha bo'sh. */
 const site = ((import.meta.env.VITE_SITE as string | undefined) ?? '').replace(/\/+$/, '')

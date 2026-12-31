@@ -1,3 +1,4 @@
+import { GLOW } from './world/glow.ts'
 import { WEB_S, type RocketSpot } from '@sr/sim'
 import * as THREE from 'three'
 import type { Footprint } from './car/contact.ts'
@@ -131,7 +132,7 @@ export class Rocketry {
       [fins, std(0x7a4dff, 0.6)],
     ]
     this.halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.03, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xa98bff).multiplyScalar(1.7), transparent: true, opacity: 0.9, depthWrite: false }))
-    this.blaze = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+    this.blaze = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(2), transparent: true, opacity: 0.85, ...GLOW, depthWrite: false })
     for (let i = 0; i < POOL; i++) {
       const g = this.rocket()
       g.add(this.halo.clone())

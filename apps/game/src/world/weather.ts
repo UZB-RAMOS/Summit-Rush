@@ -1,3 +1,4 @@
+import { GLOW } from './glow.ts'
 import * as THREE from 'three'
 import { hash } from './noise.ts'
 
@@ -41,7 +42,7 @@ export class WeatherField {
       v: { value: new THREE.Vector3(...k.v) }, drift: { value: new THREE.Vector3() }, size: { value: k.size }, sway: { value: k.sway }, blink: { value: +(kind === 'fireflies') }, wall: { value: 1e3 }, rush: { value: new THREE.Vector3() }, light: { value: new THREE.Color(1, 1, 1) },
     }
     const material = new THREE.ShaderMaterial({
-      uniforms: this.uniforms, transparent: true, depthWrite: false, blending: k.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+      uniforms: this.uniforms, transparent: true, depthWrite: false, ...(k.add ? GLOW : {}),
       vertexShader: `attribute vec4 seed; uniform vec3 centre, v, drift, rush; uniform float time, scale, size, sway, blink, wall; varying float a, turn, own;
         const vec3 box = vec3(${BOX.map((b) => b.toFixed(1)).join(', ')});
         void main(){

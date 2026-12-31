@@ -1,4 +1,4 @@
-import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, levelGems, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
+import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, levelGems, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, SOUM, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
 import type { Entries } from '@sr/net'
 import { mixesOf, newPass, parse, read, textOf, type Data, type Pass } from './save.ts'
 
@@ -57,7 +57,8 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
   let again = 0 // xuddi shunday qaytadigan olmos
   for (const k of new Set([...Object.keys(mine.cars), ...Object.keys(theirs.cars)]) as Set<CarKey>) {
     const [a, b, o] = [mine, theirs, base].map((d) => d?.cars[k])
-    if (a && b && !o) twice += CARS[k].price
+    // Pulga olingan mashina tanga emas: ikkala qurilmada chiqqani uchun hech narsa qaytmaydi.
+    if (a && b && !o && !SOUM[k]) twice += CARS[k].price
     cars[k] = NO_UPGRADES.map((_, i) => {
       const from = o?.[i] ?? 0
       if (a && b) for (let l = from; l < Math.min(a[i], b[i]); l++) twice += upgradeCost(CARS[k], l)

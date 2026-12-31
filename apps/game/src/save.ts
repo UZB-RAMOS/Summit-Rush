@@ -1,4 +1,5 @@
 import { CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, KITS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, levelGems, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, PROVING, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
+import { soumOf } from './place.ts'
 import { store } from './store.ts'
 
 /** Yozuv shaklining tartib raqami. Shakl o'zgarsa oshiriladi va eskisini o'qish `read` da qoladi. */
@@ -222,6 +223,15 @@ export class Save {
   onwrite: () => void = () => {}
   /** Shu mavsumning Premiumi olinganmi: buni server aytadi (`account/accounts.ts`). */
   premium: (season: number) => boolean = () => false
+  /** Pulga olingan mashinalar: ularni ham server aytadi. */
+  given: () => string[] = () => []
+  /** Pulga olingan mashina garajga qo'yiladi. Yangisi bo'lsa — true. */
+  collect(): boolean {
+    const fresh = CAR_KEYS.filter((k) => !this.owns(k) && this.given().includes(k))
+    for (const k of fresh) this.data.cars[k] = [...NO_UPGRADES]
+    if (fresh.length) this.write()
+    return fresh.length > 0
+  }
   private extra: Raw
 
   constructor() {
@@ -318,7 +328,7 @@ export class Save {
   }
 
   buy(key: CarKey, swap = false): boolean {
-    if (this.owns(key) || !this.pay({ coins: CARS[key].price, gems: 0 }, swap)) return false
+    if (this.owns(key) || soumOf(key) || !this.pay({ coins: CARS[key].price, gems: 0 }, swap)) return false
     this.data.cars[key] = [...NO_UPGRADES]
     this.data.car = key
     this.write()

@@ -6,7 +6,7 @@ export type V3 = [number, number, number]
 export type Paint = number | ((x: number, y: number, z: number, ny: number) => THREE.Color)
 
 /** Yorug'lik sochadigan qismlar alohida materialda: `glow` — nur, `solid` — oddiy yuza. */
-export interface PropShape { solid: THREE.BufferGeometry; glow?: THREE.BufferGeometry; /** 100 metrdan uzoqda shu yengil nusxa chiziladi. */ far?: THREE.BufferGeometry; /** Yo'l qiyaligiga ergashadi (panjara, quvur). */ along?: boolean; /** Ostidagi soya dog'i: radius yoki yarim bo'yi va yarim eni. */ shade?: number | [number, number]; /** Barg lavhalari: alohida, teshikli material. */ leafy?: boolean; /** Chiroq shu'lasining rangi; berilmasa — xaritaniki, 0 — shu'lasiz. */ halo?: number }
+export interface PropShape { solid: THREE.BufferGeometry; /** Yuzasi silliq: qirralari modelning o'zida. */ smooth?: boolean; glow?: THREE.BufferGeometry; /** 100 metrdan uzoqda shu yengil nusxa chiziladi. */ far?: THREE.BufferGeometry; /** Yo'l qiyaligiga ergashadi (panjara, quvur). */ along?: boolean; /** Ostidagi soya dog'i: radius yoki yarim bo'yi va yarim eni. */ shade?: number | [number, number]; /** Barg lavhalari: alohida, teshikli material. */ leafy?: boolean; /** Chiroq shu'lasining rangi; berilmasa — xaritaniki, 0 — shu'lasiz. */ halo?: number }
 
 export const tint = new THREE.Color()
 /** Qismlarni bitta geometriyaga qo'shadi, rang uchlarda saqlanadi. */

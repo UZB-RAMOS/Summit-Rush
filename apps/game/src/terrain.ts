@@ -1,3 +1,4 @@
+import { GLOW } from './world/glow.ts'
 import { t } from './lang/index.ts'
 import { SURFACES } from '@sr/content'
 import { TRACK_AFTER, TRACK_BEFORE, type Track } from '@sr/sim'
@@ -110,6 +111,9 @@ function board(text: string, w: number, h: number, fg: string): THREE.Mesh {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, fog: false }))
 }
 
+/** Bir-birining ichiga kirib qolmasligi kerak bo'lgan narsalarning yarim eni, metr. */
+const WIDTH: Partial<Record<Prop, number>> = { stall: 2.2, cypress: 1.2, poplar: 1.2, blossom: 2.2, jars: 0.7, tapchan: 1.6 }
+
 export class Terrain {
   readonly group = new THREE.Group()
   readonly uniforms: GroundUniforms = {
@@ -131,8 +135,8 @@ export class Terrain {
   private readonly spot = spotTexture()
   private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
   private readonly shade = new THREE.MeshBasicMaterial({ map: this.spot, color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-  private readonly pool = new THREE.MeshBasicMaterial({ map: this.spot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-  private readonly halo = new THREE.PointsMaterial({ map: this.spot, size: 2.6, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true })
+  private readonly pool = new THREE.MeshBasicMaterial({ map: this.spot, transparent: true, depthWrite: false, ...GLOW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  private readonly halo = new THREE.PointsMaterial({ map: this.spot, size: 2.6, transparent: true, opacity: 0.5, depthWrite: false, ...GLOW, vertexColors: true })
   private readonly start = new THREE.Group()
   private readonly chunks = new Map<number, THREE.Group>()
   private readonly ground: THREE.Material
@@ -355,7 +359,7 @@ export class Terrain {
       const soft = SWAY[prop] ?? 0
       kit = {
         shape,
-        solid: !this.tier ? (this.flat ??= weathered(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { snow: 0.7 })) : shape.leafy ? this.leaves! : weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth, side: soft ? THREE.DoubleSide : THREE.FrontSide }), { sway: soft, snow: soft ? 0.45 : 1, rough: this.tier ? ROUGH[prop] : undefined }),
+        solid: !this.tier ? (this.flat ??= weathered(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { snow: 0.7 })) : shape.leafy ? this.leaves! : weathered(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: !smooth && !shape.smooth, side: soft ? THREE.DoubleSide : THREE.FrontSide }), { sway: soft, snow: soft ? 0.45 : 1, rough: this.tier ? ROUGH[prop] : undefined }),
         glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.4, 2.4, 2.4) }),
       }
       this.props.set(prop, kit)
@@ -387,6 +391,7 @@ export class Terrain {
       list.push([[prop, step, [-d, -c], size], n + 40, true])
       return list
     })
+    const taken: [x: number, z: number, r: number][] = []
     places.forEach(([[prop, every, [z0, z1], [s0, s1]], n, other]) => {
       if (!this.tier && SMALL.has(prop)) return
       const kit = this.kit(prop)
@@ -396,9 +401,15 @@ export class Terrain {
       const margin = fixed ? Math.max(0.5, kit.shape.along ? 0 : typeof kit.shape.shade === 'number' ? kit.shape.shade : (kit.shape.shade?.[0] ?? 0)) : 9
       for (let i = Math.ceil(from / every); i * every < from + CHUNK; i++) {
         const r = (k: number) => hash(i, n * 16 + k)
-        const x = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
         const z = z0 + (z1 - z0) * r(2)
         const scale = s0 + (s1 - s0) * r(3)
+        const near = i * every + (fixed ? 0 : (r(1) - 0.5) * every * 0.9)
+        // Daraxt rasta yoki boshqa daraxt ichidan o'sib chiqmaydi: yonidagi bo'sh joyga suriladi.
+        const room = WIDTH[prop] ? WIDTH[prop] * scale : 0
+        const step = room && [0, 3, -3, 5, -5, 7.5, -7.5].find((d) => !taken.some(([a, b, c]) => Math.hypot(near + d - a, z - b) < c + room))
+        if (step === undefined) continue
+        const x = near + step
+        if (room) taken.push([x, z, room])
         if (!this.open(x, z, margin, fixed)) continue
         if (SWAY[prop] && this.orchard?.wet(x, z)) continue
         if ((prop === 'bayou' || prop === 'deadTree' || (prop === 'snowPine' && Math.abs(z) > ROAD + 9)) && Math.abs(z) < ROAD + 31 && this.street?.busy(x, z > 0 ? 1 : -1, 2.6)) continue

@@ -252,6 +252,8 @@ test('toʻr raketasi: yoʻldan olinadi, Q tepadagi oynani ochadi, tanlangan raqi
   const { page, problems } = await player(browser)
   await more(page, 'Onlayn poyga')
   await page.getByRole('button', { name: 'Xona ochish' }).click()
+  // Tasodifiy xaritaga ishonilmaydi: qum va neftda bot raketaning yonidan oʻtib ketadi.
+  await page.locator('select[name=map]').selectOption('vodiy')
   await page.getByRole('button', { name: 'Boshlash', exact: true }).click()
   await until(page, (s) => s.race && !s.menu)
   await drive(page)

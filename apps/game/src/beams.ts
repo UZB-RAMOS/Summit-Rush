@@ -1,3 +1,4 @@
+import { GLOW } from './world/glow.ts'
 import * as THREE from 'three'
 import type { CarModel } from './carModel.ts'
 import type { Look } from './world/climate.ts'
@@ -15,7 +16,7 @@ export class Beams {
     const p = [1, -1].flatMap((side) => [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]].flatMap(([x, y]) => [x, y, side]))
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...GLOW,
       vertexShader: `uniform float width, far; varying vec2 at; varying float own;
         void main(){ at = position.xy; own = position.z > 0. ? 1. : far; float half_ = .07 + position.x * 1.25;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * ${LONG.toFixed(1)}, position.y * half_ - position.x * .75, position.z * width, 1.); }`,

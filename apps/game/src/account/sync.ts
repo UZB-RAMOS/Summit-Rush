@@ -80,8 +80,8 @@ export class Sync {
     if (reply.ok) {
       if (asking) { store.remove('sent'); return true }
       if (some) setBase(id, { ...baseOf(id), ...now })
-      const perks = JSON.stringify([a.pass, a.owner]) !== JSON.stringify([reply.perks?.pass, reply.perks?.owner])
-      change(id, { rev: reply.rev ?? a.rev, ...(reply.perks ? { pass: reply.perks.pass, owner: reply.perks.owner } : {}) })
+      const perks = JSON.stringify([a.pass, a.cars, a.owner]) !== JSON.stringify([reply.perks?.pass, reply.perks?.cars, reply.perks?.owner])
+      change(id, { rev: reply.rev ?? a.rev, ...(reply.perks ? { pass: reply.perks.pass, cars: reply.perks.cars, owner: reply.perks.owner } : {}) })
       store.remove('sent')
       if (reply.perks && perks) this.changed()
       this.show('saved')
@@ -99,7 +99,7 @@ export class Sync {
     if (all.save !== mine.save) this.save.adopt(all.save)
     setBase(id, theirs)
     store.remove('sent')
-    change(id, { rev, line: reply.account.line, pass: reply.account.pass, owner: reply.account.owner })
+    change(id, { rev, line: reply.account.line, pass: reply.account.pass, cars: reply.account.cars, owner: reply.account.owner })
     this.changed()
     return true
   }

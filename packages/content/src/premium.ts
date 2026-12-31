@@ -1,3 +1,4 @@
+import type { CarKey } from './cars.ts'
 import { dayOf, dayStart } from './daily.ts'
 import { LADDERS, PEAKS, type Stat } from './tasks.ts'
 
@@ -127,6 +128,8 @@ export const isPeak = (stat: Stat) => PEAKS.includes(stat)
 
 /** Premium kodini shu Telegram manzilidan olishadi (saytdagi aloqa bilan bir xil). */
 export const PREMIUM_SELLER = 'Javohirbek_10_03'
+/** Pulga sotiladigan mashinalar, so'm: eng qimmat beshtasi. Tangaga olinmaydi, Premium kabi kod bilan ochiladi va butunlay qoladi. */
+export const SOUM: Partial<Record<CarKey, number>> = { impuls: 80_000, piuma: 105_000, libellula: 130_000, parsek: 155_000, tovron: 180_000 }
 /** Ega oynasidagi tugmalar: bir bosishda nechta kod chiqadi. */
 export const MINT_STEPS = [1, 5, 10]
 /** Narxi hali belgilanmagan: egasi aytgach, shu yerga yoziladi ("25 000 soʻm"). `null` — oynada narx ko'rinmaydi. */

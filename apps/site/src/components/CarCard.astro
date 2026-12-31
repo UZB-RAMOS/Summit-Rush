@@ -1,7 +1,7 @@
 ---
 /** Mashina kartasi: surati, nomi va narxi. */
 import { Image } from 'astro:assets'
-import { CARS, type CarKey } from '@sr/content'
+import { CARS, SOUM, type CarKey } from '@sr/content'
 import { carHref, num, type Lang } from '../lib/i18n.ts'
 import { carPhoto } from '../lib/images.ts'
 import { UI } from '../text/ui.ts'
@@ -13,7 +13,7 @@ const car = CARS[id]
 <a class="car" href={carHref(lang, id)}>
   <Image src={carPhoto(id)} alt="" widths={[360, 736]} sizes="(max-width: 620px) 92vw, (max-width: 1100px) 46vw, 560px" quality={78} />
   <b>{car.name}</b>
-  {car.price ? <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffc62b" /><path d="M10 5l4.600 8.500H5.400z" fill="none" stroke="#7d5c12" stroke-width="1.600" stroke-linejoin="round" /></svg>{num(lang, car.price)}<i class="sr"> {UI.coins[lang]}</i></span>
+  {SOUM[id] ? <span><Icon name="crown" />{num(lang, SOUM[id]!)} {UI.soum[lang]}</span> : car.price ? <span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ffc62b" /><path d="M10 5l4.600 8.500H5.400z" fill="none" stroke="#7d5c12" stroke-width="1.600" stroke-linejoin="round" /></svg>{num(lang, car.price)}<i class="sr"> {UI.coins[lang]}</i></span>
     : <span class="own"><Icon name="check" />{UI.free[lang]}</span>}
 </a>
 <style>

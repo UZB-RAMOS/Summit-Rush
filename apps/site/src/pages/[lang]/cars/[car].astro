@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets'
-import { CAR_KEYS, CARS, ROUTES, type CarKey, upgraded } from '@sr/content'
+import { CAR_KEYS, CARS, ROUTES, SOUM, type CarKey, upgraded } from '@sr/content'
 import CarCard from '../../../components/CarCard.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Grade from '../../../components/Grade.astro'
@@ -37,7 +37,7 @@ const specs = [
         <Crumbs lang={lang} trail={trail} />
         <h1>{car.name} <em>{car.version}</em></h1>
         <p class="lead">{text.about[lang]}</p>
-        <p class="price">{car.price ? `${num(lang, car.price)} ${UI.coins[lang]}` : UI.free[lang]}</p>
+        <p class="price">{SOUM[key] ? `${num(lang, SOUM[key]!)} ${UI.soum[lang]}` : car.price ? `${num(lang, car.price)} ${UI.coins[lang]}` : UI.free[lang]}</p>
         <p class="row"><a class="sign" href={gameHref(lang)}>{UI.play[lang]}<Icon name="play" /></a></p>
       </div>
       <Image src={carPhoto(key)} alt={car.name} widths={[400, 736]} sizes="(max-width: 860px) 92vw, 900px" quality={80} loading="eager" fetchpriority="high" />

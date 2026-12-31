@@ -1,3 +1,4 @@
+import { built } from './blender.ts'
 import * as THREE from 'three'
 import { crown, poplar } from './foliage.ts'
 import { hash } from './noise.ts'
@@ -74,7 +75,9 @@ export const CITY: Record<Extract<Prop, 'clayWall' | 'stall' | 'jars' | 'tapchan
     // Osilgan suzani mato.
     parts.push([box(1.1, 1.3, 0.03, -0.8, 1.45, -0.82), 0x8c2438], [box(1.2, 1.3, 0.03, 0.75, 1.45, -0.82), 0x23456f])
     for (const [x, c] of [[-0.8, 0xe9c45a], [0.45, 0xd9534f], [1.05, 0xe9dcc0]] as const) parts.push([star(0.26, x, 1.5, -0.79, 8, 0.7), c])
-    return { solid: join(parts), shade: [2.1, 1.3] }
+    const old = join(parts)
+    const model = built('rasta')
+    return model ? { solid: model, far: old, smooth: true, shade: [2.1, 1.3] } : { solid: old, shade: [2.1, 1.3] }
   },
   /** Sopol ko'zalar. */
   jars: () => {

@@ -80,9 +80,9 @@ export const HOME = {
   main: { uz: 'Asosiy o‘yin', ru: 'Основная игра', en: 'The main game' },
   free: { uz: 'Bepul', ru: 'Бесплатно', en: 'Free' },
   freeList: {
-    uz: ['Barcha mashina va xaritalarni ochish', 'Yo‘lda tanga va olmos yig‘ish', 'Do‘stlar bilan onlayn poyga'],
-    ru: ['Открыть все машины и карты', 'Собирать монеты и алмазы на дороге', 'Онлайн-гонки с друзьями'],
-    en: ['Unlock every car and map', 'Collect coins and diamonds on the road', 'Race friends online'],
+    uz: ['{n} mashina va barcha xaritalarni ochish', 'Yo‘lda tanga va olmos yig‘ish', 'Do‘stlar bilan onlayn poyga'],
+    ru: ['Открыть машины ({n}) и все карты', 'Собирать монеты и алмазы на дороге', 'Онлайн-гонки с друзьями'],
+    en: ['Unlock {n} cars and every map', 'Collect coins and diamonds on the road', 'Race friends online'],
   } as Text<string[]>,
   monthly: { uz: 'Ixtiyoriy oylik obuna', ru: 'Месячная подписка по желанию', en: 'Optional monthly pass' },
   paidList: {
@@ -90,6 +90,7 @@ export const HOME = {
     ru: ['Особые украшения', 'Дополнительные миссии', 'Больше монет и алмазов'],
     en: ['Special decorations', 'Extra missions', 'More coins and diamonds'],
   } as Text<string[]>,
+  soldCars: { uz: 'Eng qimmat {n} mashina alohida sotiladi: {from}–{to} so‘m, bir marta.', ru: '{n} самых дорогих машин продаются отдельно: {from}–{to} сум, один раз.', en: 'The {n} dearest cars are sold separately: {from}–{to} so‘m, paid once.' },
   rewards: { uz: 'Mukofotlar', ru: 'Награды', en: 'Rewards' },
   photoAlt: { uz: 'O‘yindagi foto rejimi: qizil mashina shom yorug‘ida', ru: 'Фоторежим в игре: красная машина на закате', en: 'Photo mode in the game: a red car at sunset' },
 }

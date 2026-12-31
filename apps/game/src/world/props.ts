@@ -1,3 +1,4 @@
+import { built } from './blender.ts'
 import * as THREE from 'three'
 import { CITY } from './city.ts'
 import { bayou, crown, fir, poplar, shrub, type Leaves } from './foliage.ts'
@@ -87,7 +88,9 @@ export const PROPS: Record<Prop, (rich?: boolean) => PropShape> = {
   }),
   container: () => {
     const ribs: [THREE.BufferGeometry, Paint][] = Array.from({ length: 15 }, (_, i) => [box(0.12, 2.3, 0.06, -2.8 + i * 0.4, 1.05, 1.22), 0x2f5468])
-    return { solid: join([[box(6, 2.5, 2.4, 0, 1.05), 0x27475a], ...ribs, [box(6.04, 0.12, 2.5, 0, 2.3), 0x1c3442]]), shade: 3.9 }
+    const model = built('konteyner', 'mat', 0x3f7391)
+    const old = join([[box(6, 2.5, 2.4, 0, 1.05), 0x27475a], ...ribs, [box(6.04, 0.12, 2.5, 0, 2.3), 0x1c3442]])
+    return model ? { solid: model, far: old, smooth: true, shade: 3.9 } : { solid: old, shade: 3.9 }
   },
   flag: () => {
     const cloth = new THREE.PlaneGeometry(0.9, 0.42, 6, 1).translate(0.47, 2.2, 0)

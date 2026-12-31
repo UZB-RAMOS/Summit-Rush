@@ -84,6 +84,29 @@ test('Premium: egasi kod chiqaradi, oʻyinchi ochadi, kod ikkinchi marta ishlama
     await boss.locator('.offer form button').click()
     await expect(boss.getByText('Kod notoʻgʻri yoki ishlatilgan.')).toBeVisible()
   }
+
+  // Pulga sotiladigan mashina: ega uning kodini chiqaradi, o'yinchi garajdan ochadi.
+  await boss.locator('[data-page=codes]').click()
+  await boss.locator('.codes select').selectOption('tovron')
+  await boss.locator('[data-mint="1"]').click()
+  await expect(boss.locator('.codes h2')).toHaveText('Crownstorm')
+  const key = (await boss.locator('.codes li').textContent())!
+  await player.locator('.pass .back').click()
+  await player.locator('[data-car=tovron]').click()
+  await expect(player.locator('.cash b')).toHaveText(/180\s000 soʻm/)
+  await player.locator('.menu .drive').click()
+  await expect(player.locator('.sale .price')).toHaveText(/180\s000 soʻm/)
+  await player.locator('.sale [name=code]').fill(code)
+  await player.locator('.sale form button').click()
+  await expect(player.getByText('Kod notoʻgʻri yoki ishlatilgan.')).toBeVisible()
+  await player.locator('.sale [name=code]').fill(key)
+  await player.locator('.sale form button').click()
+  await expect(player.locator('.pass')).toBeHidden()
+  await expect(player.locator('.menu .drive')).toHaveText('Haydash')
+  await player.reload()
+  await shown(player)
+  await expect(player.locator('.menu .spec h2')).toContainText('Crownstorm')
+  await expect(player.locator('.menu .drive')).toHaveText('Haydash')
   await Promise.all([boss.context().close(), player.context().close()])
 })
 

@@ -1,5 +1,5 @@
-import { SOLO } from './place.ts'
-import { BRAND, MINT_STEPS, PASS_LEVELS, PASS_XP, passReward, PREMIUM_PRICE, PREMIUM_SELLER, ROAD_DAY, seasonById, TUNING, weekAt, weekStart, WEEKS, missionText, type Reward, type Season, type Slot } from '@sr/content'
+import { SOLO, soumOf } from './place.ts'
+import { BRAND, CARS, MINT_STEPS, PASS_LEVELS, PASS_XP, passReward, PREMIUM_PRICE, PREMIUM_SELLER, ROAD_DAY, seasonById, SOUM, TUNING, weekAt, weekStart, WEEKS, missionText, type CarKey, type Reward, type Season, type Slot } from '@sr/content'
 import { mint, redeem, signedIn } from './account/accounts.ts'
 import winter from './assets/photo/qish.webp'
 import { sample } from './icons.ts'
@@ -17,12 +17,16 @@ export interface PremiumEvents {
   /** Mavsum qismi garajdagi mashinada sinab ko'riladi. */
   preview(slot: Slot, id: string): void
   account(): void
+  /** Kod mashinani ochdi: garajda shu mashina tanlanadi. */
+  car(key: CarKey): void
 }
-type Page = 'rewards' | 'missions' | 'buy' | 'codes'
+type Page = 'rewards' | 'missions' | 'buy' | 'codes' | 'car'
 
 const HOUR = 3_600_000
 /** Har oyning bezatilgan mashinasi: npm run portraits -- seasons. */
 const FACE = import.meta.glob<string>('./assets/passes/*.webp', { eager: true, query: '?url', import: 'default' })
+/** Sotiladigan mashinalarning katta surati: node tools/cards.ts */
+const SALE = import.meta.glob<string>('./assets/sale/*.webp', { eager: true, query: '?url', import: 'default' })
 /** O'yin egasi bergan surat bor oylar: butun ekran foni bo'ladi. */
 const PHOTO: Partial<Record<number, string>> = { 12: `${winter}` }
 /** Mukofot qancha katta bo'lsa, uyumi ham shuncha baland. */
@@ -60,6 +64,11 @@ export class Premium {
   private codes: string[] = []
   private counts = ''
   /** Kod oynasidagi yozuv: hisob serverga saqlanganda oyna qayta chiziladi, xato va kod yo'qolmasin. */
+  /** Sotuv oynasidagi mashina. */
+  private car: CarKey = 'tovron'
+  /** Ega nima uchun kod chiqaryapti: bo'sh — Premium, aks holda mashina. `made` — ekrandagi kodlarniki. */
+  private item = ''
+  private made = ''
   private typed = ''
   private wrong = ''
 
@@ -83,7 +92,7 @@ export class Premium {
       else if (b.classList.contains('open-account')) { this.close(); this.events.account() }
       else if (b.classList.contains('copy')) void navigator.clipboard?.writeText(this.codes.join('\n')).then(() => { b.innerHTML = icon('check') + t('Nusxa olindi') }, () => {})
     })
-    this.root.addEventListener('input', (e) => { this.typed = (e.target as HTMLInputElement).value.replace(/[^\w -]/g, '') })
+    this.root.addEventListener('input', (e) => { const { name, value } = e.target as HTMLInputElement; if (name === 'code') this.typed = value.replace(/[^\w -]/g, ''); else this.item = value })
     this.root.addEventListener('submit', (e) => { e.preventDefault(); void this.redeem() })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.root.hidden) this.close() })
   }
@@ -100,6 +109,13 @@ export class Premium {
     this.paint()
     if (page === 'rewards') this.root.querySelector(`[data-step="${Math.max(1, passLevel(this.save.data.pass))}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' })
     this.root.querySelector<HTMLElement>(first ? '.back' : `[data-page="${page}"]`)?.focus({ preventScroll: true })
+  }
+
+  /** Pulga sotiladigan mashina oynasi. */
+  sell(key: CarKey): void {
+    this.car = key
+    this.typed = this.wrong = ''
+    this.show('car')
   }
 
   close(): void {
@@ -139,13 +155,20 @@ export class Premium {
     if (!input.value.trim()) return input.focus()
     say('', true)
     const got = await redeem(input.value)
+    if (typeof got === 'object') {
+      const key = got.car as CarKey
+      this.save.collect()
+      this.events.sound('buy')
+      this.close()
+      return this.events.car(key)
+    }
     if (got === 'ok') { this.typed = ''; this.events.sound('buy'); this.events.changed(); return this.show('rewards') }
-    say(got === 'code' ? t('Kod notoʻgʻri yoki ishlatilgan.') : got === 'had' ? t('Premium allaqachon ochiq. Kodni keyingi oyga asrang.') : got === 'busy' ? t('Juda koʻp urinish. Birozdan keyin qayta urinib koʻring.') : t('Serverga ulanib boʻlmadi. Internetni tekshiring.'), false)
+    say(got === 'code' ? t('Kod notoʻgʻri yoki ishlatilgan.') : got === 'had' && this.page === 'car' ? t('Bu mashina akkauntingizda bor.') : got === 'had' ? t('Premium allaqachon ochiq. Kodni keyingi oyga asrang.') : got === 'busy' ? t('Juda koʻp urinish. Birozdan keyin qayta urinib koʻring.') : t('Serverga ulanib boʻlmadi. Internetni tekshiring.'), false)
   }
 
   private async mint(count: number): Promise<void> {
-    const got = await mint(count)
-    if (got) { this.codes = got.codes.length ? got.codes : this.codes; this.counts = t('Chiqarilgan: {made}, ishlatilgan: {used}', { made: got.made, used: got.used }) }
+    const got = await mint(count, this.item)
+    if (got) { if (got.codes.length) { this.codes = got.codes; this.made = this.item } this.counts = t('Chiqarilgan: {made}, ishlatilgan: {used}', { made: got.made, used: got.used }) }
     else this.counts = t('Serverga ulanib boʻlmadi. Internetni tekshiring.')
     if (this.isOpen && this.page === 'codes') this.paint()
   }
@@ -153,6 +176,7 @@ export class Premium {
   paint(): void {
     if (this.root.hidden) return
     const { save, page } = this
+    if (page === 'car') return this.showroom()
     const pass = save.pass()
     const season = seasonById(pass.season)
     const [owned, xp, level] = [save.premium(season.id), passXp(pass), passLevel(pass)]
@@ -216,7 +240,6 @@ export class Premium {
   private buy(season: Season, owned: boolean): string {
     if (owned) return `<p>${icon('check')}${t('Premium ochiq')}</p>`
     const { coins, gems, parts } = total(season.month)
-    const me = signedIn()
     const looks = Array.from({ length: PASS_LEVELS }, (_, i) => i + 1).map((l) => {
       const r = passReward(season.month, l, true)!
       if (!('part' in r)) return ''
@@ -230,18 +253,32 @@ export class Premium {
         <li>${icon('medal')}<span>${t('Har hafta 4 ta Premium missiya')}</span></li>
         <li>${icon('calendar')}<span>${t('Oy oxirigacha ishlaydi. Oxirgi 7 kunda olinsa, keyingi oy ham ochiladi.')}</span></li>
       </ul>
-      <div class="deal">${PREMIUM_PRICE ? `<p class="price">${PREMIUM_PRICE}</p>` : ''}
-        ${!me ? `<p>${t('Premium akkauntga yoziladi: avval akkaunt oching.')}</p><div class="row"><button class="main open-account">${icon('person')}${t('Akkaunt ochish')}</button></div>` : `
+      ${this.deal(PREMIUM_PRICE, t('Premium akkauntga yoziladi: avval akkaunt oching.'), '')}<div class="gallery">${looks}</div></div>`
+  }
+
+  /** Sotib olish: kod Telegramda olinadi va shu yerda yoziladi. `what` — sotuvchiga yoziladigan birinchi xabar. */
+  private deal(price: string | null, need: string, what: string): string {
+    return `<div class="deal">${price ? `<p class="price">${price}</p>` : ''}
+        ${!signedIn() ? `<p>${need}</p><div class="row"><button class="main open-account">${icon('person')}${t('Akkaunt ochish')}</button></div>` : `
         <p>${t('Kodni Telegram orqali olasiz.')}</p>
-        <div class="row"><a class="main" href="https://t.me/${PREMIUM_SELLER}" target="_blank" rel="noopener noreferrer">${icon('send')}${t('Telegramda yozish')}</a></div>
-        <form><div class="row"><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX" value="${this.typed}" aria-label="${t('Premium kodi')}" /><button>${icon('key')}${t('Ochish')}</button></div><p class="wrong" role="alert">${this.wrong}</p></form>`}</div><div class="gallery">${looks}</div></div>`
+        <div class="row"><a class="main" href="https://t.me/${PREMIUM_SELLER}${what ? `?text=${encodeURIComponent(what)}` : ''}" target="_blank" rel="noopener noreferrer">${icon('send')}${t('Telegramda yozish')}</a></div>
+        <form><div class="row"><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX" value="${this.typed}" aria-label="${t('Sotib olingan kod')}" /><button>${icon('key')}${t('Ochish')}</button></div><p class="wrong" role="alert">${this.wrong}</p></form>`}</div>`
+  }
+
+  private showroom(): void {
+    const car = CARS[this.car]
+    const price = t('{n} soʻm', { n: money(soumOf(this.car)) })
+    this.root.innerHTML = `${pageBar(t('Mashina'), 'data-close')}<div class="sale"><div class="face photo"><img src="${SALE[`./assets/sale/${this.car}.webp`]}" alt="" draggable="false" /></div>
+      <div class="poster"><div class="over">${eyebrow(t(car.kind))}</div><h1>${car.name}</h1>
+        <p class="facts"><span>${icon('speed')}${Math.round(car.top * 3.6)} ${t('km/soat')}</span><span>${icon('bolt')}${t('{n} ot kuchi', { n: money(car.horsepower) })}</span><span>${icon('check')}${t('Butunlay sizniki')}</span></p></div>
+      <main>${this.save.owns(this.car) ? `<p class="mine">${icon('mark')}${t('Sizniki')}</p>` : this.deal(price, t('Mashina akkauntga yoziladi: avval akkaunt oching.'), t('Assalomu alaykum! {car} mashinasini olmoqchiman ({price}).', { car: car.name, price }))}</main></div>`
   }
 
   /** Faqat o'yin egasida: sotish uchun bir martalik kodlar. */
   private owner(): string {
     return `<div class="codes"><p>${t('Har kod bitta akkauntga bir marta ishlaydi. Toʻlov tushgach yuboring.')}</p>
-      <div class="row">${MINT_STEPS.map((n) => `<button data-mint="${n}">${icon('plus')}${t('{n} ta kod', { n })}</button>`).join('')}</div>
-      ${this.codes.length ? `<ul>${this.codes.map((c) => `<li>${c}</li>`).join('')}</ul><div class="row"><button class="copy">${icon('send')}${t('Nusxa olish')}</button></div><p>${t('Kodlar boshqa koʻrsatilmaydi: hozir saqlab oling.')}</p>` : ''}
+      <div class="row"><select name="item" aria-label="${t('Nima uchun kod')}">${['', ...Object.keys(SOUM)].map((k) => `<option value="${k}" ${k === this.item ? 'selected' : ''}>${k ? `${CARS[k as CarKey].name}: ${t('{n} soʻm', { n: money(SOUM[k as CarKey]!) })}` : 'Premium'}</option>`).join('')}</select>${MINT_STEPS.map((n) => `<button data-mint="${n}">${icon('plus')}${t('{n} ta kod', { n })}</button>`).join('')}</div>
+      ${this.codes.length ? `<h2>${this.made ? CARS[this.made as CarKey].name : 'Premium'}</h2><ul>${this.codes.map((c) => `<li>${c}</li>`).join('')}</ul><div class="row"><button class="copy">${icon('send')}${t('Nusxa olish')}</button></div><p>${t('Kodlar boshqa koʻrsatilmaydi: hozir saqlab oling.')}</p>` : ''}
       <p>${this.counts}</p></div>`
   }
 }

@@ -111,3 +111,18 @@ test('ikki qurilma: ball qoʻshiladi, bir daraja ikki marta tanga bermaydi', () 
 test('buzilgan mavsum yozuvi oʻyinni toʻxtatmaydi', () => {
   expect(read({ pass: { season: SEASON.id, road: 'x', tasks: [1], free: [0, 1, 1, 99, 'a'] }, skins: ['paint:oy1', 'paint:anor', 5] })).toMatchObject({ pass: { road: 0, free: [1], tasks: {} }, skins: ['paint:oy1'] })
 })
+
+test('pulga sotiladigan mashina tangaga olinmaydi, server bergani garajda qoladi va ikki qurilmada tanga qaytarmaydi', () => {
+  const save = new Save()
+  save.data.coins = 9e8
+  expect(save.buy('tovron', true)).toBe(false)
+  expect(save.data.coins).toBe(9e8)
+  expect(save.buy('trassa')).toBe(true)
+  expect(save.collect()).toBe(false)
+  save.given = () => ['tovron', 'begona']
+  expect([save.collect(), save.collect(), save.owns('tovron')]).toEqual([true, false, true])
+  expect(new Save().owns('tovron')).toBe(true)
+  const base = read({ coins: 500 })
+  const got = read({ coins: 500, cars: { tovron: [0, 0, 0, 0, 0] } })
+  expect(merge(base, got, structuredClone(got)).coins).toBe(500)
+})

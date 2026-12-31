@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from 'node:fs'
-import { BRAND, CAR_KEYS, CARS, ROUTES, RUN_LIMIT, SLOTS, SURFACES } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, ROUTES, RUN_LIMIT, SLOTS, SOUM, SURFACES } from '@sr/content'
 import { COINS, REWARD, SAFE_SPEED } from '@sr/sim'
 import { describe, expect, it } from 'vitest'
 import { GUIDE, place } from '../src/lib/guide.ts'
@@ -34,6 +34,10 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
     for (const k of cheap) expect(CARS.gentra.tank).toBeGreaterThanOrEqual(CARS[k].tank - 1)
     for (const k of ['malibu', 'sedan', 'offroad'] as const) expect(CARS.camaro.horsepower).toBeGreaterThan(CARS[k].horsepower * 1.3)
     expect(CAR_KEYS.filter((k) => CARS[k].mass > CARS.escalade.mass).length).toBeLessThan(4)
+  })
+  it('pulga eng qimmat beshta mashina sotiladi, narxi tartib bilan oshadi', () => {
+    expect(Object.keys(SOUM)).toEqual(CAR_KEYS.slice(-5))
+    expect(Object.values(SOUM)).toEqual([80_000, 105_000, 130_000, 155_000, 180_000])
   })
   it('mashina matnlaridagi sonlar', () => {
     for (const lang of LANGS) {

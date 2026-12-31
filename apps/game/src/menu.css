@@ -76,6 +76,7 @@
 .ask { margin-top: 1.8em; display: flex; align-items: center; gap: 0.5em; }
 .short { min-height: 2.35em; margin-right: auto; padding: 0 0.95em; display: flex; align-items: center; gap: 0.7em; border-radius: 0.35em; font-size: 1.15em; font-weight: 700; white-space: nowrap; }
 .short:is(.have, .can) { background: #123a34; color: var(--mint); }
+.short.royal { background: #57401c; color: var(--sun); }
 .short.lack { padding-left: 0; font-weight: 600; }
 .short.lack .lock { color: var(--sun); }
 .short > span { display: flex; align-items: center; }
@@ -137,6 +138,8 @@
 .cars small { position: absolute; z-index: 2; top: 0.45em; left: 0.45em; padding: 0.25em 0.5em; display: flex; align-items: center; gap: 0.3em; border-radius: 0.35em; background: rgb(6 12 20 / 0.72); font-size: 0.86em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cars small:empty { display: none; }
 .menu .cars small :is(.lock, .coin) { width: 1em; height: 1em; }
+.cars small { white-space: nowrap; }
+.menu .cars small .ico { width: 1.1em; height: 1.1em; color: var(--sun); }
 .cars .near small { color: var(--mint); }
 .cars .near .lock { display: none; }
 .cars button:not(.mine) img { filter: brightness(0.72); }
@@ -405,6 +408,7 @@
   .cars button { width: 9.4em; height: 6.4em; }
   .cars button > span { bottom: 0.55em; }
   .cars small { font-size: 0.95em; }
+  .menu .cars small .ico { display: none; }
   .go { padding-left: 1.2em; }
   .go::before { top: -0.4em; bottom: -0.4em; }
   .ticket { min-width: 0; grid-template-columns: 3.6em auto; gap: 0.5em 0.8em; }

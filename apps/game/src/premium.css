@@ -89,6 +89,24 @@
 .pass .codes li { padding: 12px; border-radius: 6px; background: #15202a; font: 700 19px/1 ui-monospace, Consolas, monospace; user-select: text; -webkit-user-select: text; }
 .pass .codes .row { margin-top: 12px; }
 
+/* Pulga sotiladigan mashina: o'zining katta surati, narxi va kod joyi. */
+#ui .pass > .sale { --main: #2b2f36; --pair: #ffd923; }
+.pass .sale .poster { height: auto; padding-top: 5em; }
+#ui .pass .sale .face { height: 100%; }
+#ui .pass .sale .face img { object-position: 50% 50%; }
+.pass > .sale:not(.page-bar)::before { background: linear-gradient(90deg, #060c14 18%, rgb(6 12 20 / 0.72) 40%, transparent 62%); }
+.pass .sale .facts { margin: 1.5em 0 0; display: flex; gap: 2em; }
+.pass .sale .facts span { display: flex; align-items: center; gap: 0.5em; font-size: 1.35em; font-weight: 600; white-space: nowrap; }
+.pass .sale .facts .ico { width: 1.2em; color: var(--sun); }
+.pass .sale main { padding-top: 2.6em; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
+.pass .sale .deal { max-width: 38em; }
+.pass .sale .deal p:not(.price) { font-size: 1.35em; }
+#ui .pass .sale form .row > * { height: 3.4em; min-height: 0; font-size: 1.35em; }
+#ui .pass .sale form .row > input { flex: 1.8 1 0; min-width: 0; padding: 0 0.6em; }
+#ui .pass .sale form .row > button { flex: 1 1 0; min-width: 0; padding: 0 0.8em; }
+.pass .codes .row:has(select) { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+.pass .codes h2 { margin: 0.8em 0 0; font-size: 2.2em; }
+
 @media (max-height: 640px) and (orientation: landscape) {
   .pass .face { height: 19em; }
   .pass .poster { width: 31em; height: 14.6em; padding-top: 0.9em; }
@@ -106,6 +124,14 @@
   .pass .rows span { font-size: 1.2em; }
   .pass .lane li { width: 9.6em; grid-template-rows: 1.7em minmax(0, 1fr) minmax(0, 1fr); }
   .pass .weeks li { padding: 0.7em 1em; }
+  .pass .sale .poster { height: auto; padding-top: 1.2em; }
+  .pass .sale .facts { margin-top: 0.8em; gap: 1.2em; }
+  .pass .sale main { padding-top: 0.9em; }
+  .pass .sale .deal { max-width: 34em; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 1.6em; }
+  .pass .sale .deal > :is(.row, form) { grid-column: 1 / -1; margin-top: 0.7em; }
+  .pass .sale .deal .price { font-size: 2.6em; }
+  .pass .sale .deal > p { margin: 0; }
+  #ui .pass .sale form .row > * { font-size: 1.05em; }
 }
 @media (orientation: portrait) {
   .pass > div:not(.page-bar)::before { background: linear-gradient(90deg, rgb(5 11 16 / 0.8), rgb(5 11 16 / 0.35)), linear-gradient(transparent 14em, color-mix(in srgb, var(--main) 14%, #050b10) 29em); }
@@ -116,4 +142,11 @@
   .pass .rows { width: 9em; }
   .pass .weeks ul { grid-template-columns: minmax(0, 1fr); }
   .pass .offer { grid-template-columns: minmax(0, 1fr); }
+  #ui .pass .sale .face { height: 38em; }
+  .pass > .sale:not(.page-bar)::before { background: linear-gradient(transparent 10em, #060c14 34em); }
+  .pass .sale .poster { padding-top: 18em; }
+  .pass .sale .facts { flex-wrap: wrap; gap: 0.6em 1.6em; }
+  .pass .sale .deal { max-width: none; }
+  .pass .codes .row:has(select) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pass .codes select { grid-column: 1 / -1; }
 }

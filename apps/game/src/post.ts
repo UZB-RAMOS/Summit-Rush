@@ -106,13 +106,14 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
     vec3 go = reflect(normalize(p), n), q = p;
     float stride = .5 + -p.z * .02;
     vec2 uv = at;
-    bool met = false;
+    float gone = 0.; bool met = false;
     for (int i = 0; i < 18; i++) {
       q += go * stride * (i == 0 ? .5 + j * .5 : 1.);
-      stride *= 1.25;
+      gone += stride; stride *= 1.25;
       if (q.z > -.2) return vec4(0.);
-      uv = q.xy / (-q.z * lens) * .5 + .5;
-      if (uv.x < 0. || uv.x > 1. || uv.y > 1. || uv.y < 0.) return vec4(0.);
+      vec2 next = q.xy / (-q.z * lens) * .5 + .5;
+      if (next.x < 0. || next.x > 1. || next.y > 1. || next.y < 0.) break;
+      uv = next;
       float d = far(uv), over = -q.z - d;
       if (over > 0. && over < stride * 1.6 + .4) { met = true; break; }
     }
@@ -123,11 +124,20 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
       uv = q.xy / (-q.z * lens) * .5 + .5;
     }
     vec2 edge = smoothstep(vec2(0.), vec2(.12), uv) * smoothstep(vec2(0.), vec2(.12), 1. - uv);
-    if (texture2D(frame, uv).a > 1.01) return vec4(0.);
+    // Ishonchsiz joyda aks uzilib qolmaydi, asta so'nadi: nur jism ortiga o'tib ketgan yoki juda uzoqqa borgan bo'lsa.
+    float deep_ = abs(-q.z - far(uv)), sure = met ? (1. - smoothstep(.6, 2.6, deep_ / (1. + -q.z * .03))) * (1. - .4 * smoothstep(24., 60., gone)) : 0.;
+    // Hech narsaga tegmagan nur orqadagi uzoq manzarani ko'rsatadi: bino va osmon aksi orasida yirtiq chok qolmaydi.
+    if (!met && far(uv) > -spot(at).z + 12.) sure = .6;
+    if (sure < .01) return vec4(0.);
     // Yuza silliq emas: aks tik yo'nalishda yoyiladi.
-    vec3 seen = vec3(0.);
-    for (int i = -2; i <= 2; i++) seen += min(texture2D(frame, uv + vec2(0., px.y * 3. * float(i))).rgb, vec3(3.));
-    return vec4(seen / 5., edge.x * edge.y);
+    vec4 seen = vec4(0.);
+    for (int i = -3; i <= 3; i++) for (int e = -1; e <= 1; e++) {
+      vec4 s = texture2D(frame, uv + px * vec2(4. * float(e), 5. * float(i)));
+      // Yo'lning o'zi aksda ko'rinmaydi.
+      float solid = 1. - smoothstep(1.005, 1.03, s.a);
+      seen += vec4(min(s.rgb, vec3(3.)), 1.) * solid;
+    }
+    return vec4(seen.rgb / max(seen.a, .01), edge.x * edge.y * sure * smoothstep(0., .8, seen.a / 21.));
   }
   float puff(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5453);
@@ -144,7 +154,9 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
     if (nook > .5) {
       float d = far(at), shiny = texture2D(frame, at).a - 1.;
       if (shiny > .03 && shiny < 1.05 && d < 90.) {
-        vec3 p = spot(at), a = spot(at + vec2(px.x * 3., 0.)) - p, b = spot(at + vec2(0., px.y * 3.)) - p, n = normalize(cross(a, b));
+        vec3 p = spot(at), a = spot(at + vec2(px.x * 14., 0.)) - spot(at - vec2(px.x * 14., 0.)), b = spot(at + vec2(0., px.y * 8.)) - spot(at - vec2(0., px.y * 8.)), n = normalize(cross(a, b));
+        // Keng qadam yuzani silliq o'lchaydi; mashina yoki tanga chetida esa tor qadamga qaytadi.
+        if (abs(spot(at + vec2(px.x * 14., 0.)).z + spot(at - vec2(px.x * 14., 0.)).z - 2. * p.z) + abs(spot(at + vec2(0., px.y * 8.)).z + spot(at - vec2(0., px.y * 8.)).z - 2. * p.z) > .12 + d * .02) n = normalize(cross(spot(at + vec2(px.x * 3., 0.)) - p, spot(at + vec2(0., px.y * 3.)) - p));
         vec4 sum = mirrored(p, n, grain(gl_FragCoord.xy));
         sum.rgb *= sum.a;
         float fres = mix(.1, .42, smoothstep(.45, .9, shiny)) + .6 * pow(1. - clamp(dot(normalize(-p), n), 0., 1.), 3.);

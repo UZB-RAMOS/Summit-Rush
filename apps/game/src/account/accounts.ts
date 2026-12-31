@@ -27,6 +27,7 @@ export interface Known {
   bare?: boolean
   /** Premium olingan mavsumlar va egalik: serverdan oxirgi kelgani (internetsiz ham ishlashi uchun). */
   pass?: number[]
+  cars?: string[]
   owner?: true
   /** Faqat server ochilguncha: akkaunt u yerda ro'yxatdan o'tgach o'chiriladi. */
   proof?: string
@@ -137,7 +138,7 @@ function land(view: AccountView, lock: { salt: string; lock: string }, from = ''
   if (Object.keys(old).length) all = mergeEntries(null, old, all)
   if (!fill(view.id, all)) return false
   setBase(view.id, view.data)
-  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare, pass: view.pass, owner: view.owner })
+  return remember({ id: view.id, login: view.login, ...lock, on: true, rev: view.rev, line: view.line, google: view.google, bare: view.bare, pass: view.pass, cars: view.cars, owner: view.owner })
 }
 const namesake = (login: string) => accounts().find((a) => a.login.toLowerCase() === login.toLowerCase())
 /** Server cookie orqali tanigan akkauntning paroli bu yerda noma'lum: uni faqat server tekshiradi. */
@@ -280,20 +281,20 @@ export async function enterByCode(code: string): Promise<Entered> {
   return { ok: true, login: reply.account.login }
 }
 
-/** Premium kodi. `had` — shu mavsum allaqachon olingan. */
-export async function redeem(code: string): Promise<'ok' | 'code' | 'busy' | 'offline' | 'had'> {
+/** Sotib olingan kod. `had` — shu mavsum yoki mashina allaqachon olingan, `car` — kod shu mashinani ochdi. */
+export async function redeem(code: string): Promise<'ok' | 'code' | 'busy' | 'offline' | 'had' | { car: string }> {
   const id = currentOwner()
   if (!id) return 'offline'
   const reply = await insist(id, { do: 'redeem', id, code })
   if (!reply) return 'offline'
   if (!reply.ok) return reply.why === 'busy' ? 'busy' : reply.why === 'taken' ? 'had' : 'code'
-  change(id, { pass: reply.perks?.pass, owner: reply.perks?.owner })
-  return 'ok'
+  change(id, { pass: reply.perks?.pass, cars: reply.perks?.cars, owner: reply.perks?.owner })
+  return reply.car ? { car: reply.car } : 'ok'
 }
-/** O'yin egasi uchun yangi Premium kodlari; 0 — faqat hisobi. */
-export async function mint(count: number): Promise<{ codes: string[]; made: number; used: number } | null> {
+/** O'yin egasi uchun yangi kodlar: `car` bo'sh bo'lsa Premiumniki. 0 — faqat hisobi. */
+export async function mint(count: number, car = ''): Promise<{ codes: string[]; made: number; used: number } | null> {
   const id = currentOwner()
-  const reply = id ? await ask({ do: 'mint', id, count }) : null
+  const reply = id ? await ask({ do: 'mint', id, count, ...(car ? { car } : {}) }) : null
   return reply?.ok ? { codes: reply.codes ?? [], made: reply.made ?? 0, used: reply.used ?? 0 } : null
 }
 

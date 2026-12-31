@@ -1,3 +1,5 @@
+import { GLOW } from './glow.ts'
+import { built } from './blender.ts'
 import type { Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { Look } from './climate.ts'
@@ -100,6 +102,15 @@ function letters(size: number): Letters {
   const map = c ? new THREE.CanvasTexture(c) : new THREE.Texture()
   map.anisotropy = 8
   return { map, tall, wide }
+}
+
+/** Yonma-yon do'konlarda bir xil yozuv takrorlanmaydi. */
+function fresh(list: Rect[], at: number, lately: Rect[]): Rect {
+  let i = (at * list.length) | 0
+  while (lately.includes(list[i])) i = (i + 1) % list.length
+  lately.push(list[i])
+  if (lately.length > Math.min(6, list.length - 1)) lately.shift()
+  return list[i]
 }
 
 const H2 = `float h2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`
@@ -526,7 +537,7 @@ function signMaterial(map: THREE.Texture, night: { value: number }, time: { valu
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    ...(mirror ? { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp } : {}),
+    ...(mirror ? { transparent: true, ...GLOW, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp } : {}),
   })
   Object.assign(m.uniforms, { night, time, wet: SKIN.wet, white: SKIN.white, dry: { value: dry } })
   return m
@@ -543,7 +554,7 @@ export function reflective(m: THREE.Material): void {
 /** Fonar nuri: tuman va yomg'irda ko'rinadigan konus. */
 function coneMaterial(night: { value: number }): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(FOG), thick: { value: 0.1 } }, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: { ...THREE.UniformsUtils.clone(FOG), thick: { value: 0.1 } }, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...GLOW,
     vertexShader: `varying float vDown, vRim, vFogDepth; void main(){ vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.); vec3 n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal);
       vDown = -position.y; vRim = abs(dot(n, normalize(mv.xyz))); vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float night, thick, fogNear, fogFar; varying float vDown, vRim, vFogDepth;
@@ -556,45 +567,43 @@ function coneMaterial(night: { value: number }): THREE.ShaderMaterial {
   return m
 }
 
-/** O'tkinchi: palto, bosh va yomg'irda ochiladigan soyabon. Rangi bo'yicha: oq qism — soyabon, u lavha rangiga bo'yaladi. */
-function walker(): THREE.BufferGeometry {
-  const parts: [THREE.BufferGeometry, number][] = [
-    [new THREE.CylinderGeometry(0.07, 0.06, 0.8, 6).translate(0.1, 0.4, 0.07), 0.05], [new THREE.CylinderGeometry(0.07, 0.06, 0.8, 6).translate(-0.1, 0.4, -0.07), 0.05],
-    [new THREE.CylinderGeometry(0.17, 0.25, 0.86, 9).translate(0, 1.08, 0), 0.13], [new THREE.SphereGeometry(0.125, 10, 8).translate(0, 1.65, 0), 0.24],
-    [new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4).translate(0.2, 1.6, 0), 0.1], [new THREE.SphereGeometry(0.62, 12, 5, 0, 6.2832, 0, 1.05).scale(1, 0.72, 1).translate(0.12, 1.62, 0), 1],
-  ]
-  const [pos, nor, col, index]: [number[], number[], number[], number[]] = [[], [], [], []]
-  for (const [g, tone] of parts) {
-    const base = pos.length / 3
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array)
-    for (let i = 0; i < g.attributes.position.count; i++) col.push(tone, tone, tone)
-    for (const i of g.index!.array) index.push(base + i)
-    g.dispose()
+/** Peshtoq: koshinlari Blender'da yasalgan, tunda pastdagi chiroqlar iliq yoritadi. */
+function gateMaterial(night: { value: number }): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    s.uniforms.night = night
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRise;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRise = position;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night; varying vec3 vRise;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float up_ = max(vRise.y, 0.), side_ = abs(vRise.x) - 7.;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .68, .38) * night * (.1 + 1.1 * exp(-up_ * .13) * exp(-side_ * side_ * .09) + .75 * step(.02, -vRise.z) * exp(-pow(up_ - 5., 2.) * .02));`)
   }
-  const out = new THREE.BufferGeometry()
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  out.setIndex(index)
-  return out
+  m.customProgramCacheKey = () => 'street-gate'
+  return m
 }
+
 /** O'tkinchilar trotuarda sekin yuradi: joyi videokartada topiladi. Yo'lga hech qachon chiqmaydi. */
 function walkerMaterial(night: { value: number }, time: { value: number }): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { night, time, wet: SKIN.wet })
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 path; attribute vec2 ends; uniform float time, wet; varying float vTop;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 path; attribute vec2 ends; uniform float time, wet; varying vec2 vTop; varying vec3 vCoat;')
+      // Teskari yo'nalishda yurgan odam yuzi bilan buriladi.
+      .replace('#include <beginnormal_vertex>', 'float way = path.y < 0. ? -1. : 1.; vec3 objectNormal = normal * vec3(way, 1., way);')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float u = fract(time * path.y / path.x + path.z), step_ = time * abs(path.y) * 3.6 + path.z * 20.;
         // Soyabon faqat ho'l havoda ochiq.
-        if (color.r > .9 || abs(color.r - .1) < .004) transformed = mix(vec3(.12, 1.3, 0.), transformed, smoothstep(.15, .5, wet));
-        if (position.y < .8) transformed.x += sin(step_) * .2 * (.8 - position.y) * sign(position.z);
+        if (color.r > .9 || abs(color.r - .1) < .004) transformed = mix(vec3(.21, 1.22, -.165), transformed, smoothstep(.15, .5, wet));
+        if (color.r < .07) transformed.x += sin(step_) * .42 * (.86 - position.y) * sign(position.z);
+        transformed.xz *= way;
         transformed.y += abs(cos(step_)) * .03;
         transformed *= smoothstep(0., .05, u) * smoothstep(1., .95, u) * path.w;
-        transformed.x += (u - .5) * path.x; transformed.y += mix(ends.x, ends.y, u); vTop = color.r;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night; varying float vTop;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vTop < .9) diffuseColor.rgb = vTop > .2 ? vec3(.3, .2, .15) : vTop * mix(vec3(.62, .58, .6), diffuseColor.rgb / max(vTop, .01) * 2.2, .55);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.4, .28, .22) * night * (vTop > .9 ? 1. : .6);')
+        transformed.x += (u - .5) * path.x; transformed.y += mix(ends.x, ends.y, u); vTop = color.rg; vCoat = instanceColor;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night; varying vec2 vTop; varying vec3 vCoat;')
+      // Uchning birinchi rang soni qaysi bo'lak ekanini aytadi, ikkinchisi — pishirilgan soyasi.
+      .replace('#include <color_fragment>', `diffuseColor.rgb = (vTop.x > .9 ? vCoat : vTop.x < .07 ? vec3(.035, .04, .06) : vTop.x < .12 ? vec3(.03) : vTop.x < .2 ? vCoat * .85
+        : vTop.x < .3 ? vec3(.56, .33, .22) : vTop.x < .4 ? vec3(.032, .022, .016) : mix(vec3(.74, .69, .58), vCoat.brg, .3)) * vTop.y;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.4, .28, .22) * night * (vTop.x > .9 ? 1. : .6);')
   }
   m.customProgramCacheKey = () => 'street-walker'
   return m
@@ -616,7 +625,9 @@ export class Street {
   private readonly facade = facadeMaterial(this.night, this.day)
   private readonly bits = bitsMaterial(this.night, this.day)
   private readonly light = coneMaterial(this.night)
-  private readonly person = walker()
+  private readonly people = [built('erkak'), built('ayol')]
+  private readonly gate = built('peshtoq')
+  private readonly porch = gateMaterial(this.night)
   private readonly dome = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2)
   private readonly tower = towerMaterial(this.night, this.day)
   private readonly shaft = new THREE.LatheGeometry([[1.75, 0], [1.6, 1.1], [1.5, 1.2], [1.12, 18.4], [1.2, 18.7], [1.62, 19.5], [1.62, 19.85], [1.1, 19.9], [1.02, 22.1], [1.24, 22.2], [1.2, 22.7], [0.86, 23.5], [0.34, 24.1], [0.05, 24.6]].map(([x, y]) => new THREE.Vector2(x, y)), 28)
@@ -629,7 +640,7 @@ export class Street {
   private readonly disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
   private readonly pool = (() => {
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.clone(FOG) }, fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+      uniforms: { ...THREE.UniformsUtils.clone(FOG) }, fog: true, transparent: true, depthWrite: false, ...GLOW, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
       vertexShader: 'varying vec2 at; varying vec3 vTone; varying float vFogDepth; void main(){ at = position.xz; vTone = instanceColor; vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.); vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }',
       fragmentShader: `uniform float night, fogNear, fogFar; varying vec2 at; varying vec3 vTone; varying float vFogDepth;
         void main(){ float d = length(at); float a = pow(clamp(1. - d, 0., 1.), 2.2) * .42 * night * (1. - smoothstep(fogNear, fogFar, vFogDepth)); gl_FragColor = vec4(vTone * a, 1.);
@@ -680,7 +691,7 @@ export class Street {
   private readonly nod = bitsMaterial(this.night, this.day, this.time)
   private readonly fire = (() => {
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.clone(FOG), noise: { value: noiseTexture() } }, fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { ...THREE.UniformsUtils.clone(FOG), noise: { value: noiseTexture() } }, fog: true, transparent: true, depthWrite: false, ...GLOW,
       vertexShader: `attribute float phase; varying vec2 at; varying float vSeed, vFogDepth; void main(){
         vec4 mv = viewMatrix * vec4(instanceMatrix[3].xyz, 1.); at = position.xy; vSeed = phase; mv.xy += position.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) - vec2(0., .18 * length(instanceMatrix[1].xyz)); vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D noise; uniform float time, night, wind, fogNear, fogFar; varying vec2 at; varying float vSeed, vFogDepth;
@@ -745,7 +756,7 @@ export class Street {
   /** Ko'cha oxiridagi iliq yorug' tuman: shahar chiroqlari yomg'ir va bug'da qo'shilib ketadi. */
   private readonly glow = (() => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(150, 84).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({
-      uniforms: { power: { value: 0 }, tone: { value: new THREE.Color(0xffb068) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { power: { value: 0 }, tone: { value: new THREE.Color(0xffb068) } }, transparent: true, depthWrite: false, ...GLOW, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 at; void main(){ at = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform float power; uniform vec3 tone; varying vec2 at; void main(){ float d = length(at * vec2(1., 1.15)); float a = pow(clamp(1. - d, 0., 1.), 1.7);
         gl_FragColor = vec4(mix(tone * vec3(.95, .57, .68), tone, a) * a * power, 1.);
@@ -815,7 +826,8 @@ export class Street {
 
   dispose(): void {
     for (const [k, g] of this.chunks) this.drop(k, g)
-    for (const o of [this.box, this.tall, this.cone, this.facade, this.bits, this.light, this.signs, this.mirror, this.walk, this.person, this.dome, this.prism, this.tower, this.shaft, this.disc, this.pool, this.puff, this.smoke, this.hull, this.silk, this.snow, this.spike, this.cabin.body, this.cabin.glass, this.ride, ...(this.drifts ? [this.drifts] : []), this.drum, this.ball, this.flame, this.steel, this.jack.base, this.jack.beam, this.nod, this.fire, this.rock, ...(this.still ? [this.still] : []), this.crowd, this.text.map, this.glow.geometry, this.glow.material]) o.dispose()
+    for (const o of [this.box, this.tall, this.cone, this.facade, this.bits, this.light, this.signs, this.mirror, this.walk, this.porch, this.dome, this.prism, this.tower, this.shaft, this.disc, this.pool, this.puff, this.smoke, this.hull, this.silk, this.snow, this.spike, this.cabin.body, this.cabin.glass, this.ride, ...(this.drifts ? [this.drifts] : []), this.drum, this.ball, this.flame, this.steel, this.jack.base, this.jack.beam, this.nod, this.fire, this.rock, ...(this.still ? [this.still] : []), this.crowd, this.text.map, this.glow.geometry, this.glow.material]) o.dispose()
+    for (const g of [...this.people, this.gate]) g?.dispose()
   }
 
   /** Jar va ko'prik ustida bino turmaydi. */
@@ -840,7 +852,7 @@ export class Street {
     for (const side of this.sides) {
       if (style.mode === Mode.City) this.row(k, side, houses, bits, signs, mirrors)
       else this.hamlet(k, side, houses, bits, signs, mirrors, roofs, domes, smoke, boats)
-      for (const x of this.madrasas(k * LONG, (k + 1) * LONG, side)) if (x >= k * LONG && x < (k + 1) * LONG) this.madrasa(x, side, houses, bits, mirrors, domes, towers)
+      for (const x of this.madrasas(k * LONG, (k + 1) * LONG, side)) if (x >= k * LONG && x < (k + 1) * LONG) this.madrasa(x, side, houses, bits, mirrors, domes, towers, g)
       this.lamps(k, side, bits, mirrors, cones, pools)
       if (style.extra.includes('caravan')) this.caravan(k, side, g, { bits, mirrors, fires, pools, drums })
       if (style.extra.includes('camp')) this.camp(k, side, g, bits, mirrors, boats)
@@ -864,10 +876,10 @@ export class Street {
     this.mesh(g, this.disc, this.pool, pools, {}, 2)
     this.mesh(g, this.puff, this.smoke, smoke, { phase: 1 }, 3)
     this.mesh(g, this.shaft, this.tower, towers, {}, 0)
-    const people = make('path', 'ends')
+    const people = this.people.map(() => make('path', 'ends'))
     for (const side of this.sides) { if (style.pave !== null) g.add(this.pave(k, side)); this.walkers(k, side, people) }
     if (this.round && style.garland) this.garland(k, bits, mirrors)
-    this.mesh(g, this.person, this.crowd, people, { path: 4, ends: 2 }, 0)
+    this.people.forEach((body, i) => { if (body) this.mesh(g, body, this.crowd, people[i], { path: 4, ends: 2 }, 0) })
     this.mesh(g, this.tall, this.facade, houses, { own: 4, sign: 4, tint: 4 }, 0)
     this.mesh(g, this.box, this.bits, bits, { shine: 2 }, 0)
     this.mesh(g, this.box, this.signs, signs, { part: 4, tint: 4, foot: 2 }, 0)
@@ -922,11 +934,12 @@ export class Street {
     return mesh
   }
 
-  private walkers(k: number, side: 1 | -1, to: Build): void {
+  private walkers(k: number, side: 1 | -1, kinds: Build[]): void {
     for (let i = 0; i < this.style.people; i++) {
       const r = (a: number) => hash(k * 71 + i, this.track.seed + 700 + a + (side > 0 ? 50 : 0))
       const [x, long] = [(k + r(1)) * LONG, 9 + r(2) * 8]
       if (!this.free(x - long / 2, x + long / 2)) continue
+      const to = kinds[r(9) < 0.5 ? 0 : 1]
       to.matrix.push(new THREE.Matrix4().setPosition(x, 0, side * (ROAD + this.style.walk[0] + r(3) * (this.style.walk[1] - this.style.walk[0]))))
       to.color.push([0xc03a3a, 0x2f5f9a, 0xd9b34a, 0x3a8a6a, 0xd8d4cc, 0x7a4a9a, 0x9a9aa2][(r(4) * 7) | 0])
       to.extra.path.push(long, (0.8 + r(5) * 0.6) * (r(6) < 0.5 ? 1 : -1), r(7), 0.94 + r(8) * 0.14)
@@ -967,6 +980,7 @@ export class Street {
 
   /** Bir tomondagi binolar qatori. */
   private row(k: number, side: 1 | -1, houses: Build, bits: Build, signs: Build, mirrors: Build): void {
+    const [lately, hung]: Rect[][] = [[], []]
     const { neon: palette } = this.style
     const { track, text } = this
     const seed = track.seed * 17 + (side > 0 ? 900 : 0)
@@ -1012,7 +1026,7 @@ export class Street {
       const neon = palette[(r(7) * palette.length) | 0]
       // Osma lavha: bino burchagida, yo'lga perpendikulyar.
       const blades = r(8) < 0.9 ? 1 + +(r(9) > 0.45 && w > 9) : 0
-      const [t0, n0] = [text.tall[(r(10) * TALL.length) | 0], blades]
+      const [t0, n0] = [fresh(text.tall, r(10), hung), blades]
       const tallH = (p: Rect, wide: number) => (wide * p[3]) / p[2]
       const wide0 = 1 + r(11) * 0.5
       const h0 = Math.min(tallH(t0, wide0), high - SHOP - 0.4)
@@ -1031,7 +1045,7 @@ export class Street {
         if (this.round) for (const d of [-0.32, 0.32]) bit(sx, y + sy + d * h0, z + out * 0.2, 0.07, 0.07, 0.5, 0x1b1c20)
       }
       if (n0 > 1) {
-        const t1 = text.tall[(r(15) * TALL.length) | 0]
+        const t1 = fresh(text.tall, r(15), hung)
         const w1 = 0.8 + r(16) * 0.4
         const h1 = Math.min(tallH(t1, w1), high - SHOP - 0.4)
         const lift = Math.max(0, (high - SHOP - h1 - 0.5) * r(17))
@@ -1045,7 +1059,7 @@ export class Street {
       for (let s = 0; s < shops; s++) {
         const q = (a: number) => hash(k * 977 + i * 13 + s, seed + 60 + a)
         const at = x0 + (s + 0.5) * sw
-        const part = text.wide[(q(1) * WIDE.length) | 0]
+        const part = fresh(text.wide, q(1), lately)
         const len = Math.min(sw - 0.5, 0.84 * (part[2] / part[3]))
         sign(at, y + 3.64, z + out * 0.1, len, 0.86, 0.14, part, palette[(q(2) * palette.length) | 0], 0.9, q(3) < 0.4 ? 0 : q(3) < 0.75 ? 1 : 2)
         shineOn(at, y + 1.7, z, sw * 0.86, 3, 0.05, q(4) < 0.5 ? 0xffb068 : q(4) < 0.8 ? 0xffd9b0 : 0xa8dcff, 0.62)
@@ -1154,6 +1168,7 @@ export class Street {
     const out = -side
     const [tall, wide] = [text.tall.filter((_, i) => mode !== Mode.Old || OLD.has(TALL[i])), text.wide.filter((_, i) => mode !== Mode.Old || OLD.has(WIDE[i]))]
     const stilts = style.extra.includes('stilts')
+    const [lately, hung]: Rect[][] = [[], []]
     for (const [i, x0, w] of this.plots(k, side)) {
       const r = (a: number) => hash(k * 131 + i, seed + 10 + a)
       const [x1, mid] = [x0 + w, x0 + w / 2]
@@ -1175,12 +1190,12 @@ export class Street {
         const shops = Math.max(1, Math.floor(w / 3.5))
         for (let s = 0; s < shops; s++) this.shineOn(mirrors, x0 + (s + 0.5) * (w / shops), y + 1.6, z, (w / shops) * 0.8, 3, 0.05, 0xffa250, 0.6)
         if (r(9) < style.signs) {
-          const part = wide[(r(10) * wide.length) | 0]
+          const part = fresh(wide, r(10), lately)
           const len = Math.min(w - 2, 0.8 * (part[2] / part[3]))
           this.sign(signs, mirrors, mid, y + SHOP + (portal ? 0.7 : 0.55), face + out * 0.14, len, 0.82, 0.12, part, neon[(r(11) * neon.length) | 0], 0.8, r(12) < 0.6 ? 0 : 1)
         }
         if (this.round && r(13) < style.signs * 0.7 && floors) {
-          const part = tall[(r(14) * tall.length) | 0]
+          const part = fresh(tall, r(14), hung)
           const h = Math.min(high - SHOP - 0.6, 0.85 * (part[3] / part[2]))
           this.sign(signs, mirrors, x0 + 0.7, y + SHOP + 0.6 + h / 2, face + out * 0.75, 0.18, h, (h * part[2]) / part[3], part, neon[(r(15) * neon.length) | 0], 0.8, 0)
         }
@@ -1255,7 +1270,7 @@ export class Street {
     return out
   }
 
-  private madrasa(x: number, side: 1 | -1, houses: Build, bits: Build, mirrors: Build, domes: Build, towers: Build): void {
+  private madrasa(x: number, side: 1 | -1, houses: Build, bits: Build, mirrors: Build, domes: Build, towers: Build, g: THREE.Group): void {
     const y = Math.max(...[-24, -12, 0, 12, 24].map((d) => this.track.heightAt(x + d))) + 0.12
     const z = side * (this.front + 6)
     const out = -side
@@ -1265,7 +1280,12 @@ export class Street {
       houses.color.push(tone); houses.extra.own.push(seed, Mode.Old, extra, out); houses.extra.sign.push(0, 0, 0, 0); houses.extra.tint.push(1, 1, 1, 0)
       this.bit(bits, cx, y + high + 0.05, at + out * 0.08, w + 0.24, 0.36, 0.6, tone)
     }
-    block(x, z, 17, 19, 8, 2)
+    if (this.gate) {
+      const front = new THREE.Mesh(this.gate.clone(), this.porch)
+      front.position.set(x, y, z)
+      if (side > 0) front.rotation.y = Math.PI
+      g.add(front)
+    } else block(x, z, 17, 19, 8, 2)
     for (const e of [-1, 1]) {
       block(x + e * 14.2, z + side * 1.2, 11.4, SHOP + FLOOR + 1.1, 12, 0)
       for (let s = 0; s < 12; s++) this.bit(bits, x + e * 14.2 - 5.2 + s * 0.95, y + SHOP + FLOOR + 1.45, z + side * 1.25, 0.44, 0.44, 0.34, tone)

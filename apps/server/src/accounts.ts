@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
-import { boughtAt, dayOf, seasonAt } from '@sr/content'
+import { boughtAt, dayOf, seasonAt, SOUM } from '@sr/content'
 import { cleanFriendCode, CODE_LETTERS, ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, MINT_MAX, PREMIUM_CODE_LENGTH, type AccountView, type ApiReply, type Entries, type Perks } from '@sr/net'
 import { put, remove } from './disk.ts'
 import type { Google } from './google.ts'
@@ -43,10 +43,12 @@ interface Account {
   marks: string[]
   /** Premium olingan mavsumlar. */
   pass?: number[]
+  /** Pulga olingan mashinalar. */
+  cars?: string[]
   data: Entries
 }
-/** Premium kodlari (premium.json): kodning o'zi emas, izi turadi. */
-interface Codes { open: string[]; used: number; made: number }
+/** Sotiladigan kodlar (premium.json): kodning o'zi emas, izi turadi. `cars` — mashina kodlari: iz → mashina. */
+interface Codes { open: string[]; cars?: Record<string, string>; used: number; made: number }
 /** Xotirada faqat ro'yxat turadi, yozuvlar fayldan o'qiladi. */
 interface Entry { id: string; login: string; seen: number; devices: string[]; google?: string }
 
@@ -121,7 +123,7 @@ export class Accounts {
 
   /** Fayldagi bu maydonlarni faqat server yozadi: qurilmadan kelgan yozuvlar (data) ularga tegmaydi. */
   private perks(a: Account): Perks {
-    return { ...(a.pass?.length ? { pass: a.pass } : {}), ...(this.owner && a.login.toLowerCase() === this.owner.toLowerCase() ? { owner: true } : {}) }
+    return { ...(a.pass?.length ? { pass: a.pass } : {}), ...(a.cars?.length ? { cars: a.cars } : {}), ...(this.owner && a.login.toLowerCase() === this.owner.toLowerCase() ? { owner: true } : {}) }
   }
 
   private path(id: string): string {
@@ -359,7 +361,18 @@ export class Accounts {
       if (!isText(m.code) || m.code.length > 40) return no('code')
       if (!this.allowed('redeem', ip) || !this.allowed('redeem', a.id)) return no('busy')
       const codes = this.codesLeft()
-      const at = codes.open.indexOf(codeTrace(m.code))
+      const seal = codeTrace(m.code)
+      const car = codes.cars && Object.hasOwn(codes.cars, seal) ? codes.cars[seal] : ''
+      if (car) {
+        if (a.cars?.includes(car)) return no('taken')
+        a.cars = [...(a.cars ?? []), car]
+        this.keep(a)
+        delete codes.cars![seal]
+        codes.used++
+        put(join(this.data, 'premium.json'), JSON.stringify(codes))
+        return { ok: true, car, perks: this.perks(a) }
+      }
+      const at = codes.open.indexOf(seal)
       if (at < 0) return no('code')
       const seasons = boughtAt(this.now())
       // Shu oyniki allaqachon bor: kod kuyib ketmaydi, keyingi oyga qoladi.
@@ -375,11 +388,13 @@ export class Accounts {
     if (m.do === 'mint') {
       if (!this.perks(a).owner) return no('stranger')
       if (!Number.isInteger(m.count) || (m.count as number) < 0 || (m.count as number) > MINT_MAX) return no('bad')
+      if (m.car !== undefined && !(isText(m.car) && Object.hasOwn(SOUM, m.car))) return no('bad')
       const codes = this.codesLeft()
-      if (codes.open.length + (m.count as number) > MAX_CODES) return no('busy')
+      if (codes.open.length + Object.keys(codes.cars ?? {}).length + (m.count as number) > MAX_CODES) return no('busy')
       const fresh = Array.from({ length: m.count as number }, () => Array.from({ length: PREMIUM_CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join(''))
       if (fresh.length) {
-        codes.open.push(...fresh.map(codeTrace))
+        if (m.car) codes.cars = { ...codes.cars, ...Object.fromEntries(fresh.map((c) => [codeTrace(c), m.car as string])) }
+        else codes.open.push(...fresh.map(codeTrace))
         codes.made += fresh.length
         put(join(this.data, 'premium.json'), JSON.stringify(codes))
       }

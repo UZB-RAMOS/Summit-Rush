@@ -1,3 +1,4 @@
+import { loadBuilt } from './world/blender.ts'
 import { SOLO } from './place.ts'
 import { BRAND, CARS, CAR_KEYS, dailyCourse, PROVING, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
 import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
@@ -76,6 +77,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const params = new URLSearchParams(location.search)
   const save = new Save()
   save.premium = (season) => !!signedIn()?.pass?.includes(season)
+  save.given = () => signedIn()?.cars ?? []
+  save.collect()
   let bot = params.has('bot')
   // Manzildagi urug' — sinov trassasi: rekordi alohida, yangi yo'l ochmaydi.
   const wanted = Number(params.get('seed'))
@@ -87,6 +90,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const build = (c: Course) => c.id === PROVING.id ? provingTrack(c.length) : generateTrack(c.seed, c.length, c.hard, c.map)
   const forced = import.meta.env.DEV && CAR_KEYS.includes(params.get('car') as CarKey) ? (params.get('car') as CarKey) : null
 
+  await loadBuilt()
   let course = chosen()
   let track = build(course)
   let key: CarKey = forced ?? save.data.car
@@ -659,6 +663,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     changed: () => { menu.refresh(); if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
     preview: (slot, id) => menu.tryPart(slot, id),
     account: () => account.show(),
+    car: (k) => { menu.pick(k); if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
   })
   const friends = new FriendsSheet(ui, online, {
     toggle: cover,
@@ -700,12 +705,14 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     route: () => outside(),
     bought: () => { if (!calm) view.party.start(sim.state.chassis.x, sim.state.chassis.y, 0) },
     premium: (page) => premium.show(page),
+    sell: (k) => premium.sell(k),
     swap: (cost, quote, done) => swap.show(cost, quote, save.data.gems, done),
   })
   // Akkaunt: har yozuvdan keyin serverga ketadi, boshqa qurilmadagi yutuq shu yerga keladi.
   const owner = signedIn()
   let warned = false
   const tell = () => {
+    save.collect()
     account.paint()
     premium.paint()
     const alert = sync?.state === 'taken' || sync?.state === 'stranger'
@@ -844,6 +851,18 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     }
     sim.events.length = 0
   }
+  /** Yo'ldagi raketani olish: har fizika qadamida tekshiriladi, sekin qurilmada ham ustidan o'tib ketilmaydi. */
+  const pickRocket = (r: NetRace) => {
+    if (sim.state.status !== 'running') return
+    const { chassis: c, z } = sim.state
+    for (let i = 0; i < rockets.length; i++) {
+      if (r.took.has(i) || !grabs(rockets[i], c.x, c.y, z)) continue
+      r.grab(i)
+      sound.play('ratchet', 0.55, 1.25)
+      buzz(18)
+      hud.tell('rocket', t('Toʻr raketasi'), 'good')
+    }
+  }
   /** Onlayn poyganing bir kadri: qadamlar server soatiga ergashadi, joyimiz yuboriladi, sanoq ko'rsatiladi. */
   const raceFrame = (r: NetRace, input: Input, dt: number) => {
     const { time } = r
@@ -860,6 +879,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
         const before = sim.state.status
         const web = r.webbed(raceTicks)
         step({ ...(bot ? botInput(sim) : input), web })
+        pickRocket(r)
         if (web !== tangled) {
           tangled = web
           if (web) { sound.play('crunch', 0.3, 1.7); buzz(120) }
@@ -876,16 +896,6 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     for (const rival of r.rivals) rival.update(time, dt)
     view.moveRivals(dt)
     const live = sim.state.status === 'running'
-    if (live) {
-      const { chassis: c, z } = sim.state
-      for (let i = 0; i < rockets.length; i++) {
-        if (r.took.has(i) || !grabs(rockets[i], c.x, c.y, z)) continue
-        r.grab(i)
-        sound.play('ratchet', 0.55, 1.25)
-        buzz(18)
-        hud.tell('rocket', t('Toʻr raketasi'), 'good')
-      }
-    }
     view.moveRockets(rockets, r.took, r.flying(), r.me.id, dt)
     hud.rockets(live && !r.dead ? r.stock : 0)
     hud.caught(tangled && live ? r.left(raceTicks) : 0)

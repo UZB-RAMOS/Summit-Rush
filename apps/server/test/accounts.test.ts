@@ -233,6 +233,16 @@ test('Premium: kodni faqat ega chiqaradi, kod bir marta va faqat shu mavsumga is
   expect(await a.handle({ do: 'redeem', id: id(1), code: made.codes![1] }, 'a', one)).toMatchObject({ ok: true, perks: { pass: [season, season + 1] } })
   expect((await a.handle({ do: 'enter', login: 'bir', proof: proof(1) }, 'z', '9'.repeat(64))).account).toMatchObject({ pass: [season, season + 1] })
   expect(await a.handle({ do: 'mint', id: id(3), count: 0 }, 'c', boss)).toMatchObject({ made: 3, used: 2, codes: [] })
+  // Mashina kodi faqat o'sha mashinani ochadi, bori ustiga ikkinchisi kuyib ketmaydi.
+  expect(await a.handle({ do: 'mint', id: id(3), count: 1, car: 'nexia' }, 'c', boss)).toMatchObject({ ok: false, why: 'bad' })
+  expect(await a.handle({ do: 'mint', id: id(1), count: 1, car: 'tovron' }, 'a', one)).toMatchObject({ ok: false, why: 'stranger' })
+  const cars = (await a.handle({ do: 'mint', id: id(3), count: 2, car: 'tovron' }, 'c', boss)).codes!
+  a = open()
+  expect(await a.handle({ do: 'redeem', id: id(1), code: cars[0] }, 'a', one)).toMatchObject({ ok: true, car: 'tovron', perks: { pass: [season, season + 1], cars: ['tovron'] } })
+  expect(await a.handle({ do: 'redeem', id: id(1), code: cars[1] }, 'a', one)).toMatchObject({ ok: false, why: 'taken' })
+  expect(await a.handle({ do: 'redeem', id: id(2), code: cars[0] }, 'b', two)).toMatchObject({ ok: false, why: 'code' })
+  expect((await a.handle({ do: 'redeem', id: id(2), code: cars[1] }, 'b', two)).perks).toEqual({ cars: ['tovron'] })
+  expect((await a.handle({ do: 'enter', login: 'bir', proof: proof(1) }, 'z', '8'.repeat(64))).account).toMatchObject({ cars: ['tovron'] })
   // Terib ko'rish to'xtatiladi.
   let last
   for (let i = 0; i < 12; i++) last = await a.handle({ do: 'redeem', id: id(2), code: 'AAAABBBBCCCC' }, 'q', two)

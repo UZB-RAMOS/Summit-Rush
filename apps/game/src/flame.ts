@@ -1,10 +1,11 @@
+import { GLOW } from './world/glow.ts'
 import * as THREE from 'three'
 
 /** Turbo olovi: egzozdan chiqadigan ko'k o'zakli alanga, kuchi 0…1. Odatda ikki tomonda bittadan. */
 export class Flame {
   readonly group = new THREE.Group()
   private readonly material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, ...GLOW, toneMapped: false, side: THREE.DoubleSide,
     uniforms: { power: { value: 0 }, clock: { value: 0 } },
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float power, clock; varying vec2 at;

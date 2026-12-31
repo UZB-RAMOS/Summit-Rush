@@ -1,10 +1,11 @@
+import { GLOW } from './world/glow.ts'
 import * as THREE from 'three'
 
 /** Mashina ostidagi neon yorug'i: polga tushgan yumshoq dog', chetga qarab so'nadi. */
 export class NeonPool {
   readonly mesh: THREE.Mesh
   private readonly material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    transparent: true, depthWrite: false, ...GLOW, toneMapped: false,
     uniforms: { tone: { value: new THREE.Color() }, power: { value: 0 }, reach: { value: new THREE.Vector2(2, 0.9) } },
     vertexShader: 'varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform vec3 tone; uniform float power; uniform vec2 reach; varying vec2 at;

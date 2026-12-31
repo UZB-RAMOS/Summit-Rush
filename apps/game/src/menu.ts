@@ -1,4 +1,4 @@
-import { SOLO } from './place.ts'
+import { SOLO, soumOf } from './place.ts'
 import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, PROVING, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
 import { css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
@@ -38,6 +38,8 @@ export interface MenuEvents {
   bought(): void
   /** Premium oynasi. */
   premium(page?: 'rewards' | 'missions' | 'buy'): void
+  /** Pulga sotiladigan mashina oynasi. */
+  sell(key: CarKey): void
   /** Tanga yetmadi, olmos bilan yetadi: o'yinchidan so'raladi. */
   swap(cost: Cost, quote: Quote, done: (yes: boolean) => void): void
 }
@@ -412,6 +414,15 @@ export class Menu {
     this.events.dress(this.save.style(this.shown))
   }
 
+  /** Kod bilan ochilgan mashina tanlanadi. */
+  pick(key: CarKey): void {
+    this.shown = key
+    this.save.select(key)
+    this.paint()
+    this.reveal()
+    this.events.show(key)
+  }
+
   private select(key: CarKey): void {
     if (key === this.shown) return
     this.shown = key
@@ -426,6 +437,7 @@ export class Menu {
 
   private act(): void {
     if (this.save.owns(this.shown)) return this.events.drive()
+    if (soumOf(this.shown)) return this.events.sell(this.shown)
     this.deal({ coins: CARS[this.shown].price, gems: 0 }, '.drive', (swap) => {
       if (!this.save.buy(this.shown, swap)) return
       this.events.sound('buy')
@@ -640,14 +652,15 @@ export class Menu {
     this.$('.ticket s').style.setProperty('--v', Math.min(1, best / route.length).toFixed(3))
     const drive = this.$<HTMLButtonElement>('.drive')
     const quote = save.quote({ coins: base.price, gems: 0 })
+    const soum = soumOf(shown)
     // Xaritalar bo'limida ham tugma sotib olinmagan mashinani emas, o'yinchinikini haydaydi.
-    drive.innerHTML = mine ? `<span>${t('Haydash')}</span>${icon('go')}` : `<span>${t('Sotib olish')}</span>${quote.ok ? icon('cart') : lock}`
-    drive.disabled = !mine && !quote.ok
-    this.$('.cash b').innerHTML = coin + money(base.price)
+    drive.innerHTML = mine ? `<span>${t('Haydash')}</span>${icon('go')}` : `<span>${t('Sotib olish')}</span>${soum || quote.ok ? icon('cart') : lock}`
+    drive.disabled = !mine && !soum && !quote.ok
+    this.$('.cash b').innerHTML = soum ? t('{n} soʻm', { n: money(soum) }) : coin + money(base.price)
     // Olmos yetadigan bo'lsa, nechta olmos ketishi oldindan ko'rinib turadi.
     const short = this.$('.short')
-    short.className = `short ${mine ? 'have' : quote.ok ? 'can' : 'lack'}`
-    short.innerHTML = mine ? icon('mark') + t(shown === save.data.car ? 'Tanlangan' : 'Sizniki') : !quote.ok ? lock + `<span>${t('Yana {n} kerak', { n: sum(quote.lack) })}</span>` : quote.swap ? sum(quote) : icon('mark') + t('Mablagʻ yetarli')
+    short.className = `short ${mine ? 'have' : soum ? 'royal' : quote.ok ? 'can' : 'lack'}`
+    short.innerHTML = mine ? icon('mark') + t(shown === save.data.car ? 'Tanlangan' : 'Sizniki') : soum ? icon('crown') + 'Premium' : !quote.ok ? lock + `<span>${t('Yana {n} kerak', { n: sum(quote.lack) })}</span>` : quote.swap ? sum(quote) : icon('mark') + t('Mablagʻ yetarli')
   }
 
   /** To'rt ko'rsatkich nomi va soni bilan. Olinmagan mashina hozirgi mashina bilan solishtiriladi: yashil — ortiq, qizil — kam. */
@@ -670,11 +683,12 @@ export class Menu {
     for (const k of CAR_KEYS) {
       const b = this.$<HTMLButtonElement>(`[data-car="${k}"]`)
       const has = save.owns(k)
+      const soum = soumOf(k)
       b.setAttribute('aria-checked', String(k === shown))
       b.classList.toggle('mine', has)
-      b.classList.toggle('near', !has && save.quote({ coins: CARS[k].price, gems: 0 }).ok)
-      b.setAttribute('aria-label', `${CARS[k].name} ${CARS[k].version}, ${has ? t('sizniki') : t('{n} tanga', { n: money(CARS[k].price) })}`)
-      b.querySelector('small')!.innerHTML = has ? '' : `${lock}${coin}${money(CARS[k].price)}`
+      b.classList.toggle('near', !has && !soum && save.quote({ coins: CARS[k].price, gems: 0 }).ok)
+      b.setAttribute('aria-label', `${CARS[k].name} ${CARS[k].version}, ${has ? t('sizniki') : soum ? t('{n} soʻm', { n: money(soum) }) : t('{n} tanga', { n: money(CARS[k].price) })}`)
+      b.querySelector('small')!.innerHTML = has ? '' : soum ? `${icon('crown')}${t('{n} soʻm', { n: money(soum) })}` : `${lock}${coin}${money(CARS[k].price)}`
     }
   }
 

@@ -1,5 +1,5 @@
 ---
-import { CAR_KEYS, CARS } from '@sr/content'
+import { CAR_KEYS, CARS, SOUM } from '@sr/content'
 import CarCard from '../../../components/CarCard.astro'
 import Crumbs from '../../../components/Crumbs.astro'
 import Layout from '../../../components/Layout.astro'
@@ -35,7 +35,7 @@ const list = { '@type': 'ItemList', name: T.h1[lang], itemListElement: CAR_KEYS.
           {CAR_KEYS.map((k) => (
             <tr>
               <th scope="row"><a href={carHref(lang, k)}>{CARS[k].name}</a></th>
-              <td class="n">{num(lang, CARS[k].price)}</td>
+              <td class="n">{SOUM[k] ? `${num(lang, SOUM[k]!)} ${UI.soum[lang]}` : num(lang, CARS[k].price)}</td>
               <td>{DRIVE_SHORT[driveOf(CARS[k].drive)][lang]}</td>
               <td class="n">{Math.round(CARS[k].top * 3.6)}</td>
               <td class="n">{num(lang, GUIDE.cars[k].stock.to50, 1)}</td>

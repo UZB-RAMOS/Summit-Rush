@@ -1,10 +1,12 @@
 fayl,manba,muallif,litsenziya
+apps/game/src/assets/props/*,"sh art/props/run.sh: Blender’da oʻzimiz yasagan modellar (art/props/make.py)",Summit Rush,loyihaniki
 apps/game/src/assets/cars/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/passes/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/levels/*,"npm run levels: oʻyinning oʻzidan olingan surat",Summit Rush,loyihaniki
 apps/game/src/assets/maps/*,"oʻyin egasi bergan xarita suratlari",Summit Rush,oʻyin egasi bergan
 apps/game/src/assets/photo/*,"oʻyin egasi bergan suratlar",Summit Rush,oʻyin egasi bergan
 apps/game/src/assets/cards/*,"oʻyin egasi bergan 6 surat (mashina belgisi oʻchirilgan), qolgan 24 tasi node tools/cards.ts: oʻyin garajidan olingan kadr",Summit Rush,oʻyin egasi bergan
+apps/game/src/assets/sale/*,"node tools/cards.ts sale: oʻyin garajidan olingan kadr",Summit Rush,oʻzimizniki
 apps/game/src/assets/scenes/*,"npm run scenes: oʻyin uchun kod bilan chizilgan orqa fon rasmlari (tools/scenes.ts)",Summit Rush,loyihaniki
 apps/game/src/assets/music/*,"tools/music: oʻyin uchun kod bilan noldan yozilgan kuylar, namuna va tayyor yozuvsiz",Summit Rush,loyihaniki
 apps/game/src/assets/start/*,"oʻyin egasi bergan toʻplamdagi surat, OpenAI Image bilan yaratilgan",Summit Rush,oʻyin egasi bergan

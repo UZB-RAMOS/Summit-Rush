@@ -1,3 +1,4 @@
+import { GLOW } from '../world/glow.ts'
 import { CARS, inkOf, neonOf, paintOf, plateOf, rimOf, sizeOf, stanceOf, upgraded } from '@sr/content'
 import { SLOT_COLORS } from '@sr/net'
 import * as THREE from 'three'
@@ -79,7 +80,7 @@ export class RivalCar {
     for (const [m, list] of bits) add(this.body, merge(list), stuff[m]())
     const neon = neonOf(style)
     if (neon) {
-      const glow = own(new THREE.MeshBasicMaterial({ color: neon.color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
+      const glow = own(new THREE.MeshBasicMaterial({ color: neon.color, transparent: true, opacity: 0.55, ...GLOW, depthWrite: false, side: THREE.DoubleSide }))
       add(this.body, new THREE.PlaneGeometry(fit.nose - fit.tail - 0.5, 0.1).translate(0, fit.under(0) - 0.06, fit.wide * 0.8), glow)
     }
     // G'ildirak uyalarining ichi: teshikdan narigi tomon ko'rinmasin.

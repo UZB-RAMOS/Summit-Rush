@@ -6,7 +6,8 @@ const drive = { name: 'Haydash', exact: true } as const
 test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', async ({ page }) => {
   const problems = await openMenu(page)
   await expect(page.getByRole('heading', { name: 'Dashling' })).toBeVisible()
-  await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(30)
+  await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(25)
+  await expect(page.getByRole('radio', { name: /soʻm$/ })).toHaveCount(5)
   expect(await page.evaluate(() => window.__game.state.tick)).toBe(0)
   await page.getByRole('button', drive).click()
   await page.waitForFunction(() => window.__game.garage === 0 && window.__game.state.tick > 10)
@@ -31,9 +32,9 @@ test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ pa
 
 test('tanga yetmasa mashina sotilmaydi va qancha kerakligi yoziladi', async ({ page }) => {
   await openMenu(page, { coins: 100 })
-  await page.getByRole('radio', { name: /Crownstorm/ }).click()
+  await page.getByRole('radio', { name: /Lapbreaker/ }).click()
   await expect(page.getByRole('button', { name: /Sotib olish/ })).toBeDisabled()
-  await expect(page.locator('.short')).toHaveText('Yana 1 239 900 kerak')
+  await expect(page.locator('.short')).toHaveText('Yana 449 900 kerak')
   await page.keyboard.press('Enter')
   expect(await page.evaluate(() => window.__game.inMenu)).toBe(true)
 })

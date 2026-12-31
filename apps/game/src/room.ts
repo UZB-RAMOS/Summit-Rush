@@ -1,5 +1,7 @@
+import { GLOW } from './world/glow.ts'
 import { CARS, type CarKey } from '@sr/content'
 import * as THREE from 'three'
+import { built, type Built } from './world/blender.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /**
@@ -30,7 +32,7 @@ export interface Mirror { carReflection: { value: THREE.Texture | null }; resolu
 
 type Point = [x: number, y: number, z: number]
 type Paint = (g: CanvasRenderingContext2D, w: number, h: number) => void
-interface Look { rough?: number; metal?: number; map?: THREE.Texture; two?: boolean }
+interface Look { rough?: number; metal?: number; map?: THREE.Texture; two?: boolean; /** Rangi va soyasi uchlarida. */ baked?: boolean }
 /** Sayqal pol: shine — mashina aksining kuchi, sky — osmon yoki studiyaning, lamp — xona chiroqlarining poldagi aksi. */
 interface Polish { shine: number; sky: number; lamp: number }
 
@@ -297,10 +299,10 @@ export class Room {
   }
 
   private solid(color: number, look: Look = {}): THREE.MeshStandardMaterial {
-    const { rough = 0.6, metal = 0, map = null, two = false } = look
-    const id = [color, rough, metal, map?.id, two].join()
+    const { rough = 0.6, metal = 0, map = null, two = false, baked = false } = look
+    const id = [color, rough, metal, map?.id, two, baked].join()
     let m = this.solids.get(id)
-    if (!m) this.solids.set(id, (m = this.lit(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map, side: two ? THREE.DoubleSide : THREE.FrontSide }))))
+    if (!m) this.solids.set(id, (m = this.lit(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map, vertexColors: baked, side: two ? THREE.DoubleSide : THREE.FrontSide }))))
     return m
   }
 
@@ -369,6 +371,16 @@ export class Room {
     this.put(g, m, [x, y + h / 2, z])
   }
 
+  /** Blender'da yasalgan buyum: soyasi uchlariga pishirilgan. Fayl kelmagan bo'lsa false. */
+  private model(name: Built, [x, y, z]: Point, { turn = 0, scale = 1, tint }: { turn?: number; scale?: number; tint?: number } = {}): boolean {
+    for (const finish of ['mat', 'metal'] as const) {
+      const g = built(name, finish, tint)
+      if (g) this.put(g.scale(scale, scale, scale).rotateY(turn), this.solid(0xffffff, finish === 'metal' ? { rough: 0.24, metal: 0.85, baked: true } : { rough: 0.5, metal: 0.1, baked: true }), [x, y, z])
+      else if (finish === 'mat') return false
+    }
+    return true
+  }
+
   private rod(r: number, h: number, m: THREE.Material, [x, y, z]: Point): void {
     this.put(new THREE.CylinderGeometry(r, r, h, 18), m, [x, y + h / 2, z])
   }
@@ -388,7 +400,7 @@ export class Room {
   }
 
   private flare(color: number, size: number, opacity: number, [x, y, z]: Point, main = false): void {
-    const m = new THREE.SpriteMaterial({ map: this.spot, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+    const m = new THREE.SpriteMaterial({ map: this.spot, color, transparent: true, opacity, ...GLOW, depthWrite: false, fog: false })
     if (main) this.tinted.push([m, 1, 'main'])
     const s = new THREE.Sprite(m)
     s.scale.setScalar(size)
@@ -569,7 +581,7 @@ export class Room {
 
     // Qora shisha supa: chetida mashina rangidagi halqa, ichida supa bilan aylanadigan belgilar.
     this.hoop(this.group, DISC - 0.03, DISC + 0.03, 0.006, this.glow(0x35c8ff, 1.5, 'main'))
-    const haze = new THREE.MeshBasicMaterial({ map: this.image(256, 256, [1, 1], aura), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
+    const haze = new THREE.MeshBasicMaterial({ map: this.image(256, 256, [1, 1], aura), transparent: true, opacity: 0.55, ...GLOW, depthWrite: false, fog: false })
     this.tinted.push([haze, 1, 'main'])
     const soft = new THREE.Mesh(new THREE.PlaneGeometry(DISC * 2.6, DISC * 2.6).rotateX(-Math.PI / 2), haze)
     soft.position.y = 0.004
@@ -631,10 +643,11 @@ export class Room {
     for (let i = 0; i < 7; i++) this.put(new THREE.TorusGeometry(0.042, 0.013, 6, 12).scale(0.75, 1.25, 1).rotateY(i % 2 ? Math.PI / 2 : 0), chain, [1.75, 2.32 - i * 0.08, -4.4])
     this.box(0.24, 0.24, 0.14, yellow, [1.75, 1.6, -4.4])
     this.put(new THREE.TorusGeometry(0.15, 0.036, 8, 20, 4.4).rotateZ(-2.6), chain, [1.75, 1.42, -4.4])
-    // Chapda yuk konteyneri, o'ngda generator va bochkalar.
-    const crate = this.solid(0xffffff, { rough: 0.55, metal: 0.3, map: this.image(px / 2, px / 2, [1, 1], (g, w, h) => { for (let i = 0; i < 14; i++) { const f = g.createLinearGradient((i * w) / 14, 0, ((i + 1) * w) / 14, 0); f.addColorStop(0, '#6d2418'); f.addColorStop(0.3, '#b8452f'); f.addColorStop(0.6, '#8f3322'); f.addColorStop(1, '#5a1d13'); g.fillStyle = f; g.fillRect((i * w) / 14, 0, w / 14 + 1, h) } grain(g, w, h, (w * h) / 60, 0.2) }) })
-    this.box(2.9, 2.2, 1.3, crate, [-6.4, 0, -4.4])
-    for (const y of [0, 2.12]) this.box(2.98, 0.1, 1.36, this.solid(0x55190f, { rough: 0.5, metal: 0.4 }), [-6.4, y, -4.4])
+    // Chapda yuk konteynerining eshik tomoni: orqasi devordan narida, shuning uchun mashina yukiga o'xshab qolmaydi. O'ngda bochkalar.
+    if (!this.model('konteyner', [-6.72, 0, -7.35], { turn: -Math.PI / 2, tint: 0x4d6f80 })) {
+      const crate = this.solid(0xffffff, { rough: 0.55, metal: 0.3, map: this.image(px / 2, px / 2, [1, 1], (g, w, h) => { for (let i = 0; i < 14; i++) { const f = g.createLinearGradient((i * w) / 14, 0, ((i + 1) * w) / 14, 0); f.addColorStop(0, '#6d2418'); f.addColorStop(0.3, '#b8452f'); f.addColorStop(0.6, '#8f3322'); f.addColorStop(1, '#5a1d13'); g.fillStyle = f; g.fillRect((i * w) / 14, 0, w / 14 + 1, h) } grain(g, w, h, (w * h) / 60, 0.2) }) })
+      this.box(2.4, 2.4, 1.1, crate, [-6.72, 0, -4.9])
+    }
     this.tyres(-4.35, -4.3, 5)
     this.barrel(5.5, -4.7, 0x2c5d86)
     this.barrel(6.15, -4.55, 0xe0a01a)
@@ -793,13 +806,15 @@ export class Room {
     }
     this.box(5.9, 0.22, 0.3, blue, [0, 3.3, -3.7])
     const [ex, ey, ez] = [0.86, 1.62, -3.5]
-    this.box(1, 0.42, 0.62, this.solid(0x565c63, { rough: 0.45, metal: 0.7 }), [ex, ey, ez])
     this.box(1.5, 0.06, 0.8, steel, [ex, ey - 0.06, ez])
-    for (const s of [-1, 1]) {
-      this.put(new THREE.BoxGeometry(0.92, 0.2, 0.26).rotateX(s * 0.4), red, [ex, ey + 0.52, ez + s * 0.2])
-      for (let i = 0; i < 4; i++) this.put(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10).rotateX(1.1 * s), chrome, [ex - 0.33 + i * 0.22, ey + 0.24, ez + s * 0.42])
+    if (!this.model('dvigatel', [ex, ey + 0.015, ez], { scale: 0.95 })) {
+      this.box(1, 0.42, 0.62, this.solid(0x565c63, { rough: 0.45, metal: 0.7 }), [ex, ey, ez])
+      for (const s of [-1, 1]) {
+        this.put(new THREE.BoxGeometry(0.92, 0.2, 0.26).rotateX(s * 0.4), red, [ex, ey + 0.52, ez + s * 0.2])
+        for (let i = 0; i < 4; i++) this.put(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 10).rotateX(1.1 * s), chrome, [ex - 0.33 + i * 0.22, ey + 0.24, ez + s * 0.42])
+      }
+      this.put(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 22).rotateZ(Math.PI / 2), this.solid(0x15171a), [ex + 0.56, ey + 0.2, ez])
     }
-    this.put(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 22).rotateZ(Math.PI / 2), this.solid(0x15171a), [ex + 0.56, ey + 0.2, ez])
     // Balonlar javoni, sandiq, bochkalar.
     const [rubber, rim] = [this.solid(0x15171a, { rough: 0.9 }), this.solid(0x8a8f95, { rough: 0.35, metal: 0.8 })]
     for (const y of [0.35, 1.2, 2.05]) {
@@ -885,7 +900,8 @@ export class Room {
     for (let i = 0; i < 9; i++) this.box(0.04, 0.03, 12, dark, [-7.73, 0.35 + i * 0.4, 0.4])
     this.box(0.5, 0.12, 12.2, cap, [-7.9, 3.6, 0.4])
     // Konditsionerlar va suv baki.
-    for (const [x, z] of [[-6.4, -4.6], [2.05, -4.75]]) {
+    for (const [x, z] of [[-6.4, -4.6], [5.6, -4.7]]) {
+      if (this.model('ventil', [x, 0.012, z], { scale: 0.95 })) continue
       this.box(0.95, 0.72, 0.6, metal, [x, 0.08, z])
       this.put(new THREE.CircleGeometry(0.27, 24), dark, [x - 0.12, 0.45, z + 0.302])
       for (let i = 0; i < 5; i++) this.box(0.52, 0.012, 0.012, metal, [x - 0.12, 0.27 + i * 0.09, z + 0.31])

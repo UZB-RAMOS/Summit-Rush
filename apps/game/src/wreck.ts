@@ -1,3 +1,4 @@
+import { GLOW } from './world/glow.ts'
 import type { CarKey } from '@sr/content'
 import * as THREE from 'three'
 import type { CarModel } from './carModel.ts'
@@ -72,7 +73,7 @@ class Smoke {
     g.setAttribute('position', new THREE.BufferAttribute(this.data.pos, 3))
     g.setAttribute('look', new THREE.BufferAttribute(this.data.look, 3))
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !fire,
+      transparent: true, depthWrite: false, ...(fire ? GLOW : {}), toneMapped: !fire,
       uniforms: { scale: { value: 900 }, dark: { value: 0 } },
       vertexShader: `attribute vec3 look; uniform float scale; varying vec3 k; void main(){ k = look; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = look.y * scale / -p.z; }`,
       fragmentShader: `varying vec3 k; uniform float dark; ${NOISE}
