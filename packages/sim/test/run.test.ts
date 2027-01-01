@@ -131,9 +131,28 @@ describe('turbo', () => {
     expect(used[1] / used[0]).toBeCloseTo(1, 2)
   })
 
-  test('cheksiz: bir daqiqa bosib turilsa ham yonaveradi', () => {
+  test('toʻla balon 10 soniyaga yetadi va 17 soniyada 0 dan toʻladi', () => {
     const sim = new Simulation({ track: withItems([], 9000), car })
-    for (let i = 0; i < 6; i++) { run(sim, TURBO, 10); sim.vehicle.fuel = 1; expect(sim.state.boost).toBe(1); expect(sim.state.nitro).toBe(1) }
+    run(sim, TURBO, 9.9)
+    expect(sim.state.boost).toBe(1)
+    run(sim, TURBO, 0.2)
+    expect(sim.state.nitro).toBeLessThan(0.02)
+    run(sim, IDLE, 16.8)
+    expect(sim.state.nitro).toBeLessThan(1)
+    run(sim, IDLE, 0.3)
+    expect(sim.state.nitro).toBe(1)
+  })
+
+  test('boʻsh balon tugma bosib turilsa ham uzuq-yuluq yonmaydi: qoʻyib yuborilsa yoki toʻlsa yonadi', () => {
+    const sim = new Simulation({ track: withItems([], 9000), car })
+    const full = () => { sim.vehicle.fuel = 1 }
+    run(sim, TURBO, 10.5); full()
+    for (let i = 0; i < 15 / DT; i++) { sim.step(TURBO); expect(sim.state.boost).toBe(0) }
+    full(); run(sim, TURBO, 2.5)
+    expect(sim.state.boost).toBe(1)
+    run(sim, TURBO, 9); full(); run(sim, IDLE, 3)
+    run(sim, TURBO, 0.5)
+    expect(sim.state.boost).toBe(1)
   })
 
   test('tormoz bosilsa yoki benzin tugasa ishlamaydi', () => {

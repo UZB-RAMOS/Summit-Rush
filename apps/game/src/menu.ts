@@ -1,5 +1,5 @@
 import { SOLO, soumOf } from './place.ts'
-import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, PROVING, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Slot, type Stat, type Style } from '@sr/content'
+import { BRAND, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GIFTS, GROUPS, isRare, KITS, MAX_LEVEL, missionText, partSeason, PROVING, ROUTES, seasonById, TUNING, UPGRADES, upgradeCost, upgraded, type CarKey, type CarSpec, type Cost, type Group, type Levels, type Route, type Slot, type Stat, type Style } from '@sr/content'
 import { css, paintColor } from './accent.ts'
 import portraits from './assets/cars/index.json'
 import { DICE, kitSample, sample } from './icons.ts'
@@ -7,6 +7,7 @@ import { decimal, money, t } from './lang/index.ts'
 import { passLevel, type Quote, type Save } from './save.ts'
 import { loadButton, onLoadButton } from './offlineButton.ts'
 import { eyebrow, LOGO } from './logo.ts'
+import { goals, starRow } from './stars.ts'
 import { icon, type Sign } from './symbols.ts'
 import type { Frame } from './view.ts'
 
@@ -201,7 +202,7 @@ export class Menu {
           <div class="till"><small>${t('Tanlangan')}</small><b></b><span class="cost"></span><p></p><button class="undo" aria-label="${t('Tanlanganlarni bekor qilish')}">${icon('cross')}</button><button class="fit"></button></div></div>
         <div class="panel routes" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes">${eyebrow(t('Trassani tanlang'))}<h2>${t('Qayerga boramiz?')}</h2><div class="lane" role="radiogroup" aria-label="${t('Xarita')}"></div></div>
         <div class="panel tasks" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks"></div>
-        <div class="go"><button class="ticket"><i></i><b></b><s aria-hidden="true"><i></i></s><small></small></button><div class="cash"><small>${t('Narx')}</small><b></b></div>
+        <div class="go"><button class="ticket"><i></i><b></b><small></small><span class="aims"></span></button><div class="cash"><small>${t('Narx')}</small><b></b></div>
           <i class="finger" aria-hidden="true">${icon('hand')}</i><button class="drive"></button></div>
         <div class="tabs" role="tablist" aria-label="${t('Garaj boʻlimlari')}">${TABS.map(([id, name, sign]) => `<button role="tab" id="tab-${id}" data-tab="${id}" aria-controls="panel-${id}">${icon(sign)}<span>${t(name)}</span><em hidden></em></button>`).join('')}</div>
       </div>`
@@ -667,7 +668,7 @@ export class Menu {
     style.backgroundImage = `url(${PICTURES[`./assets/maps/${route.id}.webp`]})`
     this.$('.ticket b').textContent = t(route.name)
     this.$('.ticket small').innerHTML = `${icon('trophy')}<span>${best ? t('Rekord {n} / {all} m', { n: money(best), all: money(route.length) }) : t('Uzunligi {n} m', { n: money(route.length) })}</span>`
-    this.$('.ticket s').style.setProperty('--v', Math.min(1, best / route.length).toFixed(3))
+    this.$('.ticket .aims').innerHTML = route.id === PROVING.id ? '' : goals(route as Route, save.stars(route.id))
     const drive = this.$<HTMLButtonElement>('.drive')
     const quote = save.quote({ coins: base.price, gems: 0 })
     const soum = soumOf(shown)
@@ -764,7 +765,7 @@ export class Menu {
       choices.innerHTML = [null, ...parts.filter((p) => !p.season || p.season === month || save.hasPart(shown, slot, p.id)).sort((a, b) => order(a) - order(b))].map((p) => {
         const id = p?.id ?? ''
         const has = mine && save.hasPart(shown, slot, id)
-        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : p?.season ? 'class="royal"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}</span><small>${!p ? '' : has ? `${icon('check')}${t('Sizniki')}` : p.season ? `${icon('crown')}Premium` : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
+        return `<button role="radio" data-look="${id}" ${p?.gems ? 'class="rare"' : p?.season ? 'class="royal"' : ''} aria-checked="${id === on}">${sample(slot, p, slot === 'paint' ? stock : 'linear-gradient(140deg, #8d9299, #3c4046)')}<span>${slot === 'plate' && p ? p.name : t(p?.name ?? plain)}${p?.season && id.endsWith('-b') ? ' II' : ''}</span><small>${!p ? '' : has ? `${icon('check')}${t('Sizniki')}` : p.season ? `${icon('crown')}Premium` : sum({ coins: p.price, gems: p.gems ?? 0 })}</small></button>`
       }).join('')
     }
     choices.scrollTop = at
@@ -791,7 +792,7 @@ export class Menu {
       const best = save.best(r.id)
       const on = r === current && !save.proving
       const note = need ? `<span class="sr">${t('Yopiq.')} </span>${t('{map}: {n} m yuring', { map: t(ROUTES[ROUTES.indexOf(r) - 1].name), n: money(need) }).replace(/(\d) /g, '$1\u00a0')}` : best ? `${money(best)} / ${money(r.length)} ${t('m')}`.replace(/ /g, '\u00a0') : `${money(r.length)} ${t('m')}`
-      return `<button role="radio" data-route="${r.id}" aria-checked="${on}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})"><b>${coin}×${decimal(r.bonus, 2)}<span class="sr"> ${t('tanga')}</span></b>${need ? lock : on ? icon('check', 'tick') : FRESH.has(r.id) && !best ? `<em>${t('Yangi')}</em>` : ''}<span${t(r.name).length > 13 ? ' class="long"' : ''}>${t(r.name)}</span><small>${note}</small>${need ? '' : `<q>${t(MAP_WORD[r.id])}</q>`}</button>`
+      return `<button role="radio" data-route="${r.id}" aria-checked="${on}" ${need ? 'disabled' : ''} style="background-image:url(${PICTURES[`./assets/maps/${r.id}.webp`]})"><b>${coin}×${decimal(r.bonus, 2)}<span class="sr"> ${t('tanga')}</span>${best ? starRow(save.stars(r.id)) : ''}</b>${need ? lock : on ? icon('check', 'tick') : FRESH.has(r.id) && !best ? `<em>${t('Yangi')}</em>` : ''}<span${t(r.name).length > 13 ? ' class="long"' : ''}>${t(r.name)}</span><small>${note}</small>${need ? '' : `<q>${t(MAP_WORD[r.id])}</q>`}</button>`
     }).join('')
   }
 

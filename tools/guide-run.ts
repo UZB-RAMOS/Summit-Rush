@@ -34,6 +34,8 @@ function climb(car: CarSpec, key: SurfaceKey): number {
     while (sim.state.status === 'running' && sim.state.time < 25 && sim.state.chassis.x < 64) {
       // Old g'ildirak ko'tarilib ketsa, gaz qo'yib yuboriladi: odam ham shunday haydaydi.
       const lift = sim.state.chassis.angle - Math.atan(at / 100)
+      // Bu yerda kuch va tishlashish o'lchanadi, bak hajmi emas.
+      sim.vehicle.fuel = 1
       sim.step({ gas: lift < 0.12, brake: false })
     }
     if (sim.state.chassis.x >= 64) ok = at

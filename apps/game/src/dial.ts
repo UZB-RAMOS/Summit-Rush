@@ -50,12 +50,13 @@ export const DIAL = `<div class="dash">
   <i class="needle" aria-hidden="true"></i>
   <div class="now"><b data-t="speed">0</b><span>${t('km/soat')}</span></div>
   <em data-t="gear">1</em>
-  <div class="bar" aria-label="${t('Nitro')}">${icon('flame')}<b>∞</b></div>
+  <div class="bar" aria-label="${t('Nitro')}">${icon('flame')}<b data-t="nitro">100</b></div>
 </div>`
 
 export class Dial {
   private readonly arcs: Record<'kmh' | 'rpm' | 'nitro', SVGPathElement>
   private readonly needle: HTMLElement
+  private readonly left: HTMLElement
   private readonly shown = { kmh: -1, rpm: -1, nitro: -1 }
   private max = 200
   private burning = false
@@ -64,6 +65,7 @@ export class Dial {
     const path = (name: string) => root.querySelector<SVGPathElement>(`.${name}`)!
     this.arcs = { kmh: path('kmh'), rpm: path('rpm'), nitro: path('nitro') }
     this.needle = root.querySelector<HTMLElement>('.needle')!
+    this.left = root.querySelector<HTMLElement>('.bar b')!
   }
 
   /** Shkala mashinaga moslanadi: shahar mashinasida 240, giperkarda 500. */
@@ -84,7 +86,10 @@ export class Dial {
   update(kmh: number, revs: number, boost: number, nitro: number): void {
     if (this.fill('kmh', kmh / this.max)) this.needle.style.transform = `rotate(${(this.shown.kmh * (BIG.from - BIG.to) + 180 - BIG.from).toFixed(1)}deg)`
     if (this.fill('rpm', revs)) this.root.classList.toggle('redline', revs > RED)
-    if (this.fill('nitro', nitro)) this.root.classList.toggle('low', nitro < LOW)
+    if (this.fill('nitro', nitro)) {
+      this.root.classList.toggle('low', nitro < LOW)
+      this.left.textContent = String(Math.round(nitro * 100))
+    }
     const burning = boost > 0.05
     if (burning !== this.burning) this.root.classList.toggle('burning', (this.burning = burning))
   }

@@ -16,15 +16,21 @@ export class Info {
     this.root.setAttribute('aria-modal', 'true')
     this.root.setAttribute('aria-label', t('Oʻyin haqida'))
     const key = (name: string, ...keys: string[]) => `<div><dt>${name}</dt><dd>${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</dd></div>`
+    // Telefonda klaviatura yo'q: ekrandagi tugmalarning o'zi ko'rsatiladi.
+    const touch = matchMedia('(pointer: coarse)').matches
+    const keys = touch
+      ? key(t('Gaz'), icon('up')) + key(t('Tormoz, orqaga'), icon('down')) + key(t('Chapga, oʻngga'), icon('left'), icon('right')) + key(t('Nitro'), icon('flame')) + key(t('Pauza'), icon('pause')) + key(t('Kamera, ob-havo, kun vaqti'), icon('camera'), icon('sun'), icon('clock')) + key(t('Toʻr raketasi (onlayn poygada)'), icon('rocket'))
+      : key(t('Gaz'), 'W', '↑', '→') + key(t('Tormoz, orqaga'), 'S', '↓', '←') + key(t('Chapga, oʻngga'), 'A', 'D') + key(t('Nitro'), t('Boʻshliq (Space)')) + key(t('Pauza'), 'P') + key(t('Qayta start'), 'R') + key(t('Ovoz'), 'M') + key(t('Kamera, ob-havo, kun vaqti'), 'C', 'O', 'T') + key(t('Toʻr raketasi (onlayn poygada)'), 'Q')
     const tip = (sign: Sign, name: string, text: string) => `<li>${icon(sign)}<b>${name}</b><span>${text}</span></li>`
-    this.root.innerHTML = `${pageBar(t('{name} haqida', { name: BRAND.name }), 'data-info="close"')}<div><div>${eyebrow(t('Kompyuterda oʻynash'))}<h1>${t('Boshqaruv')}</h1>
-      <dl>${key(t('Gaz'), 'W', '↑')}${key(t('Tormoz, orqaga'), 'S', '↓')}${key(t('Chapga, oʻngga'), 'A', 'D', '←', '→')}${key(t('Nitro'), t('Boʻshliq (Space)'))}${key(t('Pauza'), 'P')}${key(t('Qayta start'), 'R')}${key(t('Ovoz'), 'M')}</dl>
+    this.root.innerHTML = `${pageBar(t('{name} haqida', { name: BRAND.name }), 'data-info="close"')}<div><div>${eyebrow(t(touch ? 'Telefonda oʻynash' : 'Kompyuterda oʻynash'))}<h1>${t('Boshqaruv')}</h1>
+      <dl>${keys}</dl>
       <p class="cars-note">${t('Mashinalar hayotdagilardan ilhomlangan. Nomi va nishoni oʻzimizniki.')}</p>
       ${onSite ? `<p class="links"><a href="../${LANG}/how-to-play/">${t('Toʻliq qoʻllanma')}</a><a href="../${LANG}/privacy/">${t('Maxfiylik')}</a><a href="../${LANG}/credits/">${t('Kreditlar')}</a></p>` : ''}</div>
       <div><img src="${road}" alt="" draggable="false" /><h2>${t('Bilib qoʻying')}</h2>
       <ul>
+        ${tip('medal', t('Yulduzlar'), t('Har xaritada uchta yulduz bor: marra, tanga va vaqt. Har biri bir marta mukofot beradi.'))}
         ${tip('fuel', t('Benzin'), t('Benzin turganda ham kamayadi.'))}
-        ${tip('bolt', t('Nitro'), t('Nitro cheksiz: xohlagancha bosing, u hech qachon tugamaydi.'))}
+        ${tip('bolt', t('Nitro'), t('Toʻla balon 10 soniyaga yetadi. Qoʻyib yuborsangiz, 17 soniyada 0 dan toʻladi.'))}
         ${tip('jump', t('Havoda boshqarish'), t('Havoda gaz va nitro burunni koʻtaradi, tormoz tushiradi, A va D salto qildiradi. Hammasini qoʻyib yuborsangiz, mashina oʻzi toʻgʻrilanadi.'))}
         ${tip('check', t('Toza qoʻnish'), t('Ikkala gʻildirakka birdan qoʻning: mashina oldinga otiladi. Ketma-ket silliq qoʻnish koʻproq tanga beradi.'))}
         ${tip('road', t('Qatorlar'), t('Tanga, olmos va benzin qatorlarda turadi: A va D bilan oʻsha qatorga oʻting.'))}

@@ -74,6 +74,8 @@ export interface Result {
   share: boolean
   /** Kunlik trassada qolgan urinishlar; null — chegara yo'q. */
   tries: number | null
+  /** Xaritadagi yulduzlar qatori (`stars.ts`); yulduzsiz yo'lda bo'sh. */
+  goals: string
 }
 
 const SLIDERS: { key: keyof Tuning; label: string; min: number; max: number }[] = [
@@ -547,8 +549,8 @@ export class Hud {
     this.root.classList.add('driving')
   }
 
-  showPause(tries: number | null): void {
-    this.modal(t('Pauza'), '', [], [['resume', t('Davom etish')], ...restart(tries), ['film', t('Foto va takror')], ['garage', t('Garaj')]], 'pause')
+  showPause(tries: number | null, goals = ''): void {
+    this.modal(t('Pauza'), '', goals ? [['', goals]] : [], [['resume', t('Davom etish')], ...restart(tries), ['film', t('Foto va takror')], ['garage', t('Garaj')]], 'pause')
   }
 
   /** Takror va foto paytida yurish ko'rsatkichlari yo'qoladi, oyna esa keyin o'z joyiga qaytadi. */
@@ -569,6 +571,7 @@ export class Hud {
         row(icon('road'), t('Masofa'), `${money(s.distance)}<small>${t('m')}</small>`),
         row(coin, t('Tanga'), `+${money(info.coins)}`), row(gem, t('Olmos'), `+${info.gems}`),
         row(icon('clock'), t('Vaqt'), clock(s.time)), row(icon('jump'), t('Eng uzun parvoz'), t('{n} s', { n: decimal(info.longestAir, 1) })),
+        ...(info.goals ? [['', info.goals]] : []),
       ],
       [
         ...(chance === 'free' ? [['revive', from ? t('{n} m dan davom etish', { n: money(from) }) : t('Davom etish')]] : chance === 'ad' ? [['ad', t('Reklama')]] : []),

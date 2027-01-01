@@ -34,14 +34,17 @@ const GROUND_GROUPS = (0x0001 << 16) | 0x0002
 const CAR_GROUPS = (0x0002 << 16) | 0x0001
 /** Dvigatel gazsiz, turgan joyida ham yoqadigan ulush. */
 const IDLE_BURN = 0.34
+/** Benzin sarfi: to'la gazda bak `tank / THIRST` soniyaga yetadi. 2 dan oshsa, arzon mashinalar botqoqda marraga yetolmay qoladi. */
+export const THIRST = 1.5
 const TAU = 6.283185307179586
 const SHIFT_TIME = 0.14
 /**
- * Nitro (kodda turbo) cheksiz: qancha bosilsa, shuncha yonadi va benzinni oddiy gazdek sarflaydi.
+ * Nitro (kodda turbo) o'z balonidan yonadi, benzinni oddiy gazdek sarflaydi.
+ * To'la balon `burn` soniyaga yetadi, yonmayotganda esa 0 dan `fill` soniyada to'ladi.
  * Mashinani qo'shimcha itarish, m/s²: yerda `push`, havoda `air`.
  * Havoda u faqat oldinga itaradi, ko'tarib turmaydi: sakrash haqiqiy yoy bo'lib chiqadi.
  */
-export const TURBO = { push: 4.5, air: 1.5 }
+export const TURBO = { push: 4.5, air: 1.5, burn: 10, fill: 17 }
 /**
  * Osma siqilgan sari qattiqlashadi va qaytishda sekinlashadi: mashina qo'nganda cho'kadi, lekin tubiga urilmaydi va qayta sakramaydi.
  * `spring` — oxirida prujina kuchi necha statik yukka ko'payadi, `squash` — oxirida siqilish so'ndirgichi necha barobar,
@@ -101,7 +104,7 @@ export const FLIP = { spin: 2.4, accel: 9, wait: 0.08, ahead: 0.22, pull: 24, ca
  * Hamma bo'lak bir xil sekinlashadi, shuning uchun mashinani ag'daradigan kuch paydo bo'lmaydi; qiyshayib qolgani esa g'ildiragiga o'giriladi.
  * `fuel` — soniyasiga bakka shuncha qaytadi: to'xtab yana tezlashishga ketadigan benzin shundan qoplanadi.
  */
-export const WEB = { pull: 3.2, still: 2.5, hold: 45, turn: 7, spin: 4, fuel: 0.016 }
+export const WEB = { pull: 3.2, still: 2.5, hold: 45, turn: 7, spin: 4, fuel: 0.016 * THIRST }
 
 export interface WheelState {
   x: number; y: number; angle: number
@@ -135,8 +138,10 @@ export class Vehicle {
   throttle = 0
   /** Turboning kuchi, 0…1. */
   boost = 0
-  /** Nitro cheksiz: ko'rsatkich doim to'la. Yozuvlarda o'rni saqlanadi. */
-  readonly nitro = 1
+  /** Nitro balonida qolgani, 0…1. */
+  nitro = 1
+  /** Balon bo'shadi: tugma qo'yib yuborilguncha yoki balon to'lguncha qayta yonmaydi, aks holda alanga uzuq-yuluq chiqardi. */
+  private spent = false
   speed = 0
   airborne = 0
   braking = false
@@ -281,10 +286,13 @@ export class Vehicle {
     this.throttle += clamp(target - this.throttle, -dt / 0.08, dt / 0.14)
     // Yerda tormoz turboni o'chiradi, havoda esa burunni pastga qaratadi.
     const { thrust } = car
-    const blow = turbo && this.fuel > 0 && (!grounded || (!brake && this.speed > -0.6))
+    if (!turbo || this.nitro >= 1) this.spent = false
+    const blow = turbo && !this.spent && this.fuel > 0 && (!grounded || (!brake && this.speed > -0.6))
+    this.nitro = clamp(this.nitro + (blow ? -dt / TURBO.burn : dt / TURBO.fill), 0, 1)
+    if (this.nitro === 0) this.spent = true
     this.boost = clamp(this.boost + (blow ? dt / 0.12 : -dt / 0.25), 0, 1)
     const burn = IDLE_BURN + (1 - IDLE_BURN) * this.throttle
-    this.fuel = Math.max(0, this.fuel - (burn * dt) / car.tank)
+    this.fuel = Math.max(0, this.fuel - (burn * THIRST * dt) / car.tank)
     if (wantsReverse && this.gear !== -1) { this.gear = -1; this.shift = 0 }
     else if (!wantsReverse && this.gear === -1 && !(input.gas && this.speed < -0.6)) this.gear = 1
 

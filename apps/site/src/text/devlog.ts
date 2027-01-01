@@ -6,6 +6,20 @@ export interface Post { slug: string; date: string; title: Text; lead: Text; bod
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
   {
+    slug: 'three-stars-on-every-map', date: '2027-01-01', picture: 'map',
+    title: { uz: 'Har xaritada uchta yulduz', ru: 'Три звезды на каждой карте', en: 'Three stars on every map' },
+    lead: {
+      uz: 'Marraga yetishning o‘zi endi kamlik qiladi: tez yetgan va tangalarni yiqqan haydovchi alohida mukofot oladi.',
+      ru: 'Просто доехать до финиша теперь мало: за скорость и собранные монеты дают отдельную награду.',
+      en: 'Reaching the finish is no longer the whole story: speed and a full load of coins each earn their own reward.',
+    },
+    body: {
+      uz: ['O‘zimiz o‘lchab ko‘rdik: pedalni bosib turgan odam hamma xaritada marraga yetardi, lekin tangalarning yarmidan ko‘pini yo‘lda qoldirib ketardi. Shuning uchun har xaritaga uchta yulduz qo‘ydik.', '## Yulduzlar nima uchun beriladi', 'Birinchisi marra uchun. Ikkinchisi yo‘ldagi tangalarning 70 foizini yig‘gan haydovchiga. Uchinchisi belgilangan vaqtga ulgurganga: masalan, Yashil vodiyda 59 soniya. Uchalasini bitta yurishda olish shart emas.', '## Mukofot', 'Har yulduz bir marta tanga beradi, qiyin xaritada ko‘proq. Oldin marraga yetgan xaritalaringizda birinchi yulduz allaqachon yonib turadi.', '## Nitro va benzin', 'Nitro endi cheksiz emas: to‘la balon 10 soniyaga yetadi, qo‘yib yuborsangiz 17 soniyada 0 dan to‘ladi. Benzin esa 1,5 barobar tez ketadi, shuning uchun kanistrlarni o‘tkazib yubormang.'],
+      ru: ['Мы измерили: если просто держать педаль, до финиша можно было доехать на любой карте, но больше половины монет оставалось на дороге. Поэтому на каждой карте появились три звезды.', '## За что дают звёзды', 'Первая за финиш. Вторая за 70 процентов монет на дороге. Третья за время: например, в Зелёной долине нужно уложиться в 59 секунд. Собирать все три за один заезд не обязательно.', '## Награда', 'Каждая звезда один раз приносит монеты, на сложных картах больше. Там, где вы уже доезжали до финиша, первая звезда горит сразу.', '## Нитро и бензин', 'Нитро больше не бесконечное: полного баллона хватает на 10 секунд, а с нуля он наполняется за 17. Бензин уходит в 1,5 раза быстрее, так что не проезжайте мимо канистр.'],
+      en: ['We measured it: you could hold the pedal down and finish any map, but more than half the coins stayed on the road. So every map now has three stars.', '## What the stars are for', 'The first is for finishing. The second is for picking up 70 percent of the coins on the road. The third is for time: in Green Valley, for example, you have 59 seconds. You do not need all three in one run.', '## The reward', 'Each star pays coins once, and harder maps pay more. On maps you have already finished, the first star is lit from the start.', '## Nitro and fuel', 'Nitro is no longer endless: a full bottle lasts 10 seconds and refills from empty in 17. Fuel burns 1.5 times faster, so do not drive past the cans.'],
+    },
+  },
+  {
     slug: 'web-rockets-and-a-test-road', date: '2026-12-30', picture: 'race',
     title: { uz: 'To‘r raketasi, sinov yo‘li va yomg‘irdan keyingi ko‘lmaklar', ru: 'Ракеты с паутиной, тестовая дорога и лужи после дождя', en: 'Web rockets, a test road and puddles after rain' },
     lead: {

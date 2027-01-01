@@ -203,6 +203,17 @@ export class Simulation {
     return this.taken[i] > 0
   }
 
+  /** Yo'ldagi tangalar qiymatining yig'ilgan qismi, 0…1. Fizikaga va yozuvga ta'sir qilmaydi. */
+  haul(): number {
+    let [all, got] = [0, 0]
+    this.track.items.forEach((item, i) => {
+      if (item.kind !== 'coin') return
+      all += item.value
+      if (this.taken[i]) got += item.value
+    })
+    return all ? got / all : 0
+  }
+
   private slab(line: Line, high: boolean, points: number[]): void {
     const collider = this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(points))!
       .setFriction(1).setRestitution(0).setCollisionGroups(GROUND_GROUPS))

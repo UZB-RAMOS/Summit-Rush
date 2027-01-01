@@ -1,4 +1,4 @@
-import { CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, levelGems, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, SOUM, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
+import { ROUTES, starCoins, CARS, DAILY_TRIES, GIFTS, isPeak, isRare, KITS, LADDERS, levelCoins, levelCost, levelGems, missionsOf, NO_UPGRADES, partGems, partPrice, passReward, PEAKS, ROAD_DAY, seasonById, SOUM, STATS, upgradeCost, type CarKey, type Cost, type Levels, type Slot } from '@sr/content'
 import type { Entries } from '@sr/net'
 import { mixesOf, newPass, parse, read, textOf, type Data, type Pass } from './save.ts'
 
@@ -96,9 +96,15 @@ export function merge(base: Data | null, mine: Data, theirs: Data): Data {
   const [runs, others, before] = [mine, theirs, base].map((d) => (d?.daily.day === day ? d.daily.runs : 0))
   const best: Record<string, number> = { ...theirs.best }
   for (const [k, v] of Object.entries(mine.best)) best[k] = Math.max(best[k] ?? 0, v)
+  const stars: Data['stars'] = {}
+  for (const r of ROUTES) {
+    const [a, b, o] = [mine, theirs, base].map((d) => d?.stars[r.id] ?? 0)
+    if (a | b) stars[r.id] = a | b
+    twice -= starCoins(r, a & b & ~o) // bitta yulduzning mukofoti ikki marta olinmaydi
+  }
   const coins = base ? theirs.coins + mine.coins - base.coins + twice : Math.max(mine.coins, theirs.coins)
   return {
-    coins: Math.min(1e9, Math.max(0, coins)), gems: Math.min(1e6, Math.max(0, gems)), grown: Math.min(1e6, Math.max(0, grown)), level: Math.max(mine.level, theirs.level), cars, styles, stats, done, best, car: mine.car, route: mine.route,
+    coins: Math.min(1e9, Math.max(0, coins)), gems: Math.min(1e6, Math.max(0, gems)), grown: Math.min(1e6, Math.max(0, grown)), level: Math.max(mine.level, theirs.level), cars, styles, stats, done, best, stars, car: mine.car, route: mine.route,
     gift: { day: Math.max(mine.gift.day, theirs.gift.day), step: Math.max(mine.gift.step, theirs.gift.step) },
     daily: { day, runs: Math.min(DAILY_TRIES, base ? runs + others - before : Math.max(runs, others)) },
     skins: [...new Set([...theirs.skins, ...mine.skins])], mixes: mixesOf([...theirs.mixes, ...mine.mixes]), pass: season.pass,

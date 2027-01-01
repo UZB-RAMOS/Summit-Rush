@@ -173,7 +173,7 @@
 .ticket small { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.75em; font-size: 1.15em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ticket small .ico { color: var(--sun); }
 .menu .ticket small .ico { width: 1.4em; }
-.ticket s { display: none; }
+.ticket .aims { display: none; }
 .cash { display: none; min-width: 14.3em; }
 .cash small { font-size: 1.15em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 .cash b { margin-top: 0.5em; display: flex; align-items: center; gap: 0.5em; font-size: 1.8em; }
@@ -316,7 +316,6 @@
 .menu[data-on='routes'] .ticket b { font: italic 800 2.3em/1 var(--head); text-transform: uppercase; }
 .menu[data-on='routes'] .ticket small { grid-column: 2; grid-row: 2; font-weight: 700; color: var(--mint); }
 .menu[data-on='routes'] .ticket small .ico { display: none; }
-.menu[data-on='routes'] .ticket s { grid-column: 3; grid-row: 1 / 3; display: block; height: 0.5em; margin-left: 5em; border-radius: 1em; background: linear-gradient(90deg, var(--mint) calc(var(--v) * 100%), rgb(200 215 225 / 0.18) 0); }
 .menu[data-on='routes'] .drive { height: 5.3em; min-width: 18.8em; }
 .menu[data-on='routes'] .finger { display: none !important; }
 
@@ -377,8 +376,15 @@
 .menu .more .load-all .ico { width: 1.8em; }
 .more .load-all > span { font-weight: 500; font-size: 1.35em; }
 .more .load-all small { margin-left: auto; font-size: 1.2em; color: var(--dim); }
-.unfolded :is(.dock, .spec, .turn) { visibility: hidden; }
-.menu.unfolded:not([data-on='cars'])::before { background: rgb(6 12 20 / 0.8); }
+.unfolded[data-on='cars'] :is(.dock, .spec, .turn) { visibility: hidden; }
+
+/* Yulduzlar: kartada uchta belgi, pastdagi qatorda har birining sharti. */
+.star { fill: rgb(200 215 225 / 0.28); }
+.on > .star { fill: var(--sun); }
+.menu .stars { display: flex; gap: 0.15em; }
+.menu .stars .star { display: block; width: 1.15em; }
+.menu[data-on='routes'] .ticket .aims { grid-column: 3; grid-row: 1 / 3; display: block; justify-self: end; padding-right: 1.5em; font-size: 1.35em; }
+.menu[data-on='routes'] .ticket .aims b { font: inherit; text-transform: none; }
 
 /* Past ekran: yotiq telefon va past oyna. */
 @media (max-height: 640px) and (orientation: landscape) {
@@ -494,7 +500,6 @@
   .menu[data-on='routes'] .ticket { grid-template-columns: 5.4em auto 1fr; gap: 0.2em 1em; }
   .menu[data-on='routes'] .ticket > i { width: 5.4em; height: 3.5em; }
   .menu[data-on='routes'] .ticket b { font-size: 1.7em; }
-  .menu[data-on='routes'] .ticket s { margin-left: 1em; }
   .menu[data-on='routes'] .drive { height: 4em; min-width: 12em; }
   .tasks { padding: 0.9em var(--side) 0.8em; }
   .tasks .head { margin-bottom: 0.7em; }
@@ -530,6 +535,12 @@
   .bare .tabs [data-tab='cars']::before { display: none; }
 }
 /* Tor yotiq telefon: xarita rasmi o'rniga nomi qoladi. */
+@media (max-height: 640px) and (max-width: 780px) and (orientation: landscape) {
+  .routes q { display: none; }
+  .routes button:disabled { row-gap: 0.2em; padding-bottom: 0.45em; }
+  .routes button:disabled > span { font-size: 1.5em; }
+  .routes button:disabled > small { grid-column: 1 / -1; min-width: 0; font-size: 0.98em; line-height: 1; letter-spacing: -0.02em; }
+}
 /* Brauzer satri ochiq telefon: sarlavhalar yozilmaydi, asosiysi sig'adi. */
 @media (max-height: 340px) and (orientation: landscape) {
   .spec .kind, .parts :is(.brow, h2) { display: none; }
@@ -617,7 +628,6 @@
   .menu[data-on='routes'] .ticket { grid-template-columns: 5em minmax(0, 1fr); min-width: 0; overflow: hidden; }
   .menu[data-on='routes'] .ticket b { font-size: 1.6em; }
   .menu[data-on='routes'] .ticket > i { width: 5em; height: 3.6em; }
-  .menu[data-on='routes'] .ticket s { display: none; }
   .tasks .head { flex-wrap: wrap; }
   .tasks h2 { font-size: 3em; }
   .tasks :is(.now, .deeds) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,4 +1,4 @@
-import { CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, KITS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, levelGems, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, PROVING, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
+import { ALL_STARS, STAR, starCoins, CAR_KEYS, CARS, DAILY_TRIES, dayOf, FACTORY, GEM_COINS, GIFTS, KITS, LADDERS, isPeak, LEVEL_MAPS, levelCoins, levelCost, levelGems, MAX_LEVEL, missionsOf, NO_UPGRADES, partGems, partPrice, partSeason, PASS_LEVELS, PASS_XP, passReward, PEAKS, PROVING, ROAD_DAY, ROAD_METRES, seasonAt, seasonById, weekAt, RETIRED, ROUTES, SLOTS, STATS, styleCost, TOP_LEVEL, UPGRADES, upgradeCost, type CarKey, type Cost, type Ladder, type Levels, type Mission, type Reward, type Route, type Slot, type Stat, type Style } from '@sr/content'
 import { soumOf } from './place.ts'
 import { store } from './store.ts'
 
@@ -17,6 +17,8 @@ export interface Data {
   car: CarKey
   route: string
   best: Record<string, number>
+  /** Xaritalarda olingan yulduzlar (`STAR` bitlari). Marra yulduzi eski rekorddan ham tan olinadi. */
+  stars: Partial<Record<string, number>>
   /** Tuning: hozir o'rnatilgani va shu mashina uchun olingan qismlar ("slot:id"). */
   styles: Partial<Record<CarKey, { on: Style; got: string[] }>>
   /** Vazifalar uchun hisob; cars, maps va upgrades boshqa maydonlardan olinadi. */
@@ -104,7 +106,7 @@ export function parse(text: string | null): Raw | null {
   } catch { return null }
 }
 
-const KNOWN = new Set(['v', 'coins', 'gems', 'grown', 'level', 'cars', 'car', 'route', 'best', 'styles', 'stats', 'done', 'gift', 'daily', 'skins', 'mixes', 'pass'])
+const KNOWN = new Set(['v', 'coins', 'gems', 'grown', 'level', 'cars', 'car', 'route', 'best', 'stars', 'styles', 'stats', 'done', 'gift', 'daily', 'skins', 'mixes', 'pass'])
 const PART = /^[a-z]{2,20}:[a-z][\w-]{0,30}$/
 const MINE = (k: string) => !CAR_KEYS.includes(k as CarKey) && !Object.hasOwn(RETIRED, k) && /^\w{1,30}$/.test(k)
 /** Bu versiya tanimaydigan yozuvlar (yangiroq o'yinniki): tegilmaydi va qaytarib yoziladi. */
@@ -170,6 +172,11 @@ export function read(raw: Raw): Data {
     const id = RENAMED[k] ?? k
     best[id] = Math.max(best[id] ?? 0, whole(v, ROUTES.find((r) => r.id === id)?.length ?? 1e6))
   }
+  const stars: Data['stars'] = {}
+  for (const r of ROUTES) {
+    const bits = (whole(table(raw.stars)[r.id], ALL_STARS) & ALL_STARS) | ((best[r.id] ?? 0) >= r.length ? STAR.finish : 0)
+    if (bits) stars[r.id] = bits
+  }
   const car = CAR_KEYS.includes(raw.car as CarKey) && cars[raw.car as CarKey] ? (raw.car as CarKey) : 'cityCoupe'
   const wanted = RENAMED[raw.route as string] ?? raw.route
   const route = wanted === PROVING.id || ROUTES.some((r) => r.id === wanted) ? (wanted as string) : ROUTES[0].id
@@ -194,7 +201,7 @@ export function read(raw: Raw): Data {
   }
   const gift = (raw.gift ?? {}) as Record<string, unknown>
   const daily = table(raw.daily)
-  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), grown: whole(raw.grown ?? raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) }, skins, mixes, pass: readPass(table(raw.pass)) }
+  return { coins: Math.min(1e9, whole(raw.coins, 1e9) + refund), gems: whole(raw.gems, 1e6), grown: whole(raw.grown ?? raw.gems, 1e6), level: Math.max(1, whole(raw.level, TOP_LEVEL)), cars, car, route, best, stars, styles, stats, done, gift: { day: whole(gift.day, 1e6), step: whole(gift.step, 1e6) }, daily: { day: whole(daily.day, 1e6), runs: whole(daily.runs, DAILY_TRIES) }, skins, mixes, pass: readPass(table(raw.pass)) }
 }
 
 /** Bitta mashinaga sarflangani, tangada: narxi, darajalari va tuning qismlari. */
@@ -560,6 +567,22 @@ export class Save {
     if (route.startsWith(DAILY_ID)) for (const k of Object.keys(this.data.best)) if (k.startsWith(DAILY_ID) && k !== route) delete this.data.best[k]
     this.write()
     return true
+  }
+
+  /** Xaritada olingan yulduzlar. */
+  stars(route: string): number {
+    return this.data.stars[route] ?? 0
+  }
+
+  /** Yurishda olingan yulduzlar yoziladi, yangilarining mukofoti hamyonga tushadi. Yangilari qaytadi. */
+  award(route: Route, bits: number): number {
+    const had = this.stars(route.id)
+    const fresh = bits & ~had
+    if (!fresh) return 0
+    this.data.stars[route.id] = had | fresh
+    this.data.coins += starCoins(route, fresh)
+    this.write()
+    return fresh
   }
 
   /** Rekord yurishning kodi (arvoh). */

@@ -84,11 +84,11 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 /* Garajda xarita almashganda faqat sahna qorayadi: tugmalar pardaning ustida qoladi. */
 #curtain.behind { z-index: auto; pointer-events: none; }
 .route { height: 5px; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--step) - 2px), #0c0d0f calc(var(--step) - 2px) var(--step)), rgb(12 13 15 / 0.45); overflow: hidden; }
-.fuel { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-right: 92px; }
+.fuel { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-right: 108px; }
 .fuel svg { flex: none; width: 24px; filter: drop-shadow(0 0 2px rgb(12 13 15 / 0.8)); }
 .fuel s { flex: 1; max-width: 340px; height: 14px; padding: 2px; border-radius: 3px; background: rgb(12 13 15 / 0.6); text-decoration: none; }
 .fuel i { display: block; height: 100%; background: var(--cream); transform-origin: left; transform: scaleX(var(--v, 1)); }
-.sky { position: absolute; right: 0; top: 13px; display: flex; align-items: center; gap: 6px; font: 700 19px/1 var(--head); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px rgb(12 13 15 / 0.9); }
+.sky { position: absolute; right: 0; top: 11px; padding: 3px 8px; border-radius: 6px; background: var(--glass); display: flex; align-items: center; gap: 6px; font: 700 19px/1 var(--head); font-variant-numeric: tabular-nums; text-shadow: 0 0 3px rgb(12 13 15 / 0.9); }
 .sky svg { display: block; width: 24px; filter: drop-shadow(0 0 2px rgb(12 13 15 / 0.8)); }
 .fuel.low { color: #ff6a5e; }
 .fuel.low i { background: var(--flame); }
@@ -420,6 +420,18 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .modal .result { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 30px; }
 .modal .result div, .modal .result div:first-child { padding: 0; border: 0; }
 .modal .result dt .ico { margin-right: 0; }
+/* Yulduzlar va ularning shartlari. */
+.star { display: block; width: 1.25em; fill: rgb(200 215 225 / 0.28); }
+.goals { display: flex; align-items: center; gap: 1.1em; font: 700 1em/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dim); }
+.goals > span { position: relative; display: flex; align-items: center; gap: 0.35em; }
+.goals b { font: inherit; }
+.goals .ico { width: 1.1em; margin: 0; }
+.goals .on { color: var(--cream); }
+.on > .star { fill: var(--sun); }
+.goals .new .star { animation: shine 0.7s 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+@keyframes shine { from { transform: scale(0) rotate(-90deg); } }
+.modal dl div:has(> dd > .goals) { border: 0; }
+.modal dt:empty { display: none; }
 .result div:first-child dd { font-size: clamp(44px, 8vh, 72px); }
 .modal .row { grid-area: row; margin-top: 14px; flex-wrap: nowrap; }
 .modal .row :is(button, .main) { flex: 1 1 0; min-width: 0; min-height: 56px; font-size: 17px; }
@@ -448,7 +460,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 }
 /* Do'kon nusxasi (place.ts, SOLO): serverga bog'liq narsalar yo'q. */
 .solo :is([data-a='friends'], [data-a='online'], [data-a='account'], [data-page='buy'], [data-page='codes'], .open-account) { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .fuel.low svg, .finger, .hint kbd, .modal, .swap, .modal > div, .swap > div { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fuel.low svg, .finger, .hint kbd, .modal, .swap, .modal > div, .swap > div, .goals .new .star { animation: none; } }
 
 /* Salondan qaralganda asboblar mashinaning o'zida. */
 .seated .dash { display: none; }

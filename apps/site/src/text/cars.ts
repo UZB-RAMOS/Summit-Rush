@@ -96,9 +96,9 @@ export const CAR_TEXT: Record<CarKey, { about: Text; tip: Text }> = {
   serenat: {
     about: about('serenat', 'Огромное тихое купе. Самая мягкая подвеска, на спусках вес не чувствуется.', 'A vast, quiet coupe. The softest suspension here, and it hides its weight downhill.'),
     tip: {
-      uz: 'Garajdagi eng tejamkor mashina: sinovda sakkizta xaritaning hammasida marraga bakining kamida 74 foizi bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
-      ru: 'Самая экономная машина в гараже: в тестовых заездах на всех восьми картах она финишировала, сохранив не меньше 74% бака. После прыжка приземляется мягко.',
-      en: 'The thriftiest car in the garage: on all eight maps it crossed the line in our test runs with at least 74% of its fuel left. It lands softly after a jump.',
+      uz: 'Garajdagi eng tejamkor mashina: sinovda sakkizta xaritaning hammasida marraga bakining kamida 63 foizi bilan yetgan. Sakrashdan keyin yumshoq qo‘nadi.',
+      ru: 'Самая экономная машина в гараже: в тестовых заездах на всех восьми картах она финишировала, сохранив не меньше 63% бака. После прыжка приземляется мягко.',
+      en: 'The thriftiest car in the garage: on all eight maps it crossed the line in our test runs with at least 63% of its fuel left. It lands softly after a jump.',
     },
   },
   piuma: {

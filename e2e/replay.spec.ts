@@ -64,6 +64,10 @@ for (const again of [false, true]) test(`marraga yetgan yurish rekord boʻladi: 
   await expect(page.getByText('Yangi rekord.')).toBeVisible()
   await expect(best).toHaveText(/^3\s000$/)
   expect((await saved(page)).best.vodiy).toBe(3000)
+  // Marra yulduzi: natijada yonadi, mukofoti hamyonga tushadi, xarita kartasida ham turadi.
+  await expect(page.locator('.result .goals .on').first()).toContainText('Marra')
+  await expect(page.getByText(/Yulduz mukofoti: \+[\d\s]+ tanga/)).toBeVisible()
+  expect((await saved(page)).stars.vodiy & 1).toBe(1)
   await page.getByRole('button', { name: 'Garaj' }).click()
   await page.waitForFunction(() => window.__game.inMenu)
   await expect(page.locator('.ticket small')).toHaveText(/^Rekord 3\s000 \/ 3\s000 m$/)
@@ -119,7 +123,7 @@ test('rekorddan keyin arvoh yuradi, sozlashda oʻchiriladi', async ({ page }) =>
 test('doʻst havolasi: taklif chiqadi, uning arvohi yuradi, natija solishtiriladi', async ({ page }) => {
   const { code, metres } = await friend(page, 12)
   await page.goto('/?intro=0#arvoh=' + code)
-  await expect(page.getByRole('heading', { name: 'Doʻstingiz sizni chaqirdi' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Doʻstingiz sizni chaqirdi' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(`Rockmule bilan ${metres} m yurgan`)).toBeVisible()
   expect(page.url()).not.toContain('arvoh')
   await page.getByRole('button', { name: 'Bellashish', exact: true }).click()

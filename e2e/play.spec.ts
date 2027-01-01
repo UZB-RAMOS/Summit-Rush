@@ -111,7 +111,7 @@ test('WebGL2 boʻlmasa tushunarli xabar chiqadi', async ({ page }) => {
   await expect(page.getByText('WebGL2')).toBeVisible()
 })
 
-test('nitro boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi, hech qachon tugamaydi', async ({ page }) => {
+test('nitro boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi, balonini sarflaydi', async ({ page }) => {
   await open(page)
   /** Joyidan 3 soniya: necha metr va qancha benzin. Vaqt o'yin hisobida, kompyuter tezligiga bog'liq emas. */
   const go = async (k: string) => {
@@ -129,7 +129,9 @@ test('nitro boʻshliq tugmasida: gazsiz ham yurgizadi, tezroq oladi, hech qachon
   expect(turbo.x).toBeGreaterThan(plain.x * 1.1)
   expect(turbo.burnt / plain.burnt).toBeLessThan(1.1)
   expect(plain.nitro).toBe(1)
-  expect(turbo.nitro).toBe(1) // nitro cheksiz
+  // Balon 10 soniyaga yetadi: 3 soniyadan keyin 70% qoladi.
+  expect(turbo.nitro).toBeGreaterThan(0.6)
+  expect(turbo.nitro).toBeLessThan(0.75)
   await page.waitForFunction(() => window.__game.state.boost < 0.05 && !window.__game.input.gas)
 })
 

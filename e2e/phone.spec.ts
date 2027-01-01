@@ -244,6 +244,17 @@ test('kamera, ob-havo va kun vaqti yoʻlning oʻzida almashadi: gaz bosib turilg
   await expect(page.locator('.tuning select')).toHaveCount(1)
 })
 
+test('telefonda boshqaruv oynasi ekrandagi tugmalarni koʻrsatadi, menyu ochilganda orqadagi boʻlim yoʻqolmaydi', async ({ page }) => {
+  await openMenu(page)
+  await page.getByRole('tab', { name: 'Xaritalar' }).click()
+  await page.locator('.burger').click()
+  await expect(page.locator('.routes .lane')).toBeVisible()
+  await page.locator('.more [data-a="info"]').click()
+  const keys = page.locator('.info kbd')
+  await expect(keys.first()).toBeVisible()
+  expect((await keys.allTextContents()).join('')).toBe('')
+})
+
 test('kirganda ekran ochiq: garaj, pauza va natija pastdagi menyuda turadi', async ({ page }) => {
   await openMenu(page)
   const low = (sel: string) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().top / innerHeight)

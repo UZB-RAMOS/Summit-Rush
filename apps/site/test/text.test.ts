@@ -28,7 +28,7 @@ describe('matnlardagi daʼvolar raqamlarga mos', () => {
     expect(steep.length).toBeLessThan(CAR_KEYS.length / 2)
     expect(GUIDE.cars.zarba.maps.vodiy.time - Math.min(...CAR_KEYS.map((k) => GUIDE.cars[k].maps.vodiy.time))).toBeLessThan(1.5)
     expect(best((k) => CARS[k].price)).toBe('tovron')
-    for (const r of ROUTES) expect(GUIDE.cars.serenat.maps[r.id].fuel).toBeGreaterThanOrEqual(0.74)
+    for (const r of ROUTES) expect(GUIDE.cars.serenat.maps[r.id].fuel).toBeGreaterThanOrEqual(0.63)
     // Yangi mashinalar matnidagi solishtirishlar.
     const cheap = CAR_KEYS.filter((k) => CARS[k].price < CARS.sedan.price)
     for (const k of cheap) expect(CARS.gentra.tank).toBeGreaterThanOrEqual(CARS[k].tank - 1)

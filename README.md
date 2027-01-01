@@ -15,7 +15,7 @@ O‘yin `http://localhost:5190` da ochiladi. Shu Wi-Fi’dagi telefonda terminal
 |---|---|
 | → yoki D | Gaz (havoda old qism yuqoriga) |
 | ← yoki A | Tormoz, to‘xtagach orqaga (havoda old qism pastga) |
-| Bo‘shliq (Space) | Nitro: gazni ham o‘zi bosadi, o‘z balonidan yonadi: 5 soniyaga yetadi, bosmasangiz 16 soniyada qayta to‘ladi (telefon va planshetda alohida tugma) |
+| Bo‘shliq (Space) | Nitro: gazni ham o‘zi bosadi, o‘z balonidan yonadi: 10 soniyaga yetadi, bosmasangiz 17 soniyada 0 dan to‘ladi (telefon va planshetda alohida tugma) |
 | R / Esc | Qayta start / pauza |
 | M | Ovozni o‘chirish va yoqish |
 | Garajda ← → va Enter | Mashina tanlash, haydash (sichqoncha yoki barmoq bilan sudrasangiz, mashina aylanadi) |

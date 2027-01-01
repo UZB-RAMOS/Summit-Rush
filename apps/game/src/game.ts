@@ -1,6 +1,6 @@
 import { loadBuilt } from './world/blender.ts'
 import { SOLO } from './place.ts'
-import { BRAND, CARS, CAR_KEYS, dailyCourse, PROVING, routeById, raceTrim, ROUTES, RUN_LIMIT, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
+import { BRAND, CARS, CAR_KEYS, dailyCourse, PROVING, routeById, raceTrim, ROUTES, RUN_LIMIT, STAR, STAR_COINS, starCoins, starsFor, runCoins, upgraded, type CarKey, type CarSpec, type Levels, type MapId, type Stat, type Style } from '@sr/content'
 import { cleanFriendCode, FRAME_HZ, FRIEND_GIFT, PRIZES, type Frame, type Row } from '@sr/net'
 import { botInput, decodeReplay, DEFAULT_TUNING, DT, encodeReplay, generateTrack, grabs, placeRockets, provingTrack, Recorder, ReplayRun, Simulation, type RocketSpot, type Input, type Replay, type SimState, type Tuning } from '@sr/sim'
 import { showAd } from './ads.ts'
@@ -27,6 +27,7 @@ import { Sync } from './account/sync.ts'
 import { onlineTicket, signedIn } from './account/accounts.ts'
 import { AccountSheet } from './account/sheet.ts'
 import { awake, buzz, fill, isUpright, keepStore, onUpright } from './handset.ts'
+import { goals } from './stars.ts'
 import { store } from './store.ts'
 import { Premium } from './premium.ts'
 import { Swap } from './swap.ts'
@@ -241,6 +242,8 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     raceTicks = 0
     trial = { from: -1, top: 0, at: new Map() }
     aiming = false
+    hauled = false
+    purse = 0
     longestAir = touched = hold = accumulator = banked = bankedGems = counted = 0
     crashes = []
     watch.reset()
@@ -259,6 +262,20 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const admit = (c: Course) => { const day = dayOfCourse(c); return day === null || save.enter(day) }
   /** Kunlik trassada qolgan urinishlar; boshqa yo'llarda — null, chegara yo'q. */
   const tries = () => { const day = dayOfCourse(course); return day === null ? null : save.tries(day) }
+  /** Yulduz beriladigan yurishmi: xaritaning o'z yo'li, sozlanmagan mashina, yakka haydash. */
+  const starry = () => (tuned || bot || race ? undefined : ROUTES.find((r) => r.id === course.id))
+  const goalRow = (fresh = 0) => { const r = starry(); return r ? goals(r, save.stars(r.id), fresh) : '' }
+  /** Tanga yulduzi yo'lda ham aytiladi: bir marta, chegaradan o'tilganda. */
+  let hauled = false
+  let purse = 0
+  const watchHaul = () => {
+    if (hauled || sim.state.coins === purse) return
+    purse = sim.state.coins
+    const r = starry()
+    if (!r || save.stars(r.id) & STAR.coins || sim.haul() < STAR_COINS) return
+    hauled = true
+    hud.tell('wallet', t('Tanga yulduzi: endi marraga yeting'), 'good')
+  }
   /** O'yinchi bosgan qayta start. */
   const retry = () => { if (!moving && admit(course)) restart() }
   const setCar = (k: CarKey, to: Levels, style: Style = save.style(k)) => {
@@ -410,7 +427,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     if (paused || reported || inMenu || moving) return
     if (race) return hud.asking ? hud.hideModal() : hud.showLeave() // poyga to'xtamaydi, faqat so'raydi
     paused = true
-    hud.showPause(tries())
+    hud.showPause(tries(), goalRow())
   }
   const resume = () => {
     paused = false
@@ -498,6 +515,9 @@ export async function startGame(greet = '', said = ''): Promise<void> {
       else notes.push(t('{name} bilan teng masofa.', { name }))
     } else if (record) notes.push(t('Yangi rekord.'))
     else if (faster && won && mine) notes.push(t('Marraga eng tez yetishingiz.'))
+    const starred = won ? starry() : undefined
+    const won3 = starred ? save.award(starred, starsFor(starred, s.time, sim.haul())) : 0
+    if (won3) notes.push(t('Yulduz mukofoti: +{n} tanga.', { n: money(starCoins(starred!, won3)) }))
     // Bu yurish to'ldirgan vazifalar: mukofoti garajda olinadi.
     const fresh = tuned || bot ? [] : save.tasks().filter((x) => x.ready && !before.has(x.ladder.stat))
     if (fresh.length) notes.push(t('Vazifa bajarildi, mukofoti garajda.'))
@@ -505,7 +525,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     if (tries() === 0) notes.push(t('Bugungi urinishlar tugadi, yangi trassa ertaga.'))
     hud.showResult(s, {
       longestAir, note: notes.join(' '), coins: earned(), gems: gems(),
-      chance: won ? null : revivals ? 'ad' : 'free', from: sim.checkpointAt, share: !tuned && !bot && own(course) !== null, tries: tries(),
+      chance: won ? null : revivals ? 'ad' : 'free', from: sim.checkpointAt, share: !tuned && !bot && own(course) !== null, tries: tries(), goals: goalRow(won3),
     })
     // Kunlik trassa: o'yinchi rozi bo'lgan bo'lsa, yaxshilangan natija umumiy reytingga ketadi.
     const day = dayOfCourse(course)
@@ -948,6 +968,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
         accumulator -= DT
         step(bot ? botInput(sim) : input)
       }
+      watchHaul()
       if (ghost && !ghost.live) ghost.power = Math.max(0, ghost.power - dt / FADE_S)
       if (input.gas || input.turbo || bot) hud.started()
     }

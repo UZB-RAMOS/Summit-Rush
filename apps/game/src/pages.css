@@ -52,6 +52,8 @@
   #ui:has(> .drawer:not([hidden])) .menu .spec { visibility: visible; top: auto; bottom: 4.5em; }
   #ui:has(> .drawer:not([hidden])) .menu header { background: linear-gradient(rgb(6 12 20 / 0.8), transparent); border: 0; }
 }
+/* Kunlik trassa oynasi keng: past ekranda chapda nom va sarlavhaga joy qolmaydi. */
+@media (max-height: 640px) and (orientation: landscape) { #ui:has(> .duel:not([hidden])) .menu :is(.spec, header) { visibility: hidden; } }
 /* Sozlamalar ochiq: o'ngda mashina toza ko'rinadi. */
 #ui:has(> .tuning:not([hidden])) .menu :is(.dock, .turn, .spec) { visibility: hidden; }
 #ui:has(> .tuning:not([hidden])) .menu::before { content: none; }
@@ -112,6 +114,8 @@
 :is(.tuning input[type='checkbox'], .tick input):checked { background: var(--mint); }
 :is(.tuning input[type='checkbox'], .tick input):checked::after { translate: 2.4em 0; }
 .tuning .end { margin-top: 1.6em; display: flex; flex-wrap: wrap; align-items: start; gap: 1.3em; }
+#ui .tuning .end > .save { min-height: 4.52em; }
+#ui .tuning summary { min-height: 3.35em; }
 .tuning .save { min-width: 15.8em; }
 .tuning :is(.save span, summary) { font-size: 1.35em; font-weight: 700; }
 .tuning summary { min-height: 3.35em; list-style: none; cursor: pointer; }
@@ -131,6 +135,7 @@
 .page.info dt { font-size: 1.4em; font-weight: 600; color: var(--cream); }
 .page.info dd { display: flex; gap: 0.9em; }
 .info kbd { min-width: 3.05em; height: 2.6em; padding: 0 0.9em; display: grid; place-items: center; border-radius: 0.35em; border: 1px solid rgb(160 190 210 / 0.3); background: #22323f; font: 700 1.3em/1 var(--font); white-space: nowrap; }
+.info kbd .ico { width: 1.4em; vertical-align: 0; }
 .info img { width: 100%; height: 24.8em; display: block; object-fit: cover; border-radius: 1em; border: 1px solid rgb(160 190 210 / 0.25); }
 .page.info h2 { margin: 0.85em 0 0.7em; font-size: 2.75em; color: var(--sun); }
 .page.info ul { margin: 0; padding: 0; display: grid; gap: 1.7em; font-size: 1em; }
