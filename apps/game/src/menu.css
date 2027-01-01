@@ -128,6 +128,21 @@
 .tabs em { position: absolute; right: 0.7em; min-width: 1.9em; height: 1.9em; padding: 0 0.4em; display: grid; place-items: center; border-radius: 1em; background: var(--mint); color: var(--ink); font: 700 1em/1 var(--font); }
 .menu[data-on='looks'] .tabs { display: none; }
 
+/* Kirgandagi holat: mashina butun ekranda, hamma narsa pastdagi bitta menyu qatorida. */
+.menu.bare::before { background: linear-gradient(transparent 66%, rgb(6 12 20 / 0.7)), radial-gradient(60em 30em at 0 14%, rgb(6 12 20 / 0.82), transparent); }
+.menu.bare :is(.stats, .ask, .cars) { display: none; }
+.menu.bare .spec h2 { font-size: 4.6em; }
+.menu.bare :is(.turn, .expand) { bottom: calc(var(--tabs) + var(--b) + 0.6em); }
+.tabs [data-tab='cars']::before { content: ''; position: static; order: 2; width: 0.6em; height: 0.6em; margin-left: -0.2em; border: solid currentColor; border-width: 0.17em 0.17em 0 0; background: none; rotate: -45deg; translate: 0 0.15em; }
+.tabs [data-tab='cars'][aria-expanded='true']::before { rotate: 135deg; translate: 0 -0.15em; }
+@media (orientation: landscape) {
+  .bare .tabs { grid-area: 1 / 1; padding-right: 0; border: 0; }
+  .bare .go { grid-area: 1 / 2; height: var(--tabs); align-self: start; }
+  .menu.bare .go :is(.drive) { height: 4.7em; min-width: 15em; }
+  .bare .ticket small { display: none; }
+  .bare .go::before { top: 1.2em; bottom: 1.2em; }
+}
+
 /* Mashinalar tasmasi */
 .cars .lane { padding: 1.55em 1.6em 1.7em var(--side); display: flex; gap: 1em; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; mask-image: linear-gradient(90deg, #000 calc(100% - 3em), transparent); }
 .lane::-webkit-scrollbar, .slots::-webkit-scrollbar, .groups::-webkit-scrollbar { display: none; }
@@ -500,6 +515,19 @@
   .menu .more button > .ico { width: 1.8em; }
   .more .load-all { height: 2.9em; }
   .more .load-all > span { font-size: 1.15em; }
+}
+@media (max-width: 1150px) and (orientation: landscape) { .menu.bare .ticket { display: none; } }
+@media (max-height: 640px) and (orientation: landscape) {
+  .menu.bare .spec h2 { font-size: 3em; }
+  .menu.bare .go .drive { height: 3.7em; min-width: 11em; }
+  .menu.bare .ticket { display: none; }
+  .bare .tabs button { gap: 0.45em; }
+}
+@media (max-height: 640px) and (max-width: 780px) and (orientation: landscape) {
+  .bare .tabs button { flex-direction: column; gap: 0.3em; }
+  .bare .tabs button > span { font-size: 1.05em; }
+  .bare .tabs em { position: absolute; top: 0.2em; right: 0.5em; }
+  .bare .tabs [data-tab='cars']::before { display: none; }
 }
 /* Tor yotiq telefon: xarita rasmi o'rniga nomi qoladi. */
 /* Brauzer satri ochiq telefon: sarlavhalar yozilmaydi, asosiysi sig'adi. */

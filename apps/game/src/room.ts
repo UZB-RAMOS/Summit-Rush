@@ -372,10 +372,10 @@ export class Room {
   }
 
   /** Blender'da yasalgan buyum: soyasi uchlariga pishirilgan. Fayl kelmagan bo'lsa false. */
-  private model(name: Built, [x, y, z]: Point, { turn = 0, scale = 1, tint }: { turn?: number; scale?: number; tint?: number } = {}): boolean {
+  private model(name: Built, [x, y, z]: Point, { turn = 0, tip = 0, scale = 1, tint }: { turn?: number; /** Yonboshga turg'izish. */ tip?: number; scale?: number; tint?: number } = {}): boolean {
     for (const finish of ['mat', 'metal'] as const) {
-      const g = built(name, finish, tint)
-      if (g) this.put(g.scale(scale, scale, scale).rotateY(turn), this.solid(0xffffff, finish === 'metal' ? { rough: 0.24, metal: 0.85, baked: true } : { rough: 0.5, metal: 0.1, baked: true }), [x, y, z])
+      const g = built(name, finish, finish === 'metal' && name === 'sandiq' ? undefined : tint)
+      if (g) this.put(g.scale(scale, scale, scale).rotateX(tip).rotateY(turn), this.solid(0xffffff, finish === 'metal' ? { rough: 0.24, metal: 0.85, baked: true } : { rough: 0.5, metal: 0.1, baked: true }), [x, y, z])
       else if (finish === 'mat') return false
     }
     return true
@@ -442,6 +442,7 @@ export class Room {
   private tyres(x: number, z: number, count: number): void {
     const [rubber, rim] = [this.solid(0x15171a, { rough: 0.9 }), this.solid(0x8a8f95, { rough: 0.35, metal: 0.8 })]
     for (let i = 0; i < count; i++) {
+      if (this.model('shina', [x + (i % 2) * 0.012, 0.012 + i * 0.224, z], { turn: i * 1.7 })) continue
       const at: Point = [x, 0.12 + i * 0.225, z]
       this.put(new THREE.TorusGeometry(0.27, 0.1, 10, 26).scale(1, 1, 1.15).rotateX(Math.PI / 2), rubber, at)
       this.put(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 20), rim, at)
@@ -449,12 +450,14 @@ export class Room {
   }
 
   private barrel(x: number, z: number, color: number): void {
+    if (this.model('bochka', [x, 0.012, z], { turn: x * 3, tint: color })) return
     const m = this.solid(color, { rough: 0.45, metal: 0.3 })
     this.rod(0.29, 0.86, m, [x, 0, z])
     for (const y of [0.28, 0.57, 0.85]) this.put(new THREE.TorusGeometry(0.292, 0.014, 6, 24).rotateX(Math.PI / 2), m, [x, y, z])
   }
 
   private chest(x: number, z: number, color: number): void {
+    if (this.model('sandiq', [x, 0.012, z], { tint: color })) return
     const [m, grip, dark] = [this.solid(color, { rough: 0.35, metal: 0.35 }), this.solid(0xc4c8cc, { rough: 0.3, metal: 0.9 }), this.solid(0x0c0d0e)]
     this.box(0.95, 0.92, 0.5, m, [x, 0.1, z])
     this.box(0.99, 0.04, 0.54, dark, [x, 1.02, z])
@@ -820,6 +823,7 @@ export class Room {
     for (const y of [0.35, 1.2, 2.05]) {
       this.box(2.6, 0.05, 0.62, steel, [-5.8, y, -4.7])
       if (y < 2) for (let i = 0; i < 5; i++) {
+        if (this.model('shina', [-6.92 + i * 0.5, y + 0.4, -4.68], { tip: Math.PI / 2, turn: 1.45 })) continue
         this.put(new THREE.TorusGeometry(0.26, 0.09, 10, 26).scale(1, 1, 1.15).rotateY(1.45), rubber, [-6.8 + i * 0.5, y + 0.39, -4.68])
         this.put(new THREE.CylinderGeometry(0.19, 0.19, 0.13, 20).rotateX(Math.PI / 2).rotateY(1.45), rim, [-6.8 + i * 0.5, y + 0.39, -4.68])
       }
@@ -1027,21 +1031,24 @@ export class Room {
     for (let i = 0; i < 11; i++) { const [x, z, m] = [-5.6 + i * 0.95 + r() * 0.3, -4 + r() * 0.9, grape[i % 3]]; for (let k = 0; k < 20; k++) { const d = (k / 20) * 0.3; const a = k * 2.4; const q = 0.085 * (1 - k / 24); this.put(new THREE.SphereGeometry(0.034, 7, 6), m, [x + Math.cos(a) * q, 2.86 - d, z + Math.sin(a) * q]) } }
     // Tapchan: ko'rpacha, xontaxta, choynak.
     const [tx, tz] = [2.55, -4.75]
-    const quilt = this.solid(0xffffff, { rough: 0.9, map: this.image(512, 256, [1, 1], (g, w, h) => { const c = ['#a3182c', '#e2a72c', '#1d6f7c', '#f2e6cf', '#5a2070']; for (let x = 0; x < w; x += 8) { const k = Math.floor(x / 64) % c.length; for (let y = 0; y < h; y += 8) { const z = Math.abs(((y + Math.abs((x % 64) - 32) * 1.6) % 96) - 48) / 48; g.fillStyle = z < 0.4 ? c[k] : z < 0.62 ? c[(k + 3) % 5] : c[(k + 1) % 5]; g.fillRect(x, y, 8, 8) } } }) })
-    this.box(2.3, 0.12, 1.35, carved, [tx, 0.42, tz])
-    for (const x of [-1.08, 1.08]) for (const z of [-0.6, 0.6]) this.box(0.1, 0.44, 0.1, wood, [tx + x, 0, tz + z])
-    this.box(2.16, 0.09, 1.22, quilt, [tx, 0.54, tz])
-    this.box(2.3, 0.07, 0.06, wood, [tx, 1.02, tz - 0.64])
-    for (let i = 0; i < 9; i++) this.box(0.045, 0.44, 0.045, wood, [tx - 1.08 + i * 0.27, 0.58, tz - 0.64])
-    for (const [x, c] of [[-0.66, 0xa3182c], [0.06, 0x1d6f7c], [0.72, 0xe2a72c]]) this.put(new THREE.SphereGeometry(0.24, 14, 10).scale(1.15, 0.75, 0.5), this.solid(c, { rough: 0.9 }), [tx + x, 0.84, tz - 0.48])
-    this.box(0.62, 0.05, 0.44, wood, [tx - 0.1, 0.82, tz + 0.14])
-    const china = this.solid(0x1d4fa0, { rough: 0.2 })
-    this.put(new THREE.SphereGeometry(0.095, 16, 12), china, [tx - 0.18, 0.96, tz + 0.12])
-    this.put(new THREE.ConeGeometry(0.03, 0.1, 10).rotateZ(-0.9), china, [tx - 0.07, 0.98, tz + 0.12])
-    for (const x of [0.06, 0.18]) this.put(new THREE.CylinderGeometry(0.05, 0.03, 0.045, 14), this.solid(0xf2efe6, { rough: 0.25 }), [tx + x, 0.89, tz + 0.2])
+    if (!this.model('tapchan', [tx, 0.012, tz])) {
+      const quilt = this.solid(0xffffff, { rough: 0.9, map: this.image(512, 256, [1, 1], (g, w, h) => { const c = ['#a3182c', '#e2a72c', '#1d6f7c', '#f2e6cf', '#5a2070']; for (let x = 0; x < w; x += 8) { const k = Math.floor(x / 64) % c.length; for (let y = 0; y < h; y += 8) { const z = Math.abs(((y + Math.abs((x % 64) - 32) * 1.6) % 96) - 48) / 48; g.fillStyle = z < 0.4 ? c[k] : z < 0.62 ? c[(k + 3) % 5] : c[(k + 1) % 5]; g.fillRect(x, y, 8, 8) } } }) })
+      this.box(2.3, 0.12, 1.35, carved, [tx, 0.42, tz])
+      for (const x of [-1.08, 1.08]) for (const z of [-0.6, 0.6]) this.box(0.1, 0.44, 0.1, wood, [tx + x, 0, tz + z])
+      this.box(2.16, 0.09, 1.22, quilt, [tx, 0.54, tz])
+      this.box(2.3, 0.07, 0.06, wood, [tx, 1.02, tz - 0.64])
+      for (let i = 0; i < 9; i++) this.box(0.045, 0.44, 0.045, wood, [tx - 1.08 + i * 0.27, 0.58, tz - 0.64])
+      for (const [x, c] of [[-0.66, 0xa3182c], [0.06, 0x1d6f7c], [0.72, 0xe2a72c]]) this.put(new THREE.SphereGeometry(0.24, 14, 10).scale(1.15, 0.75, 0.5), this.solid(c, { rough: 0.9 }), [tx + x, 0.84, tz - 0.48])
+      this.box(0.62, 0.05, 0.44, wood, [tx - 0.1, 0.82, tz + 0.14])
+      const china = this.solid(0x1d4fa0, { rough: 0.2 })
+      this.put(new THREE.SphereGeometry(0.095, 16, 12), china, [tx - 0.18, 0.96, tz + 0.12])
+      this.put(new THREE.ConeGeometry(0.03, 0.1, 10).rotateZ(-0.9), china, [tx - 0.07, 0.98, tz + 0.12])
+      for (const x of [0.06, 0.18]) this.put(new THREE.CylinderGeometry(0.05, 0.03, 0.045, 14), this.solid(0xf2efe6, { rough: 0.25 }), [tx + x, 0.89, tz + 0.2])
+    }
     // Xumcha va gullar.
     for (const [x, z, s] of [[-6.5, -4.3, 1.1], [-5.95, -3.9, 0.75], [1.05, -5.0, 0.8]]) {
-      this.put(new THREE.LatheGeometry([[0.14, 0], [0.26, 0.16], [0.3, 0.34], [0.22, 0.54], [0.16, 0.6], [0.2, 0.68]].map(([a, b]) => new THREE.Vector2(a * s, b * s)), 20), this.solid(0xa2582f, { rough: 0.85, two: true }), [x, 0, z])
+      if (!this.model('koza', [x, 0.012, z], { scale: 0.84 * s, turn: x }))
+        this.put(new THREE.LatheGeometry([[0.14, 0], [0.26, 0.16], [0.3, 0.34], [0.22, 0.54], [0.16, 0.6], [0.2, 0.68]].map(([a, b]) => new THREE.Vector2(a * s, b * s)), 20), this.solid(0xa2582f, { rough: 0.85, two: true }), [x, 0, z])
       this.leaves([x, 0.92 * s, z], [0.3 * s, 0.4 * s, 0.3 * s], 80, 0.2 * s, [0x3c7a34, 0x57964a, 0xd8324a, 0xe85b77], 60 + Math.round(x * 4))
     }
     // Osma fonuslar.

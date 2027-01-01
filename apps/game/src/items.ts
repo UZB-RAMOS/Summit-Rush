@@ -1,6 +1,7 @@
 import { UP, type Item, type ItemKind, type Track } from '@sr/sim'
 import * as THREE from 'three'
 import type { Stage } from './tape.ts'
+import { built } from './world/blender.ts'
 
 const MAX_COINS = 200
 const MAX_GEMS = 8
@@ -20,6 +21,14 @@ const COIN = { 1: new THREE.Color(0xf0b429), 5: new THREE.Color(0xff6a3d), 20: n
 const extrude = (points: [number, number][], depth: number, bevel: number) => {
   const s = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 }).translate(0, 0, -depth / 2)
+}
+
+/** Nuri ham o'z rangida bo'ladi. */
+const ownLight = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor.rgb;\n#endif')
+  }
+  return m
 }
 
 /** Yo'ldagi tanga, olmos va kanistrlar. Mashina yaqinidagilargina chiziladi. */
@@ -46,11 +55,7 @@ export class Items {
     // Tanga: qalin gardish va ko'tarilgan halqa, tashqi yorug'liksiz ham ko'rinadi.
     const profile = [[0, 0.028], [0.13, 0.028], [0.145, 0.045], [0.175, 0.045], [0.185, 0.03], [0.185, -0.03], [0.175, -0.045], [0.145, -0.045], [0.13, -0.028], [0, -0.028]]
     const coin = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 24).rotateX(Math.PI / 2)
-    const gold = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.42 })
-    // Nur ham tanga rangida bo'lsin.
-    gold.onBeforeCompile = (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance *= vColor.rgb;\n#endif')
-    }
+    const gold = ownLight(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.42 }))
     this.coins = new THREE.InstancedMesh(coin, gold, MAX_COINS)
     this.coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     this.coins.setColorAt(0, COIN[1])
@@ -85,9 +90,16 @@ export class Items {
     for (const [m, power] of this.shining) m.emissiveIntensity = power * (1.75 - 0.75 * day)
   }
 
+  private canPaint?: THREE.MeshStandardMaterial
   /** Qizil kanistr: dasta, qopqoq va X shaklidagi qirra. */
   private can(): THREE.Group {
     const g = new THREE.Group()
+    const model = built('kanistr')
+    if (model) {
+      this.canPaint ??= ownLight(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.35 }))
+      g.add(new THREE.Mesh(model, this.canPaint))
+      return g
+    }
     const red = new THREE.MeshStandardMaterial({ color: 0xe0201b, roughness: 0.42, metalness: 0.1, emissive: 0xe0201b, emissiveIntensity: 0.35 })
     const dark = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 })
     const light = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5, emissive: 0xf4f1ea, emissiveIntensity: 0.4 })

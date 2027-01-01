@@ -783,6 +783,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
     if (a === 'pause' && aiming) return aim(false)
     if (a === 'mute') return toggleSound()
     if (inMenu || moving || film.open) return
+    if (a === 'lens' || a === 'air' || a === 'hour') { if (!paused && !reported) hud.look(a); return }
     // Kunlik trassada tasodifan bosilgan R urinishni yemaydi: avval pauza ochiladi, qolgani o'sha yerda yozilgan.
     if (a === 'restart') { if (tries() !== null && !paused && !reported) pause(); else if (!race) retry() }
     else if (paused) resume()

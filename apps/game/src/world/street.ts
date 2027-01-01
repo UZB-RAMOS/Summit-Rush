@@ -444,6 +444,8 @@ function bitsMaterial(night: { value: number }, day: { value: number }, nod?: { 
   return m
 }
 
+const painted = <T extends THREE.Material>(m: T): T => { m.vertexColors = true; return m }
+
 /** Minora: g'isht tana, koshin belbog'lar, tepasida yonib turgan fonus. */
 function towerMaterial(night: { value: number }, day: { value: number }): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff })
@@ -686,9 +688,12 @@ export class Street {
   private readonly ball = new THREE.SphereGeometry(1, 26, 18)
   private readonly flame = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0)
   private readonly steel = steelMaterial(this.night, this.day)
-  private readonly jack = pumpjack()
+  private readonly drawn = ((base, beam) => (base && beam ? { base, beam } : null))(built('asos'), built('tosin'))
+  private readonly jack = this.drawn ?? pumpjack()
   /** Chayqagich to'sini: asta tebranadi, har biri o'z maromida. */
-  private readonly nod = bitsMaterial(this.night, this.day, this.time)
+  private readonly nod = this.drawn ? painted(bitsMaterial(this.night, this.day, this.time)) : bitsMaterial(this.night, this.day, this.time)
+  /** Model kelgan bo'lsa rangi uchlarida turadi. */
+  private readonly rig = this.drawn ? painted(bitsMaterial(this.night, this.day)) : this.bits
   private readonly fire = (() => {
     const m = new THREE.ShaderMaterial({
       uniforms: { ...THREE.UniformsUtils.clone(FOG), noise: { value: noiseTexture() } }, fog: true, transparent: true, depthWrite: false, ...GLOW,
@@ -825,6 +830,7 @@ export class Street {
   }
 
   dispose(): void {
+    if (this.drawn) this.rig.dispose()
     for (const [k, g] of this.chunks) this.drop(k, g)
     for (const o of [this.box, this.tall, this.cone, this.facade, this.bits, this.light, this.signs, this.mirror, this.walk, this.porch, this.dome, this.prism, this.tower, this.shaft, this.disc, this.pool, this.puff, this.smoke, this.hull, this.silk, this.snow, this.spike, this.cabin.body, this.cabin.glass, this.ride, ...(this.drifts ? [this.drifts] : []), this.drum, this.ball, this.flame, this.steel, this.jack.base, this.jack.beam, this.nod, this.fire, this.rock, ...(this.still ? [this.still] : []), this.crowd, this.text.map, this.glow.geometry, this.glow.material]) o.dispose()
     for (const g of [...this.people, this.gate]) g?.dispose()
@@ -867,7 +873,7 @@ export class Street {
     this.mesh(g, this.cabin.glass, this.ride, panes, { shine: 2, ride: 2 }, 0)
     this.mesh(g, this.drum, this.steel, cans, { own: 4 }, 0)
     this.mesh(g, this.ball, this.steel, balls, { own: 4 }, 0)
-    this.mesh(g, this.jack.base, this.bits, jacks, { shine: 2 }, 0)
+    this.mesh(g, this.jack.base, this.rig, jacks, { shine: 2 }, 0)
     this.mesh(g, this.jack.beam, this.nod, beams, { shine: 2 }, 0)
     this.mesh(g, this.flame, this.fire, fires, { phase: 1 }, 3)
     this.mesh(g, this.prism, this.bits, roofs, { shine: 2 }, 0)
@@ -1529,7 +1535,7 @@ export class Street {
         const [cx, cz] = [x + e * w * 0.27, side * (front + 3.2 + r(6 + e) * 3)]
         const y = h(cx) - 0.1
         const m = new THREE.Matrix4().makeRotationY(side < 0 ? (r(9) - 0.5) * 0.7 : Math.PI + (r(9) - 0.5) * 0.7).multiply(new THREE.Matrix4().makeScale(1.4, 1.4, 1.4)).setPosition(cx, y, cz)
-        b.jacks.matrix.push(m); b.jacks.color.push(0x3c4246); b.jacks.extra.shine.push(0, 25)
+        b.jacks.matrix.push(m); b.jacks.color.push(this.drawn ? 0xffffff : 0x3c4246); b.jacks.extra.shine.push(0, 25)
         b.beams.matrix.push(m); b.beams.color.push([0xc8401f, 0xd69a1e, 0x2f7f9c][(r(10) * 3) | 0]); b.beams.extra.shine.push(0.03, 25)
         // Projektor.
         this.bit(b.bits, cx + 5, y + 2.6, cz - side * 1.6, 0.12, 5.2, 0.12, 0x33383c)
@@ -1748,6 +1754,8 @@ export class Street {
 
 /** O'tov: oq kigiz, qizil naqshli belbog'lar, yog'och eshik. `way` — eshik qaragan tomon (z). */
 function yurt(way: number): THREE.BufferGeometry {
+  const model = built('otov')
+  if (model) return way > 0 ? model : model.rotateY(Math.PI)
   const R = 2.4
   const shell = new THREE.LatheGeometry([[R, 0], [R + 0.03, 1.62], [R + 0.12, 1.7], [1.95, 2.32], [1.25, 2.86], [0.55, 3.2], [0.42, 3.26]].map(([a, b]) => new THREE.Vector2(a, b)), 30)
   const band = (y: number, h: number, r: number) => new THREE.CylinderGeometry(r, r, h, 30, 1, true).translate(0, y, 0)

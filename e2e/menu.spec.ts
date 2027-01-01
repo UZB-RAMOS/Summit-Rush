@@ -6,6 +6,7 @@ const drive = { name: 'Haydash', exact: true } as const
 test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', async ({ page }) => {
   const problems = await openMenu(page)
   await expect(page.getByRole('heading', { name: 'Dashling' })).toBeVisible()
+  await tab(page, 'Mashinalar')
   await expect(page.getByRole('radio', { name: /sizniki|tanga$/ })).toHaveCount(25)
   await expect(page.getByRole('radio', { name: /soʻm$/ })).toHaveCount(5)
   expect(await page.evaluate(() => window.__game.state.tick)).toBe(0)
@@ -19,6 +20,7 @@ test('oʻyin garajdan boshlanadi, Haydash yoʻlga chiqaradi, Garaj qaytaradi', a
 
 test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ page }) => {
   await openMenu(page, { coins: 20_000 })
+  await tab(page, 'Mashinalar')
   await page.getByRole('radio', { name: /Waybright/ }).click()
   await page.getByRole('button', { name: /Sotib olish/ }).click()
   await expect(page.getByRole('button', drive)).toBeVisible()
@@ -32,6 +34,7 @@ test('mashina sotib olinadi va qayta yuklangandan keyin ham qoladi', async ({ pa
 
 test('tanga yetmasa mashina sotilmaydi va qancha kerakligi yoziladi', async ({ page }) => {
   await openMenu(page, { coins: 100 })
+  await tab(page, 'Mashinalar')
   await page.getByRole('radio', { name: /Lapbreaker/ }).click()
   await expect(page.getByRole('button', { name: /Sotib olish/ })).toBeDisabled()
   await expect(page.locator('.short')).toHaveText('Yana 449 900 kerak')
@@ -237,6 +240,7 @@ test('olmos yigʻiladi, daraja oshadi: olmos va tanga beradi, yangi xaritani och
 test('tanga yetmasa olmos qoʻshib olinadi: avval soʻraladi, yopilsa hech narsa ketmaydi', async ({ page }) => {
   // Daymark 3 700: 700 tanga yetmaydi, bu 3 olmos, 200 tanga qaytadi.
   await openMenu(page, { v: 2, coins: 3000, gems: 5, best: { vodiy: 100 } })
+  await tab(page, 'Mashinalar')
   await page.locator('[data-car="nexia"]').click()
   await expect(page.locator('.short .sum')).toHaveText(/3.000\+3/)
   const buy = page.locator('.drive')
@@ -258,10 +262,12 @@ test('tanga yetmasa olmos qoʻshib olinadi: avval soʻraladi, yopilsa hech narsa
   await expect(page.locator('.purse')).toHaveText(/200.*2/)
 
   // Olmos ham yetmasa, tugma yopiq va nima kerakligi yozilgan.
+  await tab(page, 'Mashinalar')
   await page.locator('[data-car="gentra"]').click()
   await expect(buy).toBeDisabled()
   await expect(page.locator('.short')).toHaveText(/Yana .*kerak/)
   // Kuchaytirish: 200 tanga va 2 olmos bilan bitta daraja.
+  await tab(page, 'Mashinalar')
   await page.locator('[data-car="nexia"]').click()
   await tab(page, 'Kuchaytirish')
   await page.locator('[data-part="0"]').click()

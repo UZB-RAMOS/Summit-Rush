@@ -19,4 +19,4 @@ export const SERVER_PLACE: Text = process.env.SERVER_AT === 'frankfurt'
   : { uz: 'Toshkent, O‘zbekiston', ru: 'Ташкент, Узбекистан', en: 'Tashkent, Uzbekistan' }
 
 /** O'yinni birinchi ochib, birinchi yo'lga chiqquncha yuklanadigan hajm, MB (siqilgan). Sinov haqiqiy yig'ilgan nusxa bilan solishtiradi. */
-export const DOWNLOAD_MB = 4.5
+export const DOWNLOAD_MB = 4.8

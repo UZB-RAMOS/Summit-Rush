@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { more } from './helpers.ts'
+import { more, tab } from './helpers.ts'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 const tag = () => 'p' + randomUUID().replaceAll('-', '').slice(0, 9)
@@ -92,6 +92,7 @@ test('Premium: egasi kod chiqaradi, oʻyinchi ochadi, kod ikkinchi marta ishlama
   await expect(boss.locator('.codes h2')).toHaveText('Crownstorm')
   const key = (await boss.locator('.codes li').textContent())!
   await player.locator('.pass .back').click()
+  await tab(player, 'Mashinalar')
   await player.locator('[data-car=tovron]').click()
   await expect(player.locator('.cash b')).toHaveText(/180\s000 soʻm/)
   await player.locator('.menu .drive').click()

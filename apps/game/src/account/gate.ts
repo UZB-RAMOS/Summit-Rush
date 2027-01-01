@@ -41,12 +41,14 @@ export function gate(back: GoogleBack | null = null, failed: Entered | null = nu
       root.classList.toggle('still', root.dataset.step === step) // shu oynaning o'zida almashsa, qayta uchib kirmaydi
       root.dataset.step = step
       const plain = mode === 'new' || mode === 'in'
-      root.innerHTML = `${langRow()}<button type="button" class="hush" aria-label="${t('Ovoz')}" aria-pressed="${store.get('sound') !== 'off'}"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg></button>${mode === 'home' ? `<section class="home">${title()}${faces}
+      const hush = `<button type="button" class="hush" aria-label="${t('Ovoz')}" aria-pressed="${store.get('sound') !== 'off'}"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true">${SPEAKER}</svg></button>`
+      // Boshlanish oynasida hamma tugma pastdagi bitta menyu qatorida.
+      root.innerHTML = `${mode === 'home' ? `<section class="home">${title()}<p class="told" role="status"></p></section><div class="deck">${faces}
           ${here.length ? `<button type="button" class="start" data-pick="${here[0].login}">${PLAY}<span>${t('Kirish')}</span></button>
           <button type="button" class="mine" data-guest>${icon('car')}<span>${t('Akkauntsiz oʻynash')}</span></button>`
           : `<button type="button" class="start" data-guest aria-label="${t('Akkauntsiz oʻynash')}">${PLAY}<span>${t('Oʻynash')}</span></button>
-          ${SOLO ? `<button type="button" class="mine" data-quality>${icon('sliders')}<span>${t('Grafika')}</span></button>` : `<button type="button" class="mine" data-mode="new">${icon('person')}<span>${t('Akkaunt')}</span></button>`}`}${loadButton('fetch')}<p class="told" role="status"></p></section>`
-        : `<section class="panel"><div class="bar"><button type="button" class="back" data-mode="${plain ? 'home' : 'in'}" aria-label="${t('Orqaga')}">${icon('back')}</button>
+          ${SOLO ? `<button type="button" class="mine" data-quality>${icon('sliders')}<span>${t('Grafika')}</span></button>` : `<button type="button" class="mine" data-mode="new">${icon('person')}<span>${t('Akkaunt')}</span></button>`}`}${loadButton('fetch')}${langRow()}${hush}</div>`
+        : `${langRow()}${hush}<section class="panel"><div class="bar"><button type="button" class="back" data-mode="${plain ? 'home' : 'in'}" aria-label="${t('Orqaga')}">${icon('back')}</button>
           ${plain ? `<div class="modes" role="tablist">${tab('new', 'plus', t('Yangi akkaunt'))}${tab('in', 'door', t('Kirish'))}</div>` : `<h2>${t(mode === 'code' ? 'Kod bilan kirish' : 'Oʻyindagi nomingiz')}</h2>`}</div>
           ${mode === 'in' ? faces : ''}
           ${mode === 'code' ? fields({ code: true, go: t('Kirish va oʻynash'), note }) : mode === 'name' ? fields({ login: nick, only: true, go: t('Ochish va oʻynash'), note }) : fields({ login: mode === 'in' ? login : '', fresh: mode === 'new', go: t(mode === 'new' ? 'Ochish va oʻynash' : 'Kirish va oʻynash'), note })}

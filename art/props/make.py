@@ -35,7 +35,7 @@ class Model:
                 bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
                 long = [e for e in bm.edges if e.is_valid and e.calc_length() > cut]
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
-        self.parts.append((bm, color if isinstance(color, tuple) else lin(color), finish, angle, ao))
+        self.parts.append((bm, color if isinstance(color, tuple) or callable(color) else lin(color), finish, angle, ao))
         return bm
 
     # ——— Oddiy shakllar
@@ -126,7 +126,8 @@ class Model:
                     open_ += 1 if hit[0] is None else (hit[3] / self.reach) ** 0.8
                 shade[q] = self.dark + (1 - self.dark) * (open_ / n) ** 1.15
             shade = 1 - (1 - shade) * power
-            col = np.array(color)[None] * (shade[:, None] if color[0] >= 0 else 1)
+            if callable(color): col = np.array([color(*p) for p in P[first]]) * shade[:, None]; color = (1,)   # rangi joyiga qarab
+            else: col = np.array(color)[None] * (shade[:, None] if color[0] >= 0 else 1)
             if color[0] < 0: col = np.stack([np.full(len(first), -color[0]), shade, np.zeros(len(first))], 1)   # belgi: rangi o'yinda beriladi
             o = out.setdefault(finish, [[], [], [], [], 0])
             o[0].append(P[first]); o[1].append(No[first]); o[2].append(col); t = inv.reshape(-1, 3); t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; t = np.unique(t, axis=0); o[3].append(t + o[4]); o[4] += len(first)
@@ -460,6 +461,452 @@ def ventil():
     return m
 
 
+# ——— Tirik narsalar: bo'laklar bitta teriga eritiladi
+
+def fuse(t, voxel, faces, smooth=4):
+    """Vaqtinchalik modelning hamma bo'lagi bitta yaxlit yuzaga aylanadi, keyin `faces` uchburchakkacha soddalashadi."""
+    me = bpy.data.meshes.new('t'); all_ = bmesh.new()
+    for bm, *_ in t.parts:
+        one = bpy.data.meshes.new('q'); bm.to_mesh(one); bm.free(); all_.from_mesh(one); bpy.data.meshes.remove(one)
+    all_.to_mesh(me); all_.free()
+    o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o)
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel
+    if smooth: s = o.modifiers.new('s', 'SMOOTH'); s.factor = .5; s.iterations = smooth
+    def out():
+        d = bpy.context.evaluated_depsgraph_get(); d.update(); e = o.evaluated_get(d); q = e.to_mesh(); q.calc_loop_triangles(); n = len(q.loop_triangles); b = bmesh.new(); b.from_mesh(q); e.to_mesh_clear(); return b, n
+    b, n = out()
+    if n > faces: b.free(); k = o.modifiers.new('d', 'DECIMATE'); k.ratio = faces / n; b, n = out()
+    bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
+    return b
+
+
+def mix(a, b, t):
+    t = min(1, max(0, t)); a, b = lin(a), lin(b); return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def scratch(): return Model('t', 1)
+
+
+def rough(bm, amount, size, seed=0):
+    from mathutils import noise
+    bm.normal_update()
+    for v in bm.verts: v.co += v.normal * noise.noise(v.co / size + Vector((seed, seed * .7, 0))) * amount
+
+
+def qoy():
+    """O'tlab yurgan qo'y: jingalak juni bo'rtib turadi. +x ga qaragan."""
+    m = Model('qoy', .5, dark=.42); t = scratch()
+    t.ball(.33, (0, 0, .68), 0, sub=3, squash=(1.42, .86, .95)); t.ball(.2, (.42, 0, .66), 0, squash=(1.1, .85, 1.1)); t.ball(.1, (-.47, 0, .7), 0)
+    for i in range(150):
+        k = 1 - 2 * (i + .5) / 150; a = i * 2.39996; q = sqrt(1 - k * k)
+        t.ball(.068 + .02 * rng.random(), (.46 * k, .285 * q * cos(a), .68 + .315 * q * sin(a)), 0, sub=1)
+    m.add(fuse(t, .024, 1500, 1), lambda x, y, z: mix(0xb5a88f, 0xf6efdf, (z - .4) / .45), angle=80)
+    t = scratch(); t.tube([(.46, 0, .64), (.6, 0, .52), (.7, 0, .33), (.75, 0, .17)], [.1, .095, .085, .05], 0, n=10); t.ball(.055, (.75, 0, .17), 0)
+    for s in (-1, 1): t.ball(.05, (.57, s * .13, .5), 0, squash=(.7, 1.9, .55), rot=Matrix.Rotation(s * -.35, 4, 'X'))
+    m.add(fuse(t, .016, 420, 2), lambda x, y, z: mix(0x2b231d, 0x54463a, (.3 - z) / .16), angle=80)
+    for s in (-1, 1): m.ball(.014, (.665, s * .075, .43), 0xd9c27a, sub=1)
+    for x in (-.29, .28):
+        for s in (-1, 1): m.tube([(x, s * .14, .5), (x + .015, s * .145, .27), (x - .01, s * .145, .06)], [.055, .034, .03], 0x2f2620, n=7); m.lathe([(.043, 0), (.04, .05), (.028, .075)], (x - .005, s * .145, 0), 0x15110e, n=7)
+    return m
+
+
+def tuya():
+    """Ikki o'rkachli tuya: yelka va bo'yin juni qalin, ustida gilam va xurjun. +x ga qaragan."""
+    m = Model('tuya', .9, dark=.38); t = scratch()
+    t.ball(.6, (0, 0, 1.52), 0, sub=3, squash=(1.5, .74, .86)); t.ball(.36, (.66, 0, 1.5), 0, squash=(1, .88, 1.15)); t.ball(.36, (-.68, 0, 1.5), 0, squash=(1, .88, 1.05))
+    for x in (-.44, .46): t.ball(.28, (x, 0, 2.02), 0, sub=3, squash=(.92, .7, 1.35)); t.ball(.12, (x + .03, 0, 2.37), 0, squash=(.9, .7, 1.2))
+    t.tube([(.75, 0, 1.52), (1.08, 0, 1.4), (1.34, 0, 1.55), (1.46, 0, 1.95), (1.5, 0, 2.34), (1.56, 0, 2.52)], [.27, .21, .17, .135, .115, .11], 0, n=12)
+    t.ball(.135, (1.62, 0, 2.55), 0, squash=(1.25, .85, .95)); t.tube([(1.62, 0, 2.55), (1.8, 0, 2.5), (1.95, 0, 2.44)], [.11, .085, .075], 0, n=10); t.ball(.078, (1.96, 0, 2.43), 0, squash=(.9, 1, 1.1))
+    for s in (-1, 1):
+        t.ball(.045, (1.52, s * .1, 2.68), 0, squash=(.7, .6, 1.4))
+        for x, w in ((.62, .15), (-.7, .19)):
+            t.tube([(x, s * .24, 1.45), (x + (.02 if x > 0 else -.05), s * .26, 1.08), (x + (.03 if x > 0 else .02), s * .26, .72)], [w, w * .72, .085], 0, n=10); t.ball(.088, (x + (.04 if x > 0 else .02), s * .26, .7), 0)
+            t.tube([(x + .03, s * .26, .7), (x + .01, s * .26, .38), (x + .03, s * .26, .1)], [.075, .055, .058], 0, n=9)
+    def fur(x, y, z):
+        c = mix(0x9d7447, 0xcfa871, (z - .9) / .8); d = 0
+        if z > 1.95 and x < 1: d = (z - 1.95) / .3
+        if x > .95 and z < 2.2: d = max(d, (1.75 - z) / .3)
+        return tuple(a * (1 - min(1, max(0, d)) * .5) for a in c)
+    m.add(fuse(t, .035, 3000, 3), fur, angle=80)
+    for x in (.65, -.67):
+        for s in (-1, 1): m.lathe([(.06, .13), (.105, .06), (.12, 0)], (x + .03, s * .26, 0), 0x6d5237, n=10)
+    for s in (-1, 1): m.ball(.022, (1.7, s * .1, 2.6), 0x17100b, sub=1); m.ball(.012, (2.02, s * .04, 2.45), 0x3a2618, sub=1)
+    m.tube([(-1.02, 0, 1.6), (-1.13, 0, 1.4), (-1.12, 0, 1.12)], [.04, .025, .02], 0x9d7447, n=6); m.ball(.05, (-1.12, 0, 1.05), 0x4b341f, sub=1, squash=(1, 1, 1.7))
+    # Gilam: o'rkachlar orasidan ikki yonga tushgan, cheti popukli.
+    bm = bmesh.new(); rows = []
+    for j in range(17):
+        a = pi * (j / 16) * 1.16 - pi * .08; rows.append([bm.verts.new((-.3 + .6 * i / 6, -cos(a) * .515, 1.5 + max(sin(a), -.25) * .62)) for i in range(7)])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(6): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.solidify(bm, geom=bm.faces, thickness=-.03); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    m.add(bm, lambda x, y, z: lin(GOLD if abs(abs(x) - .2) < .06 else 0x962b27 if abs(x) < .24 else 0x23456f), angle=50)
+    for s in (-1, 1):
+        for i in range(7): m.rod((-.27 + i * .09, s * .5, 1.38), (-.27 + i * .09, s * .505, 1.25), .016, GOLD, r2=.024, n=5)
+        # Xurjun.
+        m.ball(.25, (0, s * .6, 1.46), 0xa33a2c, sub=3, squash=(1.05, .55, 1.0)); m.box(.42, .03, .16, (0, s * .73, 1.58), 0xe9dcc0, bevel=.012)
+        for i in range(3): m.star(.05, (-.13 + i * .13, s * .745, 1.58), 0x23456f, n=4, inner=.6, depth=.012)
+        m.rod((-.2, s * .57, 1.66), (.2, s * .57, 1.66), .022, 0x5a4028, n=6)
+    m.tube([(1.86, .09, 2.5), (1.62, .13, 2.5), (1.5, .11, 2.4), (1.5, -.11, 2.4), (1.62, -.13, 2.5), (1.86, -.09, 2.5)], .013, 0x962b27, n=5)
+    return m
+
+
+def wader(name, long, body, back, legs, beak, tip):
+    """Uzun oyoqli qush: bo'yni S shaklida, qanoti ustma-ust patlardan. +x ga qaragan."""
+    m = Model(name, .4, dark=.5); z = long; t = scratch()
+    if name == 'qarqara': neck = [(.2, z + .03), (.33, z + .1), (.36, z + .24), (.28, z + .37), (.29, z + .52), (.38, z + .6)]
+    else: neck = [(.2, z + .03), (.36, z + .1), (.45, z + .26), (.4, z + .44), (.36, z + .6), (.42, z + .74), (.5, z + .75)]
+    t.ball(.17, (0, 0, z), 0, sub=3, squash=(1.55, .86, .95)); t.tube([(-.18, 0, z - .01), (-.36, 0, z - .06), (-.5, 0, z - .11)], [.11, .06, .025], 0, n=8)
+    P = [Vector((x, 0, q)) for x, q in neck]; fine = []
+    for i in range(len(P) - 1):
+        a, b, c, d = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+        for q in range(4): u = q / 4; fine.append(.5 * ((2 * b) + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3))
+    fine.append(P[-1]); t.tube(fine, [.075 * (1 - i / len(fine)) + .034 for i in range(len(fine))], 0, n=9)
+    hx, hz = neck[-1]; t.ball(.052, (hx + .015, 0, hz), 0, squash=(1.35, .85, .95))
+    m.add(fuse(t, .015, 1100, 2), lambda x, y, q: mix(back, body, (q - z + .14) / .2), angle=80)
+    for s in (-1, 1):
+        for j in range(3):
+            for i in range(5):
+                x = .12 - i * .085 - j * .05; m.ball(.075, (x, s * (.142 - j * .012 - i * .012), z + .06 - j * .055 - i * .012), mix(body, back, (j + i * .4) / 3.4), sub=1, squash=(1.7, .2, .6), rot=Matrix.Rotation(.25, 4, 'Y'))
+        m.ball(.009, (hx + .045, s * .042, hz + .012), 0x15110c, sub=1)
+        knee = z * .52; lean = .03 * s
+        m.tube([(.0, s * .05, z - .1), (.03 + lean, s * .05, knee), (-.01 + lean, s * .05, .02)], [.022, .013, .011], legs, n=6); m.ball(.02, (.03 + lean, s * .05, knee), legs, sub=1)
+        for a in (-.5, 0, .5): m.rod((lean - .01, s * .05, .014), (lean - .01 + .1 * cos(a), s * .05 + .1 * sin(a), .008), .008, legs, n=4)
+    if name == 'qarqara':
+        m.rod((hx + .06, 0, hz), (hx + .3, 0, hz - .035), .02, beak, r2=.003, n=7); m.tube([(hx - .03, 0, hz + .03), (hx - .14, 0, hz + .02), (hx - .22, 0, hz - .04)], [.012, .008, .002], 0x2b3038, n=5)
+    else:
+        m.tube([(hx + .06, 0, hz), (hx + .13, 0, hz - .02), (hx + .16, 0, hz - .06)], [.027, .026, .022], beak, n=8); m.tube([(hx + .16, 0, hz - .06), (hx + .165, 0, hz - .1), (hx + .15, 0, hz - .135)], [.022, .017, .004], tip, n=8)
+    return m
+
+
+def qorbobo():
+    """Qor odam: qo'lda dumalatilgan sharlar, to'qilgan sharf, sabzi burun, eski shlyapa."""
+    m = Model('qorbobo', .7, dark=.5)
+    for r, z, s in ((.47, .4, 1), (.335, 1.0, 5), (.235, 1.45, 9)):
+        b = m.ball(r, (0, 0, z), lambda x, y, z: mix(0xa9bad6, 0xf4f8ff, (z % 5) / 1.1), sub=4 if r > .4 else 3, squash=(1, 1, .93)); rough(b, r * .06, .3, s); rough(b, .012, .09, s)
+    b = m.ball(.66, (0, 0, -.02), 0xdfe8f6, sub=3, squash=(1.15, 1.05, .2)); rough(b, .06, .3, 3)
+    m.lathe([(.036, 0), (.034, .05), (.037, .06), (.026, .14), (.028, .15), (.014, .24), (0, .29)], (0, -.21, 1.46), 0xe0701f, n=9, m=Matrix.Rotation(pi / 2 + .08, 4, 'X'))
+    coal = 0x17181c
+    for x in (-.085, .085): m.ball(.027, (x, -.205, 1.54), coal, sub=1)
+    for i in range(6): a = -.62 + i * .248; m.ball(.015, (sin(a) * .13, -.205 + .02 * abs(sin(a)), 1.4 - cos(a) * .055), coal, sub=1)
+    for i, z in enumerate((.86, 1.0, 1.14)): m.ball(.03, (0, -.325 + abs(i - 1) * .025, z), coal, sub=1, squash=(1, .6, 1))
+    red = lambda x, y, z: lin(0xf0e6d6 if int((x * 9 + y * 3 + z * 14) + 40) % 4 == 0 else 0xb5332a)
+    m.lathe([(.25, -.05), (.285, -.03), (.29, .02), (.26, .055), (.2, .05)], (0, 0, 1.26), red, n=36, fold=lambda a, z: 1 + .025 * sin(a * 18))
+    m.box(.12, .045, .42, (.14, -.33, 1.04), red, bevel=.015, rot=Matrix.Rotation(.08, 4, 'Y'), cut=.06); m.box(.11, .045, .32, (.03, -.35, 1.08), red, bevel=.015, rot=Matrix.Rotation(-.12, 4, 'Y'), cut=.06)
+    for i in range(5): m.rod((.1 + i * .022, -.33, .84), (.095 + i * .024, -.33, .77), .007, 0xf0e6d6, n=4)
+    tilt = Matrix.Rotation(.13, 4, 'Y')
+    m.lathe([(0, 0), (.31, 0), (.32, .015), (.3, .035), (.19, .04), (.18, .1), (.185, .29), (.175, .31), (0, .31)], (0, 0, 1.61), 0x262a33, n=24, m=tilt); m.lathe([(.187, .05), (.19, .055), (.19, .1), (.187, .105)], (0, 0, 1.61), 0xb5332a, n=24, m=tilt)
+    for s in (-1, 1):
+        a, b = Vector((s * .29, 0, 1.08)), Vector((s * .78, -.06, 1.36)); m.tube([a, a.lerp(b, .5) + Vector((0, 0, .03)), b], [.024, .018, .012], 0x4f3a28, n=6)
+        for d in ((.1, -.05, .12), (.13, .03, .02), (.02, .05, .13)): m.rod(b - Vector((s * .02, 0, .01)), b + Vector((s * d[0], d[1], d[2])), .009, 0x4f3a28, r2=.004, n=5)
+    return m
+
+
+def koza():
+    """Sopol ko'za: bo'rtma belbog', koshin naqsh va ikki dasta."""
+    m = Model('koza', .35, dark=.35)
+    def clay(x, y, z): return lin(TEAL if .33 < z < .42 else CREAM if .31 < z < .44 else 0xb9683f if (z * 40) % 2 < 1 else 0xad5f39)
+    m.lathe([(0, .02), (.12, 0), (.145, .02), (.2, .1), (.25, .2), (.27, .298), (.272, .308), (.272, .312), (.277, .328), (.278, .332), (.278, .418), (.277, .422), (.27, .438), (.27, .442), (.264, .456), (.23, .54), (.16, .62), (.115, .67), (.1, .72), (.105, .76), (.15, .79), (.155, .81), (.13, .815), (.085, .76), (.08, .68), (0, .6)], (0, 0, 0), clay, n=28)
+    for i in range(12): a = 2 * pi * i / 12; m.star(.036, (.281 * cos(a), .281 * sin(a), .375), CREAM, n=4, inner=.5, depth=.012, m=Matrix.Rotation(a + pi / 2, 4, 'Z'))
+    for s in (-1, 1): m.tube([(s * .1, 0, .74), (s * .2, 0, .75), (s * .25, 0, .66), (s * .225, 0, .54)], [.02, .022, .022, .028], 0x9c5533, n=7)
+    return m
+
+
+def garam():
+    """G'aram: poyalari har yoqqa chiqqan, tepasi yog'och bilan bostirilgan."""
+    m = Model('garam', 1.2, dark=.4)
+    b = m.lathe([(1.35, -.1), (1.62, .25), (1.6, .7), (1.38, 1.25), (1.0, 1.75), (.5, 2.15), (.12, 2.32), (0, 2.33)], (0, 0, 0), lambda x, y, z: mix(0x99773a, 0xe3c274, z / 2 + .1 * sin(z * 17 + x * 3)), n=30, angle=80); rough(b, .2, .5, 2); rough(b, .09, .16, 4)
+    bm = bmesh.new()
+    for i in range(260):
+        z = 2.2 * rng.random() ** 1.2; a = rng.uniform(0, 2 * pi); r = np.interp(z, [0, .25, .7, 1.25, 1.75, 2.2], [1.5, 1.6, 1.58, 1.36, .98, .42]); p = Vector((r * cos(a), r * sin(a), z)); o = Vector((cos(a), sin(a), 0)); s = Vector((-sin(a), cos(a), 0))
+        d = (o * .5 + s * rng.uniform(-1, 1) + Vector((0, 0, rng.uniform(-1.4, .2)))).normalized() * rng.uniform(.22, .42); w = s * .016 + Vector((0, 0, .012))
+        q = [bm.verts.new(v) for v in (p - w, p + w, p + d + o * .05)]; bm.faces.new(q); bm.faces.new([bm.verts.new(v.co) for v in q[::-1]])
+    m.add(bm, 0xf0d48c, ao=.5, angle=180)
+    for a in (.4, 1.9, 3.6, 5.1): m.rod((.12 * cos(a), .12 * sin(a), 2.5), (1.32 * cos(a), 1.32 * sin(a), 1.32), .035, 0x6a5136, n=6)
+    m.rod((0, 0, 1.9), (.03, 0, 2.85), .045, 0x5b4630, r2=.03, n=7)
+    return m
+
+
+def uyalar():
+    """Asalari uyalari: taxta quti, tunuka tom, uchish taxtasi va oyoqchalar."""
+    m = Model('uyalar', .5, dark=.36)
+    for i, (x, c) in enumerate(((-1.05, 0x3f7fb4), (0, 0xe0b03a), (1.05, 0xe4e0d4))):
+        z = .32 + (i % 2) * .05
+        for dx in (-.25, .25):
+            for dy in (-.22, .22): m.box(.055, .055, z + .02, (x + dx, dy, z / 2), 0x6a5136, bevel=.01)
+        m.box(.72, .66, .04, (x, 0, z), 0x8b7a5c, bevel=.01)
+        for q in range(2):
+            m.box(.62, .56, .235, (x, 0, z + .145 + q * .245), c, bevel=.014)
+            m.box(.2, .02, .035, (x, -.287, z + .19 + q * .245), 0x4a3d2c, bevel=.008)
+            for s in (-1, 1): m.box(.02, .2, .035, (x + s * .317, 0, z + .19 + q * .245), 0x4a3d2c, bevel=.008)
+        m.box(.4, .03, .035, (x, -.283, z + .05), 0x18120c); m.box(.44, .16, .02, (x, -.36, z + .028), 0x9c8a68, bevel=.006)
+        m.box(.7, .64, .07, (x, 0, z + .545), 0xb2b8bb, bevel=.016); m.box(.74, .68, .02, (x, 0, z + .505), 0x8f9699, bevel=.006)
+        if i == 1: m.ball(.1, (x + .12, .05, z + .62), 0x7d7a72, sub=2, squash=(1.3, 1, .7))
+    return m
+
+
+def otov():
+    """O'tov: kigiz devor, bog'ich arqonlar, naqshli belbog', ochiq o'yma eshik, tepasida chang'aroq."""
+    m = Model('otov', 1.6, dark=.36, cut=1.2); R = 2.4
+    from math import atan2 as math_atan
+    felt = lambda x, y, z: tuple(v * (.9 + .1 * sin(math_atan(y, x) * 15 + z * 2)) for v in mix(0xc9bca2, 0xf2ebdb, z / 1.4))
+    gap = .34
+    b = m.lathe([(R, 0), (R + .03, .5), (R + .05, 1.0), (R + .02, 1.7)], (0, 0, 0), felt, n=40, turn=2 * pi - gap * 2, start=-pi / 2 + gap, fold=lambda a, z: 1 + .008 * sin(a * 22), cut=9)
+    m.lathe([(R + .02, 1.68), (R + .14, 1.66), (R + .12, 1.76), (2.02, 2.3), (1.45, 2.74), (.85, 3.08), (.5, 3.24), (.42, 3.22)], (0, 0, 0), felt, n=48, fold=lambda a, z: 1 + .012 * sin(a * 16) * (z < 3), cut=9)
+    m.lathe([(1.9, .0), (.1, .01)], (0, 0, .02), 0x7d2b25, n=24, cut=9)
+    # Belbog'lar va arqon.
+    def band(z, h, r, c): m.lathe([(r - .06, z), (r, z), (r, z + h), (r - .06, z + h)], (0, 0, 0), c, n=44, turn=2 * pi - gap * 2, start=-pi / 2 + gap, cut=9)
+    band(1.3, .32, R + .09, 0xa5322a); band(1.27, .05, R + .11, GOLD); band(1.6, .05, R + .11, GOLD); band(.12, .12, R + .07, 0x7a4a2c); band(.72, .035, R + .09, 0x8a6a48)
+    for i in range(26):
+        a = -pi / 2 + gap + .1 + (2 * pi - gap * 2 - .2) * i / 25; p = ((R + .13) * cos(a), (R + .13) * sin(a), 1.46); m.star(.115, p, CREAM if i % 2 else 0x23456f, n=4, inner=.55, depth=.03, m=Matrix.Rotation(a + pi / 2, 4, 'Z'))
+    for i in range(12):
+        a = 2 * pi * i / 12 + .26; P = [(r * cos(a + t), r * sin(a + t), z) for r, z, t in ((.9, 3.09, 0), (1.5, 2.75, .04), (2.06, 2.33, .08), (R + .15, 1.76, .12))]
+        m.tube(P, .022, 0x8a6a48, n=5, cut=9)
+        # Tom etagidagi uchburchak naqsh.
+        a = 2 * pi * i / 12; o = Vector((cos(a), sin(a), 0)); m.star(.2, o * 2.2 + Vector((0, 0, 2.17)), 0xa5322a, n=6, inner=.55, depth=.05, m=Matrix.Rotation(a + pi / 2, 4, 'Z') @ Matrix.Rotation(-.9, 4, 'X'))
+    m.lathe([(.4, 3.2), (.52, 3.18), (.55, 3.27), (.47, 3.34), (.4, 3.3)], (0, 0, 0), 0x7a3a24, n=24, cut=9)
+    for i in range(4):
+        a = pi * i / 4 + .3; m.tube([(-.46 * cos(a), -.46 * sin(a), 3.3), (0, 0, 3.46), (.46 * cos(a), .46 * sin(a), 3.3)], .024, 0x7a3a24, n=5)
+    # Eshik kesagi va ikki ochiq tavaqa.
+    y = -R - .02
+    for s in (-1, 1):
+        m.box(.17, .3, 2.0, (s * .72, y, 1.0), 0x7a3f24, bevel=.025)
+        for i in range(5): m.star(.06, (s * .72, y - .15, .3 + i * .36), GOLD, n=4, inner=.55, depth=.02)
+        h = Matrix.Rotation(s * -.55, 4, 'Z'); c = Vector((s * .82, y - .14, 0)); d = h @ Vector((s * .3, 0, 0))
+        def on(w, th, hh, z, col, off=0): m.box(w, th, hh, c + d + h @ Vector((0, off, 0)) + Vector((0, 0, z)), col, bevel=.015, rot=h)
+        on(.56, .06, 1.78, .98, 0x8d4f2c); on(.4, .03, .66, 1.42, 0xa9683c, -.04); on(.4, .03, .66, .56, 0xa9683c, -.04)
+        for z in (1.42, .56): m.star(.15, c + d + h @ Vector((0, -.06, 0)) + Vector((0, 0, z)), GOLD, depth=.02, m=h)
+    m.box(1.75, .36, .2, (0, y, 2.06), 0xa5322a, bevel=.03); m.box(1.3, .34, .1, (0, y, .05), 0x6a3d22, bevel=.02)
+    for i in range(5): m.star(.075, (-.6 + i * .3, y - .18, 2.06), CREAM, n=4, inner=.55, depth=.02)
+    return m
+
+
+PIV = 3.4
+
+
+def asos():
+    """Neft chayqagichining turg'un qismi: rama, tayanch, reduktor, posangi, motor va quduq boshi."""
+    m = Model('asos', .9, dark=.36); steel, dark, red = 0x4a5257, 0x2b3034, 0xb0441f
+    for y in (-.72, .72):
+        m.box(6.3, .07, .24, (-.2, y, .16), steel, bevel=.012)
+        for z in (.05, .27): m.box(6.3, .24, .04, (-.2, y, z), steel, bevel=.01)
+    for x in (-3.1, -1.6, .1, 1.3, 2.7): m.box(.16, 1.5, .16, (x, 0, .16), dark, bevel=.012)
+    for y in (-1, 1):
+        for x in (1.05, -.95): m.tube([(x, y * .7, .28), (0, y * .2, PIV - .12)], .075, 0xd9a01e, n=8)
+        for t in (.3, .6): m.rod((1.05 * (1 - t), y * (.7 - .5 * t), .28 + t * 3), (-.95 * (1 - t), y * (.7 - .5 * t), .28 + t * 3), .035, 0xd9a01e, n=6)
+    for x in (1.05, -.95):
+        for t in (.25, .55): m.rod((x * (1 - t), .7 - .5 * t, .28 + t * 3), (x * (1 - t), -(.7 - .5 * t), .28 + t * 3), .035, 0xd9a01e, n=6)
+    for i in range(9): t = .08 + i * .1; m.rod((1.13 * (1 - t), .15, .28 + t * 3), (1.13 * (1 - t), -.15, .28 + t * 3), .016, dark, n=5)
+    m.box(.5, .62, .16, (0, 0, PIV - .12), dark, bevel=.03); m.rod((0, -.4, PIV), (0, .4, PIV), .11, dark, n=14)
+    # Reduktor va posangili krivoship.
+    m.box(1.2, .8, .95, (-2.2, 0, .85), steel, bevel=.08); m.box(1.3, .5, .1, (-2.2, 0, .92), dark, bevel=.02); m.box(1.5, .9, .22, (-2.2, 0, .38), dark, bevel=.03); m.rod((-2.2, -.66, 1.05), (-2.2, .66, 1.05), .1, dark, n=12)
+    for y in (-.6, .6):
+        m.slab([(-2.55, .72), (-2.0, .72), (-1.98, 1.3), (-2.1, 1.9), (-2.45, 1.92), (-2.6, 1.3)], .12, (0, y - .06, 0), red, bevel=.02)
+        m.lathe([(0, -.07), (.42, -.07), (.46, -.04), (.46, .04), (.42, .07), (0, .07)], (-2.28, y, 1.55), red, n=20, turn=2 * pi, m=Matrix.Rotation(pi / 2, 4, 'X'))
+    # Motor va tasma g'ilofi.
+    m.rod((-3.05, -.38, .72), (-3.05, .3, .72), .27, 0x2f6f8c, n=18, bevel=.02)
+    for i in range(7): m.lathe([(.27, 0), (.295, 0), (.295, .02), (.27, .02)], (-3.05, -.28 + i * .08, .72), 0x2f6f8c, n=18, m=Matrix.Rotation(-pi / 2, 4, 'X'))
+    m.box(.5, .5, .2, (-3.05, 0, .38), dark, bevel=.02); m.slab([(-3.3, .5), (-2.7, .48), (-1.85, .75), (-1.8, 1.3), (-2.4, 1.4), (-3.25, 1.0)], .1, (0, .46, 0), 0xd9a01e, bevel=.03)
+    # Quduq boshi: flanetslar, klapan va yaltiroq shtok.
+    for r, z0, z1 in ((.3, 0, .1), (.17, .1, .5), (.27, .5, .58), (.13, .58, .95), (.21, .95, 1.02), (.09, 1.02, 1.3)): m.rod((2.86, 0, z0), (2.86, 0, z1), r, steel if r < .2 else dark, n=14)
+    for y in (-1, 1): m.rod((2.86, 0, .76), (2.86, y * .5, .76), .06, steel, n=10); m.lathe([(.14, -.012), (.16, 0), (.14, .012), (.125, 0), (.14, -.012)], (2.86, y * .56, .76), red, n=16, m=Matrix.Rotation(pi / 2, 4, 'X')); m.rod((2.73, y * .56, .76), (2.99, y * .56, .76), .012, red, n=5)
+    m.rod((2.86, 0, 1.3), (2.86, 0, 2.6), .028, 0xb9c0c5, n=8)
+    m.tube([(2.86, -.5, .76), (2.86, -.95, .74), (2.86, -1.1, .5), (2.86, -1.1, -.1)], .055, steel, n=8)
+    return m
+
+
+def tosin():
+    """Chayqagichning tebranadigan to'sini: bo'yog'ini o'yin beradi, shuning uchun och kulrang."""
+    m = Model('tosin', .7, floor=False, dark=.4); c, dark = 0xf2f2f2, 0x55585c
+    m.box(5.0, .07, .34, (-.05, 0, PIV + .22), c); 
+    for z in (.04, .4): m.box(5.0, .26, .045, (-.05, 0, PIV + z), c, bevel=.008)
+    for i in range(6): m.box(.03, .22, .32, (-2.1 + i * .82, 0, PIV + .22), c)
+    # Ot kallasi: old yuzi markazi tayanchda bo'lgan yoy.
+    R = 2.86; arc = [(R * cos(a), PIV + .1 + R * sin(a)) for a in [-.42 + i * .84 / 12 for i in range(13)]]
+    m.slab(arc + [(2.35, PIV + .62), (2.2, PIV + .3), (2.2, PIV + .02), (2.4, PIV - .75)], .3, (0, -.15, 0), c, bevel=.03)
+    for y in (-.1, .1): m.tube([(x + .02, y, z) for x, z in arc[::-1]] + [(R + .02 - .02, y * .6, 1.95)], .016, dark, n=5)
+    m.box(.12, .34, .1, (R - .02, 0, 1.95), dark, bevel=.02)
+    m.box(.5, .5, .12, (0, 0, PIV - .02), dark, bevel=.02); m.box(.18, 1.35, .18, (-2.3, 0, PIV + .02), dark, bevel=.03)
+    for y in (-.58, .58): m.rod((-2.3, y, PIV + .02), (-2.28, y, 1.5), .05, c, n=10); m.rod((-2.28, y - .07, 1.5), (-2.28, y + .07, 1.5), .11, dark, n=12)
+    m.box(.5, .32, .3, (-2.62, 0, PIV + .22), dark, bevel=.04)
+    return m
+
+
+def kanistr():
+    """Qizil benzin kanistri: uch dastali, yonida presslangan X, qiya og'zi qopqoqli. Markazi o'rtasida."""
+    m = Model('kanistr', .3, floor=False, dark=.55); red, deep = 0xe0201b, 0xb31512
+    out = [(-.27, -.36), (.27, -.36), (.29, -.33), (.29, .18), (.17, .33), (-.26, .33), (-.29, .3), (-.29, -.33)]
+    m.slab(out, .2, (0, -.1, 0), red, bevel=.03, seg=3)
+    m.tube([(x * 1.012, 0, z * 1.012) for x, z in out + out[:1]], .016, deep, n=6, cap=False)
+    for s in (-1, 1):
+        r = Matrix.Rotation(pi if s > 0 else 0, 4, 'Z'); f = -.1
+        for a in (-1, 1): m.box(.58, .024, .05, r @ Vector((0, f - .004, -.05)), 0xf4f1ea, bevel=.01, rot=r @ Matrix.Rotation(a * .82, 4, 'Y'))
+        P = [(-.22, f - .005, -.29), (.22, f - .005, -.29), (.22, f - .005, .16), (.13, f - .005, .25), (-.22, f - .005, .25), (-.22, f - .005, -.29)]
+        m.tube([r @ Vector(p) for p in P], .014, red, n=6, cap=False)
+    for y in (-.065, 0, .065): m.tube([(-.2, y, .32), (-.19, y, .41), (-.15, y, .435), (.02, y, .435), (.06, y, .41), (.07, y, .32)], .017, red, n=7)
+    n = Vector((.64, 0, .77)); p = Vector((.235, 0, .27)); m.rod(p, p + n * .07, .062, red, n=16); m.rod(p + n * .06, p + n * .13, .072, 0x1b1c1f, n=16, bevel=.01); m.box(.05, .03, .12, p + n * .14 + Vector((-.03, 0, 0)), 0xb9c0c5, bevel=.008, rot=n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(pi / 2, 4, 'Y'))
+    return m
+
+
+def otboynik():
+    """Yo'l chetidagi po'lat to'siq, 4 metr: to'lqinli tasma, ustuncha, qistirma va boltlar."""
+    m = Model('otboynik', .35, dark=.42); L = 2.01
+    wave = [(.0, .355), (-.012, .375), (-.062, .405), (-.062, .455), (-.004, .495), (-.004, .535), (-.062, .575), (-.062, .625), (-.012, .655), (.0, .675)]
+    bm = bmesh.new(); rows = [[bm.verts.new((x, y, z)) for y, z in wave] for x in (-L, -1, 0, 1, L)]
+    for a, b in zip(rows, rows[1:]):
+        for i in range(len(wave) - 1): bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum((f.normal.y * f.calc_area() for f in bm.faces)) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    back = bmesh.new()
+    rows = [[back.verts.new((x, y + .012, z)) for y, z in wave] for x in (-L, L)]
+    for i in range(len(wave) - 1): back.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+    m.add(bm, 0xbcc3c8, angle=50); m.add(back, 0x868d92, angle=50)
+    for x in (-1, 1):
+        for y in (.09, .19): m.box(.1, .012, .84, (x, y, .27), 0x858c91)
+        m.box(.012, .1, .84, (x, .14, .27), 0x757c81); m.box(.09, .1, .2, (x, .045, .515), 0x6a7176, bevel=.008)
+        m.rod((x, -.02, .515), (x, .0, .515), .02, 0x5d6469, n=6)
+    for z in (.43, .6):
+        for dx in (-.06, .06): m.rod((dx, -.076, z), (dx, -.05, z), .014, 0x6a7176, n=6)
+    m.box(.012, .008, .31, (.13, -.03, .515), 0x9aa2a8)
+    m.box(.07, .035, .07, (0, -.022, .515), 0x31363a, bevel=.008)
+    return m
+
+
+def toskich():
+    """Beton to'siq, 3,1 metr: pastida ko'targich o'yig'i, tepasida ilgaklar, qizil-oq belgi."""
+    m = Model('toskich', .4, dark=.4); c = lambda x, y, z: mix(0x74787f, 0xb4b7bb, z / .8 + .05 * sin(x * 7) * sin(z * 19))
+    prof = [(-.3, 0), (.3, 0), (.3, .07), (.17, .3), (.095, .78), (.075, .8), (-.075, .8), (-.095, .78), (-.17, .3), (-.3, .07)]
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((-1.53, y, z)) for y, z in prof]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(3.06, 0, 0), verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    m.add(bm, c, bevel=.012, seg=1, cut=.55)
+    for x in (-.85, .85):
+        for s in (-1, 1): m.box(.36, .02, .075, (x, s * .297, .035), 0x24262a)
+        m.tube([(x - .07, 0, .79), (x - .06, 0, .86), (x + .06, 0, .86), (x + .07, 0, .79)], .012, 0x4c5156, n=5)
+    for i in range(6): m.box(.17, .012, .1, (-.425 + i * .17, -.123, .565), 0xc2332a if i % 2 else 0xe9e6df, rot=Matrix.Rotation(-.155, 4, 'X'))
+    for s in (-1, 1): m.box(.05, .14, .5, (s * 1.535, 0, .42), 0x3f4348)
+    return m
+
+
+def panjara():
+    """Yog'och panjara, 4 metr: yo'nilgan ustun va sal qiyshiq to'sinlar."""
+    m = Model('panjara', .4, dark=.4)
+    def log(a, b, r, c, seed):
+        a, b = Vector(a), Vector(b); P = [a.lerp(b, i / 6) + Vector((0, .012 * sin(seed + i * 1.9), .016 * sin(seed * 2 + i * 1.3))) for i in range(7)]; P[0], P[-1] = a, b
+        m.tube(P, [r * (1 + .09 * sin(seed + i * 2.3)) for i in range(7)], c, n=8)
+    for x in (-2, 0):
+        log((x, .02, -.3), (x, .02, 1.02), .07, 0x8a6a48, x + 1); m.lathe([(.07, 0), (.045, .06), (0, .075)], (x, .02, 1.02), 0xa9865c, n=8)
+    log((-2.03, -.05, .8), (2.03, -.05, .8), .047, 0xa9835a, 2); log((-2.03, -.05, .46), (2.03, -.05, .46), .05, 0x9c774f, 5)
+    for x in (-2, 0):
+        for z in (.8, .46): m.tube([(x - .075, -.03, z - .07), (x - .03, -.105, z), (x + .075, -.03, z + .07)], .011, 0x5a4632, n=5)
+    return m
+
+
+def quvur():
+    """Zavod quvurlari, 6 metr: flanetslar, boltlar, jo'mrak va temir tayanch. Uchlari keyingisiga ulanadi."""
+    m = Model('quvur', .6, dark=.34); L = 3.02
+    pipes = ((.3, .95, 0, 0x7d8387), (.17, 1.0, -.52, 0x94492c), (.12, 1.52, .1, 0xb09a3a))
+    for r, z, y, c in pipes:
+        bm = bmesh.new(); n = 18 if r > .2 else 12; rows = [[bm.verts.new((x, y + r * cos(2 * pi * i / n), z + r * sin(2 * pi * i / n))) for i in range(n)] for x in (-L, -1.5, 0, 1.5, L)]
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+        m.add(bm, c, angle=60)
+        for x in ((1.2, -1.0) if r > .2 else (.6,)):
+            for d in (-.045, .045): m.rod((x + d - .035, y, z), (x + d + .035, y, z), r * 1.27, 0x565d62, n=18, bevel=.008, seg=1)
+            for i in range(8): a = 2 * pi * i / 8; q = Vector((0, r * 1.14 * cos(a), r * 1.14 * sin(a))); m.rod(Vector((x - .1, y, z)) + q, Vector((x + .1, y, z)) + q, .017, 0x9aa2a8, n=5)
+    # Jo'mrak.
+    m.rod((-.0, 0, 1.2), (0, 0, 1.36), .1, 0x565d62, n=12); m.rod((0, 0, 1.3), (0, -.02, 1.86), .025, 0x9aa2a8, n=7); m.lathe([(.15, 0), (.175, .018), (.15, .036), (.13, .018), (.15, 0)], (0, -.02, 1.8), 0xc2332a, n=20)
+    for a in (0, pi / 2): m.rod((-.15 * cos(a), -.02 - .15 * sin(a), 1.818), (.15 * cos(a), -.02 + .15 * sin(a), 1.818), .012, 0xc2332a, n=5)
+    for y in (.38, -.78):
+        for d in (-.055, .055): m.box(.014, .13, 1.5, (-2.4 + d, y, .45), 0x3b4146)
+        m.box(.1, .014, 1.5, (-2.4, y, .45), 0x343a3e); m.box(.26, .26, .05, (-2.4, y, -.02), 0x4a5055, bevel=.01)
+    m.box(.16, 1.42, .12, (-2.4, -.2, .62), 0x3b4146, bevel=.012); m.rod((-2.4, .36, .12), (-2.4, -.76, .58), .025, 0x3b4146, n=6); m.rod((-2.4, .1, 1.18), (-2.4, .1, 1.42), .04, 0x3b4146, n=6)
+    for r, z, y, _ in pipes[:2]: m.lathe([(r + .004, -.04), (r + .022, -.04), (r + .022, .04), (r + .004, .04)], (-2.4, y, z), 0x9aa2a8, n=16, m=Matrix.Rotation(pi / 2, 4, 'Y'))
+    return m
+
+
+# ——— Garaj jihozlari
+
+def shina():
+    """Yotgan g'ildirak: protektori o'yilgan shina va besh kegayli disk. Balandligi 22 sm."""
+    m = Model('shina', .25, dark=.4); n = 40; rub = 0x24262a
+    prof = [(.215, .03), (.24, .012), (.3, .008), (.345, .03), (.365, .06), (.37, .112), (.365, .164), (.345, .194), (.3, .216), (.24, .212), (.215, .194)]
+    m.lathe(prof, (0, 0, 0), rub, n=n, angle=40)
+    for z, tilt in ((.055, .4), (.112, 0), (.169, -.4)):
+        for i in range(n // 1): a = 2 * pi * (i + (.5 if z == .112 else 0)) / n; m.box(.018, .034, .046, (.372 * cos(a), .372 * sin(a), z), rub, rot=Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(tilt, 4, 'X'))
+    al = 0xc3c9ce
+    m.lathe([(.222, .2), (.212, .206), (.2, .19), (.195, .05), (.212, .02), (.222, .026)], (0, 0, 0), al, n=32, finish='metal'); m.lathe([(0, .06), (.196, .06)], (0, 0, 0), 0x17191c, n=20)
+    m.lathe([(0, .19), (.03, .19), (.05, .175), (.055, .13)], (0, 0, 0), al, n=18, finish='metal')
+    for i in range(5):
+        a = 2 * pi * i / 5
+        for s in (-1, 1): m.tube([(.045 * cos(a), .045 * sin(a), .165), (.12 * cos(a + s * .1), .12 * sin(a + s * .1), .178), (.205 * cos(a + s * .19), .205 * sin(a + s * .19), .185)], [.018, .014, .016], al, n=6, finish='metal')
+        m.rod((.036 * cos(a + .63), .036 * sin(a + .63), .16), (.036 * cos(a + .63), .036 * sin(a + .63), .188), .006, 0x44494e, n=6)
+    return m
+
+
+def bochka():
+    """200 litrli temir bochka: ikki qovurg'a, qayrilgan gardish, tiqinlar. Rangini o'yin beradi."""
+    m = Model('bochka', .4, dark=.4); c = 0xf0f0f0; R = .285
+    prof = [(0, .02), (R - .02, .02), (R - .015, 0), (R + .008, 0), (R + .01, .02), (R, .035)]
+    for z in (.29, .57): prof += [(R, z - .035), (R + .014, z - .012), (R + .014, z + .012), (R, z + .035)]
+    prof += [(R, .83), (R + .01, .845), (R + .008, .865), (R - .015, .865), (R - .02, .84), (0, .84)]
+    m.lathe(prof, (0, 0, 0), c, n=32, angle=40)
+    m.rod((.17, 0, .84), (.17, 0, .862), .035, 0x8a8a8a, n=12); m.rod((-.18, .03, .84), (-.18, .03, .856), .02, 0x8a8a8a, n=10)
+    return m
+
+
+def sandiq():
+    """G'ildirakli asboblar javoni: beshta tortma, tepasida kalitlar va bolg'a. Tanasining rangini o'yin beradi."""
+    m = Model('sandiq', .4, dark=.4); c = 0xf0f0f0
+    m.box(.95, .5, .86, (0, 0, .55), c, bevel=.02)
+    for i, (z, h) in enumerate(((.24, .2), (.43, .15), (.585, .13), (.72, .11), (.84, .11))):
+        m.box(.87, .03, h - .012, (0, -.255, z), c, bevel=.01); m.tube([(-.33, -.275, z + h * .22), (-.33, -.3, z + h * .22), (.33, -.3, z + h * .22), (.33, -.275, z + h * .22)], .009, 0xd6dbdf, n=6, finish='metal')
+    m.box(.99, .54, .035, (0, 0, 1.0), 0x26282b, bevel=.012); m.box(.95, .03, .06, (0, .25, 1.04), 0x26282b, bevel=.01)
+    for x in (-.38, .38):
+        for y in (-.17, .17): m.rod((x - .02, y, .055), (x + .02, y, .055), .055, 0x1a1b1d, n=14); m.box(.07, .07, .05, (x, y, .115), 0x8d9398, bevel=.008)
+    m.tube([(.48, -.17, .8), (.56, -.17, .82), (.56, .17, .82), (.48, .17, .8)], .013, 0xd6dbdf, n=7, finish='metal')
+    for i in range(4): m.rod((-.36 + i * .07, -.14, 1.027), (-.34 + i * .07, .1 - i * .02, 1.027), .009, 0xd6dbdf, n=6, finish='metal'); m.lathe([(.012, -.007), (.021, -.007), (.021, .007), (.012, .007), (.012, -.007)], (-.36 + i * .07, -.15, 1.027), 0xd6dbdf, n=10, finish='metal')
+    m.rod((.08, -.1, 1.035), (.33, .04, 1.035), .015, 0x9a7a4a, n=8); m.box(.045, .12, .045, (.08, -.1, 1.04), 0x55595e, bevel=.008, rot=Matrix.Rotation(.5, 4, 'Z'))
+    return m
+
+
+def tapchan():
+    """Tapchan: o'yma panjara, ko'rpachalar, xontaxtada choynak, piyola, non va meva. 2,3 × 1,35 metr."""
+    m = Model('tapchan', .5, dark=.36); wood, deep = 0x9a6236, 0x6f4223
+    for x in (-1.08, 1.08):
+        for y in (-.6, .6): m.lathe([(.06, 0), (.065, .05), (.04, .09), (.06, .18), (.062, .3), (.045, .36), (.065, .42)], (x, y, 0), deep, n=12)
+        m.lathe([(.05, .5), (.05, .6), (.035, .64), (.05, .74), (.035, .9), (.05, .98), (.05, 1.04), (.065, 1.08), (.03, 1.12), (.045, 1.17), (0, 1.22)], (x, .6, 0), deep, n=12)
+    m.box(2.3, 1.35, .12, (0, 0, .47), wood, bevel=.02)
+    for i in range(11): m.star(.045, (-1.0 + i * .2, -.677, .47), GOLD if i % 2 else 0x7d4a28, n=4, inner=.6, depth=.012)
+    m.box(2.2, .06, .07, (0, .6, 1.02), wood, bevel=.015); m.box(2.2, .05, .05, (0, .6, .62), wood, bevel=.012)
+    for i in range(12): m.lathe([(.017, .64), (.028, .72), (.014, .8), (.028, .9), (.017, 1.0)], (-.96 + i * .175, .6, 0), wood, n=8)
+    # Ko'rpachalar: qavilgan, uch tomonda.
+    def quilt(cx, cy, w, d, cols):
+        bm = bmesh.new(); nx, ny = max(4, round(w / .06)), max(4, round(d / .06)); g = []
+        for j in range(ny + 1):
+            row = []
+            for i in range(nx + 1):
+                u, v = i / nx * 2 - 1, j / ny * 2 - 1; e = max(0, 1 - max(abs(u), abs(v)) ** 10); row.append(bm.verts.new((cx + u * w / 2, cy + v * d / 2, .535 + .085 * e ** .5 + .012 * abs(sin(i * pi / 3)) * e)))
+            g.append(row)
+        for a, b in zip(g, g[1:]):
+            for i in range(nx): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+        long = w > d; m.add(bm, lambda x, y, z: lin(cols[int(((x if long else y) + 5) / .115) % len(cols)]), angle=70, cut=9)
+    a, b = (0xa3182c, 0xe2a72c, 0x1d6f7c, 0xf2e6cf, 0x5a2070), (0x1d6f7c, 0xf2e6cf, 0xa3182c, 0xe2a72c)
+    quilt(0, .38, 2.16, .42, a); quilt(-.86, -.22, .46, .74, b); quilt(.86, -.22, .46, .74, b)
+    for x, c in ((-.7, 0xa3182c), (.02, 0x1d6f7c), (.74, 0xe2a72c)): m.ball(.21, (x, .47, .78), c, sub=3, squash=(1.35, .5, .8), rot=Matrix.Rotation(.25, 4, 'X')); m.star(.09, (x, .355, .79), CREAM, n=8, inner=.6, depth=.012, m=Matrix.Rotation(.25, 4, 'X'))
+    # Xontaxta va dasturxon.
+    for x in (-.27, .27):
+        for y in (-.4, -.04): m.box(.05, .05, .2, (x, y, .63), deep, bevel=.01)
+    m.box(.68, .5, .04, (0, -.22, .75), wood, bevel=.012); m.box(.6, .42, .01, (0, -.22, .775), CREAM); 
+    for s in (-1, 1): m.box(.6, .03, .012, (0, -.22 + s * .18, .777), 0xa3182c)
+    blue = 0x1d4fa0; p = (-.17, -.17, .78)
+    m.lathe([(0, 0), (.045, 0), (.075, .04), (.085, .08), (.07, .125), (.04, .145), (.042, .152), (.02, .165), (.012, .18), (0, .187)], p, lambda x, y, z: lin(CREAM if .845 < z < .87 else blue), n=20)
+    m.tube([(-.095, -.17, .84), (-.055, -.17, .86), (-.03, -.17, .915)], [.018, .013, .009], blue, n=7); m.tube([(-.24, -.17, .9), (-.29, -.17, .89), (-.29, -.17, .83), (-.245, -.17, .82)], .009, blue, n=6)
+    for x, y in ((.02, -.3), (.1, -.12)): m.lathe([(.018, 0), (.022, .008), (.043, .035), (.048, .045), (.043, .043), (.02, .012), (0, .012)], (x, y, .78), 0xf4f1ea, n=14)
+    m.lathe([(0, .012), (.05, .012), (.075, .035), (.1, .035), (.115, .015), (.1, 0), (0, 0)], (.2, -.3, .78), 0xd9a65a, n=20)
+    m.lathe([(.03, 0), (.08, .02), (.1, .045), (.09, .043), (0, .02)], (.22, -.1, .78), blue, n=16)
+    for i in range(6): a = i * 1.05; m.ball(.028, (.22 + cos(a) * .045, -.1 + sin(a) * .045, .835), (0xc0392b, 0xe07b2a, 0x7ea83a)[i % 3], sub=1)
+    m.ball(.028, (.22, -.1, .86), 0xc0392b, sub=1)
+    return m
+
+
 def pack(models):
     head, body = {}, bytearray()
     for name, parts in models.items():
@@ -510,6 +957,8 @@ def show(models):
         for o in objs: o.hide_render = True
 
 
-models = {m.name: m.bake() for m in (peshtoq(), rasta(), odam(False), odam(True), konteyner(), dvigatel(), ventil())}
+models = {m.name: m.bake() for m in (peshtoq(), rasta(), odam(False), odam(True), konteyner(), dvigatel(), ventil(),
+    qoy(), tuya(), wader('qarqara', .74, 0xf4f6f2, 0xa9b4b8, 0x3a352c, 0xdfa52c, 0), wader('flamingo', 1.12, 0xffb9c4, 0xe06f88, 0xe0738a, 0xf3d9d2, 0x1f1a1e), qorbobo(), koza(), garam(), uyalar(), otov(),
+    asos(), tosin(), kanistr(), otboynik(), toskich(), panjara(), quvur(), shina(), bochka(), sandiq(), tapchan())}
 pack(models)
 if SHOW: show(models)

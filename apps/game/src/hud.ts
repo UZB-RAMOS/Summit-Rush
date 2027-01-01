@@ -103,6 +103,12 @@ export const SPELL_NAMES: Record<Spell, string> = {
 }
 export const SPELL_SIGNS: Record<Spell, Sign> = { clear: 'sun', cloudy: 'cloudy', rain: 'rain', storm: 'storm', rainbow: 'rainbow', wind: 'wind', fog: 'fog', snow: 'snow', blizzard: 'blizzard', hail: 'hail', sand: 'dust' }
 
+/** Yo'lda turgan tugmalar: kamera va kun vaqti bosgan sari almashadi, ob-havoniki ro'yxat ochadi. */
+const LENS_NAMES: Record<Lens, string> = { side: 'Yondan', solid: '3D', seat: 'Salondan' }
+const HOURS: Record<Wish['hour'], [string, Sign]> = { turn: ['Almashib turadi', 'clock'], day: ['Kunduz', 'sun'], gold: ['Shom', 'dusk'], night: ['Tun', 'moon'] }
+const AIRS: Record<Wish['air'], [string, Sign]> = { own: ['Xaritaning oʻzi', 'map'], turn: ['Almashib turadi', 'restart'], ...(Object.fromEntries(Object.entries(SPELL_NAMES).map(([k, name]) => [k, [name, SPELL_SIGNS[k as Spell]]])) as Record<Spell, [string, Sign]>) }
+const after = <T extends string>(all: Record<T, unknown>, now: T): T => { const keys = Object.keys(all) as T[]; return keys[(keys.indexOf(now) + 1) % keys.length] }
+
 /** Qayta start tugmasi. Kunlik trassada yonida qolgan urinishlar turadi, tugagan bo'lsa tugma yo'q. */
 const restart = (tries: number | null) => (tries === 0 ? [] : [['restart', t('Qayta start') + (tries === null ? '' : ` <small>${tries}/${DAILY_TRIES}</small>`)]])
 
@@ -137,6 +143,9 @@ export class Hud {
         <div class="gain">${coin}<b data-t="coins">0</b>${gem}<b data-t="gems">0</b></div>
         <button class="halt" data-a="pause" aria-label="${t('Pauza')}">${icon('pause')}</button>
       </div>
+      <div class="eyes"><button data-look="lens" title="${t('Kamera')} (C)">${icon('camera')}</button><button data-look="air" aria-expanded="false" title="${t('Ob-havo')} (O)"></button><button data-look="hour" title="${t('Kun vaqti')} (T)"></button>
+        <output aria-live="polite"></output>
+        <div class="airs" role="radiogroup" aria-label="${t('Ob-havo')}" hidden>${Object.entries(AIRS).map(([k, [name, sign]]) => `<button role="radio" data-sky="${k}" aria-label="${t(name)}" title="${t(name)}">${icon(sign)}</button>`).join('')}</div></div>
       <div class="air" aria-live="off"></div>
       <div class="count" aria-live="off"></div>
       <div class="caught" hidden>${icon('web')}<b></b></div>
@@ -157,9 +166,6 @@ export class Hud {
         <label class="r">${icon('music')}<span>${t('Muzika')}</span><input type="range" min="0" max="100" step="5" data-music><output data-o="music"></output></label>
         <hr>
         <label class="q">${icon('ghost')}<span>${t('Arvoh mashina')}</span><input type="checkbox" data-ghost></label>
-        <label class="q">${icon('camera')}<span>${t('Kamera')}</span><select data-lens><option value="seat">${t('Salondan')}</option><option value="solid">3D</option><option value="side">${t('Yondan')}</option></select></label>
-        <label class="q">${icon('rain')}<span>${t('Ob-havo')}</span><select data-air><option value="own">${t('Xaritaning oʻzi')}</option><option value="turn">${t('Almashib turadi')}</option>${Object.entries(SPELL_NAMES).map(([k, v]) => `<option value="${k}">${t(v)}</option>`).join('')}</select></label>
-        <label class="q">${icon('moon')}<span>${t('Kun vaqti')}</span><select data-hour><option value="turn">${t('Almashib turadi')}</option><option value="day">${t('Kunduz')}</option><option value="gold">${t('Shom')}</option><option value="night">${t('Tun')}</option></select></label>
         <label class="q">${icon('screen')}<span>${t('Grafika')}</span><select data-q><option value="auto">${t('Avtomatik')}</option>${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}">${t(v.label)}</option>`).join('')}</select></label>
         <div class="end"><button class="save" data-a="tuning-close"><span>${t('Saqlash')}</span>${icon('check')}</button>
         <details><summary>${t('Sinov sozlamasi')}${icon('wrench')}</summary><div>
@@ -181,6 +187,15 @@ export class Hud {
       const b = (e.target as Element).closest<HTMLButtonElement>('[data-to]')
       if (b && !b.disabled) events.fire(Number(b.dataset.to))
     })
+    // Gazni bosib turgan barmoq yonida ikkinchi barmoqning «click»i kelmaydi: shuning uchun bosilgan zahoti ishlaydi.
+    const eyes = this.$('.eyes')
+    const press = (e: Event) => {
+      const b = (e.target as Element).closest<HTMLElement>('button')
+      if (b?.dataset.look) this.look(b.dataset.look as 'lens' | 'air' | 'hour')
+      else if (b) { this.airs(false); this.choose({ ...this.wish, air: b.dataset.sky as Wish['air'] }); this.name(t(AIRS[this.wish.air][0])) }
+    }
+    eyes.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); press(e) })
+    eyes.addEventListener('click', (e) => { if (!e.detail) press(e) }) // klaviaturadan
     root.addEventListener('click', (e) => {
       const button = (e.target as Element).closest<HTMLElement>('[data-a]')
       if (!button) return
@@ -213,8 +228,6 @@ export class Hud {
         events.music(part)
       }
       if ((e.target as HTMLElement).matches('[data-ghost]')) events.ghost((e.target as HTMLInputElement).checked)
-      if ((e.target as HTMLElement).matches('[data-lens]')) events.lens((e.target as HTMLSelectElement).value as Lens)
-      if ((e.target as HTMLElement).matches('[data-air], [data-hour]')) events.wish({ air: this.$<HTMLSelectElement>('[data-air]').value, hour: this.$<HTMLSelectElement>('[data-hour]').value } as Wish)
       if ((e.target as HTMLElement).matches('[data-q]')) events.quality((e.target as HTMLSelectElement).value as Quality)
     })
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.$('.tuning').hidden) { e.stopImmediatePropagation(); this.closeTuning() } }, true)
@@ -234,14 +247,56 @@ export class Hud {
     list.value = q
   }
 
+  private seen: Lens = 'side'
+  private wish: Wish = { air: 'own', hour: 'turn' }
+  private nameTimer = 0
+
+  /** Ko'rinish tugmasi yoki klavishi: kamera va kun vaqti keyingisiga o'tadi, ob-havo ro'yxati ochiladi yoki yopiladi. */
+  look(what: 'lens' | 'air' | 'hour'): void {
+    if (what === 'air') return this.airs(!!this.$('.airs').hidden)
+    this.airs(false)
+    if (what === 'lens') {
+      this.events.lens(after(LENS_NAMES, this.seen))
+      this.name(t(LENS_NAMES[this.seen]))
+    } else {
+      this.choose({ ...this.wish, hour: after(HOURS, this.wish.hour) })
+      this.name(t(HOURS[this.wish.hour][0]))
+    }
+  }
+
+  private airs(open: boolean): void {
+    this.$('.airs').hidden = !open
+    this.$('[data-look="air"]').setAttribute('aria-expanded', String(open))
+    if (open) this.$('.eyes output').classList.remove('on')
+  }
+
+  private choose(w: Wish): void {
+    this.setWish(w)
+    this.events.wish(w)
+  }
+
+  /** Tanlangan narsaning nomi tugmalar ostida bir lahza turadi. */
+  private name(text: string): void {
+    const o = this.$('.eyes output')
+    o.textContent = text
+    o.classList.add('on')
+    clearTimeout(this.nameTimer)
+    this.nameTimer = window.setTimeout(() => o.classList.remove('on'), 1500)
+  }
+
   setLens(l: Lens): void {
-    this.$<HTMLSelectElement>('[data-lens]').value = l
+    this.seen = l
+    this.$('[data-look="lens"]').setAttribute('aria-label', `${t('Kamera')}: ${t(LENS_NAMES[l])}`)
     this.root.classList.toggle('seated', l === 'seat') // salonning o'z asboblari bor
   }
 
   setWish(w: Wish): void {
-    this.$<HTMLSelectElement>('[data-air]').value = w.air
-    this.$<HTMLSelectElement>('[data-hour]').value = w.hour
+    this.wish = w
+    const [[air, airSign], [hour, hourSign]] = [AIRS[w.air], HOURS[w.hour]]
+    const put = (what: string, sign: Sign, label: string) => { const b = this.$(`[data-look="${what}"]`); b.innerHTML = icon(sign); b.setAttribute('aria-label', label) }
+    put('air', w.air === 'own' || w.air === 'turn' ? 'cloudy' : airSign, `${t('Ob-havo')}: ${t(air)}`)
+    put('hour', hourSign, `${t('Kun vaqti')}: ${t(hour)}`)
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-checked', String(b.dataset.sky === w.air))
   }
 
   setGhost(on: boolean): void {
@@ -271,7 +326,7 @@ export class Hud {
     if (a === 'restart') this.events.restart()
     else if (a === 'mute') this.events.mute()
     else if (a === 'garage') this.events.garage()
-    else if (a === 'pause') this.events.pause()
+    else if (a === 'pause') { this.airs(false); this.events.pause() }
     else if (a === 'resume') this.events.resume()
     else if (a === 'revive') this.events.revive()
     else if (a === 'ad') this.events.ad()

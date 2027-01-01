@@ -1,3 +1,4 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { built } from './blender.ts'
 import * as THREE from 'three'
 import { crown, poplar } from './foliage.ts'
@@ -83,7 +84,10 @@ export const CITY: Record<Extract<Prop, 'clayWall' | 'stall' | 'jars' | 'tapchan
   jars: () => {
     const profile = (k: number) => [[0, 0], [0.13, 0], [0.25, 0.2], [0.27, 0.38], [0.15, 0.6], [0.1, 0.7], [0.15, 0.78]].map(([x, y]) => new THREE.Vector2(x * k, y * k))
     const jar = (k: number, x: number, z: number, c: number): [THREE.BufferGeometry, Paint] => [new THREE.LatheGeometry(profile(k), 14).translate(x, 0, z), (_x, y) => new THREE.Color(y > 0.32 * k && y < 0.44 * k ? TEAL : c)]
-    return { solid: join([jar(1, 0, 0, 0xa85f3a), jar(0.72, 0.42, 0.18, 0xb9764a), jar(0.55, -0.34, 0.24, 0x8d4c30)]), shade: 0.6 }
+    const pot = (k: number, x: number, z: number, turn: number, tone: number) => built('koza', 'mat', tone)?.scale(k, k, k).rotateY(turn).translate(x, 0, z)
+    const pots = [pot(1, 0, 0, 0.4, 0xffffff), pot(0.72, 0.44, 0.18, 1.9, 0xffe2c4), pot(0.55, -0.36, 0.24, 1.1, 0xd9b8a4)].filter((g) => !!g)
+    const old = join([jar(1, 0, 0, 0xa85f3a), jar(0.72, 0.42, 0.18, 0xb9764a), jar(0.55, -0.34, 0.24, 0x8d4c30)])
+    return pots.length ? { solid: mergeGeometries(pots)!, plain: old, smooth: true, shade: 0.6 } : { solid: old, shade: 0.6 }
   },
   /** Tapchan: gilam to'shalgan so'ri, dasturxon va choynak. */
   tapchan: () => {
@@ -134,7 +138,9 @@ export const CITY: Record<Extract<Prop, 'clayWall' | 'stall' | 'jars' | 'tapchan
   /** Yo'l to'sig'i: beton, ustida qizg'ish nur qaytargichlar. */
   barrier: () => {
     const s = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.26, 0.16], [0.11, 0.36], [0.08, 0.78], [-0.08, 0.78], [-0.11, 0.36], [-0.26, 0.16]].map(([x, y]) => new THREE.Vector2(x, y)))
-    return { solid: join([[new THREE.ExtrudeGeometry(s, { depth: 3.1, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-1.55, 0, 0), (_x, y) => new THREE.Color(0x6b6f80).multiplyScalar(0.7 + y * 0.4)]]), glow: join([[box(0.16, 0.05, 0.02, 0, 0.62, 0.105), 0xffa040]]), along: true, shade: [1.8, 0.5], halo: 0 }
+    const old: PropShape = { solid: join([[new THREE.ExtrudeGeometry(s, { depth: 3.1, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-1.55, 0, 0), (_x, y) => new THREE.Color(0x6b6f80).multiplyScalar(0.7 + y * 0.4)]]), glow: join([[box(0.16, 0.05, 0.02, 0, 0.62, 0.105), 0xffa040]]), along: true, shade: [1.8, 0.5], halo: 0 }
+    const model = built('toskich')
+    return model ? { ...old, solid: model, far: old.solid, smooth: true } : old
   },
   /** Bulvar daraxti: shoxlariga chiroqcha osilgan. */
   litTree: () => ({ solid: crown(17, 6.4, 5, { low: 0x1d3a2c, high: 0x4a7a4c, bark: 0x3a3029 }), glow: join(Array.from({ length: 34 }, (_, i): [THREE.BufferGeometry, Paint] => { const a = i * 2.4; const up = hash(i, 5); const r = 1.9 * Math.sqrt(1 - (up * 1.7 - 0.75) ** 2 * 0.9) * (0.85 + hash(i, 6) * 0.3); return [new THREE.OctahedronGeometry(0.055).translate(Math.cos(a) * r, 2.5 + up * 3.2, Math.sin(a) * r), [0xffd27a, 0xffd27a, 0x7fe0ff, 0xff8ac6][i % 4]] })), leafy: true, shade: 2.1, halo: 0xffc88a }),

@@ -10,7 +10,7 @@ import { PHRASES } from '@sr/net'
 
 const SRC = join(import.meta.dirname, '../apps/game/src')
 /** Shu jadvallardagi matnlar ekranga t(o'zgaruvchi) orqali chiqadi. */
-const TABLES = new Set(['TABS', 'TASK_NAME', 'SHELVES', 'NAMES', 'SLIDERS', 'END', 'WHY', 'PAL_WHY', 'STATE', 'QUALITY', 'HOURS', 'SPELL_NAMES', 'GAINS', 'MAP_WORD', 'PART_WORD'])
+const TABLES = new Set(['TABS', 'TASK_NAME', 'SHELVES', 'NAMES', 'SLIDERS', 'END', 'WHY', 'PAL_WHY', 'STATE', 'QUALITY', 'HOURS', 'SPELL_NAMES', 'LENS_NAMES', 'AIRS', 'GAINS', 'MAP_WORD', 'PART_WORD'])
 type Node = { type: string } & Record<string, unknown>
 const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && typeof (v as Node).type === 'string'
 const children = (n: Node): Node[] => Object.values(n).flat().filter(isNode)

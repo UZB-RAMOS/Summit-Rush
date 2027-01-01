@@ -78,9 +78,9 @@ for (const [name, size] of [['yotiq', { width: 844, height: 390 }], ['kichik yot
     await page.setViewportSize(size)
     for (const coins of [1000, 0]) {
       await openMenu(page, { coins, stats: { metres: 18_400, finishes: 4, air: 2.4, speed: 163, flips: 12, cans: 31, coins: 34_000 }, done: { metres: 1, finishes: 1, coins: 1 }, gift: { day: 0, step: 2 } })
-      if (!coins) await page.getByRole('radio', { name: /Rockmule/ }).click()
-      for (const name of ['Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
-        await tab(page, name)
+      if (!coins) { await tab(page, 'Mashinalar'); await page.getByRole('radio', { name: /Rockmule/ }).click(); await page.keyboard.press('Escape') }
+      for (const name of ['kirgandagi holat', 'Mashinalar', 'Kuchaytirish', 'Tuning', 'Xaritalar', 'Vazifalar']) {
+        if (name !== 'kirgandagi holat') await tab(page, name)
         const boxes = await page.evaluate(() => [...document.querySelectorAll('.menu header, .spec h2, .spec .why, .stats div, .menu .drive, .ticket, .short, .tabs button, .parts ul, .foot, .slots, .choices, .till, .cars, .tasks')]
           .filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible' && (e.textContent || e.className.includes('cars')))
           .map((e) => { const b = e.getBoundingClientRect(); return { name: e.className || e.textContent!.slice(0, 20), l: b.left, t: b.top, r: b.right, b: b.bottom } }))
@@ -205,4 +205,73 @@ test('telefon tik ushlansa oʻyin yopiladi va pauza boʻladi, yotqizilsa davom e
   await expect(cover).toBeHidden()
   await page.getByRole('button', { name: 'Davom etish' }).click()
   expect(await page.evaluate(() => window.__game.paused)).toBe(false)
+})
+
+test('kamera, ob-havo va kun vaqti yoʻlning oʻzida almashadi: gaz bosib turilganda ham, tanlov saqlanadi', async ({ page }) => {
+  await open(page)
+  const button = (name: RegExp) => page.locator('.eyes').getByRole('button', { name })
+  const saved = (key: string) => page.evaluate((k) => localStorage.getItem('sr:' + k), key)
+  // Barmoq bilan bosiladigan kattalikda va pedallarga tegmaydi.
+  const pedals = await page.locator('.pedal').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))
+  for (const b of await page.locator('.eyes > button').all()) {
+    const r = (await b.boundingBox())!
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44)
+    for (const p of pedals) expect(r.x + r.width <= p.left || r.x >= p.right || r.y + r.height <= p.top || r.y >= p.bottom).toBe(true)
+  }
+  const cdp = await page.context().newCDPSession(page)
+  const at = async (l: ReturnType<typeof button>, id: number) => { const r = (await l.boundingBox())!; return { x: r.x + r.width / 2, y: r.y + r.height / 2, id } }
+  const gas = await at(page.getByRole('button', { name: 'Gaz', exact: true }), 1)
+  const camera = await at(button(/^Kamera/), 2)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gas] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gas, camera] })
+  await expect(button(/^Kamera: 3D/)).toBeVisible()
+  expect(await page.evaluate(() => window.__game.input.gas)).toBe(true)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [camera] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [gas] })
+  expect(await saved('camera')).toBe('solid')
+
+  await button(/^Ob-havo/).click()
+  const list = page.getByRole('radiogroup', { name: 'Ob-havo' })
+  await expect(list.getByRole('radio')).toHaveCount(13)
+  await list.getByRole('radio', { name: 'Qor', exact: true }).click()
+  await expect(list).toBeHidden()
+  await button(/^Kun vaqti/).click()
+  await expect(button(/^Kun vaqti: Kunduz/)).toBeVisible()
+  expect(await saved('weather')).toBe('snow day')
+  // Sozlamalarda takrori qolmagan.
+  await page.getByRole('button', { name: 'Pauza' }).click()
+  await page.getByRole('button', { name: 'Sozlash' }).click()
+  await expect(page.locator('.tuning select')).toHaveCount(1)
+})
+
+test('kirganda ekran ochiq: garaj, pauza va natija pastdagi menyuda turadi', async ({ page }) => {
+  await openMenu(page)
+  const low = (sel: string) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().top / innerHeight)
+  // Garajda faqat nomi va pastki qator: ro'yxat «Mashinalar» bosilganda ochiladi va yana bosilsa yopiladi.
+  const cars = page.getByRole('tab', { name: 'Mashinalar' })
+  await expect(page.locator('.stats')).toBeHidden()
+  await expect(page.getByRole('tabpanel')).toHaveCount(0)
+  expect(await low('.dock')).toBeGreaterThan(0.8)
+  await cars.click()
+  await expect(page.locator('.stats')).toBeVisible()
+  await expect(cars).toHaveAttribute('aria-expanded', 'true')
+  await cars.click()
+  await expect(page.locator('.stats')).toBeHidden()
+  // Boshqa bo'limdan qaytganda ham mashina ochiq turadi.
+  await tab(page, 'Xaritalar')
+  await page.getByRole('button', { name: 'Garajga qaytish' }).click()
+  await expect(page.getByRole('tabpanel')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Haydash' }).click()
+  await page.waitForFunction(() => window.__game.garage === 0 && !window.__game.inMenu)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('heading', { name: 'Pauza' })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await low('.modal > div')).toBeGreaterThan(0.5)
+  await page.getByRole('button', { name: 'Davom etish' }).click()
+  await crash(page)
+  await page.waitForTimeout(500)
+  expect(await low('.modal > div')).toBeGreaterThan(0.5)
+  const cut = await page.locator('.modal button').evaluateAll((all) => all.filter((b) => b.getClientRects().length && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth || b.getBoundingClientRect().bottom > innerHeight)).map((b) => b.textContent))
+  expect(cut).toEqual([])
 })

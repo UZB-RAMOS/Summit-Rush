@@ -352,7 +352,9 @@ export class Terrain {
       const smooth = /ock$/.test(prop) || prop === 'saltHeap' || prop === 'sheep' || prop === 'spire' || prop === 'camel' || prop === 'tank' || prop === 'pipe' || prop === 'jars'
       const simple = this.tier ? undefined : PLAIN[prop]
       const shape = simple ? { ...PROPS[prop](), solid: simple(), far: undefined, leafy: false } : PROPS[prop](this.tier === 2)
-      if (!this.tier && shape.far) { shape.solid.dispose(); shape.solid = shape.far; shape.far = undefined }
+      const light = shape.plain ?? shape.far
+      if (!this.tier && light) { shape.solid.dispose(); shape.solid = light; shape.far = undefined; shape.smooth = false }
+      else if (light !== shape.far) light?.dispose()
       const foot = FOOT[prop]
       if (foot) for (const g of [shape.solid, shape.far]) if (g) grounded(g, ...foot)
       if (shape.leafy) this.leaves ??= weathered(backlit(foliageMaterial(), this.uniforms, this.tier === 2 ? 0.95 : 0.55), { sway: 0.085 })

@@ -8,8 +8,11 @@ const TURBO_KEY = 'Space'
 export type Pedal = 'gas' | 'brake' | 'turbo' | 'left' | 'right'
 const PEDALS: Pedal[] = ['gas', 'brake', 'turbo', 'left', 'right']
 
+/** Ko'rinishni almashtiradigan klavishlar: kamera, ob-havo, kun vaqti (o'yindagi tugmalar bilan bir xil). */
+const LOOKS: Record<string, 'lens' | 'air' | 'hour'> = { KeyC: 'lens', KeyO: 'air', KeyT: 'hour' }
+
 /** fire — raketa oynasi; aim1…aim5 — undagi raqib. */
-export type Action = 'restart' | 'pause' | 'mute' | 'fire' | `aim${number}`
+export type Action = 'restart' | 'pause' | 'mute' | 'fire' | 'lens' | 'air' | 'hour' | `aim${number}`
 
 /** Klaviatura, sensor pedallar va gamepad bitta holatga yig'iladi. */
 export class Controls {
@@ -39,6 +42,7 @@ export class Controls {
       } else if (!e.repeat && e.code === 'KeyR') onAction('restart')
       else if (!e.repeat && e.code === 'KeyQ') onAction('fire')
       else if (!e.repeat && /^(Digit|Numpad)[1-5]$/.test(e.code)) onAction(`aim${Number(e.code.at(-1))}`)
+      else if (!e.repeat && LOOKS[e.code]) onAction(LOOKS[e.code])
       else if (!e.repeat && e.code === 'KeyM') onAction('mute')
       else if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) onAction('pause')
     })

@@ -217,13 +217,13 @@ export class Menu {
       if (car) this.select(car as CarKey)
       else if (part) this.pickPart(Number(part))
       else if (b.classList.contains('boost')) this.upgrade(this.part)
-      else if (b.classList.contains('back')) this.go('cars')
+      else if (b.classList.contains('back')) this.go('cars', true)
       else if (b.classList.contains('turn')) this.events.turn()
       else if (b.classList.contains('expand')) this.widen(!this.wide)
       else if (b.classList.contains('lens')) this.aim((this.lens + 1) % LENSES)
       else if (b.dataset.step) this.select(CAR_KEYS[(CAR_KEYS.indexOf(this.shown) + Number(b.dataset.step) + CAR_KEYS.length) % CAR_KEYS.length])
       else if (route) { this.save.chooseRoute(route); this.events.sound('pick'); this.paint(); this.events.route() }
-      else if (tab) this.go(tab as Tab)
+      else if (tab) tab === 'cars' && this.tab === 'cars' ? this.fold(!this.folded) : this.go(tab as Tab)
       else if (group) this.pickGroup(group as Group | 'kits')
       else if (slot) this.pickSlot(slot as Slot)
       else if (kit) this.pickKit(kit)
@@ -246,6 +246,7 @@ export class Menu {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !this.$('.more').hidden) { this.unfold(false); this.$('.burger').focus({ preventScroll: true }) }
       else if (e.key === 'Escape' && this.wide && !this.covered) return this.widen(false)
+      else if (e.key === 'Escape' && this.open && !this.covered && this.tab === 'cars' && !this.folded) return this.fold(true)
       if (!this.open || this.covered || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input, select, textarea')) return
       if (e.code === 'Enter' && document.activeElement === document.body && this.save.owns(this.shown)) return this.events.drive()
       const step = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0
@@ -256,6 +257,16 @@ export class Menu {
         this.$(`[data-tab="${this.tab}"]`).focus()
       } else this.select(CAR_KEYS[Math.min(CAR_KEYS.length - 1, Math.max(0, CAR_KEYS.indexOf(this.shown) + step))])
     })
+  }
+
+  /** Garajga kirganda faqat mashina va pastki menyu ko'rinadi: ro'yxat va ko'rsatkichlar «Mashinalar» bosilganda ochiladi. */
+  private folded = true
+  private fold(on: boolean): void {
+    this.folded = on
+    this.explain(false)
+    this.events.sound('pick')
+    this.paint()
+    if (!on) this.reveal()
   }
 
   private get wide(): boolean { return this.root.classList.contains('wide') }
@@ -322,6 +333,7 @@ export class Menu {
     this.open = true
     this.root.hidden = false
     this.shown = this.save.data.car
+    if (this.tab === 'cars') this.folded = true
     this.untry()
     this.paint()
     this.reveal()
@@ -386,14 +398,17 @@ export class Menu {
       return w < h ? { x: 0, y: top / h, w: 1, h: Math.max(0.15, (box('.parts h2').top - top) / h) } : { x: list.right / w, y: top / h, w: 1 - list.right / w, h: (foot.top - top) / h }
     }
     const [spec, desk] = [box('.spec'), box('.dock').top]
+    if (this.folded && w >= h) return { x: 0, y: top / h, w: 1, h: (desk - top) / h }
     // Tik ekranda nom tepada, mashina o'rtada butun enida turadi.
     if (w < h) return { x: 0, y: spec.bottom / h, w: 1, h: Math.max(0.15, (desk - spec.bottom) / h) }
     return { x: spec.right / w, y: top / h, w: 1 - spec.right / w, h: (desk - top) / h }
   }
 
-  private go(tab: Tab): void {
+  private go(tab: Tab, folded = false): void {
     this.widen(false)
     if (tab === this.tab) return
+    this.folded = tab === 'cars' && folded
+    this.explain(false)
     this.untry()
     this.tab = tab
     this.events.sound('pick')
@@ -594,6 +609,9 @@ export class Menu {
     this.root.classList.toggle('mine', mine)
     this.root.classList.toggle('fresh', !Object.keys(save.data.best).length)
     this.root.dataset.on = this.tab
+    const bare = this.tab === 'cars' && this.folded
+    this.root.classList.toggle('bare', bare)
+    this.$('[data-tab="cars"]').setAttribute('aria-expanded', String(this.tab === 'cars' && !bare))
     cancelAnimationFrame(this.pouring)
     this.$('.where').textContent = this.tab === 'cars' ? '' : t(TABS.find(([id]) => id === this.tab)![1])
     this.$('.purse b').textContent = money(coins)
@@ -616,9 +634,9 @@ export class Menu {
 
     for (const [id] of TABS) {
       const b = this.$(`[data-tab="${id}"]`)
-      b.setAttribute('aria-selected', String(id === this.tab))
+      b.setAttribute('aria-selected', String(id === this.tab && !bare))
       b.tabIndex = id === this.tab ? 0 : -1
-      this.$(`#panel-${id}`).hidden = id !== this.tab
+      this.$(`#panel-${id}`).hidden = id !== this.tab || bare
     }
     const tasks = save.tasks()
     const waiting = tasks.filter((t) => t.ready).length + +save.gift(today()).ready + +!!next?.ready

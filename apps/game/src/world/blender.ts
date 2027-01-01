@@ -2,6 +2,8 @@ import * as THREE from 'three'
 
 /** Blender'da yasalgan narsalar (art/props/make.py): soyasi uchlar rangiga pishirilgan. Hammasi bitta faylda keladi. */
 export type Built = 'peshtoq' | 'rasta' | 'erkak' | 'ayol' | 'konteyner' | 'dvigatel' | 'ventil'
+  | 'qoy' | 'tuya' | 'qarqara' | 'flamingo' | 'qorbobo' | 'koza' | 'garam' | 'uyalar' | 'otov' | 'asos' | 'tosin' | 'kanistr' | 'otboynik' | 'toskich' | 'panjara' | 'quvur'
+  | 'shina' | 'bochka' | 'sandiq' | 'tapchan'
 type Finish = 'mat' | 'metal'
 interface Piece { pos: Float32Array; nor: Float32Array; col: Float32Array; index: Uint16Array }
 type Head = Record<Built, { f: Finish; v: number; t: number; s: number }[]>
