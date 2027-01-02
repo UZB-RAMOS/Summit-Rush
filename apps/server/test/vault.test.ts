@@ -249,6 +249,9 @@ test('server NEON_URL holatini maxfiy qatorsiz aytadi', async () => {
   expect(bases({ DATABASE_URL: render })).toEqual({ database: render, neon: 'missing' })
   expect(bases({ DATABASE_URL: render, NEON_URL: '****' })).toEqual({ database: render, neon: 'bad' })
   expect(bases({ DATABASE_URL: render, 'neon_url ': neon })).toEqual({ database: neon, previous: render, neon: 'set' })
+  // Nomi butunlay boshqacha yozilgan bo'lsa ham Neon qatori qiymatidan taniladi; qiymati chala bo'lsa, nomidan
+  for (const name of ['NEON', 'Neon URL', 'DATABASE_URL_2']) expect(bases({ DATABASE_URL: render, [name]: neon })).toEqual({ database: neon, previous: render, neon: 'set' })
+  expect(bases({ DATABASE_URL: render, NEON_DB: '****' })).toEqual({ database: render, neon: 'bad' })
   expect(bases({ DATABASE_URL: neon })).toEqual({ database: neon, neon: 'direct' })
   expect(bases({})).toEqual({})
   const server = await startServer({ port: 0, site: 'yoʻq', data: folder(), judge, maxBots: 0, proxied: false, host: '127.0.0.1', neon: 'missing' })

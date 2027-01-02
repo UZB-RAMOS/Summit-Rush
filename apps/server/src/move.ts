@@ -14,11 +14,12 @@ export const address = (text: string | undefined): string | undefined => text?.m
 
 export type Neon = 'set' | 'missing' | 'bad' | 'direct'
 
-/** Sozlamadagi bazalar. `neon` — NEON_URL holati, /health da ko'rinadi: qatorning o'zi hech qayerga chiqmaydi. Nomi kichik harf yoki bo'sh joy bilan yozilsa ham topiladi. */
+/** Sozlamadagi bazalar. `neon` — NEON_URL holati, /health da ko'rinadi: qatorning o'zi hech qayerga chiqmaydi. Nomi boshqacha yozilgan bo'lsa ham qator `.neon.tech` manzilidan taniladi. */
 export function bases(env: Record<string, string | undefined>): { database?: string; previous?: string; neon?: Neon } {
   const old = env.DATABASE_URL || undefined
-  const given = Object.entries(env).find(([k, v]) => v && k.trim().toUpperCase() === 'NEON_URL')?.[1]
-  const url = address(given)
+  const rest = Object.entries(env).filter(([k, v]) => v && k !== 'DATABASE_URL')
+  const given = (rest.find(([k]) => k.trim().toUpperCase() === 'NEON_URL') ?? rest.find(([k]) => /neon/i.test(k)))?.[1]
+  const url = address(given) ?? rest.map(([, v]) => address(v)).find((u) => u?.includes('.neon.tech'))
   if (url) return { database: url, ...(old && { previous: old }), neon: 'set' }
   if (!old) return given ? { neon: 'bad' } : {}
   return { database: old, neon: given ? 'bad' : old.includes('.neon.tech') ? 'direct' : 'missing' }
