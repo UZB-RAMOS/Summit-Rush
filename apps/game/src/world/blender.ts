@@ -1,9 +1,12 @@
 import * as THREE from 'three'
 
-/** Blender'da yasalgan narsalar (art/props/make.py va maps.py): soyasi uchlar rangiga pishirilgan. Mayda buyumlar bitta faylda, yirik xarita buyumlari ikkinchisida keladi. */
+/** Blender'da yasalgan narsalar (art/props/make.py, maps.py va houses.py): soyasi uchlar rangiga pishirilgan. Mayda buyumlar bitta faylda, yirik xarita buyumlari ikkinchisida keladi. */
 export type Built = 'peshtoq' | 'rasta' | 'erkak' | 'ayol' | 'konteyner' | 'dvigatel' | 'ventil'
   | 'qoy' | 'tuya' | 'qarqara' | 'flamingo' | 'qorbobo' | 'koza' | 'garam' | 'uyalar' | 'otov' | 'asos' | 'tosin' | 'kanistr' | 'otboynik' | 'toskich' | 'panjara' | 'quvur'
-  | 'shina' | 'bochka' | 'sandiq' | 'tapchan' | Big
+  | 'shina' | 'bochka' | 'sandiq' | 'tapchan' | Big | Fitting
+/** Uy va do'kon qismlari (houses.py). */
+export type Fitting = 'deraza' | 'balkon' | 'karniz' | 'pilyastr' | 'vitrina' | 'soyabon' | 'narvon' | 'kafe' | 'ravoq' | 'ustuncha' | 'kungura' | 'shinak' | 'darcha' | 'qopqoq' | 'gulquti' | 'eshik' | 'ayvoncha' | 'fronton' | 'mori' | 'tomcha' | 'tosiq' | 'bursa'
+  | 'darvoza' | 'mori_t' | 'quvurlar' | 'dokon'
 export type Big = 'ustun' | 'qasr' | 'ark' | 'palax' | 'xarsang' | 'muzqoya' | 'tegirmon' | 'tegirmon_qanot' | 'traktor' | 'quduq' | 'qayiq' | 'tonka' | 'ratrak' | 'kolonna' | 'tuzuyum' | 'barja' | 'minora' | 'maqbara' | 'avtobus' | 'bekat'
 type Finish = 'mat' | 'metal'
 interface Piece { pos: Float32Array; nor: Float32Array; col: Float32Array; index: Uint16Array }
@@ -41,9 +44,9 @@ function load(url: URL): Promise<void> {
     .catch((e: unknown) => { waits.delete(url.href); console.warn('3D buyumlar yuklanmadi', e) })))
   return wait
 }
-/** `simple` — «Yengil» grafika: yirik xarita buyumlari u yerda chizilmaydi, shuning uchun kutilmaydi. */
+/** `simple` — «Yengil» grafika: yirik buyumlar va uy qismlari u yerda chizilmaydi, shuning uchun kutilmaydi. */
 export async function loadBuilt(simple = false): Promise<void> {
-  const big = load(new URL('../assets/props/maps.bin', import.meta.url))
+  const big = Promise.all([load(new URL('../assets/props/maps.bin', import.meta.url)), load(new URL('../assets/props/houses.bin', import.meta.url))])
   await load(new URL('../assets/props/props.bin', import.meta.url))
   if (!simple) await big
 }

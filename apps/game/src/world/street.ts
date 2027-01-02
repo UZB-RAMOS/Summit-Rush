@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import type { Look } from './climate.ts'
 import { ghostMaterial } from './ghost.ts'
 import { ROAD } from './ground.ts'
+import { arches, Fittings, FLOOR, SHOP, type Spot } from './houses.ts'
 import { hash, noiseTexture } from './noise.ts'
 import { MID } from './orchard.ts'
 import { box, join, pole, type Paint } from './shapes.ts'
@@ -20,8 +21,6 @@ const LONG = 60
 const FRONT = ROAD + 7.6
 /** Bino tagi yerdan shuncha chuqurga kiradi: qiyalikda poydevor ochilib qolmaydi. */
 const ROOT = 5
-/** Birinchi qavat (do'kon) va yuqori qavatlar balandligi. */
-const [SHOP, FLOOR] = [4.3, 3.25]
 
 // ——— Yozuvlar: hammasi oddiy so'z, hech qaysi haqiqiy do'kon nomi yo'q.
 const TALL = ['OSHXONA', 'DORIXONA', 'GULLAR', 'CHOYXONA', 'KITOBLAR', 'NONVOY', 'MEBEL', 'SOMSA', 'KABOB', 'MUSIQA', 'OPTIKA', 'KIYIM', 'SOATLAR', 'GILAM', 'KINO', 'TEXNIKA']
@@ -246,7 +245,7 @@ function facadeMaterial(night: { value: number }, day: { value: number }): THREE
             vec2 b = vec2(u / .27 + mod(floor(v / .078), 2.) * .5, v / .078), be = abs(fract(b) - .5);
             float near = clamp(1.4 - px * 26., 0., 1.);
             wall *= 1. + near * ((h2(floor(b)) - .5) * .36 - .34 * max(smoothstep(.45, .5, be.x), smoothstep(.36, .5, be.y)));
-            float bay = wide / max(1., floor(wide / 3.5)), id = floor(u / bay), x = (fract(u / bay) - .5) * bay;
+            float bay = wide / max(1., floor(wide / 3.4 + .5)), id = floor(u / bay), x = (fract(u / bay) - .5) * bay;
             float up = v - ${SHOP.toFixed(2)}, lvl = up < 0. ? 0. : 1. + floor(up / ${FLOOR.toFixed(2)}), y = lvl < .5 ? v : fract(up / ${FLOOR.toFixed(2)}) * ${FLOOR.toFixed(2)};
             bool ground = lvl < .5;
             float aw = ground ? bay * .5 - .46 : .58, spring = ground ? 1.75 : 1.3, lo = ground ? 0. : .5, R = aw * 1.5;
@@ -339,7 +338,7 @@ function facadeMaterial(night: { value: number }, day: { value: number }): THREE
           float pitch = wide / max(1., floor(wide / mix(2.1, 3.1, fract(seed * 5.3)))), up = v - ${SHOP.toFixed(2)};
           vec2 cell = vec2(floor(u / pitch), floor(up / ${FLOOR.toFixed(2)})), f = vec2(fract(u / pitch) * pitch - pitch * .5, fract(up / ${FLOOR.toFixed(2)}) * ${FLOOR.toFixed(2)});
           if (up > 0. && v < high - 1.) {
-            float w = pitch * mix(.24, .4, fract(seed * 9.1)), lo = kind > .8 ? .18 : .95, hi = 2.55;
+            float w = pitch * mix(.24, .4, fract(seed * 9.1)), lo = kind > .62 ? .18 : .95, hi = 2.55;
             float r1 = h2(cell + seed * 91.), r2 = h2(cell * 1.7 + seed * 37. + 3.);
             // Qavat belbog'i va oyna tepasidagi soya.
             wall *= 1. + .3 * band(f.y, .0, .16, pv) - .3 * band(f.y, .16, .3, pv);
@@ -693,6 +692,9 @@ export class Street {
   /** Chayqagich to'sini: asta tebranadi, har biri o'z maromida. */
   private readonly nod = this.drawn ? painted(bitsMaterial(this.night, this.day, this.time)) : bitsMaterial(this.night, this.day, this.time)
   /** Model kelgan bo'lsa rangi uchlarida turadi. */
+  /** Uylarning Blender'da yasalgan qismlari; fayl kelmasa, o'rnida sodda qutichalar qoladi. */
+  private readonly fit = Fittings.ready()
+  private readonly carved = this.fit ? painted(bitsMaterial(this.night, this.day)) : this.bits
   private readonly rig = this.drawn ? painted(bitsMaterial(this.night, this.day)) : this.bits
   private readonly fire = (() => {
     const m = new THREE.ShaderMaterial({
@@ -774,7 +776,7 @@ export class Street {
     return m
   })()
 
-  constructor(private readonly track: Track, private readonly sides: readonly (1 | -1)[], sharp: boolean, private readonly round: boolean, private readonly style: Style = STYLES.shahar) {
+  constructor(private readonly track: Track, private readonly sides: readonly (1 | -1)[], private readonly sharp: boolean, private readonly round: boolean, private readonly style: Style = STYLES.shahar) {
     this.front = ROAD + style.front
     this.glow.material.uniforms.tone.value.set(style.glow[0])
     this.text = letters(sharp ? 2048 : 1024)
@@ -821,16 +823,21 @@ export class Street {
     const last = now + (this.round ? 4 : 1)
     for (let k = now - 1; k <= last; k++) if (!this.chunks.has(k)) this.build(k)
     for (const [k, g] of this.chunks) if (k < now - 2 || k > last + 1) this.drop(k, g)
+    // Uzoqdagi uylarda mayda qismlar ko'rinmaydi: u yerda devor rasmining o'zi yetadi.
+    for (const [k, g] of this.chunks) { const fine = g.userData.fine as THREE.Group; fine.visible = k >= now - 1 && k <= now + 2 }
   }
 
   private drop(k: number, g: THREE.Group): void {
     this.group.remove(g)
-    for (const o of g.children) { if (o instanceof THREE.InstancedMesh) o.dispose(); (o as THREE.Mesh).geometry.dispose() }
+    const fine = g.userData.fine as THREE.Group
+    g.remove(fine)
+    for (const o of [...g.children, ...fine.children]) { if (o instanceof THREE.InstancedMesh) o.dispose(); (o as THREE.Mesh).geometry.dispose() }
     this.chunks.delete(k)
   }
 
   dispose(): void {
     if (this.drawn) this.rig.dispose()
+    if (this.fit) this.carved.dispose()
     for (const [k, g] of this.chunks) this.drop(k, g)
     for (const o of [this.box, this.tall, this.cone, this.facade, this.bits, this.light, this.signs, this.mirror, this.walk, this.porch, this.dome, this.prism, this.tower, this.shaft, this.disc, this.pool, this.puff, this.smoke, this.hull, this.silk, this.snow, this.spike, this.cabin.body, this.cabin.glass, this.ride, ...(this.drifts ? [this.drifts] : []), this.drum, this.ball, this.flame, this.steel, this.jack.base, this.jack.beam, this.nod, this.fire, this.rock, ...(this.still ? [this.still] : []), this.crowd, this.text.map, this.glow.geometry, this.glow.material]) o.dispose()
     for (const g of [...this.people, this.gate]) g?.dispose()
@@ -843,6 +850,8 @@ export class Street {
 
   private build(k: number): void {
     const g = new THREE.Group()
+    const fine = (g.userData.fine = new THREE.Group())
+    const fits = new Fittings()
     const make = (...names: string[]): Build => ({ matrix: [], color: [], extra: Object.fromEntries(names.map((n) => [n, []])) })
     const houses = make('own', 'sign', 'tint')
     const bits = make('shine')
@@ -856,9 +865,9 @@ export class Street {
     const [roofs, domes, pools, towers] = [make('shine'), make('shine'), make(), make()]
     const { style } = this
     for (const side of this.sides) {
-      if (style.mode === Mode.City) this.row(k, side, houses, bits, signs, mirrors)
-      else this.hamlet(k, side, houses, bits, signs, mirrors, roofs, domes, smoke, boats)
-      for (const x of this.madrasas(k * LONG, (k + 1) * LONG, side)) if (x >= k * LONG && x < (k + 1) * LONG) this.madrasa(x, side, houses, bits, mirrors, domes, towers, g)
+      if (style.mode === Mode.City) this.row(k, side, houses, bits, signs, mirrors, fits)
+      else this.hamlet(k, side, houses, bits, signs, mirrors, roofs, domes, smoke, boats, fits)
+      for (const x of this.madrasas(k * LONG, (k + 1) * LONG, side)) if (x >= k * LONG && x < (k + 1) * LONG) this.madrasa(x, side, houses, bits, mirrors, domes, towers, g, fits)
       this.lamps(k, side, bits, mirrors, cones, pools)
       if (style.extra.includes('caravan')) this.caravan(k, side, g, { bits, mirrors, fires, pools, drums })
       if (style.extra.includes('camp')) this.camp(k, side, g, bits, mirrors, boats)
@@ -891,6 +900,8 @@ export class Street {
     this.mesh(g, this.box, this.signs, signs, { part: 4, tint: 4, foot: 2 }, 0)
     this.mesh(g, this.box, this.mirror, mirrors, { part: 4, tint: 4, foot: 2 }, 0.6)
     this.mesh(g, this.cone, this.light, cones, {}, 3)
+    for (const [name, { matrix, color, glow }] of fits.lists) { const body = built(name); if (body) this.mesh(fine, body, this.carved, { matrix, color, extra: { shine: glow } }, { shine: 2 }, 0) }
+    g.add(fine)
     this.group.add(g)
     this.chunks.set(k, g)
   }
@@ -985,7 +996,7 @@ export class Street {
   }
 
   /** Bir tomondagi binolar qatori. */
-  private row(k: number, side: 1 | -1, houses: Build, bits: Build, signs: Build, mirrors: Build): void {
+  private row(k: number, side: 1 | -1, houses: Build, bits: Build, signs: Build, mirrors: Build, fits: Fittings): void {
     const [lately, hung]: Rect[][] = [[], []]
     const { neon: palette } = this.style
     const { track, text } = this
@@ -1059,6 +1070,8 @@ export class Street {
         if (this.round) sign(x1 - 1 - r(18) * 1.6, y + SHOP + 0.2 + lift + h1 / 2, z + out * (0.35 + w1 / 2), 0.22, h1, real, t1, tone1, 0.95, style)
         else sign(x1 - 1.4 - r(18), y + SHOP + 0.2 + lift + h1 / 2, z + out * 0.3, real, h1, 0.22, t1, tone1, 0.95, style)
       }
+      const spot: Spot = { x0, w, y, z, side, high, floors, seed: r(13), tone }
+      if (this.fit) fits.city(spot, [...(n0 ? [sx] : []), ...(n0 > 1 ? [x1 - 1.4 - r(18)] : [])], this.sharp, (a) => r(100 + a))
       // Do'konlar peshtoqi.
       const shops = Math.max(1, Math.floor(w / 5.2))
       const sw = w / shops
@@ -1069,11 +1082,17 @@ export class Street {
         const len = Math.min(sw - 0.5, 0.84 * (part[2] / part[3]))
         sign(at, y + 3.64, z + out * 0.1, len, 0.86, 0.14, part, palette[(q(2) * palette.length) | 0], 0.9, q(3) < 0.4 ? 0 : q(3) < 0.75 ? 1 : 2)
         shineOn(at, y + 1.7, z, sw * 0.86, 3, 0.05, q(4) < 0.5 ? 0xffb068 : q(4) < 0.8 ? 0xffd9b0 : 0xa8dcff, 0.62)
-        if (q(5) < 0.42) bit(at, y + 3.05, z + out * 0.62, sw - 0.5, 0.07, 1.35, [0x9c2f2a, 0x1f5f55, 0x2a4a7a, 0xa36a22][(q(6) * 4) | 0], 0, Math.round(sw * 1.6), out * -0.32)
+        if (this.fit) {
+          fits.shop(spot, at, sw, [0x3b5a50, 0x6b2f2a, 0x2c3d57, 0x3a3532, 0x7a6a4c][(q(7) * 5) | 0], q(5) < 0.55 ? [0xb8403a, 0x2f7d6d, 0x3a639c, 0xc98430][(q(6) * 4) | 0] : null, q(5) > 0.3 && q(8) < 0.3 ? [0xb8403a, 0x2f7d6d, 0xc98430][(q(9) * 3) | 0] : null)
+          fits.put('pilyastr', side, clamp(x0 + s * sw, x0 + 0.3, x1 - 0.3), y, z, 0x8c8478)
+          if (s === shops - 1) fits.put('pilyastr', side, x1 - 0.3, y, z, 0x8c8478)
+        } else if (q(5) < 0.42) bit(at, y + 3.05, z + out * 0.62, sw - 0.5, 0.07, 1.35, [0x9c2f2a, 0x1f5f55, 0x2a4a7a, 0xa36a22][(q(6) * 4) | 0], 0, Math.round(sw * 1.6), out * -0.32)
       }
       // Karniz, konditsionerlar, tomdagi idish va antenna.
-      bit(mid, y + high + 0.02, z + out * 0.1, w + 0.14, 0.24, 0.5, tone)
-      bit(mid, y + SHOP + 0.02, z + out * 0.09, w, 0.16, 0.34, tone)
+      if (!this.fit) {
+        bit(mid, y + high + 0.02, z + out * 0.1, w + 0.14, 0.24, 0.5, tone)
+        bit(mid, y + SHOP + 0.02, z + out * 0.09, w, 0.16, 0.34, tone)
+      }
       for (let a = 0; a < floors * 1.2; a++) {
         const q = (n: number) => hash(k * 389 + i * 29 + a, seed + 80 + n)
         if (q(1) < 0.35) continue
@@ -1160,14 +1179,22 @@ export class Street {
     return out
   }
 
-  /** Bu joyda uy turibdimi: daraxt uy ichidan o'sib chiqmaydi. */
+  /** Qishloqdagi yo'l bo'yi do'konlari: uysiz qolgan, tekisroq joylarda. */
+  private stalls(k: number, side: 1 | -1): [x: number, z: number, seed: number][] {
+    if (!this.fit || this.style.mode !== Mode.Village) return []
+    const at = this.track.heightAt.bind(this.track)
+    return this.plots(k, side, true).filter(([i, x0, w]) => w > 8 && hash(k * 131 + i, this.track.seed + 61) < 0.75 && Math.abs(at(x0 + w / 2 - 3.3) - at(x0 + w / 2 + 3.3)) < 1.3)
+      .map(([i, x0, w]) => [x0 + w / 2, side * (this.front + 1.6), k * 131 + i])
+  }
+
+  /** Bu joyda uy yoki do'kon turibdimi: daraxt uy ichidan o'sib chiqmaydi. */
   busy(x: number, side: 1 | -1, margin: number): boolean {
     const k = Math.floor(x / LONG)
-    return [k - 1, k, k + 1].some((q) => Math.abs(x - (q + 0.5) * LONG) < LONG / 2 + margin && this.plots(q, side).some(([, at, w]) => x > at - margin && x < at + w + margin))
+    return [k - 1, k, k + 1].some((q) => Math.abs(x - (q + 0.5) * LONG) < LONG / 2 + margin && (this.plots(q, side).some(([, at, w]) => x > at - margin && x < at + w + margin) || this.stalls(q, side).some(([at]) => Math.abs(x - at) < 3.7 + margin)))
   }
 
   /** Eski shahar, qishloq, tog' yoki zavod uylari. */
-  private hamlet(k: number, side: 1 | -1, houses: Build, bits: Build, signs: Build, mirrors: Build, roofs: Build, domes: Build, smoke: Build, boats: Build): void {
+  private hamlet(k: number, side: 1 | -1, houses: Build, bits: Build, signs: Build, mirrors: Build, roofs: Build, domes: Build, smoke: Build, boats: Build, fits: Fittings): void {
     const { track, style, text } = this
     const { house, roof, neon, mode } = style
     const seed = track.seed * 23 + (side > 0 ? 900 : 0)
@@ -1175,6 +1202,16 @@ export class Street {
     const [tall, wide] = [text.tall.filter((_, i) => mode !== Mode.Old || OLD.has(TALL[i])), text.wide.filter((_, i) => mode !== Mode.Old || OLD.has(WIDE[i]))]
     const stilts = style.extra.includes('stilts')
     const [lately, hung]: Rect[][] = [[], []]
+    for (const [x, z, n] of this.stalls(k, side)) {
+      const y = Math.max(track.heightAt(x - 3.3), track.heightAt(x), track.heightAt(x + 3.3)) - 0.08
+      fits.put('dokon', side, x, y, z, 0xffffff, [1, 1, 1], 0, 0.16)
+      this.bit(bits, x, y - 0.75, z + side * 1.15, 6.4, 1.6, 5.5, 0x6f6a60)
+      const part = wide[[1, 6, 14][(hash(n, 7) * 3) | 0]]
+      this.sign(signs, mirrors, x, y + 2.72, z + out * 1.32, Math.min(5.2, 0.56 * (part[2] / part[3])), 0.56, 0.06, part, 0xffc46a, 0.75, 0)
+      for (const e of [-1.6, 1.6]) this.bit(bits, x + e, y + 2.62, z + out * 0.6, 0.14, 0.12, 0.14, 0xffb765, 4)
+      this.bit(bits, x, y + 3.16, z + side * 2, 4.6, 0.05, 0.16, 0xffc98a, 2.4)
+      this.shineOn(mirrors, x, y + 1.7, z, 5, 2.4, 0.05, 0xffa250, 0.7)
+    }
     for (const [i, x0, w] of this.plots(k, side)) {
       const r = (a: number) => hash(k * 131 + i, seed + 10 + a)
       const [x1, mid] = [x0 + w, x0 + w / 2]
@@ -1192,12 +1229,15 @@ export class Street {
       const door = Math.min(bays - 1, Math.floor(r(31) * bays))
       houses.extra.sign.push(door, 0, 0, 0); houses.extra.tint.push(1, 1, 1, 0)
       const face = z + out * 0.02
+      const spot: Spot = { x0, w, y, z, side, high, floors, seed: r(8), tone }
       if (mode === Mode.Old) {
-        const shops = Math.max(1, Math.floor(w / 3.5))
+        const shops = arches(w)
+        let board = 0
         for (let s = 0; s < shops; s++) this.shineOn(mirrors, x0 + (s + 0.5) * (w / shops), y + 1.6, z, (w / shops) * 0.8, 3, 0.05, 0xffa250, 0.6)
         if (r(9) < style.signs) {
           const part = fresh(wide, r(10), lately)
           const len = Math.min(w - 2, 0.8 * (part[2] / part[3]))
+          board = len / 2 + 1.1
           this.sign(signs, mirrors, mid, y + SHOP + (portal ? 0.7 : 0.55), face + out * 0.14, len, 0.82, 0.12, part, neon[(r(11) * neon.length) | 0], 0.8, r(12) < 0.6 ? 0 : 1)
         }
         if (this.round && r(13) < style.signs * 0.7 && floors) {
@@ -1205,10 +1245,11 @@ export class Street {
           const h = Math.min(high - SHOP - 0.6, 0.85 * (part[3] / part[2]))
           this.sign(signs, mirrors, x0 + 0.7, y + SHOP + 0.6 + h / 2, face + out * 0.75, 0.18, h, (h * part[2]) / part[3], part, neon[(r(15) * neon.length) | 0], 0.8, 0)
         }
+        if (this.fit) fits.old(spot, board, (a) => r(100 + a))
         // Peshayvon ustunlari va osma fonuslar.
         for (let s = 0; s <= shops; s++) { this.bit(bits, x0 + s * (w / shops), y + 2.5, face + out * 0.14, 0.2, 0.34, 0.2, 0xffa850, 3.4); this.bit(bits, x0 + s * (w / shops), y + 2.74, face + out * 0.14, 0.26, 0.08, 0.28, 0x2a1c12) }
-        this.bit(bits, mid, y + high + 0.02, z + out * 0.1, w + 0.2, 0.3, 0.6, tone)
-        for (let s = 0; s < w / 0.9; s++) this.bit(bits, x0 + 0.45 + s * 0.9, y + high + 0.32, z + out * 0.05, 0.42, 0.42, 0.34, tone)
+        if (!this.fit) this.bit(bits, mid, y + high + 0.02, z + out * 0.1, w + 0.2, 0.3, 0.6, tone)
+        if (!this.fit) for (let s = 0; s < w / 0.9; s++) this.bit(bits, x0 + 0.45 + s * 0.9, y + high + 0.32, z + out * 0.05, 0.42, 0.42, 0.34, tone)
         if (r(16) > 0.55 && w > 10) {
           const size = 2.3 + r(17) * 1.7
           this.bit(bits, mid, y + high + 0.7, z + side * 5.2, size * 1.7, 1.8, size * 1.7, tone)
@@ -1227,17 +1268,34 @@ export class Street {
         }
         // Mo'ri va undan chiqqan tutun.
         const [cx, cy, cz] = [mid + w * 0.24, y + high + peak * 0.75, z + side * deep * 0.6]
-        this.bit(bits, cx, cy, cz, 0.8, 2.4, 0.8, 0x6b4a3c)
-        this.bit(bits, cx, cy + 1.22, cz, 0.98, 0.16, 0.98, 0x3f3833)
+        const shade = roof.tones[(r(20) * roof.tones.length) | 0]
+        if (this.fit) {
+          fits.cottage(spot, door, stilts ? 0.06 : 0.75, mode === Mode.Village, shade)
+          fits.put('mori', side, cx, cy - 1.05, cz)
+          // Mansarda darchasi tomning ikki yonbag'rida: yo'ldan kelayotganda ham, ketayotganda ham ko'rinadi.
+          if (w > 9.5 && r(41) < 0.8) for (const e of [-1, 1] as const) {
+            const [dx, dz] = [mid + e * w * 0.3, z + side * 3.4]
+            const dy = y + high + peak * 0.4 + 0.12 + (style.extra.includes('winter') ? 0.4 : 0)
+            fits.put('tomcha', -1, dx, dy, dz, shade, [1, 1, 1], (e * Math.PI) / 2)
+            if (r(42 + e) < 0.7) this.bit(bits, dx + e * 0.056, dy + 0.68, dz, 0.01, 0.84, 0.9, 0xffb060, 1.5)
+          }
+        } else {
+          this.bit(bits, cx, cy, cz, 0.8, 2.4, 0.8, 0x6b4a3c)
+          this.bit(bits, cx, cy + 1.22, cz, 0.98, 0.16, 0.98, 0x3f3833)
+        }
         if (r(32) > 0.35) for (let s = 0; s < 6; s++) { smoke.matrix.push(new THREE.Matrix4().makeTranslation(cx, cy + 1.3, cz)); smoke.extra.phase.push(r(33) * 7 + s / 6) }
-        if (mode === Mode.Village) { this.yard(bits, mirrors, x0 + (door + 0.5) * (w / bays), y, face, side, roof.tones[(r(20) * roof.tones.length) | 0]); this.sills(bits, x0, w / bays, bays, door, y, face + out * 0.16, r); continue }
+        if (mode === Mode.Village) { this.yard(bits, mirrors, x0 + (door + 0.5) * (w / bays), y, face, side, shade, fits); if (!this.fit) this.sills(bits, x0, w / bays, bays, door, y, face + out * 0.16, r); continue }
         // Ayvoncha: ustunlar va to'siq.
         const lift = stilts ? 0.02 : 0.55
         this.bit(bits, mid, y + lift, z + out * 0.95, w + 0.4, 0.14, 1.9, 0x4a3624)
-        for (let s = 0; s <= 6; s++) this.bit(bits, x0 + 0.1 + (s * (w - 0.2)) / 6, y + lift + 0.5, z + out * 1.8, 0.09, 1, 0.09, 0x4a3220)
+        if (!this.fit) for (let s = 0; s <= 6; s++) this.bit(bits, x0 + 0.1 + (s * (w - 0.2)) / 6, y + lift + 0.5, z + out * 1.8, 0.09, 1, 0.09, 0x4a3220)
         const gate = x0 + (door + 0.5) * (w / bays)
         // Eshik ro'parasida to'siq ochiq: yo'lakka chiqiladi.
-        for (const [a, b] of stilts ? [[x0 - 0.05, gate - 0.8], [gate + 0.8, x1 + 0.05]] : [[x0 - 0.05, x1 + 0.05]]) if (b > a) this.bit(bits, (a + b) / 2, y + lift + 0.95, z + out * 1.8, b - a, 0.09, 0.11, 0x5a3c26)
+        for (const [a, b] of stilts ? [[x0 - 0.05, gate - 0.8], [gate + 0.8, x1 + 0.05]] : [[x0 - 0.05, x1 + 0.05]]) if (b > a) {
+          const n = Math.max(1, Math.round((b - a) / 1.5))
+          if (this.fit) for (let s = 0; s < n; s++) fits.put('tosiq', side, a + ((s + 0.5) * (b - a)) / n, y + lift + 0.02, z + out * 1.8, 0xffffff, [(b - a) / n / 1.5, 1, 1])
+          else this.bit(bits, (a + b) / 2, y + lift + 0.95, z + out * 1.8, b - a, 0.09, 0.11, 0x5a3c26)
+        }
         if (stilts) this.pier(bits, mirrors, boats, gate, y, Math.abs(z) - 1.9, side, r)
         for (const e of [-0.2, 0.2]) { this.bit(bits, mid + w * e, y + 2.65, z + out * 0.4, 0.2, 0.3, 0.2, 0xffa850, 4); this.shineOn(mirrors, mid + w * e, y + 2, z + out * 0.4, w * 0.3, 2.6, 0.05, 0xff9a48, 0.75) }
         if (stilts) for (let s = 0; s <= 3; s++) for (const d of [0.3, deep - 0.4]) this.bit(bits, x0 + 0.3 + (s * (w - 0.6)) / 3, y - 1.4, z + side * d + out * (d < 1 ? 1.9 : 0), 0.24, 3.2, 0.24, 0x2c2118)
@@ -1246,7 +1304,10 @@ export class Street {
         const gates = Math.max(1, Math.floor(w / 8.5))
         for (let s = 0; s < gates; s++) this.shineOn(mirrors, x0 + (s + 0.5) * (w / gates), y + 2.2, z, 5, 4, 0.05, 0xff8a38, 0.8)
         this.bit(bits, mid, y + high + 0.05, z + out * 0.12, w + 0.2, 0.34, 0.5, 0x2a2b2d)
-        for (let s = 0; s < 3; s++) this.bit(bits, x0 + (0.2 + s * 0.3) * w, y + high + 1.6, z + side * (3 + r(22 + s) * 8), 1 + r(25 + s), 3.2 + r(28 + s) * 5, 1 + r(25 + s), 0x34302c)
+        if (this.fit) {
+          fits.works(spot, gates)
+          for (let s = 0; s < 3; s++) { const [fat, long] = [0.9 + 0.6 * r(25 + s), 3.6 + r(28 + s) * 5]; fits.put('mori_t', side, x0 + (0.2 + s * 0.3) * w, y + high - 0.1, z + side * (3 + r(22 + s) * 8), 0xffffff, [fat, long / 6, fat]) }
+        } else for (let s = 0; s < 3; s++) this.bit(bits, x0 + (0.2 + s * 0.3) * w, y + high + 1.6, z + side * (3 + r(22 + s) * 8), 1 + r(25 + s), 3.2 + r(28 + s) * 5, 1 + r(25 + s), 0x34302c)
       }
     }
   }
@@ -1276,7 +1337,7 @@ export class Street {
     return out
   }
 
-  private madrasa(x: number, side: 1 | -1, houses: Build, bits: Build, mirrors: Build, domes: Build, towers: Build, g: THREE.Group): void {
+  private madrasa(x: number, side: 1 | -1, houses: Build, bits: Build, mirrors: Build, domes: Build, towers: Build, g: THREE.Group, fits: Fittings): void {
     const y = Math.max(...[-24, -12, 0, 12, 24].map((d) => this.track.heightAt(x + d))) + 0.12
     const z = side * (this.front + 6)
     const out = -side
@@ -1294,7 +1355,8 @@ export class Street {
     } else block(x, z, 17, 19, 8, 2)
     for (const e of [-1, 1]) {
       block(x + e * 14.2, z + side * 1.2, 11.4, SHOP + FLOOR + 1.1, 12, 0)
-      for (let s = 0; s < 12; s++) this.bit(bits, x + e * 14.2 - 5.2 + s * 0.95, y + SHOP + FLOOR + 1.45, z + side * 1.25, 0.44, 0.44, 0.34, tone)
+      if (this.fit) fits.old({ x0: x + e * 14.2 - 5.7, w: 11.4, y, z: z + side * 1.2, side, high: SHOP + FLOOR + 1.1, floors: 1, seed, tone }, 0, () => 1)
+      else for (let s = 0; s < 12; s++) this.bit(bits, x + e * 14.2 - 5.2 + s * 0.95, y + SHOP + FLOOR + 1.45, z + side * 1.25, 0.44, 0.44, 0.34, tone)
       towers.matrix.push(new THREE.Matrix4().setPosition(x + e * 21.6, y - 0.3, z + side * 1.6))
       this.shineOn(mirrors, x + e * 21.6, y + 9, z + side * 1.6, 0.1, 15, 2.6, 0xffa858, 0.85)
       // Peshtoq oldidagi yerdan tepaga qaragan chiroqlar.
@@ -1310,11 +1372,13 @@ export class Street {
 
   /** Har xaritaning o'ziga xos katta narsalari. */
   /** Hovli: eshik oldidagi zina va soyabon, toshli yo'lak, soy ustidagi ko'prikcha va darvoza. */
-  private yard(bits: Build, mirrors: Build, x: number, y: number, face: number, side: 1 | -1, tone: number): void {
+  private yard(bits: Build, mirrors: Build, x: number, y: number, face: number, side: 1 | -1, tone: number, fits: Fittings): void {
     const out = -side
-    for (let s = 0; s < 3; s++) this.bit(bits, x, y - 0.1 - s * 0.25, face + out * (0.55 + s * 0.36), 1.9, 1.7, 1.1, 0x8a867c)
-    for (const e of [-0.85, 0.85]) this.bit(bits, x + e, y + 1.95, face + out * 1, 0.11, 2.4, 0.11, 0x5b4029)
-    this.bit(bits, x, y + 3.2, face + out * 0.62, 2.3, 0.12, 1.5, tone, 0, 0, new THREE.Matrix4().makeRotationX(side * -0.32))
+    const far = this.fit ? 0.5 : 0
+    for (let s = 0; s < 3; s++) this.bit(bits, x, y - 0.1 - s * 0.25, face + out * (0.55 + far / 2 + s * 0.36), this.fit ? 2.7 : 1.9, 1.7, 1.1 + far, 0x8a867c)
+    if (this.fit) fits.put('ayvoncha', side, x, y + 0.74, face, tone)
+    else for (const e of [-0.85, 0.85]) this.bit(bits, x + e, y + 1.95, face + out * 1, 0.11, 2.4, 0.11, 0x5b4029)
+    if (!this.fit) this.bit(bits, x, y + 3.2, face + out * 0.62, 2.3, 0.12, 1.5, tone, 0, 0, new THREE.Matrix4().makeRotationX(side * -0.32))
     this.bit(bits, x + 0.95, y + 2.75, face + out * 0.14, 0.2, 0.32, 0.2, 0xffa850, 4)
     this.bit(bits, x + 0.95, y + 2.95, face + out * 0.14, 0.28, 0.07, 0.28, 0x2a1c12)
     this.shineOn(mirrors, x, y + 1.8, face, 2.4, 2.6, 0.05, 0xff9a48, 0.75)

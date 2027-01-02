@@ -1,13 +1,17 @@
 .menu .crown.mine b { color: var(--sun); }
 /* Premium oynasi: mavsum surati butun ekranda, nomi va darajasi chapda, mukofotlar pastda. Rangi (--main, --pair) mavsumning o'zidan keladi. */
-#ui .pass > div:not(.page-bar) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0; overflow: hidden; background: color-mix(in srgb, var(--main) 14%, #050b10); isolation: isolate; }
-.pass > div:not(.page-bar)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--main) 12%, #050b10) 16%, transparent 52%), linear-gradient(transparent 28%, color-mix(in srgb, var(--main) 14%, #050b10) 54%); }
-.pass .face { position: absolute; z-index: -2; top: 0; right: 0; width: 80%; height: 37.2em; padding: 0; border-radius: 0; background: radial-gradient(60% 90% at 62% 50%, color-mix(in srgb, var(--main) 75%, #fff 8%), transparent); }
+#ui .pass > div:not(.page-bar) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 0; overflow: hidden; --back: color-mix(in srgb, var(--main) 9%, #050a0f); background: var(--back); isolation: isolate; }
+/* Suratning chap va pastki cheti fonga singadi: yozuv doim o'qiladi. */
+.pass > div:not(.page-bar)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--back) 27%, transparent 52%), linear-gradient(transparent 20em, var(--back) 40em); pointer-events: none; }
+.pass .face { position: absolute; z-index: -2; top: 0; right: 0; width: 76%; height: 44em; padding: 0; border-radius: 0; background: none; }
 #ui .pass .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 78% 50%; }
-#ui .pass .face.photo img { object-fit: cover; object-position: 50% 62%; }
+#ui .pass .face.photo img { object-fit: cover; object-position: 50% 58%; }
 .pass .poster { width: 42.5em; padding: 3em 0 0 var(--edge-x); box-sizing: content-box; height: 26.6em; pointer-events: none; }
 .pass .poster button { pointer-events: auto; }
 .pass .over { display: flex; align-items: center; gap: 4em; }
+.pass .word { min-height: 4.8em; padding: 0 1.6em; display: flex; align-items: center; gap: 0.7em; border-radius: 0.5em; border: 1px solid rgb(220 232 240 / 0.45); background: rgb(5 10 15 / 0.55); }
+.pass .word:hover { border-color: #fff; }
+.pass .word span { font-size: 1.35em; font-weight: 600; white-space: nowrap; }
 .pass .over i { padding: 0.5em 1.7em 0.5em 0.7em; display: flex; align-items: center; gap: 1.3em; border-radius: 0.3em; background: #57401c; font: 600 1.15em/1.2 var(--font); }
 .page.pass h1 { margin-top: 0.28em; font-size: 5.5em; white-space: nowrap; }
 .pass .progress { margin-top: 2.2em; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0.9em; font-variant-numeric: tabular-nums; }
@@ -25,28 +29,38 @@
 .pass nav { flex: none; margin-bottom: 1em; }
 .pass nav em { min-width: 1.6em; height: 1.6em; padding: 0 0.4em; display: grid; place-items: center; border-radius: 1em; background: var(--mint); color: var(--ink); font: 700 0.8em/1 var(--font); }
 
-.pass .track { flex: 0 1 auto; height: 18.4em; display: flex; gap: 0.75em; }
-.pass .rows { flex: none; width: 11.6em; margin: 0; display: grid; grid-template-rows: 2.2em 1fr 1fr; align-items: center; gap: 0.6em; font-size: 1em; color: var(--cream); }
-.pass .rows span { display: flex; align-items: center; gap: 1em; font-weight: 600; white-space: nowrap; }
-.pass .rows span { font-size: 1.4em; }
+.pass .track { flex: 0 1 auto; height: 22.5em; display: flex; gap: 1em; }
+.pass .rows { flex: none; width: 10.6em; margin: 0; padding-bottom: 0.9em; display: grid; grid-template-rows: minmax(0, 0.72fr) 2.8em minmax(0, 1fr); align-items: center; gap: 0.5em; font-size: 1em; color: var(--cream); }
+.pass .rows span { display: flex; align-items: center; gap: 0.7em; font-size: 1.4em; font-weight: 600; white-space: nowrap; }
 .pass .rows span .ico { color: var(--mint); }
 .pass .rows span:last-child, .pass .rows span:last-child .ico { color: var(--sun); }
-.pass .lane { flex: 1; min-width: 0; margin: 0; padding: 0 0 0.6em; list-style: none; display: flex; gap: 0.75em; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: thin; scrollbar-color: rgb(160 190 210 / 0.35) transparent; }
-.pass .lane li { flex: none; width: 11.7em; display: grid; grid-template-rows: 2.2em minmax(0, 1fr) minmax(0, 1fr); gap: 0.6em; }
-.pass .lane li > b { display: grid; place-items: center; font: 700 1.6em/1 var(--head); color: #c4d0d9; font-variant-numeric: tabular-nums; }
-.pass .lane .past > b { color: var(--mint); }
-.pass .lane .next > b { color: var(--sun); }
-.pass .lane button, .pass .none { position: relative; min-width: 0; padding: 0 0.7em; display: flex; align-items: center; justify-content: center; gap: 0.75em; border-radius: 0.65em; border: 1px solid rgb(160 190 210 / 0.2); background: color-mix(in srgb, var(--main) 22%, #15202a); font-weight: 700; font-variant-numeric: tabular-nums; }
-.pass .none { color: var(--dim); }
-.pass .lane button > span:last-of-type { font-size: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pass .lane button[data-row='paid'] { background: color-mix(in srgb, var(--main) 58%, #101a22); }
-.pass .lane .next > :is(button, .none) { border: 2px solid var(--sun); }
-.pass .lane button:hover { border-color: rgb(190 210 225 / 0.6); }
+/* Yo'l: bitta chiziq, har darajada doira. Tepasida bepul, pastida Premium mukofoti. */
+.pass .lane { flex: 1; min-width: 0; margin: 0; padding: 0 0 0.9em; list-style: none; display: flex; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: thin; scrollbar-color: rgb(160 190 210 / 0.35) transparent; }
+.pass .lane li { flex: none; width: 11em; padding-right: 0.7em; display: grid; grid-template-rows: minmax(0, 0.72fr) 2.8em minmax(0, 1fr); gap: 0.5em; }
+.pass .lane li.big { width: 14em; }
+.pass .lane li > b { position: relative; margin-right: -0.7em; padding-right: 0.7em; display: grid; place-items: center; }
+.pass .lane li > b::before { content: ''; position: absolute; inset: 50% 0 auto; height: 0.35em; translate: 0 -50%; background: rgb(200 215 225 / 0.2); }
+.pass .lane .past > b::before { background: var(--mint); }
+.pass .lane .next > b::before { background: linear-gradient(90deg, var(--mint) 40%, rgb(200 215 225 / 0.2) 40%); }
+.pass .lane li:first-child > b::before { left: 50%; }
+.pass .lane li > b i { position: relative; min-width: 2em; height: 1.55em; display: grid; place-items: center; border-radius: 0.2em; background: #26323d; font: 700 1.55em/1 var(--head); color: #c4d0d9; font-variant-numeric: tabular-nums; transform: skewX(-10deg); }
+.pass .lane .past > b i { background: var(--mint); color: var(--ink); }
+.pass .lane .next > b i { background: var(--sun); color: var(--ink); }
+.pass .lane button { position: relative; min-width: 0; padding: 0.5em 0.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; border-radius: 0.5em; border: 1px solid rgb(160 190 210 / 0.16); background: rgb(24 34 44 / 0.82); overflow: hidden; }
+.pass .lane button[data-row='free'] { flex-direction: row; }
+.pass .lane button[data-row='paid'] { background: linear-gradient(color-mix(in srgb, var(--main) 62%, #0c151d), color-mix(in srgb, var(--main) 26%, #0c151d)); border-color: color-mix(in srgb, var(--pair) 34%, transparent); }
+.pass .lane .big button.part { border-color: rgb(255 217 35 / 0.75); box-shadow: inset 0 -0.3em 0 var(--sun); }
+.pass .none { align-self: center; justify-self: center; width: 0.5em; height: 0.5em; border-radius: 50%; background: rgb(200 215 225 / 0.16); }
+.pass .lane .thing { display: flex; align-items: center; justify-content: center; }
+.pass .lane [data-row='paid'] .thing { font-size: 1.45em; }
+.pass .lane .what { max-width: 100%; font-size: 1.4em; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.pass .lane button:hover { border-color: rgb(210 228 240 / 0.7); }
 .pass .lane [aria-disabled='true'] { cursor: default; }
-.pass .lane button > .ico { position: absolute; top: 0.45em; right: 0.45em; width: 1em; color: var(--sun); }
-.pass .lane .got > :not(.ico) { opacity: 0.35; }
-.pass .lane .got > .ico { inset: 0; margin: auto; width: 2.4em; color: var(--mint); }
-.pass .lane .ready { border: 2px solid var(--mint); box-shadow: 0 0 1.4em -0.4em var(--mint); }
+.pass .lane button > .ico { position: absolute; top: 0.5em; right: 0.5em; width: 1.15em; height: 1.15em; color: rgb(215 228 238 / 0.45); }
+/* Olingan: mukofot xira, burchakda yashil belgi. Songa ustma-ust tushmaydi. */
+.pass .lane .got > :not(.ico) { opacity: 0.42; }
+.pass .lane .got > .ico { top: 0.35em; right: 0.35em; width: 1.5em; height: 1.5em; padding: 0.22em; border-radius: 50%; background: var(--mint); color: var(--ink); }
+.pass .lane .ready { border: 2px solid var(--mint); box-shadow: inset 0 0 1.6em -0.5em var(--mint); }
 .pass .pile { display: flex; }
 .pass .pile > * { width: 1.7em; height: 1.7em; }
 .pass .pile > * + * { margin-left: -0.9em; }
@@ -55,7 +69,7 @@
 .pass .swatch { border-radius: 0.4em; }
 .pass .dot.lit { width: 3em; height: 0.6em; border-radius: 1em; }
 .pass .tag { min-width: 0; height: 1.9em; font-size: 1.05em; }
-.pass .tag + span { display: none; }
+.pass .thing:has(.tag) + .what, .pass .gallery .tag + span { display: none; }
 
 .pass .weeks { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgb(160 190 210 / 0.35) transparent; }
 .page.pass :is(.weeks, .offer) h2 { margin-top: 0.8em; font-size: 2.2em; }
@@ -73,13 +87,24 @@
 .pass .soon { margin: 0 0 0.4em; display: flex; align-items: center; gap: 0.7em; }
 .pass .unlock { min-height: 3.2em; font-size: 1.25em; }
 
-.pass .offer { min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.6em 3em; align-items: start; }
-.pass .offer ul { margin: 0.3em 0 0; padding: 0; list-style: none; display: grid; gap: 1em; font-size: 1.35em; line-height: 1.3; }
-.pass .offer li { display: flex; align-items: center; gap: 1em; }
-.pass .offer li > :is(.ico, .coin, .gem) { flex: none; width: 1.5em; height: 1.5em; color: var(--sun); }
+.pass .offer { min-height: 0; padding-top: 0.6em; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2em 2em; align-items: stretch; }
+.pass .offer ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8em; }
+.pass .offer li { min-width: 0; padding: 1.1em 0.6em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; border-radius: 0.6em; background: rgb(24 34 44 / 0.82); border: 1px solid rgb(160 190 210 / 0.16); text-align: center; }
+.pass .offer li > :is(.ico, .coin, .gem) { flex: none; width: 2.4em; height: 2.4em; color: var(--sun); }
+.pass .offer li b { font: 700 2.1em/1 var(--head); font-variant-numeric: tabular-nums; }
+.pass .offer li span { font-size: 1.15em; line-height: 1.15; color: #c4d0d9; }
+.pass .offer .deal a.main { background: none; border: 1px solid rgb(220 232 240 / 0.45); color: var(--cream); }
+.pass .offer .deal a.main:hover { border-color: #fff; }
+.pass .offer .deal { padding: 1.4em 1.6em; border-radius: 0.6em; border: 1px solid rgb(255 217 35 / 0.55); background: rgb(12 20 27 / 0.9); }
 .pass .deal p { margin: 0 0 0.6em; }
+.pass .offer .deal p:not(.price) { font-size: 1.25em; }
 .pass .deal form { margin-top: 1em; padding: 0; border: 0; }
 .pass .deal form .row { flex-wrap: nowrap; }
+.pass .offer .deal form .row > * { height: 3.2em; min-height: 0; font-size: 1.35em; }
+.pass .offer .deal form input { flex: 1 1 0; min-width: 0; padding: 0 0.9em; }
+.pass .offer .deal form button { flex: none; padding: 0 1.3em; }
+.pass .deal .wrong:empty { display: none; }
+.pass .offer .soon { grid-column: 1 / -1; margin: 0; font-size: 1.15em; color: #c4d0d9; }
 .pass .gallery { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 6.4em; gap: 0.8em; }
 .pass .gallery button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.8em; border-radius: 0.65em; border: 1px solid rgb(255 217 35 / 0.5); background: color-mix(in srgb, var(--main) 58%, #101a22); font-weight: 700; }
 .pass .gallery button > span:last-child { font-size: 1.25em; }
@@ -108,21 +133,40 @@
 .pass .codes h2 { margin: 0.8em 0 0; font-size: 2.2em; }
 
 @media (max-height: 640px) and (orientation: landscape) {
-  .pass .face { height: 19em; }
-  .pass .poster { width: 31em; height: 14.6em; padding-top: 0.9em; }
+  .pass .face { height: 22em; }
+  .pass > div:not(.page-bar)::before { background: linear-gradient(90deg, var(--back) 27%, transparent 52%), linear-gradient(transparent 8em, var(--back) 20em); }
+  .pass .poster { width: 31em; height: 11.2em; padding-top: 0.9em; }
+  /* Past ekranda tugmalar suratning o'ng yuqorisida: mukofotlarga joy qoladi. */
+  .pass > div:not(.sale) .deeds { position: absolute; top: 1em; right: var(--edge-x); margin: 0; }
   .pass .over { gap: 1.4em; }
   .page.pass h1 { margin-top: 0.15em; font-size: 3em; }
   .pass .progress { margin-top: 0.6em; gap: 0.5em; }
   .pass .progress b { font-size: 1.8em; }
-  .pass .deeds { margin-top: 0.9em; }
-  .pass .deeds :is(.get, .main) { min-width: 11em; min-height: 3.5em; padding: 0 1em; }
+  .pass .deeds :is(.get, .main) { min-width: 11em; min-height: 3.2em; height: 3.2em; padding: 0 1em; }
   .pass .deeds :is(.get, .main) span { font-size: 1.2em; }
   .pass main { padding-block: 0.2em 0.6em; }
   .pass nav { margin-bottom: 0.5em; }
-  .pass .track { height: 13.4em; }
-  .pass .rows { width: 9.4em; grid-template-rows: 1.7em 1fr 1fr; }
+  .pass .track { height: 13.6em; }
+  .pass .offer { padding-top: 0; gap: 0.8em 1.2em; }
+  .pass .offer li { padding: 0.5em 0.3em; gap: 0.35em; }
+  .pass .offer li > :is(.ico, .coin, .gem) { width: 1.7em; height: 1.7em; }
+  .pass .offer li b { font-size: 1.7em; }
+  .pass .offer .deal { padding: 0.7em 0.9em; }
+  .pass .offer .deal p:not(.price) { margin-bottom: 0.4em; font-size: 1.1em; }
+  .pass .deal form { margin-top: 0.5em; }
+  .pass .offer .deal a.main { min-height: 3em; }
+  #ui .pass .offer .deal form .row > * { height: 2.5em; min-height: 0; font-size: 1.2em; }
+  .pass .lane .what { font-size: 1.2em; }
+  .pass .word { min-height: 3.2em; padding: 0 1em; }
+  .pass .word span { font-size: 1.2em; }
+  .pass .rows, .pass .lane li { grid-template-rows: minmax(0, 0.66fr) 2em minmax(0, 1fr); gap: 0.3em; }
+  .pass .rows { width: 8.6em; }
+  .pass .lane li > b i { font-size: 1.25em; }
+  .pass .lane button { gap: 0.3em; }
+  .pass .lane [data-row='paid'] .thing { font-size: 1.1em; }
   .pass .rows span { font-size: 1.2em; }
-  .pass .lane li { width: 9.6em; grid-template-rows: 1.7em minmax(0, 1fr) minmax(0, 1fr); }
+  .pass .lane li { width: 9.6em; }
+  .pass .lane li.big { width: 12em; }
   .pass .weeks li { padding: 0.7em 1em; }
   .pass .sale .poster { height: auto; padding-top: 1.2em; }
   .pass .sale .facts { margin-top: 0.8em; gap: 1.2em; }
@@ -134,11 +178,11 @@
   #ui .pass .sale form .row > * { font-size: 1.05em; }
 }
 @media (orientation: portrait) {
-  .pass > div:not(.page-bar)::before { background: linear-gradient(90deg, rgb(5 11 16 / 0.8), rgb(5 11 16 / 0.35)), linear-gradient(transparent 14em, color-mix(in srgb, var(--main) 14%, #050b10) 29em); }
+  .pass > div:not(.page-bar)::before { background: linear-gradient(transparent 9em, var(--back) 25em); }
   .pass .face { width: 100%; height: 30em; }
   .pass .poster { width: auto; box-sizing: border-box; padding-right: var(--edge-x); }
   .page.pass h1 { font-size: 4.4em; }
-  .pass .track { height: 22em; }
+  .pass .track { height: 25em; }
   .pass .rows { width: 9em; }
   .pass .weeks ul { grid-template-columns: minmax(0, 1fr); }
   .pass .offer { grid-template-columns: minmax(0, 1fr); }

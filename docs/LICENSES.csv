@@ -1,7 +1,7 @@
 fayl,manba,muallif,litsenziya
-apps/game/src/assets/props/*,"sh art/props/run.sh: Blender’da oʻzimiz yasagan modellar (art/props/make.py va maps.py)",Summit Rush,loyihaniki
+apps/game/src/assets/props/*,"sh art/props/run.sh: Blender’da oʻzimiz yasagan modellar (art/props/make.py, maps.py va houses.py)",Summit Rush,loyihaniki
 apps/game/src/assets/cars/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
-apps/game/src/assets/passes/*,"npm run portraits: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
+apps/game/src/assets/passes/*,"node tools/cards.ts seasons: oʻyinning oʻz 3D mashinalaridan olingan rasm",Summit Rush,loyihaniki
 apps/game/src/assets/levels/*,"npm run levels: oʻyinning oʻzidan olingan surat",Summit Rush,loyihaniki
 apps/game/src/assets/maps/*,"oʻyin egasi bergan xarita suratlari",Summit Rush,oʻyin egasi bergan
 apps/game/src/assets/photo/*,"oʻyin egasi bergan suratlar",Summit Rush,oʻyin egasi bergan

@@ -23,7 +23,7 @@ export interface PremiumEvents {
 type Page = 'rewards' | 'missions' | 'buy' | 'codes' | 'car'
 
 const HOUR = 3_600_000
-/** Har oyning bezatilgan mashinasi: npm run portraits -- seasons. */
+/** Har oyning bezatilgan mashinasi: node tools/cards.ts seasons. */
 const FACE = import.meta.glob<string>('./assets/passes/*.webp', { eager: true, query: '?url', import: 'default' })
 /** Sotiladigan mashinalarning katta surati: node tools/cards.ts */
 const SALE = import.meta.glob<string>('./assets/sale/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -83,9 +83,9 @@ export class Premium {
       if (e.target === this.root) return this.close()
       const b = (e.target as Element).closest<HTMLElement>('button')
       if (!b) return
-      const { page, level, all, mint: count } = b.dataset
+      const { page, level, all, mint: count, word } = b.dataset
       if (b.dataset.close !== undefined) this.close()
-      else if (page) this.show(page as Page)
+      else if (page) { this.show(page as Page); if (word) this.root.querySelector<HTMLElement>('[name=code]')?.focus() }
       else if (level) this.press(Number(level), b.dataset.row !== 'free', b.dataset.row === 'show')
       else if (all) this.takeAll()
       else if (count) void this.mint(Number(count))
@@ -188,14 +188,14 @@ export class Premium {
     const tab = (id: Page, name: string, count = 0) => `<button data-page="${id}" aria-pressed="${page === id}"><span>${name}</span>${count ? `<em>${count}</em>` : ''}</button>`
     const full = level >= PASS_LEVELS
     this.root.innerHTML = `${pageBar(t('Mavsum'), 'data-close')}<div style="--main:${tone(main)};--pair:${tone(pair)}">
-      <button class="face${PHOTO[season.month] ? ' photo' : ''}" data-level="${PASS_LEVELS}" data-row="show" aria-label="${t('Mavsum boʻyogʻini mashinangizda koʻrish')}"><img src="${PHOTO[season.month] ?? FACE[`./assets/passes/oy${season.month}.webp`]}" alt="" draggable="false" /></button>
+      <button class="face photo" data-level="${PASS_LEVELS}" data-row="show" aria-label="${t('Mavsum boʻyogʻini mashinangizda koʻrish')}"><img src="${PHOTO[season.month] ?? FACE[`./assets/passes/oy${season.month}.webp`]}" alt="" draggable="false" /></button>
       <div class="poster"><div class="over">${eyebrow('Premium')}<i>${icon('clock')}${leftText(season.end - Date.now())}</i></div>
         <h1>${t(season.theme.name)}</h1>
         <div class="progress"><b>${t('{n}-daraja', { n: level })}</b><span>${full ? t('Eng yuqori daraja') : t('{n} / {all} ball', { n: xp % PASS_XP, all: PASS_XP })}</span><s aria-hidden="true"><i style="--v:${full ? 1 : (xp % PASS_XP) / PASS_XP}"></i></s></div>
-        <div class="deeds">${owned ? `<p class="mine">${icon('mark')}${t('Premium ochiq')}</p>` : page === 'buy' ? '' : `<button class="get" data-page="buy"><span>${t('Premium olish')}</span>${icon('crown')}</button>`}${page === 'rewards' && ready.length ? `<button class="main" data-all="1"><span>${t('Hammasini olish')} · ${ready.length}</span>${icon('check')}</button>` : ''}</div>
+        <div class="deeds">${owned ? `<p class="mine">${icon('crown')}${t('Premium ochiq')}</p>` : page === 'buy' ? '' : `<button class="get" data-page="buy"><span>${t('Premium olish')}</span>${icon('crown')}</button>${signedIn() ? `<button class="word" data-page="buy" data-word="1">${icon('key')}<span>${t('Kodni yozish')}</span></button>` : ''}`}${page === 'rewards' && ready.length ? `<button class="main" data-all="1"><span>${t('Hammasini olish')} · ${ready.length}</span>${icon('check')}</button>` : ''}</div>
       </div>
       <main><nav>${tab('rewards', t('Mukofotlar'), ready.length)}${tab('missions', t('Missiyalar'))}${owned ? '' : tab('buy', 'Premium')}${signedIn()?.owner ? tab('codes', t('Kodlar')) : ''}</nav>
-      ${page === 'rewards' ? this.rewards(season, level, owned, ready) : page === 'missions' ? this.missions(season, owned) : page === 'buy' ? this.buy(season, owned) : this.owner()}</main></div>`
+      ${page === 'rewards' ? this.rewards(season, level, ready) : page === 'missions' ? this.missions(season, owned) : page === 'buy' ? this.buy(season, owned) : this.owner()}</main></div>`
     const now = this.root.querySelector('.lane')
     if (now) {
       now.scrollLeft = at
@@ -203,19 +203,19 @@ export class Premium {
     }
   }
 
-  private rewards(season: Season, level: number, owned: boolean, ready: { level: number; paid: boolean }[]): string {
+  private rewards(season: Season, level: number, ready: { level: number; paid: boolean }[]): string {
     const pass = this.save.data.pass
     const cell = (l: number, paid: boolean) => {
       const r = passReward(season.month, l, paid)
-      if (!r) return '<span class="none">—</span>'
+      if (!r) return '<span class="none" aria-hidden="true"></span>'
       const { art, text, name } = prize(r)
       const got = (paid ? pass.paid : pass.free).includes(l)
       const can = ready.some((x) => x.level === l && x.paid === paid)
       const state = got ? t('olingan') : can ? t('tayyor') : t('yopiq')
-      return `<button data-level="${l}" data-row="${paid ? 'paid' : 'free'}" class="${got ? 'got' : can ? 'ready' : ''}${'part' in r ? ' part' : 'gems' in r ? ' gems' : ''}" ${!can && !('part' in r) ? 'aria-disabled="true"' : ''} aria-label="${t('{n}-daraja', { n: l })}, ${paid ? 'Premium' : t('Bepul')}: ${name}, ${state}">${art}<span>${text}</span>${got ? icon('check') : paid && !owned ? icon('crown') : ''}</button>`
+      return `<button data-level="${l}" data-row="${paid ? 'paid' : 'free'}" class="${got ? 'got' : can ? 'ready' : ''}${'part' in r ? ' part' : 'gems' in r ? ' gems' : ''}" ${!can && !('part' in r) ? 'aria-disabled="true"' : ''} aria-label="${t('{n}-daraja', { n: l })}, ${paid ? 'Premium' : t('Bepul')}: ${name}, ${state}"><span class="thing">${art}</span><span class="what">${text}</span>${got ? icon('check') : can ? '' : icon('lock')}</button>`
     }
-    return `<div class="track"><p class="rows"><i></i><span>${icon('gift')}${t('Bepul')}</span><span>${icon('crown')}Premium</span></p>
-      <ol class="lane" style="--at:${level}">${Array.from({ length: PASS_LEVELS }, (_, i) => i + 1).map((l) => `<li data-step="${l}" class="${l <= level ? 'past' : l === level + 1 ? 'next' : ''}${[true, false].some((p) => { const r = passReward(season.month, l, p); return r && 'part' in r }) ? ' big' : ''}"><b>${l}</b>${cell(l, false)}${cell(l, true)}</li>`).join('')}</ol></div>`
+    return `<div class="track"><p class="rows"><span>${icon('gift')}${t('Bepul')}</span><i></i><span>${icon('crown')}Premium</span></p>
+      <ol class="lane" style="--at:${level}">${Array.from({ length: PASS_LEVELS }, (_, i) => i + 1).map((l) => `<li data-step="${l}" class="${l <= level ? 'past' : l === level + 1 ? 'next' : ''}${[true, false].some((p) => { const r = passReward(season.month, l, p); return r && 'part' in r }) ? ' big' : ''}">${cell(l, false)}<b><i>${l}</i></b>${cell(l, true)}</li>`).join('')}</ol></div>`
   }
 
   private missions(season: Season, owned: boolean): string {
@@ -247,13 +247,12 @@ export class Premium {
       return `<button class="part" data-level="${l}" data-row="show" aria-label="${name}. ${t('{n}-daraja', { n: l })}">${art}<span>${text}</span></button>`
     }).join('')
     return `<div class="offer"><ul>
-        <li>${icon('roller')}<span>${t('{n} ta mavsum qismi, hamma mashinaga', { n: parts })}</span></li>
-        <li>${coin}<span>${money(coins)} ${t('tanga')}</span></li>
-        <li>${gem}<span>${gems} ${t('olmos')}</span></li>
-        <li>${icon('medal')}<span>${t('Har hafta 4 ta Premium missiya')}</span></li>
-        <li>${icon('calendar')}<span>${t('Oy oxirigacha ishlaydi. Oxirgi 7 kunda olinsa, keyingi oy ham ochiladi.')}</span></li>
+        <li>${coin}<b>${money(coins)}</b><span>${t('tanga')}</span></li>
+        <li>${gem}<b>${gems}</b><span>${t('olmos')}</span></li>
+        <li>${icon('roller')}<b>${parts}</b><span>${t('mavsum qismi')}</span></li>
+        <li>${icon('medal')}<b>${WEEKS * 4}</b><span>${t('missiya')}</span></li>
       </ul>
-      ${this.deal(PREMIUM_PRICE, t('Premium akkauntga yoziladi: avval akkaunt oching.'), '')}<div class="gallery">${looks}</div></div>`
+      ${this.deal(PREMIUM_PRICE, t('Premium akkauntga yoziladi: avval akkaunt oching.'), '')}<div class="gallery">${looks}</div><p class="soon">${icon('calendar')}${t('Oy oxirigacha ishlaydi. Oxirgi 7 kunda olinsa, keyingi oy ham ochiladi.')}</p></div>`
   }
 
   /** Sotib olish: kod Telegramda olinadi va shu yerda yoziladi. `what` — sotuvchiga yoziladigan birinchi xabar. */
@@ -262,7 +261,7 @@ export class Premium {
         ${!signedIn() ? `<p>${need}</p><div class="row"><button class="main open-account">${icon('person')}${t('Akkaunt ochish')}</button></div>` : `
         <p>${t('Kodni Telegram orqali olasiz.')}</p>
         <div class="row"><a class="main" href="https://t.me/${PREMIUM_SELLER}${what ? `?text=${encodeURIComponent(what)}` : ''}" target="_blank" rel="noopener noreferrer">${icon('send')}${t('Telegramda yozish')}</a></div>
-        <form><div class="row"><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX" value="${this.typed}" aria-label="${t('Sotib olingan kod')}" /><button>${icon('key')}${t('Ochish')}</button></div><p class="wrong" role="alert">${this.wrong}</p></form>`}</div>`
+        <form><div class="row"><input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="${t('Kodni yozing')}" value="${this.typed}" aria-label="${t('Sotib olingan kod')}" /><button class="get">${icon('key')}${t('Ochish')}</button></div><p class="wrong" role="alert">${this.wrong}</p></form>`}</div>`
   }
 
   private showroom(): void {

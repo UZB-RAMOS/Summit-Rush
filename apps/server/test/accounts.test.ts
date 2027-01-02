@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { ApiReply } from '@sr/net'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { Accounts, KEEP_DAYS } from '../src/accounts.ts'
+import { sealOf } from '../src/seal.ts'
 import { startServer } from '../src/server.ts'
 import { judge } from './fake.ts'
 
@@ -247,4 +248,22 @@ test('Premium: kodni faqat ega chiqaradi, kod bir marta va faqat shu mavsumga is
   let last
   for (let i = 0; i < 12; i++) last = await a.handle({ do: 'redeem', id: id(2), code: 'AAAABBBBCCCC' }, 'q', two)
   expect(last).toMatchObject({ why: 'busy' })
+})
+
+test('Doimiy parol: har akkauntga va keyingi oyda ham Premium ochadi, notoʻgʻrisi yoʻq, faylda ochiq turmaydi', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sr-parol-'))
+  let now = Date.UTC(2027, 0, 10)
+  const a = new Accounts(dir, () => now, undefined, undefined, '', { salt: 'ab', lock: await sealOf('SinovUchunUzunParol77', 'ab') })
+  const [one, two] = ['1', '2'].map((x) => x.repeat(64))
+  await a.handle({ do: 'join', id: id(1), login: 'Bir', proof: proof(1), data: {} }, 'a', one)
+  await a.handle({ do: 'join', id: id(2), login: 'Ikki', proof: proof(2), data: {} }, 'b', two)
+  const season = 2027 * 12
+  const say = (n: number, code: string) => a.handle({ do: 'redeem', id: id(n), code }, `ip${n}`, n === 1 ? one : two)
+  expect(await say(1, 'SinovUchunUzunParol78')).toMatchObject({ ok: false, why: 'code' })
+  expect(await say(1, 'SinovUchunUzunParol77')).toMatchObject({ ok: true, perks: { pass: [season] } })
+  expect(await say(1, 'SinovUchunUzunParol77')).toMatchObject({ ok: false, why: 'taken' })
+  expect(await say(2, 'sinovuchunuzunparol77')).toMatchObject({ ok: true, perks: { pass: [season] } })
+  now = Date.UTC(2027, 1, 10)
+  expect(await say(1, 'SinovUchunUzunParol77')).toMatchObject({ ok: true, perks: { pass: [season, season + 1] } })
+  expect(readdirSync(dir)).not.toContain('premium.json')
 })

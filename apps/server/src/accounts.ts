@@ -5,6 +5,7 @@ import { boughtAt, dayOf, seasonAt, SOUM } from '@sr/content'
 import { cleanFriendCode, CODE_LETTERS, ENTRY, LOGIN, MAX_ENTRIES, MAX_ENTRY, MINT_MAX, PREMIUM_CODE_LENGTH, type AccountView, type ApiReply, type Entries, type Perks } from '@sr/net'
 import { put, remove } from './disk.ts'
 import type { Google } from './google.ts'
+import { MASTER, MASTER_MIN, plain, sealOf, type Seal } from './seal.ts'
 
 /** Shuncha kun kirilmagan akkaunt o'chiriladi. */
 export const KEEP_DAYS = 730
@@ -59,7 +60,7 @@ const lockOf = (proof: string, salt: string) => new Promise<string>((ok, no) => 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 const right = async (proof: string, a: Account) => same(await lockOf(a.pre ? createHash('sha256').update(proof + a.pre).digest('hex') : proof, a.salt), a.lock)
 /** Odam kodni chiziqchali, bo'shliqli yoki kichik harfda yozishi mumkin. */
-const codeTrace = (code: string) => createHash('sha256').update(`premium:${code.toUpperCase().replace(/[^0-9A-Z]/g, '')}`).digest('hex')
+const codeTrace = (code: string) => createHash('sha256').update(`premium:${plain(code)}`).digest('hex')
 const isText = (v: unknown): v is string => typeof v === 'string'
 
 /** So'rovdagi yozuvlar: begona kalit yoki juda katta matn butun so'rovni rad etadi. */
@@ -88,7 +89,7 @@ export class Accounts {
   private queue: Promise<unknown> = Promise.resolve()
 
   /** `news` — bazadan kelgan yangi fayllar nomi (vault.ts): har so'rovdan oldin so'raladi. */
-  constructor(private readonly data: string, private readonly now: () => number, private readonly news?: () => Promise<string[]>, private readonly google?: Google, private readonly owner = '') {
+  constructor(private readonly data: string, private readonly now: () => number, private readonly news?: () => Promise<string[]>, private readonly google?: Google, private readonly owner = '', private readonly master: Seal = MASTER) {
     this.dir = join(data, 'accounts')
     mkdirSync(this.dir, { recursive: true })
     this.erased = this.loadErased()
@@ -373,13 +374,15 @@ export class Accounts {
         return { ok: true, car, perks: this.perks(a) }
       }
       const at = codes.open.indexOf(seal)
-      if (at < 0) return no('code')
+      const master = at < 0 && plain(m.code).length >= MASTER_MIN && same(await sealOf(m.code, this.master.salt), this.master.lock)
+      if (at < 0 && !master) return no('code')
       const seasons = boughtAt(this.now())
       // Shu oyniki allaqachon bor: kod kuyib ketmaydi, keyingi oyga qoladi.
       if (seasons.every((s) => a.pass?.includes(s))) return no('taken')
       // Avval akkaunt yoziladi: server shu orada to'xtasa, odam pulini yo'qotmaydi.
       a.pass = [...new Set([...(a.pass ?? []).filter((s) => s >= seasonAt(this.now()).id - 24), ...seasons])]
       this.keep(a)
+      if (master) return { ok: true, perks: this.perks(a) }
       codes.open.splice(at, 1)
       codes.used++
       put(join(this.data, 'premium.json'), JSON.stringify(codes))

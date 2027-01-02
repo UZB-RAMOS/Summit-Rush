@@ -28,6 +28,8 @@ To‘lov tizimi (Payme, Click) ulanmagan: buning uchun ular bilan shartnoma kera
 
 Har kod bitta akkauntga, bir marta, shu oy uchun ishlaydi. Oyning oxirgi 7 kunida ochilsa, keyingi oy ham qo‘shiladi. Kod serverda ochiq holda turmaydi, faqat muhri.
 
+**Doimiy parol.** Kodlardan tashqari bitta parol ham bor: uni Premium oynasiga yozgan har qanday akkauntga shu oyning Premiumi ochiladi, soni cheklanmagan. Parolni begonaga bermang. Repoda faqat izi turadi (`MASTER`, `apps/server/src/seal.ts`). Almashtirish: `npm run parol -- "yangi parol"`, chiqqan qatorni o‘sha yerga qo‘yib, push qiling.
+
 **Pullik mashinalar.** Eng qimmat beshtasi tangaga olinmaydi: Voltspur 80 000, Featherwind 105 000, Windlace 130 000, Farlight 155 000, Crownstorm 180 000 so‘m (`SOUM`, `packages/content/src/premium.ts`). Mashina kodi faqat o‘sha mashinani ochadi va mashina akkauntda butunlay qoladi. Oldin tangaga olganlarda ham qoladi.
 
 Premium narxi: `packages/content/src/premium.ts` dagi `PREMIUM_PRICE` (hozir `null`, oynada narx chiqmaydi). Telegram nomi shu yerda, `PREMIUM_SELLER`. Muzokara gaplarini repoga yozmang: u ochiq.

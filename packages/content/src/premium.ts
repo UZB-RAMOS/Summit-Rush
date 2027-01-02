@@ -46,7 +46,7 @@ export const THEMES: Theme[] = [
   { name: 'Qish bayrami', art: 'snow', main: 0x0c5a3a, pair: 0xe8b83c, light: 0xfff6dc, first: 'metal', last: 'stars', plate: 'BAYRAM' },
 ]
 
-/** Premium oynasidagi rasmda har oyning mashinasi: shu oyning qismlari bilan bezalgan (npm run portraits -- seasons). */
+/** Premium oynasidagi rasmda har oyning mashinasi: shu oyning qismlari bilan bezalgan (node tools/cards.ts seasons). */
 export const FACES = ['supra', 'monolit', 'm8', 'vespero', 'zarba', 'libellula', 'aventador', 'parsek', 'tovron', 'camaro', 'trassa', 'impuls'] as const
 
 export interface Season {

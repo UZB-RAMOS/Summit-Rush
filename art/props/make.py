@@ -112,6 +112,8 @@ class Model:
             meshes.append((co[vi], no, color, finish, ao)); bpy.data.meshes.remove(me)
         if self.floor:
             b = len(tv); s = 60; tv += [[-s, -s, 0], [s, -s, 0], [s, s, 0], [-s, s, 0]]; tt += [[b, b + 1, b + 2], [b, b + 2, b + 3]]
+        if getattr(self, 'wall', False):   # devorga yopishadigan qism: orqasida devor bor deb hisoblanadi
+            b = len(tv); s = 60; tv += [[-s, 0, -s], [s, 0, -s], [s, 0, s], [-s, 0, s]]; tt += [[b, b + 1, b + 2], [b, b + 2, b + 3]]
         tree = BVHTree.FromPolygons(tv, tt, epsilon=0)
         n = 40; g = (1 + sqrt(5)) / 2
         rays = [Vector((sqrt((i + .5) / n) * cos(2 * pi * i / g), sqrt((i + .5) / n) * sin(2 * pi * i / g), sqrt(1 - (i + .5) / n))) for i in range(n)]

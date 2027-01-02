@@ -44,7 +44,7 @@ export const STYLES: Record<MapId, Style> = {
   shahar: {
     mode: Mode.City, front: 7.6, flat: 26, house: { chance: 1, wide: [8, 15], floors: [2, 9], gap: [0, 0], deep: 13, tones: [] }, roof: { kind: 'flat', tones: [] }, signs: 1,
     neon: [0xff3a6e, 0x25d7ff, 0x2dff9a, 0xffa92e, 0xb25cff, 0xff5a2a, 0xffd95a, 0xff4fc3], lamp: { every: 24, tone: 0xffc488, kind: 'arm' }, garland: { every: 72, tones: [0xffc27a, 0xffc27a, 0xffdfb0, 0xff8a5a], high: 8.6 },
-    people: 5, walk: [2.9, 6.5], pave: 0x4b4a50, glow: [0xffdeb1, 1], dry: 0.34, extra: [], scatter: [['barrier', 3.2, [-5.3, -5.3], [1, 1]], ['litTree', 31, [-7.3, -7.3], [0.5, 0.62]]],
+    people: 5, walk: [2.7, 4.3], pave: 0x4b4a50, glow: [0xffdeb1, 1], dry: 0.34, extra: [], scatter: [['barrier', 3.2, [-5.3, -5.3], [1, 1]], ['litTree', 31, [-7.3, -7.3], [0.5, 0.62]]],
   },
   samarqand: {
     mode: Mode.Old, front: 8.2, flat: 26, house: { chance: 0.94, wide: [9, 17], floors: [0, 2], gap: [0, 3.5], deep: 12, tones: [0xaa8c64, 0xb79a72, 0x9f825c, 0xc0a67e] }, roof: { kind: 'dome', tones: [0x1f8f9a, 0x2a7fb0, 0x23a08c] }, signs: 0.75,
