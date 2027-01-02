@@ -236,6 +236,8 @@ test('kamera, ob-havo va kun vaqti yoʻlning oʻzida almashadi: gaz bosib turilg
   await list.getByRole('radio', { name: 'Qor', exact: true }).click()
   await expect(list).toBeHidden()
   await button(/^Kun vaqti/).click()
+  await expect(button(/^Kun vaqti: Tong/)).toBeVisible()
+  await button(/^Kun vaqti/).click()
   await expect(button(/^Kun vaqti: Kunduz/)).toBeVisible()
   expect(await saved('weather')).toBe('snow day')
   // Sozlamalarda takrori qolmagan.

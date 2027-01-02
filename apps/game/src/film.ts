@@ -1,4 +1,4 @@
-import type { Hour, Mood, Spell } from './world/theme.ts'
+import type { Clock, Mood, Spell } from './world/theme.ts'
 import { RATE, type Tape } from './tape.ts'
 import { decimal, t } from './lang/index.ts'
 import { IN_APP } from './place.ts'
@@ -6,7 +6,7 @@ import { icon, PLAY } from './symbols.ts'
 import { clock, SPELL_NAMES, SPELL_SIGNS } from './hud.ts'
 
 const SPEEDS = [1, 0.5, 0.25, 2, 4]
-const HOURS: [Hour | '', string][] = [['', 'Oʻzi'], ['day', 'Kunduz'], ['gold', 'Shom'], ['night', 'Tun']]
+const HOURS: [Clock | '', string][] = [['', 'Oʻzi'], ['dawn', 'Tong'], ['day', 'Kunduz'], ['gold', 'Quyosh botishi'], ['night', 'Tun']]
 const AIRS: [Spell | '', string][] = [['', 'Oʻzi'], ...(Object.entries(SPELL_NAMES) as [Spell, string][])]
 
 const PAUSE = icon('pause')
@@ -61,7 +61,7 @@ export class Film {
       const b = (e.target as Element).closest<HTMLElement>('button')
       if (!b) return
       const { film, hour, air } = b.dataset
-      if (hour !== undefined) this.paintMood({ ...this.mood, hour: (hour || null) as Hour | null })
+      if (hour !== undefined) this.paintMood({ ...this.mood, hour: (hour || null) as Clock | null })
       else if (air !== undefined) this.paintMood({ ...this.mood, air: (air || null) as Spell | null })
       else if (film === 'close') this.close()
       else if (film === 'play') this.play(!this.playing)

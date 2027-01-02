@@ -71,7 +71,7 @@ export const STYLES: Record<MapId, Style> = {
   qum: {
     mode: Mode.Old, front: 11, flat: 22, house: { chance: 0.3, wide: [10, 14], floors: [0, 0], gap: [24, 52], deep: 9, tones: [0xb8764a, 0xa8663e, 0xc08a5a] }, roof: { kind: 'flat', tones: [0x2a7f8a, 0x8a4a34] }, signs: 1,
     neon: [0xff6a3a, 0x3ad8ff, 0xffd95a], lamp: { every: 52, tone: 0xffa850, kind: 'lantern' }, garland: null, people: 0, walk: [4, 8], pave: null, glow: [0xffa050, 0], dry: 0.2, mist: [0.84, 0.72, 0.6], extra: ['arches', 'caravan'],
-    scatter: [RAIL, ['spire', 23, [-46, -29], [0.7, 1.35]], ['redRock', 17, [-40, -27], [2, 5]], ['redRock', 9, [-10, -6], [0.35, 0.95]], ['saxaul', 9, [-28, -7.4], [0.7, 1.5]], ['tuft', 4, [-14, -4.4], [0.6, 1.2]], ['camel', 4.4, [-11.4, -11.4], [0.95, 1.05]]],
+    scatter: [RAIL, ['spire', 46, [-46, -29], [0.7, 1.35]], ['redRock', 17, [-40, -27], [2, 5]], ['redRock', 9, [-10, -6], [0.35, 0.95]], ['saxaul', 9, [-28, -7.4], [0.7, 1.5]], ['tuft', 4, [-14, -4.4], [0.6, 1.2]], ['camel', 4.4, [-11.4, -11.4], [0.95, 1.05]]],
   },
   botqoq: {
     mode: Mode.Chalet, front: 13, flat: 40, house: { chance: 0.62, wide: [7.5, 10.5], floors: [1, 1], gap: [9, 24], deep: 8, tones: [0x5a4330, 0x4a3828, 0x66503a, 0x4d4437] }, roof: { kind: 'gable', tones: [0x3a352b, 0x463a2c, 0x35382f] }, signs: 0,

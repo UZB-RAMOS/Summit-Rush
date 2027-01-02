@@ -36,6 +36,8 @@ import { prepareWreck, rehearseWreck, wreckCar, wreckSamples, type Ruin } from '
 export type Quality = 'low' | 'medium' | 'high'
 /** Yer bag'rlagan tuman quyuqligi («Qiyin»). */
 const LOW_MIST: Partial<Record<Track['map'], number>> = { botqoq: 0.75, qor: 0.4, neft: 0.4, shahar: 0.3, vodiy: 0.12, samarqand: 0.12 }
+/** Kunduzgi jaziramada uzoqdagi yo'l titraydi: ekranga nisbatan. */
+const HEAT: Partial<Record<Track['map'], number>> = { qum: 0.0034, tuz: 0.002 }
 /** Zim-ziyo xaritalarda tunda oy yorug'i shuncha barobar kuchli: daraxt va dala shakli ko'rinib turadi. */
 const MOON: Partial<Record<Track['map'], number>> = { botqoq: 1.9, neft: 1.5, shahar: 1.15 }
 const TIER: Record<Quality, Tier> = { low: 0, medium: 1, high: 2 }
@@ -424,9 +426,11 @@ export class View {
     const { weather: part } = QUALITY[this.quality]
     const dust = (this.sand = new THREE.Color(theme.verge[1]).lerp(new THREE.Color(0xffffff), 0.35).getHex())
     const kinds: Falling[] = ['rain', 'snow', 'hail', 'sand', 'leaves', ...(theme.life ? [theme.life] : [])]
-    this.weather = kinds.map((k) => new WeatherField(k, part, k === 'sand' ? dust : undefined))
-    this.splashes = new Splashes(part)
-    this.patter = new Patter(part)
+    // «Qiyin»da yomg'ir va qor ikki barobar quyuq.
+    const rich = this.quality === 'high' ? 2 : 1
+    this.weather = kinds.map((k) => new WeatherField(k, part * (k === 'rain' || k === 'snow' ? rich : 1), k === 'sand' ? dust : undefined))
+    this.splashes = new Splashes(part * rich)
+    this.patter = new Patter(part * rich)
     for (const w of this.weather) if (this.hall) w.shelter(INDOOR.eaves)
     this.scene.add(...this.weather.map((w) => w.object), this.splashes.object, this.patter.object)
   }
@@ -1115,6 +1119,12 @@ export class View {
     }
     if (o) post.veil(0.22 * (1 - 0.7 * clamp(o.air.fog, 0, 1)), o.horizon, o.sun, o.sunDir, this.seated || this.orbit ? 0 : camera.position.distanceTo(this.gaze.setFromMatrixPosition(car.body.matrixWorld)))
     else post.unveil()
+    if (o) {
+      const { rain, snow, hail, dust } = o.air
+      const wet = this.seated || this.still ? 0 : clamp(rain * 0.75 + snow * 0.16 + hail * 0.2, 0, 1) * (this.seen === 'side' ? 0.62 : 1) * (this.quality === 'high' ? 1 : 0.65)
+      const hot = this.still ? 0 : (HEAT[this.track.map] ?? 0) * o.day * (1 - o.dusk) * (1 - clamp(rain + dust * 0.5 + o.air.wet, 0, 1))
+      post.glass(wet, smoothstep(state.speed, 5, 45), hot, this.still || this.seated ? 0 : 0.35 + 0.65 * o.dusk, dt)
+    }
     // Nitroda va juda katta tezlikda; salonda va harakat kamaytirilganda yo'q.
     const fast = hall || this.orbit || this.ruin || this.still || this.seated ? 0 : Math.max(state.boost, state.dash ?? 0, smoothstep(state.speed, this.spec.top * 0.8, this.spec.top * 1.1) * 0.3)
     const at = this.gaze.setFromMatrixPosition(car.body.matrixWorld).project(camera)

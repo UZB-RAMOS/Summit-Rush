@@ -28,7 +28,7 @@ export function parseWish(saved: string | null): Wish {
   const [air, hour] = (saved ?? '').split(' ')
   return {
     air: air === 'turn' || Object.hasOwn(SPELLS, air) ? (air as Wish['air']) : 'own',
-    hour: hour === 'day' || hour === 'gold' || hour === 'night' ? hour : 'turn',
+    hour: hour === 'dawn' || hour === 'day' || hour === 'gold' || hour === 'night' ? hour : 'turn',
   }
 }
 
@@ -127,6 +127,8 @@ export class Look {
   /** Ob-havosiz osmonning o'rtacha yorug'ligi va ob-havo uni qanchalik rangsizlantirgani, 0…1. */
   bare = 1
   veil = 0
+  /** Quyosh ufqda: tong va shomda 1, kunduz va tunda 0. Bulut va chang yopsa kamayadi. */
+  dusk = 0
   /** Chaqmoq yorug'i va uning osmondagi o'rni. */
   flash = 0
   bolt = 0
@@ -167,7 +169,7 @@ export class Climate {
   at(t: number, mood: Mood = { hour: null, air: null }, calm = false, pace = 1): Look {
     const { look: o } = this
     const time = Math.max(0, t)
-    o.hour = mood.hour ? { day: 12, gold: 18.3, night: 23 }[mood.hour] : (this.start + (time / DAY_S) * 24) % 24
+    o.hour = mood.hour ? { dawn: 6.3, day: 12, gold: 18.3, night: 23 }[mood.hour] : (this.start + (time / DAY_S) * 24) % 24
     this.paint(o)
     this.weather(o, time * pace, mood.air, pace)
     this.blend(o)
@@ -193,6 +195,8 @@ export class Climate {
     const raw = clamp((h - h0) / (h1 - h0))
     const k = soft(raw)
     ;[o.from, o.to, o.mixed] = [a, b, k]
+    const low = (p: Phase) => +(p === 'gold' || p === 'dawn')
+    o.dusk = low(a) * (1 - k) + low(b) * k
     const [A, B] = [this.keys[a], this.keys[b]]
     for (let n = 0; n < SIZE; n++) v[n] = A[n] + (B[n] - A[n]) * k
     const color = (to: THREE.Color, at: number) => to.setRGB(v[at], v[at + 1], v[at + 2], THREE.LinearSRGBColorSpace)
@@ -291,6 +295,7 @@ export class Climate {
       o.aurora *= 1 - 0.8 * mist
     }
     o.veil = 1 - (1 - 0.9 * cover) * (1 - 0.85 * dust) * (1 - 0.7 * mist)
+    o.dusk *= (1 - o.veil) * (1 - 0.6 * clamp(air.bow))
     // Kamalak doim quyoshning ro'parasida turadi: bulut ortida quyosh narigi tomonga o'tadi va orqadan yoritadi.
     if (air.bow > 0) {
       o.sun.multiplyScalar(Math.abs(1 - 2 * clamp(air.bow)))

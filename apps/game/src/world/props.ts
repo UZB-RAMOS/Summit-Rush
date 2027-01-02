@@ -20,7 +20,11 @@ const BUSH: Leaves = { low: 0x34522a, high: 0x7c8f47, bark: 0x4d3d2d }
 /** Blender modeli bo'lsa — o'sha, kod chizgan shakl «Yengil» grafikaga qoladi (`far` — uzoqda ham). Model kelmasa hammasi eskicha. */
 const real = (name: Built, old: PropShape, far = false): PropShape => {
   const solid = built(name)
-  return solid ? { ...old, solid, smooth: true, ...(far ? { far: old.solid } : { plain: old.solid }) } : old
+  if (!solid) return old
+  // Eski shaklning yengil nusxasi bo'lsa, uzoqqa va «Yengil»ga o'sha yetadi.
+  if (old.far) old.solid.dispose()
+  const light = old.far ?? old.solid
+  return { ...old, solid, smooth: true, ...(far ? { far: light } : { plain: light }) }
 }
 
 /** Bezaklar: bitta tur — bitta geometriya, shuning uchun yuzlab daraxt ham bir necha chaqiruvda chiziladi. */
@@ -32,11 +36,11 @@ export const PROPS: Record<Prop, (rich?: boolean) => PropShape> = {
   pine: () => ({ solid: fir(4, 9, 4.6, PINE), far: fir(4, 9, 4.6, PINE, undefined, true), leafy: true, shade: 2.2 }),
   snowPine: () => ({ solid: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6), far: fir(6, 8.4, 4.3, NIGHT, 0xb9cbe6, true), leafy: true, shade: 2.0 }),
   bush: (rich) => ({ solid: shrub(5, BUSH, rich ? 2 : 0.7), far: shrub(5, BUSH, 0.3), leafy: true, shade: 0.9 }),
-  rock: () => stone(0x6b6f70, 0xa3a7a2, 11),
+  rock: () => real('xarsang', stone(0x6b6f70, 0xa3a7a2, 11), true),
   /** Soy bo'yidagi mayda tosh: yuzlab turadi, shuning uchun yengil. */
   pebble: () => ({ solid: stone(0x7d7f7c, 0xb9b7ae, 17).far! }),
-  redRock: () => stone(0x7c3b25, 0xcb8057, 12),
-  snowRock: () => stone(0x3b475b, 0xc2d2ea, 13),
+  redRock: () => real('palax', stone(0x7c3b25, 0xcb8057, 12), true),
+  snowRock: () => real('muzqoya', stone(0x3b475b, 0xc2d2ea, 13), true),
   tuft: () => clump(7, 0.42, 0.03, 0.2, 0x4a6a2c, 0x9aae5c, 3),
   flower: () => {
     const { solid } = clump(9, 0.34, 0.016, 0.24, 0x4a6a2c, 0x7f9a48, 8)
@@ -145,7 +149,7 @@ export const PROPS: Record<Prop, (rich?: boolean) => PropShape> = {
       p.setXYZ(i, Math.cos(a) * r, y - 0.8, Math.sin(a) * r * 0.86)
     }
     g.computeVertexNormals()
-    return { solid: join([[g, (x, y, z) => tint.set(bands[(Math.floor((y + 0.8 + 0.2 * Math.sin(x * 2 + z)) / 0.72) + 70) % 7]).multiplyScalar(0.86 + 0.16 * Math.sin(x * 3.1 + y * 1.3) * Math.sin(z * 2.7 - y * 0.8))]]), shade: 2.6 }
+    return real('ustun', { solid: join([[g, (x, y, z) => tint.set(bands[(Math.floor((y + 0.8 + 0.2 * Math.sin(x * 2 + z)) / 0.72) + 70) % 7]).multiplyScalar(0.86 + 0.16 * Math.sin(x * 3.1 + y * 1.3) * Math.sin(z * 2.7 - y * 0.8))]]), shade: 2.6 })
   },
   /** Ikki o'rkachli tuya: ustida gilam va yuk. */
   camel: () => real('tuya', {
@@ -169,7 +173,7 @@ export const PROPS: Record<Prop, (rich?: boolean) => PropShape> = {
       [new THREE.ConeGeometry(0.032, 0.16, 6).rotateZ(-2.2).translate(0.63, 1.8, 0), 0x2c2428], [pole(0.014, 0.014, 1.05, 0.03, 0, 0.05), 0xd8697f], [pole(0.014, 0.014, 1.05, -0.03, 0, -0.05), 0xd8697f]]), shade: 0.32,
   }),
   /** Yig'ib qo'yilgan tuz uyumi: silliq konus. */
-  saltCone: () => ({ solid: join([[new THREE.LatheGeometry([[1.5, -0.1], [1.32, 0.06], [0.72, 0.72], [0.2, 1.22], [0, 1.32]].map(([a, b]) => new THREE.Vector2(a, b)), 18), topped(0xbfb0b6, 0xf7efec, 0.2, 0.75)]]), shade: 1.5 }),
+  saltCone: () => real('tuzuyum', { solid: join([[new THREE.LatheGeometry([[1.5, -0.1], [1.32, 0.06], [0.72, 0.72], [0.2, 1.22], [0, 1.32]].map(([a, b]) => new THREE.Vector2(a, b)), 18), topped(0xbfb0b6, 0xf7efec, 0.2, 0.75)]]), shade: 1.5 }, true),
   /** G'aram: tashqarisi somon rang, etagi soyada. */
   haystack: () => real('garam', { solid: join([[lump(1, 3, 0.1, [1.55, 1.15, 1.55], [0, 0.72, 0], 41), topped(0x7a5f2c, 0xd9b767, 0, 1.6)], [lump(0.62, 2, 0.12, [1.1, 1.05, 1.1], [0.04, 1.5, 0], 43), topped(0xa88943, 0xe3c67a, 1.2, 2.1)], [pole(0.035, 0.03, 0.8, 0.03, 1.9), 0x5b4630]]), shade: 1.9 }),
   /** Asalari uyalari: uchta rangli quti, oyoqchada turadi. */

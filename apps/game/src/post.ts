@@ -78,6 +78,7 @@ const CALM = `varying vec2 at; uniform sampler2D from, deep; uniform vec2 px; un
 
 const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; uniform float nook; uniform vec3 dark, light, beam; uniform vec4 tone; uniform float glow, wide, soft; uniform vec4 rush; uniform vec2 way, px;
   uniform sampler2D deep; uniform vec2 span, lens; uniform vec4 mist; uniform vec3 sunTint, sunAt; uniform float focus; uniform vec4 low; uniform float drift; uniform mat4 toWorld;
+  uniform vec4 lensWet; uniform vec2 sunSpot; uniform float flare, heat;
   float far(vec2 uv){ float z = texture2D(deep, uv).r * 2. - 1.; return 2. * span.x * span.y / (span.y + span.x - z * (span.y - span.x)); }
   #include <common>
   #include <tonemapping_pars_fragment>
@@ -142,9 +143,51 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
   float puff(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5453);
     return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  float h1(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  // Obyektivdagi bitta qator tomchi: xy — og'ish, z — qoplagan joyi. Turgan tomchi asta quriydi, og'iri sirg'alib iz qoldiradi.
+  vec3 still_(vec2 uv, float cell, float power){
+    vec2 g = uv * cell, id = floor(g), q = fract(g) - .5;
+    float a = h1(id + cell), t = lensWet.y * (.1 + .16 * a) + a * 7., b = h1(id + floor(t) * 7.3 + 3.1), life = fract(t);
+    if (b > power) return vec3(0.);
+    q -= (vec2(h1(id + floor(t) + 1.7), h1(id + floor(t) + 9.2)) - .5) * .5;
+    q.y *= .84;
+    float r = .09 + .25 * fract(b * 37.) * fract(a * 13.), l = length(q), m = smoothstep(r, r * .62, l) * smoothstep(0., .04, life) * smoothstep(1., .55, life);
+    return vec3(-q / r, 1.) * m;
+  }
+  vec3 running(vec2 uv, float power){
+    vec2 g = vec2(uv.x * 9., uv.y * 1.7), id = vec2(floor(g.x), 0.);
+    float a = h1(id + 17.), speed = .1 + .16 * a + lensWet.z * .3;
+    g.y += lensWet.y * speed + a * 5.; id.y = floor(g.y);
+    float b = h1(id + 5.5); if (b > power * .55) return vec3(0.);
+    vec2 q = vec2(fract(g.x) - .5, fract(g.y));
+    float wave = sin(uv.y * 23. + a * 40.) * .05 + sin(uv.y * 9. + a * 11.) * .07, x = q.x - wave, head = .24;
+    vec2 p = vec2(x, (q.y - head) * 5.3);
+    float r = .1 + .05 * a, m = smoothstep(r, r * .6, length(p));
+    float trail = smoothstep(head, head + .03, q.y) * smoothstep(.98, .3, q.y), beads = smoothstep(.055, .02, length(vec2(x, (fract(uv.y * 30. + a) - .5) * .17))) * trail;
+    return vec3(-p / r, 1.) * m + vec3(-x * 14., 0., .8) * beads;
+  }
   void main(){
-    vec3 c = soft > .5 ? smoothed() : texture2D(frame, at).rgb;
-    if (nook > .5) {
+    vec3 drop = vec3(0.);
+    vec2 see = at;
+    if (lensWet.x > .004) {
+      // Tomchilar asosan chetda: mashina va yo'l ochiq qoladi.
+      vec2 uv = (at - .5) * vec2(wide, 1.);
+      float power = lensWet.x * (.16 + .84 * smoothstep(.2, .62, length((at - vec2(.5, .45)) * vec2(1.1, 1.25))));
+      drop = still_(uv, 7., power * .75) + still_(uv + 3.7, 15., power * .9) + running(uv, power);
+      see = clamp(at + drop.xy * vec2(.095 / wide, .095), .002, .998);
+    }
+    if (heat > 0.) {
+      float d = far(at);
+      if (d < span.y * .95) see += vec2(puff(vec2(at.x * 40., at.y * 70. - drift * 2.6)) - .5, puff(vec2(at.x * 34. + 9., at.y * 60. - drift * 3.1)) - .5) * heat * smoothstep(22., 90., d);
+    }
+    bool bent = see != at;
+    vec3 c = soft > .5 && !bent ? smoothed() : texture2D(frame, see).rgb;
+    if (drop.z > .01) {
+      // Tomchi kichik linza: ichida manzara teskari va sal xira, tepa qirrasi yaltiraydi.
+      c = mix(c, (c + texture2D(frame, see + px * 5.).rgb + texture2D(frame, see - px * 5.).rgb) / 3., min(drop.z, 1.));
+      c *= 1. + min(drop.z, 1.) * (.1 - .32 * smoothstep(.45, 1., length(drop.xy)) + .5 * smoothstep(.5, .9, dot(drop.xy, vec2(.45, -.8))));
+    }
+    if (nook > .5 && !bent) {
       // Tiniqlik: mayda tafsilot (barg, asfalt donasi, kuzov choki) sal o'tkirlashadi, qirralar atrofida oq hoshiya chiqmaydi.
       vec3 round_ = (texture2D(frame, at + vec2(px.x, 0.)).rgb + texture2D(frame, at - vec2(px.x, 0.)).rgb + texture2D(frame, at + vec2(0., px.y)).rgb + texture2D(frame, at - vec2(0., px.y)).rgb) * .25;
       c += clamp((c - round_) * .4, -c * .16, c * .16 + .004);
@@ -201,6 +244,18 @@ const LAST = `varying vec2 at; uniform sampler2D frame, halo, rays, nooks; unifo
     c += texture2D(halo, at).rgb * glow;
     // Havodagi quyosh nurlari.
     c += beam * texture2D(rays, at).r;
+    // Obyektivdagi quyosh yaltirashi: quyosh ochiq turgandagina, xira halqalar va yotiq nur.
+    if (flare > .001) {
+      float seen = texture2D(rays, clamp(sunSpot, .01, .99)).r * flare;
+      vec2 mid = vec2(.5) - sunSpot, k = vec2(wide, 1.);
+      for (int i = 0; i < 4; i++) {
+        float f = float(i), r = .018 + .03 * fract(f * .73 + .2), l = length((at - sunSpot - mid * (.7 + f * .42)) * k);
+        vec3 tone = i == 0 ? vec3(1., .5, .2) : i == 1 ? vec3(.3, .8, .55) : i == 2 ? vec3(.9, .4, .5) : vec3(.35, .5, 1.);
+        c += beam * tone * seen * (.045 * smoothstep(r, r * .8, l) + .05 * smoothstep(.006, 0., abs(l - r)));
+      }
+      vec2 q = (at - sunSpot) * k;
+      c += beam * vec3(1., .72, .45) * seen * .5 * exp(-abs(q.y) * 160.) * exp(-abs(q.x) * 3.2);
+    }
     c = max(NeutralToneMapping(max(c, 0.)), 0.);
     c = sRGBTransferOETF(vec4(c, 1.)).rgb;
     // Rang ohangi ekran rangida beriladi: soya sovuqroq, yorug' joy iliqroq, o'rtasi joyida.
@@ -270,6 +325,7 @@ export class Post {
       nooks: { value: this.nooks[1].texture }, nook: { value: 0 }, deep: this.nook.uniforms.deep, span, lens: this.nook.uniforms.lens,
       mist: { value: new THREE.Vector4() }, sunTint: { value: new THREE.Color(0) }, sunAt: { value: new THREE.Vector3(0, 0, -1) }, focus: { value: 0 },
       low: { value: new THREE.Vector4(0, 0, 1, 1) }, drift: { value: 0 }, toWorld: { value: new THREE.Matrix4() },
+      lensWet: { value: new THREE.Vector4() }, sunSpot: sun, flare: { value: 0 }, heat: { value: 0 },
     })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
@@ -332,9 +388,19 @@ export class Post {
     this.last.uniforms.low.value.set(power, y, tall, bright)
     this.last.uniforms.drift.value = time
   }
+  /** Obyektivdagi suv: yomg'irda tez to'planadi, keyin asta quriydi. `power` 0…1, `fast` — shamol haydashi, `hot` — jazirama titrashi (faqat «Qiyin»), `flare` — quyosh yaltirashi. */
+  glass(power: number, fast: number, hot: number, flare: number, dt: number): void {
+    const u = this.last.uniforms, w = u.lensWet.value as THREE.Vector4
+    w.x += (power - w.x) * (dt > 0 ? 1 - Math.exp(-(power > w.x ? 0.9 : 0.35) * dt) : 1)
+    if (w.x < 0.004) w.x = 0
+    w.y += dt * (1 + fast)
+    w.z = fast
+    u.heat.value = this.fine ? hot : 0
+    u.flare.value = this.fine ? flare : 0
+  }
   /** Garajda havo pardasi va yaqin xiralik yo'q. */
   unveil(): void {
-    this.last.uniforms.mist.value.w = this.last.uniforms.focus.value = this.last.uniforms.low.value.x = 0
+    this.last.uniforms.mist.value.w = this.last.uniforms.focus.value = this.last.uniforms.low.value.x = this.last.uniforms.lensWet.value.x = this.last.uniforms.heat.value = this.last.uniforms.flare.value = 0
   }
 
   /** Tezlik xiraligi: `power` 0…1, `x`, `y` — mashinaning ekrandagi joyi, `side` — yon kamera (hamma narsa bir tomonga cho'ziladi). */

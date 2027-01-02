@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 
-/** Blender'da yasalgan narsalar (art/props/make.py): soyasi uchlar rangiga pishirilgan. Hammasi bitta faylda keladi. */
+/** Blender'da yasalgan narsalar (art/props/make.py va maps.py): soyasi uchlar rangiga pishirilgan. Mayda buyumlar bitta faylda, yirik xarita buyumlari ikkinchisida keladi. */
 export type Built = 'peshtoq' | 'rasta' | 'erkak' | 'ayol' | 'konteyner' | 'dvigatel' | 'ventil'
   | 'qoy' | 'tuya' | 'qarqara' | 'flamingo' | 'qorbobo' | 'koza' | 'garam' | 'uyalar' | 'otov' | 'asos' | 'tosin' | 'kanistr' | 'otboynik' | 'toskich' | 'panjara' | 'quvur'
-  | 'shina' | 'bochka' | 'sandiq' | 'tapchan'
+  | 'shina' | 'bochka' | 'sandiq' | 'tapchan' | Big
+export type Big = 'ustun' | 'qasr' | 'ark' | 'palax' | 'xarsang' | 'muzqoya' | 'tegirmon' | 'tegirmon_qanot' | 'traktor' | 'quduq' | 'qayiq' | 'tonka' | 'ratrak' | 'kolonna' | 'tuzuyum' | 'barja' | 'minora' | 'maqbara' | 'avtobus' | 'bekat'
 type Finish = 'mat' | 'metal'
 interface Piece { pos: Float32Array; nor: Float32Array; col: Float32Array; index: Uint16Array }
 type Head = Record<Built, { f: Finish; v: number; t: number; s: number }[]>
@@ -31,12 +32,20 @@ export async function unpack(file: ArrayBuffer): Promise<void> {
   }
 }
 
-let wait: Promise<void> | null = null
+const waits = new Map<string, Promise<void>>()
 /** Kelmasa o'yin to'xtamaydi: o'rnida kod chizgan sodda shakllar qoladi. */
-export function loadBuilt(): Promise<void> {
-  return (wait ??= fetch(new URL('../assets/props/props.bin', import.meta.url))
-    .then(async (r) => { if (!r.ok) throw new Error(`props.bin ${r.status}`); await unpack(await r.arrayBuffer()) })
-    .catch((e: unknown) => { wait = null; console.warn('3D buyumlar yuklanmadi', e) }))
+function load(url: URL): Promise<void> {
+  let wait = waits.get(url.href)
+  if (!wait) waits.set(url.href, (wait = fetch(url)
+    .then(async (r) => { if (!r.ok) throw new Error(`${url.pathname} ${r.status}`); await unpack(await r.arrayBuffer()) })
+    .catch((e: unknown) => { waits.delete(url.href); console.warn('3D buyumlar yuklanmadi', e) })))
+  return wait
+}
+/** `simple` — «Yengil» grafika: yirik xarita buyumlari u yerda chizilmaydi, shuning uchun kutilmaydi. */
+export async function loadBuilt(simple = false): Promise<void> {
+  const big = load(new URL('../assets/props/maps.bin', import.meta.url))
+  await load(new URL('../assets/props/props.bin', import.meta.url))
+  if (!simple) await big
 }
 
 /** Modelning yangi nusxasi; `tint` — kulrang modelga beriladigan rang. */

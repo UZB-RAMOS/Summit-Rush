@@ -125,7 +125,7 @@ export class Backdrop {
       farMap: { value: null as THREE.Texture | null }, nearMap: { value: null as THREE.Texture | null }, open: { value: 0 },
       frame: { value: views.map((v) => new THREE.Vector4(v.distance, v.period, v.base - (v.sink ?? 0), v.height)) }, haze: { value: views.map((v) => v.haze * (tier === 2 ? 0.5 : 0.8)) },
       wash: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: 1 },
-      cover: { value: 0 }, bow: { value: 0 }, arc: { value: new THREE.Vector4() }, murk: { value: 0 }, white: { value: 0 }, gale: { value: new THREE.Vector2() }, storm: { value: new THREE.Vector3() },
+      cover: { value: 0 }, bow: { value: 0 }, arc: { value: new THREE.Vector4() }, murk: { value: 0 }, white: { value: 0 }, gale: { value: new THREE.Vector2() }, storm: { value: new THREE.Vector3() }, dusk: { value: 0 },
     }
     // «Yengil»da rasm yuklanmaydi: manzara tekis bo'yalgan qatlamlardan iborat.
     const flat = !tier
@@ -135,7 +135,7 @@ export class Backdrop {
       vertexShader: `uniform mat4 inverse; varying vec3 ray;
         void main(){ vec4 p = inverse * vec4(position.xy, 1., 1.); ray = p.xyz / p.w; gl_Position = vec4(position.xy, 1., 1.); }`,
       fragmentShader: `
-        uniform vec3 eye, top, horizon, sun, sunDir, tone[${LAYERS}], cap[${LAYERS}]; uniform vec4 extra, size[${LAYERS}]; uniform float level, time, flares, day, capFrom[${LAYERS}], lit[${LAYERS}];
+        uniform vec3 eye, top, horizon, sun, sunDir, tone[${LAYERS}], cap[${LAYERS}]; uniform vec4 extra, size[${LAYERS}]; uniform float level, time, flares, day, dusk, capFrom[${LAYERS}], lit[${LAYERS}];
         uniform sampler2D shape, noise, farMap, nearMap; uniform vec4 frame[2], wash; uniform float haze[2], open, light, cover, bow, murk, white; uniform vec2 gale; uniform vec3 storm; uniform vec4 arc; varying vec3 ray;
         // Osmonni to'sgan narsalar: 0 — ochiq osmon, 1 — tog' yoki daraxt. Alfaga yoziladi, quyosh nurlari shundan topiladi.
         float shut = 0.;
@@ -230,6 +230,16 @@ export class Backdrop {
           float near = max(dot(d, sunDir), 0.);
           col += sun * (pow(near, 9.) * .16 + pow(near, 90.) * .3) * (.35 + .65 * day);
           vec2 roof = d.xz / (e + .16);
+          // Quyosh ufqda: uning tomoni olovrang, tepasi pushti, qarama-qarshi tomoni binafsha.
+          float face = pow(max(dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)) * .5 + .5, 0.), 3.);
+          if (dusk > 0.) {
+            col = mix(col, mix(vec3(.3, .2, .42), vec3(.95, .34, .24), face), dusk * .5 * exp(-pow((e - .17) / .14, 2.)));
+            col += mix(vec3(.16, .07, .12), vec3(1., .36, .08), face) * dusk * exp(-e * 13.) * (.08 + .34 * face);
+            ${tier ? `// Baland yupqa bulutlar tagidan yonadi.
+            vec2 w = vec2(roof.x * .05 + roof.y * .13 + time * .0006, roof.y * .03 - roof.x * .012);
+            float wisp = smoothstep(.5, .82, texture2D(noise, w).r * .6 + texture2D(noise, w * vec2(3.1, 4.3) + .4).g * .4) * smoothstep(.03, .16, e) * smoothstep(.95, .4, e);
+            col = mix(col, mix(vec3(.62, .3, .42), vec3(1.5, .62, .3), face), wisp * dusk * .62);` : ''}
+          }
           ${tier === 2 ? 'if (extra.y > 0. && cover < .9) col = heaps(col, d, near);' : ''}
           if (extra.y > 0. && ${tier === 1}) {
             vec2 uv = roof * .11 + vec2(eye.x * .0004 + time * .0012, 0.);
@@ -266,12 +276,14 @@ export class Backdrop {
           }
           if (extra.x > 0.) {
             float off = acos(min(dot(d, sunDir), 1.));
-            float aa = fwidth(off);
+            float aa = fwidth(off), ball = extra.x * (1. + .7 * dusk);
             // Oyda dog'lar bor va cheti qoramtir, atrofida shu'la; quyosh tekis yorug'.
             vec2 face = vec2(dot(d, normalize(vec3(-sunDir.z, 0., sunDir.x))), d.y - sunDir.y) / extra.x;
             float seas = smoothstep(.36, .64, texture2D(noise, face * .16 + .31).r), pits = texture2D(noise, face * .55 + .13).g;
             float moon = (1.08 - .5 * seas - .22 * pits) * (.45 + .55 * sqrt(max(1. - dot(face, face), 0.)));
-            col += sun * mix(moon, 2.6, day) * (1. - smoothstep(extra.x - aa, extra.x + aa, off));
+            // Botayotgan quyosh yirik, tagi qizaradi.
+            vec3 disc = mix(vec3(1.), mix(vec3(2.1, .62, .2), vec3(2.3, 1.75, .95), smoothstep(-ball, ball, d.y - sunDir.y)), dusk);
+            col += sun * disc * mix(moon, 2.6, day) * (1. - smoothstep(ball - aa, ball + aa, off));
             col += sun * (1. - day) * (exp(-off * 26.) * .1 + exp(-off * 7.) * .05);
           }
           vec3 air = col;
@@ -357,6 +369,7 @@ export class Backdrop {
     u.extra.value.set(o.disc, o.clouds, o.stars, o.aurora)
     u.flares.value = o.flares
     u.day.value = o.day
+    u.dusk.value = o.dusk
     u.wash.value.set(o.wash.r, o.wash.g, o.wash.b, o.part)
     u.light.value = o.light
     u.cover.value = o.air.cover; this.bow = o.air.bow; u.murk.value = o.murk; u.white.value = o.air.white

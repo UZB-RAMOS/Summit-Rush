@@ -957,8 +957,9 @@ def show(models):
         for o in objs: o.hide_render = True
 
 
-models = {m.name: m.bake() for m in (peshtoq(), rasta(), odam(False), odam(True), konteyner(), dvigatel(), ventil(),
-    qoy(), tuya(), wader('qarqara', .74, 0xf4f6f2, 0xa9b4b8, 0x3a352c, 0xdfa52c, 0), wader('flamingo', 1.12, 0xffb9c4, 0xe06f88, 0xe0738a, 0xf3d9d2, 0x1f1a1e), qorbobo(), koza(), garam(), uyalar(), otov(),
-    asos(), tosin(), kanistr(), otboynik(), toskich(), panjara(), quvur(), shina(), bochka(), sandiq(), tapchan())}
-pack(models)
-if SHOW: show(models)
+if __name__ == '__main__':
+    models = {m.name: m.bake() for m in (peshtoq(), rasta(), odam(False), odam(True), konteyner(), dvigatel(), ventil(),
+        qoy(), tuya(), wader('qarqara', .74, 0xf4f6f2, 0xa9b4b8, 0x3a352c, 0xdfa52c, 0), wader('flamingo', 1.12, 0xffb9c4, 0xe06f88, 0xe0738a, 0xf3d9d2, 0x1f1a1e), qorbobo(), koza(), garam(), uyalar(), otov(),
+        asos(), tosin(), kanistr(), otboynik(), toskich(), panjara(), quvur(), shina(), bochka(), sandiq(), tapchan())}
+    pack(models)
+    if SHOW: show(models)

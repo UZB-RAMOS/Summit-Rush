@@ -9,6 +9,7 @@ import { createBridge } from './world/bridge.ts'
 import type { Look } from './world/climate.ts'
 import { ASIDE, EDGE, groundMaterial, lightGround, ROAD, type GroundUniforms, type Tier } from './world/ground.ts'
 import { Spans } from './world/span.ts'
+import { Landmarks } from './world/landmarks.ts'
 import { hash } from './world/noise.ts'
 import { foliageMaterial } from './world/foliage.ts'
 import { PLAIN, SMALL } from './world/plain.ts'
@@ -127,6 +128,7 @@ export class Terrain {
   private readonly range: Range | null = null
   private readonly street: Street | null = null
   private readonly orchard: Orchard | null = null
+  private readonly landmarks: Landmarks | null = null
   /** Ko'zgudek ko'lda narsalarning aksi: yer ostida teskari turadi, faqat suv va yo'l ko'ringan joyda chiziladi. */
   private readonly ghost: THREE.MeshBasicMaterial | null = null
   private readonly props = new Map<Prop, PropKit>()
@@ -170,6 +172,7 @@ export class Terrain {
         this.street = new Street(track, round ? [1, -1] : [-1], tier === 2, round, style)
         this.group.add(this.street.group)
         reflective(this.ground)
+        this.landmarks = new Landmarks(track.map, tier, round, track.seed)
         if ((style.pool ?? 0) > 0.9) this.ghost = ghostMaterial(track, 0.36)
         if (style.extra.includes('orchard') || style.extra.includes('marsh')) this.orchard = new Orchard(track, this.uniforms, style.dry, style.extra.includes('marsh'))
       }
@@ -206,6 +209,7 @@ export class Terrain {
     // Ko'cha chiroqlari kunduz o'chadi, bulutli kunda xira yonadi.
     const on = Math.min(1, 1 - o.day + 0.35 * o.air.cover)
     this.pool.opacity = on
+    this.landmarks?.light(on)
     this.halo.opacity = 0.5 * on
     for (const { glow } of this.props.values()) glow.color.setScalar(0.5 + 1.9 * on)
   }
@@ -258,6 +262,7 @@ export class Terrain {
     this.range?.update(x)
     this.turf?.update(x)
     this.street?.update(x, time)
+    this.landmarks?.update(time)
     const now = Math.floor(x / CHUNK)
     for (let k = now - 1; k <= now + (this.round ? 3 : 2); k++)
       if (!this.chunks.has(k) && (k + 1) * CHUNK > -TRACK_BEFORE - 100 && k * CHUNK < this.track.length + TRACK_AFTER + 100) this.build(k)
@@ -320,6 +325,7 @@ export class Terrain {
     this.range?.dispose()
     this.street?.dispose()
     this.orchard?.dispose()
+    this.landmarks?.dispose()
     this.backdrop?.dispose()
     for (const { shape, solid, glow } of this.props.values()) { shape.solid.dispose(); shape.far?.dispose(); shape.glow?.dispose(); solid.dispose(); glow.dispose() }
     for (const m of [this.ground, this.led, this.tube, this.metal, ...(this.ghost ? [this.ghost] : []), this.shade, this.pool, this.halo, this.spot, this.disc, this.post]) m.dispose()
@@ -414,6 +420,7 @@ export class Terrain {
         if (room) taken.push([x, z, room])
         if (!this.open(x, z, margin, fixed)) continue
         if (SWAY[prop] && this.orchard?.wet(x, z)) continue
+        if (prop !== 'rail' && prop !== 'barrier' && this.landmarks?.busy(x, z)) continue
         if ((prop === 'bayou' || prop === 'deadTree' || (prop === 'snowPine' && Math.abs(z) > ROAD + 9)) && Math.abs(z) < ROAD + 31 && this.street?.busy(x, z > 0 ? 1 : -1, 2.6)) continue
         // Tuz uyumlari qator-qator, orasida bo'sh joy bor; o'tovlar oldida turmaydi.
         if (prop === 'saltCone' && fixed && (hash(Math.floor(x / 27), n) > 0.42 || this.track.spans.some((s) => x > s.x0 - 4 && x < s.x1 + 4))) continue
@@ -459,6 +466,10 @@ export class Terrain {
       }
     })
     this.instances(g, this.disc, this.shade, shades, 2)
+    this.landmarks?.plant(g, from, from + CHUNK, height, (x, z, room) => {
+      const near = Math.abs(z) - room < ROAD + this.style!.front + this.style!.house.deep
+      return this.open(x, z, room + 4, near) && !(near && this.style!.pave === null && this.street?.busy(x, z > 0 ? 1 : -1, room)) && x - room > 24 && x + room < this.track.length - 12
+    })
     if (this.orchard) {
       this.orchard.plant(g, trees, (x, z) => turn.setFromUnitVectors(up, normal.set((height(x - 0.6, z) - height(x + 0.6, z)) / 1.2, 1, 0).normalize()).clone())
       if (this.style!.extra.includes('marsh')) this.orchard.bog(g, from, from + CHUNK, this.round ? [1, -1] : [-1])

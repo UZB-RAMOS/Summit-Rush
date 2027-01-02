@@ -91,7 +91,7 @@ export async function startGame(greet = '', said = ''): Promise<void> {
   const build = (c: Course) => c.id === PROVING.id ? provingTrack(c.length) : generateTrack(c.seed, c.length, c.hard, c.map)
   const forced = import.meta.env.DEV && CAR_KEYS.includes(params.get('car') as CarKey) ? (params.get('car') as CarKey) : null
 
-  await loadBuilt()
+  await loadBuilt((params.get('q') ?? store.get('quality')) === 'low')
   let course = chosen()
   let track = build(course)
   let key: CarKey = forced ?? save.data.car

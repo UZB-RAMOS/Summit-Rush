@@ -149,3 +149,14 @@ test('kamalak o‘z joyida turadi: mashina yaqinlashadi, u bilan birga yurmaydi'
   for (let at = 1; at < 6000; at++) { const now = rainbowAt(at, true).power; expect(Math.abs(now - old)).toBeLessThan(0.03); old = now }
   expect(rainbowAt(0, false)).toEqual(rainbowAt(900, false))
 })
+
+test('tong va quyosh botishi: osmon ufqda yonadi, kunduzi, tunda va yomgʻirda esa yoʻq', () => {
+  const c = new Climate('vodiy')
+  const dusk = (hour: 'dawn' | 'day' | 'gold' | 'night', air: 'clear' | 'storm' = 'clear') => c.at(0, { hour, air }).dusk
+  expect(parseWish('clear dawn')).toEqual({ air: 'clear', hour: 'dawn' })
+  expect(dusk('dawn')).toBeGreaterThan(0.5)
+  expect(dusk('gold')).toBeGreaterThan(0.5)
+  expect(dusk('day')).toBeLessThan(0.05)
+  expect(dusk('night')).toBeLessThan(0.05)
+  expect(dusk('gold', 'storm')).toBeLessThan(0.35)
+})

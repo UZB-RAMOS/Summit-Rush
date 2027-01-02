@@ -255,9 +255,11 @@ export const THEMES: Record<MapId, Theme> = {
 
 /** Foto rejimida tanlanadigan soat va ob-havo; null — xaritaning o'ziniki. */
 export type Hour = 'day' | 'gold' | 'night'
-export interface Mood { hour: Hour | null; air: Spell | null }
+/** Tanlanadigan vaqt: tong alohida manzara emas, shomdan yasaladi (climate.ts). */
+export type Clock = Hour | 'dawn'
+export interface Mood { hour: Clock | null; air: Spell | null }
 /** Sozlamada tanlangan ob-havo: 'own' — xaritaning o'zi, o'zgarmaydi; 'turn' — sekin almashib turadi. Vaqt: 'turn' — kun aylanadi. */
-export interface Wish { air: Spell | 'own' | 'turn'; hour: Hour | 'turn' }
+export interface Wish { air: Spell | 'own' | 'turn'; hour: Clock | 'turn' }
 
 const HOURS: Record<Hour, Pick<Theme, 'day' | 'sky' | 'key' | 'hemi' | 'env' | 'lamps' | 'spill' | 'beam'>> = {
   day: (({ day, sky, key, hemi, env, lamps, spill, beam }) => ({ day, sky, key, hemi, env, lamps, spill, beam }))(THEMES.vodiy),

@@ -107,7 +107,7 @@ export const SPELL_SIGNS: Record<Spell, Sign> = { clear: 'sun', cloudy: 'cloudy'
 
 /** Yo'lda turgan tugmalar: kamera va kun vaqti bosgan sari almashadi, ob-havoniki ro'yxat ochadi. */
 const LENS_NAMES: Record<Lens, string> = { side: 'Yondan', solid: '3D', seat: 'Salondan' }
-const HOURS: Record<Wish['hour'], [string, Sign]> = { turn: ['Almashib turadi', 'clock'], day: ['Kunduz', 'sun'], gold: ['Shom', 'dusk'], night: ['Tun', 'moon'] }
+const HOURS: Record<Wish['hour'], [string, Sign]> = { turn: ['Almashib turadi', 'clock'], dawn: ['Tong', 'dawn'], day: ['Kunduz', 'sun'], gold: ['Quyosh botishi', 'dusk'], night: ['Tun', 'moon'] }
 const AIRS: Record<Wish['air'], [string, Sign]> = { own: ['Xaritaning oʻzi', 'map'], turn: ['Almashib turadi', 'restart'], ...(Object.fromEntries(Object.entries(SPELL_NAMES).map(([k, name]) => [k, [name, SPELL_SIGNS[k as Spell]]])) as Record<Spell, [string, Sign]>) }
 const after = <T extends string>(all: Record<T, unknown>, now: T): T => { const keys = Object.keys(all) as T[]; return keys[(keys.indexOf(now) + 1) % keys.length] }
 

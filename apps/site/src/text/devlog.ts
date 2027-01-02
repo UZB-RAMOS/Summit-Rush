@@ -6,6 +6,20 @@ export interface Post { slug: string; date: string; title: Text; lead: Text; bod
 /** Eng yangisi tepada. "## " bilan boshlangan qator — kichik sarlavha. */
 export const POSTS: Post[] = [
   {
+    slug: 'sunsets-raindrops-landmarks', date: '2027-01-01', picture: 'photo',
+    title: { uz: 'Quyosh botishi, ekrandagi tomchilar va yigirmata yirik buyum', ru: 'Закаты, капли на экране и двадцать больших объектов', en: 'Sunsets, raindrops on the lens and twenty big landmarks' },
+    lead: {
+      uz: 'Sakkizta xaritaning hammasiga Blender’da yasalgan yangi narsalar qo‘yildi, osmon esa ertalab va kechqurun chinakam yonadi.',
+      ru: 'На всех восьми картах появились новые объекты, сделанные в Blender, а небо утром и вечером по-настоящему горит.',
+      en: 'All eight maps gained new objects modelled in Blender, and the sky now truly burns at dawn and dusk.',
+    },
+    body: {
+      uz: ['Bu safar yo‘lning atrofi bilan shug‘ullandik. Haydash qoidalari o‘zgarmadi, rekordlaringiz joyida.', '## Xaritalarda nima yangi', 'Vodiyda qanoti aylanadigan shamol tegirmoni, traktor va quduq bor. Qumda tosh ark va qoya qal’alar, tuz ko‘lida cho‘kkan kema, botqoqda chiroqli qayiq, Samarqandda minora va gumbazli maqbara, Tungi shaharda avtobus bilan bekat turadi.', '## Tong va quyosh botishi', 'Kun vaqti tugmasiga tong qo‘shildi. Quyosh ufqda yirik va qizg‘ish ko‘rinadi, bulutlarning tagi yonadi, qarama-qarshi tomon binafsha bo‘ladi.', '## Yomg‘ir', 'Yomg‘irda kameraga tomchi tushadi va tezlik oshganda oqib ketadi. Ular ekranning chetida turadi, yo‘lni to‘smaydi.', '## Uch daraja', 'Yengil grafikada bu narsalarning ko‘pi chizilmaydi, telefon qizib ketmasin. Qiyinda yomg‘ir va qor ikki barobar quyuq, sahroda esa issiqdan havo titraydi.'],
+      ru: ['На этот раз мы занялись тем, что стоит вокруг дороги. Правила езды не изменились, рекорды на месте.', '## Что нового на картах', 'В долине крутится ветряная мельница, стоят трактор и колодец. В пустыне появились каменная арка и скалы-крепости, на солёном озере севшее на мель судно, на болоте лодка с фонарём, в Самарканде минарет и мавзолей с куполом, в ночном городе автобус с остановкой.', '## Рассвет и закат', 'К кнопке времени суток добавился рассвет. Солнце у горизонта крупное и красноватое, облака подсвечены снизу, а противоположная сторона неба становится фиолетовой.', '## Дождь', 'В дождь на камеру падают капли, а на скорости они стекают. Держатся они у краёв экрана и дорогу не закрывают.', '## Три уровня', 'На лёгкой графике большая часть этого не рисуется, чтобы телефон не грелся. На сложной дождь и снег вдвое гуще, а в пустыне воздух дрожит от жары.'],
+      en: ['This time we worked on what stands around the road. The driving rules did not change, and your records are safe.', '## New on the maps', 'The valley has a turning windmill, a tractor and a well. The desert got a stone arch and castle-like rocks, the salt lake a stranded boat, the swamp a rowing boat with a lantern, Samarkand a minaret and a domed mausoleum, and the night city a bus at its stop.', '## Dawn and sunset', 'The time-of-day button now includes dawn. The sun sits large and red on the horizon, clouds glow from below, and the far side of the sky turns violet.', '## Rain', 'Drops land on the camera in the rain and run off as you speed up. They stay near the edges of the screen and never hide the road.', '## Three levels', 'Light graphics skip most of this so phones stay cool. On the heaviest setting rain and snow are twice as dense, and desert air shimmers in the heat.'],
+    },
+  },
+  {
     slug: 'three-stars-on-every-map', date: '2027-01-01', picture: 'map',
     title: { uz: 'Har xaritada uchta yulduz', ru: 'Три звезды на каждой карте', en: 'Three stars on every map' },
     lead: {

@@ -69,7 +69,10 @@ Bu jadval ham hozirgi holat, ham eng past talab: ish tugagach hech bir ustun bir
 | **Aks** | yoʻq | hoʻl joyda mashina aksi | yoʻlda butun atrof aksi |
 | **Mashina laki** | oddiy boʻyoq | lak va chiroq aksi | shu, eng tez yangilanadigan osmon aksi bilan |
 | **Oxirgi ishlov** | yoʻq | yengil rang va bloom | HDR, bloom, nurlar, burchak soyasi, yaqin xiralik |
-| **Yomgʻir va qor** | 25% | 60% | 100% |
+| **Yomgʻir va qor** | 25% | 60% | 200% |
+| **Obyektivdagi tomchi** | yoʻq | bor, siyrakroq | toʻliq, oqib tushadi |
+| **Yirik Blender buyumlari** | yoʻq | bor | bor, soyasi va relyefi bilan |
+| **Quyosh yaltirashi, jazirama** | yoʻq | yoʻq | bor |
 | **Tiniqlik (kompyuter / telefon)** | 0,8 / 1,15 | 1,25 / 1,75 | 2 / 2,25 |
 | **Kadr maqsadi** | 60 (eng kami 30) | 60 | 60 va undan yuqori |
 
