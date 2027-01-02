@@ -27,6 +27,9 @@ services:
         fromDatabase:
           name: summit-rush-db
           property: connectionString
+      # Doimiy baza (Neon) manzili, Render panelida yoziladi: server hamma yozuvni unga o'zi ko'chiradi (docs/RENDER.md).
+      - key: NEON_URL
+        sync: false
       # O'yinning GitHub Pages'dagi nusxasi ham shu akkauntlar bilan ishlaydi.
       - key: ALSO
         value: https://uzb-ramos.github.io

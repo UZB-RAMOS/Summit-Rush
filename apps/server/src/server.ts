@@ -12,6 +12,7 @@ import { Google } from './google.ts'
 import { Hub } from './hub.ts'
 import type { Judge } from './judge.ts'
 import { serveSite } from './static.ts'
+import { openMoved, type Opened } from './move.ts'
 import { Vault } from './vault.ts'
 
 /** Bitta manzildan ulanishlar chegarasi. Mobil operatorda yuzlab telefon bitta umumiy manzil ortida turadi, shuning uchun keng. */
@@ -29,6 +30,8 @@ export interface ServerOptions {
   data: string
   /** Postgres manzili: berilsa, `data` papkasi unda ham saqlanadi va bo'sh diskka o'sha yerdan tiklanadi. */
   database?: string
+  /** Oldingi baza: `database` ga birinchi ulanganda hamma yozuv shundan ko'chadi (move.ts). */
+  previous?: string
   /** O'yinning shu serverga ulanadigan boshqa manzillari, masalan https://nom.github.io. */
   also?: string[]
   /** Google Cloud'dagi ilova raqami (Client ID): berilsa, Google bilan kirish yoqiladi. `certs` — kalitlar manzili (sinovda almashtiriladi). */
@@ -52,7 +55,8 @@ export function lanAddress(): string | null {
 
 export async function startServer(o: ServerOptions): Promise<{ http: Server; hub: Hub; close(): Promise<void> }> {
   const now = () => performance.timeOrigin + performance.now()
-  const vault = o.database ? await Vault.open(o.database, o.data) : null
+  const { vault, base, stop }: Opened = o.database && o.previous ? await openMoved(o.database, o.previous, o.data)
+    : { vault: o.database ? await Vault.open(o.database, o.data) : null, stop: async () => {} }
   const board = new Board(o.data, o.judge, now)
   const friends = new Friends(o.data, now)
   const accounts = new Accounts(o.data, now, vault ? () => vault.fresh() : undefined, o.google && new Google(o.google.id, now, o.google.certs), o.owner)
@@ -65,7 +69,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk' }))
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk', ...(base && { base }) }))
     } else if (req.url?.split('?')[0] === '/api') void api(req, res)
     else if (site) site(req, res)
     else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sayt yigʻilmagan: npm run site:build')
@@ -134,6 +138,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
       wss.close()
       http.closeAllConnections()
       await new Promise((ok) => http.close(ok))
+      await stop()
       await vault?.close()
     },
   }

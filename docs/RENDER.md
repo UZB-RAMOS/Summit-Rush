@@ -11,12 +11,14 @@ Server har yozuvni diskka ham, bazaga ham yozadi (`apps/server/src/vault.ts`), y
 
 **Render’ning bepul bazasi ochilganidan 30 kun keyin to‘xtaydi**, yana 14 kundan keyin o‘chadi ([Render hujjati](https://render.com/docs/free), 2026-12-25 da o‘qilgan). Shu muddatdan oldin doimiysiga o‘tish kerak. Eng osoni [Neon](https://neon.com/pricing): bepul tarifi muddatsiz, karta so‘ramaydi.
 
-1. Neon’da hisob oching va Frankfurt’da loyiha yarating.
-2. Undagi ulanish qatorini (`postgresql://…`) nusxalang. Bu maxfiy qiymat: kodga, GitHub’ga va hech kimga berilmaydi.
-3. `render.yaml` da `databases:` bo‘limini va `DATABASE_URL` dagi `fromDatabase` ni olib tashlab, o‘rniga `sync: false` yozing, push qiling.
-4. Render’da **summit-rush → Environment** ga kirib, `DATABASE_URL` ga o‘sha qatorni qo‘ying.
+1. Neon’da hisob oching va Frankfurt’da (`AWS Europe Central 1`) loyiha yarating.
+2. Loyihada **Connect** ni bosib, ulanish qatorini (`postgresql://…`) nusxalang. Bu maxfiy qiymat: kodga, GitHub’ga, chatga va hech kimga berilmaydi.
+3. Render’da **summit-rush → Environment → Add variable**: nomi `NEON_URL`, qiymati o‘sha qator. Saqlang, server o‘zi qayta yoqiladi. `DATABASE_URL` ga tegmang: eski yozuvlar o‘sha yerdan olinadi.
+4. [/health](https://summit-rush.onrender.com/health) da `"base":"new"` chiqsa, ko‘chish tugagan. `"base":"old"` chiqsa yoki `base` umuman ko‘rinmasa, `NEON_URL` xato: server eski bazada ishlab turibdi, hech narsa yo‘qolmagan.
 
-Yangi bazaga akkauntlar o‘zi ko‘chmaydi: eskisidan `pg_dump` bilan olinadi yoki har akkaunt egasi o‘yinni o‘z qurilmasida ochganda tiklanadi.
+Ko‘chirishni server o‘zi qiladi (`apps/server/src/move.ts`): birinchi ulanishda hamma yozuv bir yo‘la ko‘chadi, yangilanish paytida eski nusxada saqlangani ham 3 daqiqa davomida o‘tkaziladi. Ko‘chgandan keyin eskisiga qaytilmaydi. `"base":"new"` ko‘ringach, `render.yaml` dan `databases:` va `DATABASE_URL` ni olib tashlash mumkin.
+
+Neon’ning bepul tarifi ([sahifasi](https://neon.com/docs/introduction/plans), 2027-01-02 da o‘qilgan): 1 GB joy, oyiga 5 GB trafik va 400 soat ish vaqti (0,25 CU da). Baza 5 daqiqa so‘rov bo‘lmasa uxlaydi. Chegaradan oshsa, keyingi oygacha to‘xtaydi.
 
 ## Premium va mashina kodlarini sotish
 

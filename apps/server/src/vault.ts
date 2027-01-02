@@ -10,7 +10,21 @@ const NAME = /^(accounts\/[0-9a-f]{16}|erased|premium|board-\d{1,6}|friends-[0-9
 const PAUSE = 5000
 const TRIES = 4
 
-interface Row { name: string; body: string | null; seq: string }
+export interface Row { name: string; body: string | null; seq: string }
+
+export const connect = (url: string): postgres.Sql => postgres(url, { max: 1, idle_timeout: 20, connect_timeout: 6, query_timeout: 20, onnotice: () => {} })
+
+/**
+ * Akkauntning necha marta saqlangani ("rev" — fayldagi birinchi shunday yozuv). Ikki nusxa yonma-yon ishlaganda
+ * kami ko'pi ustidan tushmaydi: aks holda boshqa nusxada endigina saqlangan yutuq yo'qolardi.
+ */
+export const revOf = (sql: postgres.Sql, row: 'files' | 'excluded') => sql`coalesce(substring(${sql(row)}.body from '"rev":([0-9]{1,15})')::bigint, 0)`
+
+export async function prepare(sql: postgres.Sql): Promise<void> {
+  await sql`create sequence if not exists files_seq`
+  await sql`create table if not exists files (name text primary key, body text, seq bigint not null, who text not null, at timestamptz not null default now())`
+  await sql`create index if not exists files_seq_at on files (seq)`
+}
 
 /**
  * DATA_DIR papkasining Postgres'dagi nusxasi. Bepul serverda disk har uxlaganda tozalanadi, baza esa qoladi:
@@ -39,12 +53,10 @@ export class Vault {
 
   /** Bazaga ulanadi va fayllarni tiklaydi. Baza ochilmasa — null: server fayllarning o'zi bilan ishlayveradi. */
   static async open(url: string, dir: string): Promise<Vault | null> {
-    const sql = postgres(url, { max: 1, idle_timeout: 20, connect_timeout: 6, query_timeout: 20, onnotice: () => {} })
+    const sql = connect(url)
     for (let i = 1; ; i++) {
       try {
-        await sql`create sequence if not exists files_seq`
-        await sql`create table if not exists files (name text primary key, body text, seq bigint not null, who text not null, at timestamptz not null default now())`
-        await sql`create index if not exists files_seq_at on files (seq)`
+        await prepare(sql)
         await sql`delete from files where body is null and at < now() - interval '3 days'`
         const vault = new Vault(sql, dir)
         await vault.restore()
@@ -115,7 +127,8 @@ export class Vault {
         for (const name of [...this.sending]) {
           const body = this.read(name)
           await this.sql`insert into files (name, body, seq, who) values (${name}, ${body}, nextval('files_seq'), ${this.me})
-            on conflict (name) do update set body = excluded.body, seq = excluded.seq, who = excluded.who, at = now()`
+            on conflict (name) do update set body = excluded.body, seq = excluded.seq, who = excluded.who, at = now()
+            where files.name not like 'accounts/%' or files.body is null or excluded.body is null or ${revOf(this.sql, 'excluded')} >= ${revOf(this.sql, 'files')}`
           this.sending.shift()
         }
       } catch (e) {
