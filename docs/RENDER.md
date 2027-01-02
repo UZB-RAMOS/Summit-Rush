@@ -14,7 +14,7 @@ Server har yozuvni diskka ham, bazaga ham yozadi (`apps/server/src/vault.ts`), y
 1. Neon’da hisob oching va Frankfurt’da (`AWS Europe Central 1`) loyiha yarating.
 2. Loyihada **Connect** ni bosib, ulanish qatorini (`postgresql://…`) nusxalang. Bu maxfiy qiymat: kodga, GitHub’ga, chatga va hech kimga berilmaydi.
 3. Render’da **summit-rush → Environment → Add variable**: nomi `NEON_URL`, qiymati o‘sha qator. Saqlang, server o‘zi qayta yoqiladi. `DATABASE_URL` ga tegmang: eski yozuvlar o‘sha yerdan olinadi.
-4. [/health](https://summit-rush.onrender.com/health) da `"base":"new"` chiqsa, ko‘chish tugagan. `"base":"old"` chiqsa yoki `base` umuman ko‘rinmasa, `NEON_URL` xato: server eski bazada ishlab turibdi, hech narsa yo‘qolmagan.
+4. [/health](https://summit-rush.onrender.com/health) da `"base":"new"` chiqsa, ko‘chish tugagan. `"base":"old"` chiqsa, Neon’ga ulanib bo‘lmadi (ko‘pincha parol xato). `"neon":"missing"` — o‘zgaruvchi serverga yetmagan, `"neon":"bad"` — qiymati `postgresql://` qatori emas. Uchalasida ham server eski bazada ishlab turadi, hech narsa yo‘qolmaydi. `"neon":"direct"` — Neon qatori `DATABASE_URL` ga yozilib qolgan: uni Render bazasiga qaytarib, qatorni `NEON_URL` ga qo‘ying.
 
 Ko‘chirishni server o‘zi qiladi (`apps/server/src/move.ts`): birinchi ulanishda hamma yozuv bir yo‘la ko‘chadi, yangilanish paytida eski nusxada saqlangani ham 3 daqiqa davomida o‘tkaziladi. Ko‘chgandan keyin eskisiga qaytilmaydi. `"base":"new"` ko‘ringach, `render.yaml` dan `databases:` va `DATABASE_URL` ni olib tashlash mumkin.
 

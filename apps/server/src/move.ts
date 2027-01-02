@@ -12,6 +12,18 @@ export interface Opened { vault: Vault | null; base?: 'new' | 'old'; stop(): Pro
 /** Neon sahifasidan `psql '…'` ko'rinishida yoki qo'shtirnoq bilan nusxalansa ham manzilning o'zi olinadi. */
 export const address = (text: string | undefined): string | undefined => text?.match(/postgres(?:ql)?:\/\/[^\s'"`]+/)?.[0]
 
+export type Neon = 'set' | 'missing' | 'bad' | 'direct'
+
+/** Sozlamadagi bazalar. `neon` — NEON_URL holati, /health da ko'rinadi: qatorning o'zi hech qayerga chiqmaydi. Nomi kichik harf yoki bo'sh joy bilan yozilsa ham topiladi. */
+export function bases(env: Record<string, string | undefined>): { database?: string; previous?: string; neon?: Neon } {
+  const old = env.DATABASE_URL || undefined
+  const given = Object.entries(env).find(([k, v]) => v && k.trim().toUpperCase() === 'NEON_URL')?.[1]
+  const url = address(given)
+  if (url) return { database: url, ...(old && { previous: old }), neon: 'set' }
+  if (!old) return given ? { neon: 'bad' } : {}
+  return { database: old, neon: given ? 'bad' : old.includes('.neon.tech') ? 'direct' : 'missing' }
+}
+
 /** `moved` jadvali: yangi bazada "in" — hammasi ko'chib bo'lgan, eskisida "out" — endi bu baza eskirgan. */
 const marked = async (sql: postgres.Sql, way: 'in' | 'out') => (await sql`select 1 from moved where way = ${way}`).length > 0
 const mark = (sql: postgres.Sql | postgres.TransactionSql, way: 'in' | 'out') => sql`insert into moved (way) values (${way}) on conflict do nothing`

@@ -6,7 +6,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
 import type { ApiReply } from '@sr/net'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest'
-import { address } from '../src/move.ts'
+import { address, bases } from '../src/move.ts'
 import { startServer } from '../src/server.ts'
 import { judge } from './fake.ts'
 
@@ -242,4 +242,16 @@ test('boshqa nusxa saqlagan yangiroq yutuq ustidan eskisi yozilmaydi', async () 
   await a.ask(enter1, false) // yangi qurilma: akkaunt fayli qayta yoziladi
   await a.stop()
   expect(await rev()).toBe(9)
+})
+
+test('server NEON_URL holatini maxfiy qatorsiz aytadi', async () => {
+  const neon = 'postgresql://ega:sir@ep-x.neon.tech/neondb', render = 'postgresql://ega:sir@dpg-x/baza'
+  expect(bases({ DATABASE_URL: render })).toEqual({ database: render, neon: 'missing' })
+  expect(bases({ DATABASE_URL: render, NEON_URL: '****' })).toEqual({ database: render, neon: 'bad' })
+  expect(bases({ DATABASE_URL: render, 'neon_url ': neon })).toEqual({ database: neon, previous: render, neon: 'set' })
+  expect(bases({ DATABASE_URL: neon })).toEqual({ database: neon, neon: 'direct' })
+  expect(bases({})).toEqual({})
+  const server = await startServer({ port: 0, site: 'yoʻq', data: folder(), judge, maxBots: 0, proxied: false, host: '127.0.0.1', neon: 'missing' })
+  running.add(server)
+  expect(await (await fetch(`http://127.0.0.1:${(server.http.address() as AddressInfo).port}/health`)).json()).toMatchObject({ neon: 'missing' })
 })

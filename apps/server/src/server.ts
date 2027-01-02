@@ -12,7 +12,7 @@ import { Google } from './google.ts'
 import { Hub } from './hub.ts'
 import type { Judge } from './judge.ts'
 import { serveSite } from './static.ts'
-import { openMoved, type Opened } from './move.ts'
+import { openMoved, type Neon, type Opened } from './move.ts'
 import { Vault } from './vault.ts'
 
 /** Bitta manzildan ulanishlar chegarasi. Mobil operatorda yuzlab telefon bitta umumiy manzil ortida turadi, shuning uchun keng. */
@@ -32,6 +32,8 @@ export interface ServerOptions {
   database?: string
   /** Oldingi baza: `database` ga birinchi ulanganda hamma yozuv shundan ko'chadi (move.ts). */
   previous?: string
+  /** NEON_URL holati: /health da ko'rinadi. */
+  neon?: Neon
   /** O'yinning shu serverga ulanadigan boshqa manzillari, masalan https://nom.github.io. */
   also?: string[]
   /** Google Cloud'dagi ilova raqami (Client ID): berilsa, Google bilan kirish yoqiladi. `certs` — kalitlar manzili (sinovda almashtiriladi). */
@@ -69,7 +71,7 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
 
   const http = createServer((req, res) => {
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk', ...(base && { base }) }))
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk', ...(base && { base }), ...(o.neon && { neon: o.neon }) }))
     } else if (req.url?.split('?')[0] === '/api') void api(req, res)
     else if (site) site(req, res)
     else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sayt yigʻilmagan: npm run site:build')
