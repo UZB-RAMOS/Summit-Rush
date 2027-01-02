@@ -69,9 +69,11 @@ export async function startServer(o: ServerOptions): Promise<{ http: Server; hub
   const from = (req: IncomingMessage) => (o.proxied && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()) || req.socket.remoteAddress || ''
   const api = serveApi(accounts, from, o.also, (ip) => (address && site && !o.proxied && LOCAL.test(ip) ? `http://${address}:${o.port}/game/` : undefined))
 
+  // Server qachon yonganini /health aytadi: sozlama undan keyin qoʻyilgan boʻlsa, hali oʻqilmagan
+  const since = new Date().toISOString()
   const http = createServer((req, res) => {
     if (req.url === '/health') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk', ...(base && { base }), ...(o.neon && { neon: o.neon }) }))
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ ok: true, online: hub.online, rooms: hub.rooms.size, checking: o.judge.waiting, store: vault ? 'db' : 'disk', since, ...(base && { base }), ...(o.neon && { neon: o.neon }) }))
     } else if (req.url?.split('?')[0] === '/api') void api(req, res)
     else if (site) site(req, res)
     else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sayt yigʻilmagan: npm run site:build')

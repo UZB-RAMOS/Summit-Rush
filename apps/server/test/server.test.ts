@@ -56,7 +56,7 @@ test('haqiqiy ulanish: tanishish, soat, xona va chiqish', async () => {
   b.ws.send(JSON.stringify({ t: 'join', code: room.room.code }))
   expect(await b.next('room')).toMatchObject({ room: { members: [{ host: true }, { host: false }] } })
   const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json()
-  expect(health).toEqual({ ok: true, online: 2, rooms: 1, checking: 0, store: 'disk' })
+  expect(health).toEqual({ ok: true, online: 2, rooms: 1, checking: 0, store: 'disk', since: expect.stringMatching(/^20\d\d-\d\d-\d\dT/) })
   a.ws.close()
   await waitAway(b)
   b.ws.close()
